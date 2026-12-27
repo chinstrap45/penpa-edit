@@ -4,9 +4,8 @@
 (function () {
   'use strict'
 
-  const { el, isCut, managePopover, stepFocus } = window.uiKit
+  const { BOX_SLACK_PX, el, isCut, managePopover, stepFocus } = window.uiKit
 
-  const CUT_SLACK_PX = 0.5
   const KEY_STEPS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }
 
   function create (zoom) {
@@ -30,10 +29,10 @@
         e.preventDefault()
       }
     })
-    panel.addEventListener('keydown', (e) => {
-      const controls = [...panel.querySelectorAll('wa-button, button, input')].filter((control) => control.closest('wa-popover') === menu && !control.disabled)
-      stepFocus(e, controls, KEY_STEPS[e.key])
-    })
+    // The controls of the menu or the header's end that take the focus, not those of a menu inside.
+    const controlsIn = (holder) => [...holder.querySelectorAll('wa-button, button, input')]
+      .filter((control) => !control.closest('wa-popover:not(.ui-view-menu)') && !control.disabled)
+    panel.addEventListener('keydown', (e) => stepFocus(e, controlsIn(panel), KEY_STEPS[e.key]))
 
     // A moved node loses the focus, so it is given back: to the same control where that is on show, else to View.
     function place (toInline) {
@@ -62,16 +61,13 @@
         ;(toInline ? same : trigger).focus()
       } else if (isEmpty && focused === trigger) {
         menu.open = false
-        panelControls(inline)[0].focus()
+        controlsIn(inline)[0].focus()
       }
     }
 
-    const panelControls = (holder) => [...holder.querySelectorAll('wa-button, button, input')]
-      .filter((control) => !control.closest('wa-popover:not(.ui-view-menu)') && !control.disabled)
-
     // What the tool's place holds is cut, or pushed out of it, or the place is gone.
     const isToolCut = (tool) => tool.offsetParent === null || [...tool.children].some((child) => child.offsetParent !== null &&
-      (child.getBoundingClientRect().left < tool.getBoundingClientRect().left - CUT_SLACK_PX ||
+      (child.getBoundingClientRect().left < tool.getBoundingClientRect().left - BOX_SLACK_PX ||
         [child, ...child.querySelectorAll('.ui-tool-text')].some(isCut)))
 
     // `head` is the Board card's header, `left` its left part and `tool` the place of the tool's name.

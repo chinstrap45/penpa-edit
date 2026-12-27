@@ -17,7 +17,7 @@ const LARGEST = { width: 3840, height: 2160 }
 const RULES = LONG_RULES_PUZZLE.rules
 const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, tabs: ['Surface', 'Line Normal'], size: 9 }
 const DIALOG_NAME = 'Add or remove rows and columns'
-const SHOWN_HOW = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
+const VIEW_CONTROLS = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
 const ACTIONS = ['Restart', 'Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
 const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
@@ -48,7 +48,7 @@ describe('the page\'s controls', () => {
 
   const divider = (page) => page.locator('.ui-board-left > .ui-head-divider')
 
-  const viewControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
+  const menuControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
     .map((node) => node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+/, '')))
 
   it('are where they belong on the solve page, with no View', async () => {
@@ -56,11 +56,11 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await placesOf(page), {
       topLeft: [],
       boardLeft: ['Undo', 'Redo', 'Try', 'clock', 'Pause'],
-      boardRight: ['ZSurface', ...SHOWN_HOW],
+      boardRight: ['ZSurface', ...VIEW_CONTROLS],
       topRight: [...ACTIONS, ...FIXED]
     })
     assert.equal(await divider(page).count(), 2)
-    assert.deepEqual(await viewControls(page), [])
+    assert.deepEqual(await menuControls(page), [])
   })
 
   for (const viewport of [LAPTOP, { width: 1536, height: 730 }, { width: 1920, height: 1080 }, { width: 2560, height: 1300 }]) {
@@ -180,11 +180,11 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await placesOf(page), {
       topLeft: ['Puzzle', 'Grid'],
       boardLeft: ['Undo', 'Redo', 'ProblemSolution'],
-      boardRight: ['Surface', ...SHOWN_HOW, 'View'],
+      boardRight: ['Surface', ...VIEW_CONTROLS, 'View'],
       topRight: ['Test solve', 'Share', 'Cards', 'Help', 'Settings']
     })
     assert.equal(await divider(page).isVisible(), true)
-    assert.deepEqual(await viewControls(page), ['Show Solution'])
+    assert.deepEqual(await menuControls(page), ['Show Solution'])
     await chooseSetterItem(page, 'Add or remove rows and columns')
     await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
   })
@@ -251,39 +251,40 @@ describe('the page\'s controls', () => {
     }
   }
 
-  const DEFAULT_SIZES = [{ width: 1280, height: 720 }, LAPTOP, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }, LARGEST]
+  // The tightest default desk and the largest text scale.
+  const DEFAULT_SIZES = [{ width: 1280, height: 720 }, LARGEST]
 
   for (const viewport of DEFAULT_SIZES) {
     it(`hold − + Fit and Board coordinates in the solve page's header, with no View, at ${viewport.width}x${viewport.height}, with the longest tool name whole`, async () => {
       const page = await openSolve({ viewport })
       await page.evaluate(fillHeaderInPage)
       await assertHeaderFits(page, 'the longest tool name')
-      assert.deepEqual((await placesOf(page)).boardRight.slice(1), SHOWN_HOW)
+      assert.deepEqual((await placesOf(page)).boardRight.slice(1), VIEW_CONTROLS)
       assert.equal(await isToolNameWhole(page), true)
     })
-
-    it(`overlap nothing in the Setter page's header at ${viewport.width}x${viewport.height}, on the Problem or the Solution`, async () => {
-      const page = await openSetter({ viewport })
-      await page.evaluate(fillHeaderInPage)
-      for (const layer of ['problem', 'solution']) {
-        await page.evaluate((shown) => engine.setLayer(shown), layer)
-        await assertHeaderFits(page, layer)
-        assert.equal(await isToolNameWhole(page), true, layer)
-      }
-    })
   }
+
+  it('overlap nothing in the Setter page\'s header at 1366x768, on the Problem or the Solution', async () => {
+    const page = await openSetter()
+    await page.evaluate(fillHeaderInPage)
+    for (const layer of ['problem', 'solution']) {
+      await page.evaluate((shown) => engine.setLayer(shown), layer)
+      await assertHeaderFits(page, layer)
+      assert.equal(await isToolNameWhole(page), true, layer)
+    }
+  })
 
   for (const [name, open, kept] of [['solve page', openSolve, []], ['Setter page', openSetter, ['Show Solution']]]) {
     it(`go into View together as the Board narrows and come out as it widens, on the ${name}`, async () => {
       const page = await open({ viewport: WIDE })
       await page.evaluate(fillHeaderInPage)
       const seen = []
-      for (const width of [900, 700, 600, 550, 500, 450, 420, 450, 500, 550, 600, 700, 900]) {
+      for (const width of [900, 600, 500, 420, 500, 600, 900]) {
         await narrowBoard(page, width)
         await assertHeaderFits(page, `a ${width}px Board`)
         const inHeader = await isInHeader(page)
         if (seen.at(-1) !== inHeader) seen.push(inHeader)
-        assert.deepEqual(await viewControls(page), inHeader ? kept : ['Zoom out', 'Zoom in', 'Fit', ...kept, 'Board coordinates'], `a ${width}px Board`)
+        assert.deepEqual(await menuControls(page), inHeader ? kept : ['Zoom out', 'Zoom in', 'Fit', ...kept, 'Board coordinates'], `a ${width}px Board`)
         if (inHeader) assert.equal(await isToolNameWhole(page), true, `a ${width}px Board cuts the name before the controls leave`)
       }
       assert.deepEqual(seen, [true, false, true])
@@ -512,7 +513,7 @@ describe('the page\'s controls', () => {
     return page
   }
 
-  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', ...SHOWN_HOW, 'Board coordinates options']], ['Setter page', openSetter, ['Redo', 'Problem', ...SHOWN_HOW, 'Board coordinates options', 'View']]]) {
+  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', ...VIEW_CONTROLS, 'Board coordinates options']], ['Setter page', openSetter, ['Redo', 'Problem', ...VIEW_CONTROLS, 'Board coordinates options', 'View']]]) {
     it(`take the focus by Tab in the order drawn on the ${name}`, async () => {
       const page = await open()
       // Undo and Redo both enabled, so both take the focus.

@@ -181,7 +181,7 @@ describe('the desk on a laptop screen', () => {
     assert.deepEqual(overlappingCards(read.cards), [])
   })
 
-  it('names each button of the View menu and the Rules card\'s header on hover', async () => {
+  it('names each zoom button and each button of the Rules card\'s header on hover', async () => {
     const page = await open(LAPTOPS[1])
     const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
     for (const [card, labels] of Object.entries(want)) {

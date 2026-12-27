@@ -2,14 +2,13 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
   const SECONDS_PER_MINUTE = 60
   const SECONDS_PER_HOUR = 3600
-  const CUT_SLACK_PX = 0.5
 
   const ICONS = {
     undo: '<path d="M3.5 6.5h6.5a3.5 3.5 0 0 1 0 7H7"/><path d="M6.5 3.5l-3 3 3 3"/>',
@@ -134,7 +133,7 @@
     const group = el('div', { class: 'ui-corner-actions' }, [...buttons.values(), more.node, groupEnd])
     corner.prepend(group)
 
-    const isCut = () => group.getBoundingClientRect().left < corner.getBoundingClientRect().left + parseFloat(getComputedStyle(corner).paddingLeft) - CUT_SLACK_PX
+    const isCut = () => group.getBoundingClientRect().left < corner.getBoundingClientRect().left + parseFloat(getComputedStyle(corner).paddingLeft) - BOX_SLACK_PX
     function showButtons (outCount) {
       firstOut.forEach((action, i) => { buttons.get(action).hidden = i < outCount })
       more.node.classList.toggle('is-empty', outCount === 0)

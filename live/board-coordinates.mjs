@@ -429,7 +429,7 @@ export const BUTTON = 'Board coordinates'
 
 const ARROW = 'Board coordinates options'
 
-// Both are in the View menu, so only `openView` puts them on show.
+// Both are in the header, or in the View menu where it has no room, which `openView` opens.
 export const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
 
 export const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })

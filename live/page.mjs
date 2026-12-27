@@ -278,7 +278,7 @@ export async function chooseAction (page, name) {
 export const viewIsOpen = (page) => page.locator('.ui-view-menu').evaluate((node) => node.open)
 
 // Narrows the Board card's header past room for its controls, which puts them in View; `null` gives the card its width back.
-export const HEADER_WITH_NO_ROOM_PX = 420
+const HEADER_WITH_NO_ROOM_PX = 420
 export const narrowBoard = (page, px = HEADER_WITH_NO_ROOM_PX) => page.locator('.ui-card-board').evaluate((node, width) => { node.style.maxWidth = width === null ? '' : `${width}px` }, px)
 
 // Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes. Where the header holds all

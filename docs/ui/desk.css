@@ -173,7 +173,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: calc(20px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 1px 6px 0; }
 .ui-board-left, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
 /* The left group is spaced between what is drawn, so a control with little padding of its own takes a margin. */
-.ui-board-left .ui-icon-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
+:is(.ui-board-left .ui-icon-button, .ui-view-inline wa-button) { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
 .ui-board-left .ui-try { --wa-form-control-padding-inline: calc(6px * var(--ui-text-scale)); margin: 0 calc(-2px * var(--ui-text-scale)); }
 .ui-board-left :is(.ui-layer-switch, .ui-timer) { margin-left: calc(5px * var(--ui-text-scale)); }
 .ui-view > wa-button::part(caret) { margin-inline-start: calc(5px * var(--ui-text-scale)); }
@@ -239,7 +239,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-view-inline { --ui-head-on: color-mix(in oklch, var(--ui-head-ink) 22%, transparent); flex: none; display: flex; align-items: center; gap: 1px; }
 .ui-view-inline[hidden] { display: none; }
 .ui-view-inline .ui-zoom { gap: 1px; }
-.ui-view-inline wa-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
 .ui-view-inline .ui-coordinates-arrow { width: calc(16px * var(--ui-text-scale)); height: calc(24px * var(--ui-text-scale)); }
 .ui-view-inline .ui-coordinates-arrow:hover, .ui-view-inline .ui-coordinates-arrow:focus-visible { background: var(--ui-head-ground); }
 .ui-view-inline .ui-coordinates-arrow:focus-visible { outline-color: var(--ui-accent-ring); }
