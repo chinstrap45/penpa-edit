@@ -35,19 +35,6 @@ const PenpaProgress = {
     },
 
     /**
-     * Helper that checks if local storage is supported and updates the UI if it isn't.
-     */
-    updateLocalSaveUI: async function () {
-        const canSave = await this.canSaveProgress();
-        if (!canSave && hasPenpaControls()) { // caneff: the controls are index.html's (#923)
-            document.getElementById('allow_local_storage').classList.add('is_hidden');
-            document.getElementById('clear_storage_one').classList.add('is_hidden');
-            document.getElementById('clear_storage_all').classList.add('is_hidden');
-            document.getElementById('local_storage_browser_message').classList.remove('is_hidden');
-        }
-    },
-
-    /**
      * Helper that returns the current puzzle's hash.
      *
      * @param {string} urlToHash URL to use in the hash.

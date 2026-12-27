@@ -88,7 +88,7 @@ const NAMES = {
   contest: 'takes no Ctrl+Z on a competitive link',
   replay: 'opens a replay link',
   newGrid: 'keeps the genre tags through New grid',
-  blank: 'starts a Setter page with no link on a 10 by 10 square grid, as index.html\'s New grid boxes read'
+  blank: 'starts a Setter page with no link on a 10 by 10 square grid, as Penpa+\'s New grid boxes read'
 }
 
 describe('a page built without Penpa+\'s controls', () => {

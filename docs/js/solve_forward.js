@@ -43,7 +43,7 @@ window.penpaLink = (() => {
   // solve (`l=solvedup`, load() in general.js).
   const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
-  // The page of ours a link opens on: edit.html for an edit link, solve.html for any other (none: its Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file index.html loads.
+  // The page of ours a link opens on: edit.html for an edit link, solve.html for any other (none: its Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file the page loads.
   const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
   function withMark (data) {

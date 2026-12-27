@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, animationsDone, openPenpa, openSolvePage, useBrowser, openSettings, closeSettings } from './page.mjs'
+import { AKARI_SOLVE, animationsDone, openSolvePage, useBrowser, openSettings, closeSettings } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -68,12 +68,4 @@ describe('a Penpa+ popup', () => {
       assert.deepEqual([ring.outlineStyle, ring.outlineWidth, ring.outlineColor], ['solid', '3px', ring.focusColor])
     })
   }
-
-  it("on index.html keeps SweetAlert's own look", async (t) => {
-    const { context, page } = await openPenpa(browser())
-    t.after(() => context.close())
-    const got = await page.evaluate(popupStyleInPage, STYLE_PROPS)
-    assert.equal(got.panel.backgroundColor, 'rgb(255, 255, 255)')
-    assert.equal(got.button.backgroundColor, 'rgb(112, 102, 224)')
-  })
 })

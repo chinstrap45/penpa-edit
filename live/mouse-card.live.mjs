@@ -460,17 +460,17 @@ const CASES = {
   'move/3': { ...MOVE_CLICKS, Drag: [MOVE_SHAPE] }
 }
 
-// By the two ways Penpa+ handles a shape: variants a digit picks, or parts a digit switches on and off (`onoff_symbolmode_list`, which gives `parts`).
-const shapeMark = (shape, variant) => sym([variant, shape, 1])
+// By the two ways Penpa+ handles a shape: versions a digit picks, or parts a digit switches on and off (`onoff_symbolmode_list`, which gives `parts`).
+const shapeMark = (shape, version) => sym([version, shape, 1])
 const SHAPE_CASES = {
-  variants: {
+  versions: {
     'Left click': [
-      ['the first variant, then clears', [], (shape) => cycle(click(at(A)), [shapeMark(shape, 1)], [])],
-      ['on another variant: the first', [rightClick(at(A)), key('2')], (shape) => [stage(click(at(A)), [shapeMark(shape, 1)])]]
+      ['the chosen version (the first until one is picked), then clears', [], (shape) => cycle(click(at(A)), [shapeMark(shape, 1)], [])],
+      ['on another version: the chosen one', [rightClick(at(A)), key('2')], (shape) => [stage(click(at(A)), [shapeMark(shape, 1)])]]
     ],
     'Right click': [['moves the cursor', [rightClick(at(C))], () => [stage(rightClick(at(A)), ['cursor@cell'])]]],
     Drag: [['acts as a click where it starts', [], (shape) => [stage(drag([A, B, C]), [shapeMark(shape, 1)])]]],
-    Digit: [['variant n at the cursor, the same digit again clears it', [rightClick(at(A))], (shape) => cycle(key('2'), [shapeMark(shape, 2)], [])]]
+    Digit: [['version n at the cursor, the same digit again clears it', [rightClick(at(A))], (shape) => cycle(key('2'), [shapeMark(shape, 2)], [])]]
   },
   onOff: {
     'Left click': [['moves the cursor', [rightClick(at(C))], () => [stage(click(at(A)), ['cursor@cell'])]]],

@@ -81,7 +81,7 @@ describe('the Setter page\'s Share dialog', () => {
     return text
   }
 
-  it('copies five links, each opening on index.html as the same puzzle, the edit and clone links in Edit mode and the rest in Solve mode, the solve link with the answer check', async () => {
+  it('copies five links, each opening on the engine page as the same puzzle, the edit and clone links in Edit mode and the rest in Solve mode, the solve link with the answer check', async () => {
     const original = await page.evaluate(puzzleInPage)
     for (const name of LINKS) {
       const link = await copied(name)

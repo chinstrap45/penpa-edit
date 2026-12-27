@@ -435,7 +435,7 @@ describe('the Setter page\'s "Show Solution" button', () => {
   })
 })
 
-describe('index.html\'s Display size', () => {
+describe('the engine page\'s Display size', () => {
   it('still writes its own size into a link', async () => {
     const { page, context } = await openPenpa(browser())
     try {

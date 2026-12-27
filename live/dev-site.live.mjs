@@ -57,7 +57,7 @@ const isDev = (page) => page.evaluate(() => window.devStorage.isDev)
 describe('the dev address', () => {
   it('is dev on every page, and prod is not', async (t) => {
     const { open } = await openSite(t)
-    for (const name of ['index.html', 'solve.html', 'edit.html', 'gallery.html']) {
+    for (const name of ['solve.html', 'edit.html', 'gallery.html']) {
       for (const [base, expected] of [[DEV, true], [PROD, false]]) {
         const page = await open(base + name)
         await page.waitForFunction(() => window.devStorage !== undefined)
@@ -71,9 +71,8 @@ describe('the dev address', () => {
 // By class: a popup of Penpa+'s hides the rest of the body from screen readers, and so from a role locator.
 const strip = (page) => page.locator('.dev-strip')
 const stripLink = (page) => strip(page).locator('a')
-// The query and `#` data each page is opened with; index.html's is no Penpa+ link, which it would forward to solve.html.
+// The query and `#` data each page is opened with.
 const PAGE_DATA = [
-  ['index.html', '?keep=1#top'],
   ['solve.html', AKARI_SOLVE],
   ['edit.html', ''],
   ['gallery.html', '?size=fill#top']
@@ -230,13 +229,13 @@ describe('what one address saves', () => {
       // The Setter page reads, since a solve page on the same puzzle would save progress of its own as it loads.
       const reader = await openEdit(open, toUrl)
       // Written once both pages are up: a page that loads reads a Penpa+ setting's cookie into its settings and expires it.
-      await writer.evaluate(() => { document.cookie = 'responsive_mode=1;path=/' })
-      assert.equal(await writer.evaluate(() => document.cookie), 'responsive_mode=1', 'the writer reads its own cookie')
+      await writer.evaluate(() => { document.cookie = 'secondcolor=1;path=/' })
+      assert.equal(await writer.evaluate(() => document.cookie), 'secondcolor=1', 'the writer reads its own cookie')
       assert.deepEqual(await reader.evaluate((progressKey) => Promise.all([
         window.settingsStore.get('rulesText') ?? null,
         localforage.getItem(progressKey),
         // By name: prod reads every cookie, dev's under its prefixed name.
-        document.cookie.split('; ').find((pair) => pair.startsWith('responsive_mode=')) ?? null
+        document.cookie.split('; ').find((pair) => pair.startsWith('secondcolor=')) ?? null
       ]), key), [null, null, null])
       // The reader's own blank grid may be listed; the writer's puzzle is not.
       assert.equal((await savedIds(reader)).includes(written), false)

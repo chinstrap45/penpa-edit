@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, retitleInPage, SITE_NAME, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, PENPA_ORIGIN, retitleInPage, SITE_NAME, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
 const FORK_ADDRESS = 'https://chinstrap45.github.io/penpa-edit/'
-const PAGES = [['index.html', { solve: false }], ['solve.html', { solve: true }]]
+const PAGES = [['the engine page', { solve: false }], ['solve.html', { solve: true }]]
 const SELF = { 'index.html': [FORK_ADDRESS, SITE_NAME], 'solve.html': [`${FORK_ADDRESS}solve.html`, SITE_NAME], 'edit.html': [`${FORK_ADDRESS}edit.html`, `Setter - ${SITE_NAME}`] }
 
 function headIdentity () {
@@ -28,7 +28,7 @@ describe('the title in the file as served', () => {
 })
 
 describe('the page head', () => {
-  for (const [name, options] of [...PAGES, ['edit.html', { edit: true }]]) {
+  for (const [name, options] of [['index.html', { url: `${PENPA_ORIGIN}/index.html`, ready: () => true }], PAGES[1], ['edit.html', { edit: true }]]) {
     it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives its own address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())

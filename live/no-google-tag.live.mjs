@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { openPenpa, PENPA_ORIGIN, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -19,7 +19,7 @@ async function hostsRequestedBy (options) {
 }
 
 describe('Google tag hosts', () => {
-  for (const [name, options] of [['index.html', {}], ['solve.html', { solve: true, ready: () => typeof engine !== 'undefined' }]]) {
+  for (const [name, options] of [['index.html', { url: `${PENPA_ORIGIN}/index.html`, ready: () => true }], ['solve.html', { solve: true, ready: () => typeof engine !== 'undefined' }]]) {
     it(`${name} requests none`, async () => {
       const hosts = await hostsRequestedBy(options)
       assert.ok(hosts.length > 0, 'the recorder saw the page load')
