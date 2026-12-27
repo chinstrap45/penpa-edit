@@ -1,4 +1,4 @@
-// Picking cells on the phone page: the face the bar's Tools place then has, and Android's Back to end it. And the one line that
+// Picking cells on the phone page: the face the bar's Tools place then has, and Back to end it. And the one line that
 // says a cell can be held, there in every mode with digits until the first hold.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
@@ -13,20 +13,16 @@
   function mount (keys) {
     const hint = el('p', { class: 'ph-hint', role: 'status' }, ['Hold a cell to pick more than one'])
     let isShown = false
-    let backWatcher = null
+    let releaseBack = null
     let isHintDone = settingsStore.get(HINT_DONE_SETTING) === true
 
     function start () {
-      // Safari has no Back to watch.
-      if (window.CloseWatcher) {
-        backWatcher = new window.CloseWatcher()
-        backWatcher.onclose = () => engine.stopPicking()
-      }
+      releaseBack = window.phoneBack.watch(() => engine.stopPicking())
     }
 
     function end () {
-      backWatcher?.destroy()
-      backWatcher = null
+      releaseBack?.()
+      releaseBack = null
     }
 
     function endHint () {

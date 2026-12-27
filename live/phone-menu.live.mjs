@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, key, openPhone, phoneLink, pinch, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { boardLink, cellSize, centreOfCell, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inWebKit, inWebKitRun } from './webkit.mjs'
 
 /* global engine */
 
@@ -16,7 +17,7 @@ const RESTART = 'Restart the puzzle?'
 const open = async (t, fields = { size: 9 }) => openPhone(t, browser(), await boardLink(browser(), fields))
 const row = (page, title, name) => sheet(page, title).getByRole('button', { name, exact: true })
 const isShown = (page, title) => sheet(page, title).isVisible()
-const back = (page) => page.keyboard.press('Escape') // the browser's close request, which Android's Back sends too
+const back = pressBack
 const isPicking = (page) => page.evaluate(() => engine.isPicking())
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
 
@@ -75,9 +76,11 @@ describe('the sheets of the phone page\'s menu', () => {
     await addContrastHelpers(page)
     await openMenu(page)
     const names = (title) => sheet(page, title).locator('.ph-row-name').allInnerTexts()
-    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', 'Vibration', 'Row and column numbers', 'Open a puzzle link', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
+    // Safari has no `vibrate`, and the menu then offers no choice of it.
+    const vibration = inWebKitRun() ? [] : ['Vibration']
+    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', ...vibration, 'Row and column numbers', 'Open a puzzle link', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
     const icons = sheet(page, 'Menu').locator('.ph-row > .ph-row-icon:first-child[aria-hidden="true"]')
-    assert.equal(await icons.count(), 12)
+    assert.equal(await icons.count(), 11 + vibration.length)
 
     async function check (title, where) {
       const box = await sheet(page, title).boundingBox()
@@ -185,7 +188,7 @@ describe('the phone page\'s menu', () => {
     await openMenu(page)
     await row(page, 'Menu', 'Copy replay link').tap()
     await sheet(page, 'Menu').getByText('Copied the replay link.').waitFor()
-    assert.match(await readClipboard(page), UPSTREAM_PAGE)
+    if (!inWebKit('clipboard-read').skip) assert.match(await readClipboard(page), UPSTREAM_PAGE)
 
     await row(page, 'Menu', SIZE).tap()
     const size = sheet(page, SIZE)

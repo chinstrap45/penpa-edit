@@ -66,8 +66,7 @@
       engine.setTool({ mode, submode })
       showBoard()
     })
-    // Android's Back. Not every browser has one.
-    let back = null
+    let releaseBack = null
 
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
@@ -85,17 +84,14 @@
     }
 
     function showBoard () {
-      back?.destroy()
-      back = null
+      releaseBack?.()
+      releaseBack = null
       page.close()
       show(false)
     }
 
     function showTools () {
-      if (window.CloseWatcher) {
-        back = new window.CloseWatcher()
-        back.addEventListener('close', showBoard)
-      }
+      releaseBack = window.phoneBack.watch(showBoard)
       page.open()
       show(true)
     }
@@ -175,6 +171,13 @@
       console.warn('this puzzle could not be kept as the last one:', error)
     }
   }
+
+  // A held finger opens no menu; a text box keeps its own, to paste with, and so do the rules, to copy from.
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest?.('.ph-page, .ph-sheet') && !e.target.closest('input, textarea, .ph-rules')) {
+      e.preventDefault()
+    }
+  })
 
   function build () {
     // With a script missing the page's failure message is up, and the rules would open over it.

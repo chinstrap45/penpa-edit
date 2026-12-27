@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, makeNumberSolveLink, PHONE_HEIGHTS, readClipboard, setTool, shadedCellIndices, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { BOARDS, boardLink, centreOfCell, checkLayout, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inWebKit } from './webkit.mjs'
 
 /* global engine */
 
@@ -361,7 +362,7 @@ describe('a solve', () => {
     await copy.tap()
     await sheet(page, 'Puzzle solved').getByText('Copied the replay link.').waitFor()
     const link = await page.evaluate(() => window.boardView.withOrigin(engine.getReplayLink()))
-    assert.equal(await readClipboard(page), link)
+    if (!inWebKit('clipboard-read').skip) assert.equal(await readClipboard(page), link)
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await copy.tap()
     await settleTo(() => page.getByRole('textbox', { name: 'Link to copy' }).inputValue(), link)

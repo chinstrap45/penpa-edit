@@ -6,6 +6,9 @@
     --ph-board-ground: oklch(1 0 0); --ph-accent: oklch(0.5 0.13 255); --ph-on-accent: oklch(1 0 0); --ph-tint: oklch(0.93 0.03 255); --ph-key-ground: oklch(0.925 0.01 264);
     --ph-bar-ground: oklch(0.3 0.017 264); --ph-bar-ink: oklch(0.955 0.006 264);
     --ph-bar: 56px;
+    /* What the phone keeps for itself: the notch, the home bar, and in Safari its toolbar as that hides. */
+    --ph-safe-top: env(safe-area-inset-top, 0px); --ph-safe-right: env(safe-area-inset-right, 0px);
+    --ph-safe-bottom: env(safe-area-inset-bottom, 0px); --ph-safe-left: env(safe-area-inset-left, 0px);
     /* Four rows of the smallest key, 45px, 6px apart, under 8px and over the 10px that keep a thumb off the bar. */
     --ph-keys-min: 216px; --ph-note: 0px; --ph-trial-strip: 52px;
     --ph-trial-fill: oklch(0.9517 0.0508 88.57); --ph-trial-ink: oklch(0.3795 0.0810 72.61); --ph-trial-red: oklch(0.4750 0.1737 30.85);
@@ -20,9 +23,9 @@
 html { background: var(--ph-ground); }
 body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--ph-ink); }
 .ph-page {
-    position: fixed; inset: 0; container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-    background: var(--ph-ground); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
-    --ph-bar-room: calc(var(--ph-bar) + env(safe-area-inset-bottom, 0px));
+    position: fixed; inset: var(--ph-safe-top) var(--ph-safe-right) 0 var(--ph-safe-left); container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--ph-ground); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    --ph-bar-room: calc(var(--ph-bar) + var(--ph-safe-bottom));
     --ph-board-max: calc(100cqh - var(--ph-bar-room) - var(--ph-keys-min) - var(--ph-note));
 }
 /* The most room the board may take. The board is fitted to this box, which no board changes; its own box then closes round it. */
@@ -130,7 +133,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-key.is-swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ph-ground); }
 .ph-key:active, .ph-mode:active { filter: brightness(.88); }
 
-.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 clamp(11px, calc(var(--ph-key) * .22), 14px)/1.12 var(--ph-font); -webkit-touch-callout: none; }
+.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 clamp(11px, calc(var(--ph-key) * .22), 14px)/1.12 var(--ph-font); }
 .ph-mode-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2px; margin: 0 1px; overflow: hidden; }
 .ph-mode .ph-picture { width: 24px; height: 24px; }
 .ph-mode-name { max-width: 100%; hyphens: none; text-align: center; }
@@ -220,8 +223,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-offer .ui-undo-btn { flex: none; min-width: 64px; height: 46px; border: 0; background: transparent; color: var(--ph-accent); font: 600 16px/1 var(--ph-font); }
 
 /* A sheet's body keeps what sticks off its padding. */
-.ph-sheet .ph-offer { bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); }
-.ph-sheet .ph-offer .ui-undo-bar:not(:empty) { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.ph-sheet .ph-offer { bottom: calc(-20px - var(--ph-safe-bottom)); }
+.ph-sheet .ph-offer .ui-undo-bar:not(:empty) { padding-bottom: var(--ph-safe-bottom); }
 :is(.ph-preset-save, .ph-link-line) { display: flex; gap: 4px; padding: 2px 0 6px; }
 .ph-sheet-heading { margin: 0; padding: 14px 0 6px; color: var(--ph-quiet); font-size: 15px; font-weight: 600; line-height: 1.25; }
 .ph-preset-row { display: flex; align-items: center; border-top: 1px solid var(--ph-line); }
@@ -239,7 +242,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-link-problem:empty { display: none; }
 .ph-link-note { margin: 0; color: var(--ph-quiet); }
 
-.ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ph-bar-ground); }
+.ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: var(--ph-safe-bottom); background: var(--ph-bar-ground); }
 .is-trial-in-bar { --ph-bar-ground: var(--ph-trial-fill); --ph-bar-ink: var(--ph-trial-ink); }
 .is-trial-in-bar .ph-bar [data-place="try"] { border-radius: 12px; background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); box-shadow: inset 0 0 0 2px var(--ph-trial-ink); }
 .ph-bar :is(button, .ph-time) {
@@ -262,9 +265,9 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-page button:focus-visible { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
 
 .ph-sheet {
-    position: fixed; inset: auto 0 0; box-sizing: border-box; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0; border: 0;
+    position: fixed; inset: auto var(--ph-safe-right) 0 var(--ph-safe-left); box-sizing: border-box; width: auto; max-width: none; max-height: min(85dvh, 100dvh - var(--ph-safe-top)); margin: 0; padding: 0; border: 0;
     border-radius: 18px 18px 0 0; background: var(--ph-ground); color: var(--ph-ink); box-shadow: 0 -4px 24px oklch(0 0 0 / .3); overflow: hidden;
-    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .ph-sheet[open] { display: flex; flex-direction: column; }
 .ph-sheet:focus { outline: none; }
@@ -274,7 +277,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-close { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; }
 .ph-close svg { width: 24px; height: 24px; }
 .ph-sheet :is(button, a, input):focus-visible, .ph-choice:has(:focus-visible) { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
-.ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; }
+.ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + var(--ph-safe-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
 .ph-sheet:has(~ .ph-sheet[open]) { visibility: hidden; }
 .ph-sheet:has(~ .ph-sheet[open])::backdrop { display: none; }
 .ph-author { margin: 0 0 10px; color: var(--ph-quiet); }

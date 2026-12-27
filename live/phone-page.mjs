@@ -51,6 +51,15 @@ export async function openPhoneOnBoard (t, browser, query, options) {
   return page
 }
 
+// Android's Back, which Escape sends too. A browser with no `CloseWatcher`, as Safari, goes back in history.
+export async function pressBack (page) {
+  if (await page.evaluate(() => Boolean(window.CloseWatcher))) {
+    await page.keyboard.press('Escape')
+  } else {
+    await page.evaluate(() => history.back())
+  }
+}
+
 export const shade = (page) => page.evaluate(() => engine.setTool({ mode: 'surface', style: 1 }))
 
 export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
@@ -93,6 +102,8 @@ export async function openModes (t, browser, names, { board = { size: 9 }, ...op
   })
   await useTool(page, names[0])
   await settleTo(() => modeNames(page), names.slice(0, 8))
+  // A tap on a mode not yet drawn as the one in use would open its choices instead.
+  await settleTo(() => mode(page, names[0]).getAttribute('aria-pressed'), 'true')
   return page
 }
 
@@ -168,7 +179,7 @@ export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize
 
 // The events a touch screen sends, made in the page: only Chromium can be told to touch it. The engine's own handling of the
 // fingers (scrolling, zooming, its callouts) is not exercised.
-function sendTouchInPage ([type, places]) {
+async function sendTouchInPage ([type, places]) {
   const down = window.testFingers ??= new Map()
   const point = (kind, finger, buttons) => finger.target.dispatchEvent(new PointerEvent(kind, {
     bubbles: true, cancelable: true, composed: true, pointerType: 'touch', pointerId: finger.identifier + 2, isPrimary: finger.identifier === 0, button: 0, buttons, clientX: finger.clientX, clientY: finger.clientY
@@ -201,6 +212,8 @@ function sendTouchInPage ([type, places]) {
     send(lifted)
     lifted.forEach((finger) => down.delete(finger.identifier))
   }
+  // As a touch screen's events do, the next comes no sooner than the page has drawn this one.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 }
 
 // `touch(type, ...places)` sends where every finger down now is.

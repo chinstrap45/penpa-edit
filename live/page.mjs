@@ -198,7 +198,10 @@ function penpaAddress (served, solve = false, edit = false, phone = false) {
 }
 
 function onErrors (page, add) {
-  page.on('pageerror', (e) => add(e?.stack || String(e)))
+  page.on('pageerror', (e) => {
+    // The browser's notice that it puts a resize off to the next frame: no error, and only Playwright's WebKit passes it on as one.
+    if (!(inWebKitRun() && e.message === 'ResizeObserver loop completed with undelivered notifications.')) add(e?.stack || String(e))
+  })
   page.on('console', (m) => { if (m.type() === 'error') add(`console.error: ${m.text()}`) })
 }
 
