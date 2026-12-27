@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, puzzleSolveLinkInPage,
+  addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, puzzleSolveLinkInPage, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -228,6 +228,22 @@ describe('the rules on the phone page', () => {
       assert.deepEqual(await shadedCellIndices(page), [])
     })
   }
+
+  it('keep a typed key off the board under them', async (t) => {
+    const page = await openOnBoard(t, await madeUp())
+    await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
+    await tapCell(page, 0, 0)
+    await place(page, 'Menu').tap()
+    await sheet(page, 'Menu').getByRole('button', { name: 'Rules' }).tap()
+    await sheet(page, 'Made up').waitFor()
+    await page.keyboard.press('5')
+    await afterChange(page)
+    assert.equal(await readSolverDigits(page), '{}')
+    await page.keyboard.press('Escape')
+    await settleTo(() => sheetCount(page), 0)
+    await page.keyboard.press('5')
+    await settleTo(async () => (await readSolverDigits(page)).includes('5'), true, 'the same key types once the sheet is gone')
+  })
 
   it('open again from the menu, where a long text scrolls with Close in reach', async (t) => {
     const page = await openOnBoard(t, await linkOf({ rules: Array(80).fill(RULES).join('\n') }))
