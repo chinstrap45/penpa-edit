@@ -111,4 +111,5 @@ test/engine-share-fields.test.mjs merge=ours
 test/engine-edit-faults.test.mjs merge=ours
 test/engine-presses.test.mjs merge=ours
 test/engine-drag-undo.test.mjs merge=ours
+test/engine-key-number.test.mjs merge=ours
 test/make-solution.expected.json merge=ours
