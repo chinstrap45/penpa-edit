@@ -15,8 +15,10 @@ const LINK = '#m=solve&p=zVTfT6swGH3nryBN7pONwlAvI/FhvzQxbtfdzburZFk66AZaqBZwC0b
 const BOOT_MS = 600000
 const LISTEN_TRIES = 18
 
+// A connection of its own for each request: `simctl` blocks this process for so long on a slow runner that safaridriver drops
+// an idle one, and the next request on it is reset.
 async function ask (method, path, body) {
-  const response = await fetch(DRIVER + path, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(BOOT_MS) })
+  const response = await fetch(DRIVER + path, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json', connection: 'close' }, signal: AbortSignal.timeout(BOOT_MS) })
   const { value } = await response.json()
   if (!response.ok) throw new Error(`${method} ${path}: ${value.error}: ${value.message}`)
   return value
