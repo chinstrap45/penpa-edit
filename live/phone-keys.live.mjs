@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, key, keypad, layoutInPage, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf } from './phone-page.mjs'
+import { BOARDS, boardLink, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -155,30 +155,6 @@ describe('a second tap on the mode in use', () => {
     await settleTo(() => keyNames(page), DIGIT_KEYS)
   })
 })
-
-const LEAST_KEY_PX = 45
-const LEAST_GAP_PX = 6
-const OVER_BAR_PX = 10
-const columnsOf = (boxes) => new Set(boxes.map(({ left }) => left)).size
-
-function checkLayout ({ keys, modes, top, bar, scrolls }, where) {
-  const all = [...keys, ...modes]
-  const side = keys[0].right - keys[0].left
-  assert.ok(side >= LEAST_KEY_PX, `${where}: a key is ${side} px`)
-  assert.deepEqual(all.filter((box) => Math.abs(box.right - box.left - side) > 0.1 || Math.abs(box.bottom - box.top - side) > 0.1), [], `${where}: every key and mode is a ${side} px square`)
-  assert.ok(Math.min(...all.map((box) => box.top)) >= top, `${where}: none is over the board`)
-  assert.ok(Math.max(...all.map((box) => box.bottom)) <= bar - OVER_BAR_PX, `${where}: the lowest is ${bar - Math.max(...all.map((box) => box.bottom))} px over the bar`)
-  assert.ok(all.every((box) => box.left >= 0 && box.right <= 412), `${where}: all are on the screen`)
-  const tooNear = all.flatMap((a, i) => all.slice(i + 1).filter((b) =>
-    Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom) < LEAST_GAP_PX - 0.1))
-  assert.deepEqual(tooNear, [], `${where}: no two are nearer than ${LEAST_GAP_PX} px`)
-  assert.deepEqual(scrolls, [], `${where}: nothing scrolls`)
-  // One px more would not fit: the squares are held by the height or by the width.
-  const across = columnsOf(all)
-  const tallest = 4 * (side + 1) + 3 * LEAST_GAP_PX + 8 + OVER_BAR_PX > bar - top
-  const widest = across * (side + 1) + (across - 1) * LEAST_GAP_PX + 2 * 8 + LEAST_GAP_PX > 412
-  assert.ok(tallest || widest, `${where}: ${side} px keys leave room for larger ones`)
-}
 
 describe('the keys and modes', () => {
   for (const [name, board] of BOARDS) {

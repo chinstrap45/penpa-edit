@@ -40,9 +40,11 @@ function watchFramesInPage () {
   window.foreign = []
   const FOREIGN = '.ui-root, .ui-desk, .ui-card, .boot, .boot-card, .ui-paste-page, .ui-welcome, .swal2-popup, #puzzle-container > *'
   const look = () => {
-    if (document.querySelector('.ph-bar')) {
+    const bar = document.querySelector('.ph-bar')
+    if (bar) {
       window.frames++
-      window.firstBoxes ??= boxesInPage()
+      // The browser may draw a frame between two 32 KB pieces of the page, with the bar half read: something after it says it is whole.
+      if (bar.nextSibling) window.firstBoxes ??= boxesInPage()
       for (const node of document.querySelectorAll(FOREIGN)) {
         if (node.checkVisibility({ visibilityProperty: true })) window.foreign.push(node.className || node.id)
       }
@@ -143,14 +145,14 @@ describe('the board on the phone page', () => {
   it('marks a tapped cell, and Undo and Redo take it back and forth', async (t) => {
     const page = await openOnBoard(t, await madeUp())
     const enabled = () => Promise.all(PLACES.map((name) => place(page, name).isEnabled()))
-    assert.deepEqual(await enabled(), [false, false, false, false, true])
+    assert.deepEqual(await enabled(), [false, false, true, false, true])
     await shade(page)
     await tapCell(page, 1, 2)
     await settleTo(() => shadedCellIndices(page), [8])
-    assert.deepEqual(await enabled(), [true, false, false, false, true])
+    assert.deepEqual(await enabled(), [true, false, true, false, true])
     await place(page, 'Undo').tap()
     await settleTo(() => shadedCellIndices(page), [])
-    await settleTo(enabled, [false, true, false, false, true])
+    await settleTo(enabled, [false, true, true, false, true])
     await place(page, 'Redo').tap()
     await settleTo(() => shadedCellIndices(page), [8])
   })

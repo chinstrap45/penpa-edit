@@ -7,12 +7,14 @@
     --ph-bar-ground: oklch(0.3 0.017 264); --ph-bar-ink: oklch(0.955 0.006 264);
     --ph-bar: 56px;
     /* Four rows of the smallest key, 45px, 6px apart, under 8px and over the 10px that keep a thumb off the bar. */
-    --ph-keys-min: 216px; --ph-note: 0px;
+    --ph-keys-min: 216px; --ph-note: 0px; --ph-trial-strip: 52px;
+    --ph-trial-fill: oklch(0.9517 0.0508 88.57); --ph-trial-ink: oklch(0.3795 0.0810 72.61); --ph-trial-red: oklch(0.4750 0.1737 30.85);
 }
 :root.boot-dark {
     color-scheme: dark;
     --ph-ground: oklch(0.21 0.012 264); --ph-ink: oklch(0.955 0.006 264); --ph-quiet: oklch(0.76 0.02 263); --ph-line: oklch(0.4 0.02 264);
     --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255); --ph-key-ground: oklch(0.32 0.016 264);
+    --ph-trial-fill: oklch(0.3137 0.0502 84.67); --ph-trial-ink: oklch(0.9006 0.1064 84.68); --ph-trial-red: oklch(0.7971 0.1164 27.02);
 }
 
 html { background: var(--ph-ground); }
@@ -52,13 +54,23 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-note { box-sizing: border-box; height: calc(var(--ph-note) - 8px); margin: 8px 16px 0; overflow: hidden; color: var(--ph-quiet); line-height: 1.25; }
 /* The board gives the note its room, so the keys keep theirs. */
 .ph-page:has(.ph-note) { --ph-note: 72px; }
+.ph-page { --ph-over-keys: var(--ph-note); }
+.ph-page.has-trial-strip { --ph-over-keys: calc(var(--ph-note) + var(--ph-trial-strip)); }
+
+.ph-trial { box-sizing: border-box; height: var(--ph-trial-strip); padding: 0 4px 0 12px; display: flex; align-items: center; gap: 2px; background: var(--ph-trial-fill); color: var(--ph-trial-ink); white-space: nowrap; }
+.ph-trial [hidden], .ph-trial[hidden] { display: none; }
+.ph-trial-depth { flex: 1; font-size: min(15px, 3.64cqw); font-weight: 700; }
+.ph-trial-act { height: 44px; min-width: min(52px, 12.6cqw); padding: 0 min(8px, 1.9cqw); border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 min(15px, 3.64cqw)/1 var(--ph-font); }
+.ph-trial-act:active { background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); }
+.ph-trial-act:disabled { opacity: .4; }
+:is(.ph-trial-act, .ph-row).is-discard { color: var(--ph-trial-red); }
 
 /* Every key is the largest square that four rows and the columns leave: three of keys and none, one or two of modes. */
 .ph-play {
     --ph-gap: 6px; --ph-side: 8px; --ph-over-bar: 10px; --ph-parting: 12px; --ph-mode-columns: 1;
-    --ph-tall: calc((100cqh - var(--ph-note) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
+    --ph-tall: calc((100cqh - var(--ph-over-keys) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
     --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-parting) - (1 + var(--ph-mode-columns)) * var(--ph-gap)) / (3 + var(--ph-mode-columns))), 1px);
-    box-sizing: border-box; height: calc(100cqh - var(--ph-note)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
+    box-sizing: border-box; height: calc(100cqh - var(--ph-over-keys)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
     display: flex; align-items: center; justify-content: space-evenly; gap: var(--ph-parting);
 }
 .ph-play:has(.ph-modes[data-columns="2"]) { --ph-mode-columns: 2; }
@@ -111,11 +123,15 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-message p { margin: 0; }
 
 .ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ph-bar-ground); }
-.ph-bar button {
+.is-trial-in-bar { --ph-bar-ground: var(--ph-trial-fill); --ph-bar-ink: var(--ph-trial-ink); }
+.is-trial-in-bar .ph-bar [data-place="try"] { border-radius: 12px; background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); box-shadow: inset 0 0 0 2px var(--ph-trial-ink); }
+.ph-bar :is(button, .ph-time) {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--ph-bar); padding: 0; border: 0;
     background: transparent; color: var(--ph-bar-ink); font: 600 13px/1 var(--ph-font);
 }
 .ph-bar svg { width: 24px; height: 24px; }
+.ph-bar .ph-time { color: oklch(0.8058 0.1363 149.46); }
+.ph-bar [hidden] { display: none; }
 .ph-bar button:disabled { opacity: .4; }
 .ph-bar button:active { background: oklch(1 0 0 / .12); }
 :is(.ph-page, .ph-sheet) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -147,6 +163,10 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 .ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
 fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 0; }
+.ph-solved-title { margin: 0 0 8px; font-weight: 700; }
+.ph-solved-message { margin: 0 0 12px; white-space: pre-wrap; }
+.ph-copied:not(:empty) { padding: 4px 0 8px; }
+.ph-copied .ui-copy-field { box-sizing: border-box; width: 100%; height: 44px; margin-top: 8px; font: 16px var(--ph-font); }
 .ph-row > .ph-row-name { flex: 1; }
 .ph-choices { display: flex; gap: 6px; }
 .ph-choice { position: relative; display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; white-space: nowrap; }

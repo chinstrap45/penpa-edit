@@ -276,9 +276,9 @@ describe('the phone page\'s vibration', () => {
         await tapCell(page, 2, 2)
         await key(page, 'Erase').tap()
       }), tapped, `${name}: a tap on the board and one on a key`)
-      assert.equal(await place(page, 'Try').isDisabled(), true)
+      assert.equal(await place(page, 'Tools').isDisabled(), true)
       assert.deepEqual(await during(async () => {
-        const { x, y, width, height } = await place(page, 'Try').boundingBox()
+        const { x, y, width, height } = await place(page, 'Tools').boundingBox()
         await page.touchscreen.tap(x + width / 2, y + height / 2)
       }), [], `${name}: a disabled button`)
       assert.deepEqual(await during(async () => {

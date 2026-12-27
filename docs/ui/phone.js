@@ -8,7 +8,7 @@
   const { openPins } = window.pinList
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneSheet, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
   const BOARD_MARGIN_PX = 6
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
@@ -61,15 +61,21 @@
     ])
   }
 
+  let tryPlace = null
+
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    place('undo').disabled = !canUndo
-    place('redo').disabled = !canRedo
+    // A pause hides the board, and an undo would change it unseen.
+    const { covered } = engine.getTimer()
+    place('undo').disabled = !canUndo || covered
+    place('redo').disabled = !canRedo || covered
   }
 
   function sayNotSaved (what) {
     if (part('note') === null) {
       part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, [`${what} being saved in this browser. Keep the page open until you finish.`]))
+      // The note takes room the strip of a Try may have.
+      tryPlace?.render()
     }
   }
 
@@ -116,12 +122,15 @@
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
     mountTouch(board)
+    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'))
+    phoneSolved.mount(place('try'))
     mountKeys()
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', openMenu)
     place('menu').disabled = false
     engine.on('change', renderBar)
+    engine.on('timer', renderBar)
     renderBar()
     cellPicking.mount(place('tools'), part('keys'))
     vibration.watchTaps(board)
