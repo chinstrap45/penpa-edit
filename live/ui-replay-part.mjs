@@ -29,12 +29,11 @@ const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].
 //   genre/masyu: a drag through points halfway between two others on solve.html, whose scaled cells leave no whole pixel
 //   on the recorded point;
 //   genre/yin-yang: a drag whose point on the board's edge scales to a pixel just outside the canvas on solve.html;
-//   genre/kropki: a Sudoku drag along exact cell corners, where main.js ignores a selecting drag's move;
 //   grid/uniform-special: a point exactly midway between two, whose whole pixel the lower index wins, so only a pixel
 //   a step further out reaches the recorded one;
 //   setter/square, setter/penrose-p3: the layer switch and the setter-only tools, on a square grid and a tiling.
 const GENERATED_SAMPLE = ['genre/compass', 'genre/shimaguni', 'paint/multicolor-clear-keys', 'genre-tool/combi-linedir',
-  'genre/alternation', 'genre/masyu', 'genre/yin-yang', 'genre/kropki', 'grid/uniform-special', 'setter/square', 'setter/penrose-p3']
+  'genre/alternation', 'genre/masyu', 'genre/yin-yang', 'grid/uniform-special', 'setter/square', 'setter/penrose-p3']
 
 async function uiReplayIds (ids, all = process.env.REPLAY_UI_CORPUS === 'all') {
   if (all) return ids
