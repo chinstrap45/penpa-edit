@@ -30,6 +30,8 @@
       "PenpaIO",
       "PenpaProgress",
       "PenpaText",
+      "KEPT_LIMIT",
+      "keptList",
       "PatchRedraw",
       "Puzzle",
       "Puzzle_square",

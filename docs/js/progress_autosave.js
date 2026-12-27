@@ -296,40 +296,33 @@ function keepThumbnailNow () {
 // `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the address data the page opened on
 // (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under. Past UNSOLVED_LIMIT the oldest leaves the
 // list only: its progress stays.
-const UNSOLVED_LIMIT = 100
+// eslint-disable-next-line no-unused-vars -- the live tests read it
+const UNSOLVED_LIMIT = KEPT_LIMIT
 const UNSOLVED_INDEX_KEY = 'chinstrap-unsolved-v1'
 // Holds the hash, so Penpa+'s Clear all (which removes every key with "penpa") removes the thumbnail with the progress.
 const UNSOLVED_THUMB_KEY = (hash) => `${UNSOLVED_INDEX_KEY}:${hash}:thumb`
 const OPENED_DATA = location.search + location.hash
 
 const UnsolvedPuzzles = (function () {
-  // Writes run one after another, since each reads and rewrites the index.
-  let writing = Promise.resolve()
-  const queue = (job) => {
-    const done = writing.then(job)
-    writing = done.catch(() => {})
-    return done
-  }
-
-  // `strict` is for showing the list, which reports a damaged one; saving starts a new list over it.
-  async function readIndex ({ strict = false } = {}) {
-    const stored = await localforage.getItem(UNSOLVED_INDEX_KEY)
-    if (stored !== null && !Array.isArray(stored)) {
-      if (strict) {
-        throw new Error('the stored list is damaged')
-      }
-      console.warn('unsolved puzzles: the stored list is not a list, so a new one starts:', stored)
-    }
-    return Array.isArray(stored) ? stored : []
-  }
   const removeThumbnail = (hash) => removeThumbnailAt(UNSOLVED_THUMB_KEY(hash))
+  const list = keptList({
+    key: UNSOLVED_INDEX_KEY,
+    idOf: (entry) => entry.hash,
+    onDamaged: (stored) => console.warn('unsolved puzzles: the stored list is not a list, so a new one starts:', stored),
+    onDrop: (entry) => removeThumbnail(entry.hash)
+  })
 
   const isSolved = (puzzleId) => localStorage.getItem(solvedMarkKey(puzzleId)) !== null
 
-  async function forgetEntry (hash) {
+  // What goes with a row as it leaves the list.
+  async function eraseThumbnail (hash) {
     dropWaitingThumbnail(UNSOLVED_THUMB_KEY(hash))
-    await localforage.setItem(UNSOLVED_INDEX_KEY, (await readIndex()).filter((entry) => entry.hash !== hash))
     await removeThumbnail(hash)
+  }
+
+  async function forgetEntry (hash) {
+    await list.drop(hash)
+    await eraseThumbnail(hash)
   }
 
   return {
@@ -342,16 +335,11 @@ const UnsolvedPuzzles = (function () {
     keep (hash) {
       const { title, author } = engine.getInfo()
       const entry = { hash, data: OPENED_DATA, title: title.trim(), author: author.trim(), changed: Date.now(), puzzleId: engine.getOriginalPuzzleId() }
-      return queue(async () => {
+      return list.queue(async () => {
         if (isSolved(entry.puzzleId)) {
           return forgetEntry(hash)
         }
-        const next = [entry, ...(await readIndex()).filter((kept) => kept.hash !== hash)]
-        const dropped = next.splice(UNSOLVED_LIMIT)
-        await localforage.setItem(UNSOLVED_INDEX_KEY, next)
-        for (const old of dropped) {
-          await removeThumbnail(old.hash)
-        }
+        await list.put(entry)
       })
     },
 
@@ -361,43 +349,43 @@ const UnsolvedPuzzles = (function () {
         return []
       }
       const keys = new Set(await localforage.keys())
-      return (await readIndex({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
+      return (await list.read({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
     },
 
     thumbnail: (hash) => readThumbnailAt(UNSOLVED_THUMB_KEY(hash)),
 
     // Forgets the puzzle's entry and thumbnail; its progress stays.
-    forget: (hash) => queue(() => forgetEntry(hash)),
+    forget: (hash) => list.queue(() => forgetEntry(hash)),
 
     // Removes the puzzle's entry, thumbnail and solve progress (Penpa+'s own entry for it too), and resolves to the function that puts them back.
-    remove: (hash) => queue(async () => {
-      const entry = (await readIndex()).find((kept) => kept.hash === hash)
-      const held = {
-        thumbnail: await localforage.getItem(UNSOLVED_THUMB_KEY(hash)),
-        progress: await SolveProgress.read(hash),
-        penpa: await localforage.getItem(hash),
-        legacy: localStorage.getItem(hash)
-      }
-      await forgetEntry(hash)
-      await SolveProgress.remove(hash)
-      await PenpaProgress.clearPuzzle(hash)
-      await localforage.removeItem(hash)
-      return () => queue(async () => {
-        const puts = [[UNSOLVED_THUMB_KEY(hash), held.thumbnail], [SolveProgress.key(hash), held.progress], [hash, held.penpa]]
-        for (const [key, value] of puts) {
-          if (value !== null) {
-            await localforage.setItem(key, value)
+    async remove (hash) {
+      const { putBack } = await list.remove(hash, {
+        hold: async () => ({
+          thumbnail: await localforage.getItem(UNSOLVED_THUMB_KEY(hash)),
+          progress: await SolveProgress.read(hash),
+          penpa: await localforage.getItem(hash),
+          legacy: localStorage.getItem(hash)
+        }),
+        erase: async () => {
+          await eraseThumbnail(hash)
+          await SolveProgress.remove(hash)
+          await PenpaProgress.clearPuzzle(hash)
+          await localforage.removeItem(hash)
+        },
+        restore: async (held) => {
+          const puts = [[UNSOLVED_THUMB_KEY(hash), held.thumbnail], [SolveProgress.key(hash), held.progress], [hash, held.penpa]]
+          for (const [key, value] of puts) {
+            if (value !== null) {
+              await localforage.setItem(key, value)
+            }
+          }
+          if (held.legacy !== null) {
+            localStorage.setItem(hash, held.legacy)
           }
         }
-        if (held.legacy !== null) {
-          localStorage.setItem(hash, held.legacy)
-        }
-        if (entry) {
-          const restored = [entry, ...(await readIndex()).filter((kept) => kept.hash !== hash)]
-          await localforage.setItem(UNSOLVED_INDEX_KEY, restored.sort((a, b) => b.changed - a.changed).slice(0, UNSOLVED_LIMIT))
-        }
       })
-    })
+      return putBack
+    }
   }
 })()
 
