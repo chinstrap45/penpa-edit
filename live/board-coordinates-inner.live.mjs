@@ -150,16 +150,19 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     })
   }
 
-  it('moves the labels off a mark on the frame, and leaves them for a line along it or a mark inside (#1200)', async () => {
+  it('moves the labels off a mark on the frame, and leaves them for a line along it or a corner digit in a cell (#1200)', async () => {
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
-    // Draws one solver's entry on the frame's top edge or the first inner corner, and answers whether the margin is still covered.
+    // Draws one solver's entry on or by the frame, and answers whether the margin is still covered.
     const isCoveredWith = (what) => page.evaluate(async (what) => {
       const [edge] = Object.entries(pu.frame).find(([, style]) => style === 2)
       const [a, b] = edge.split(',').map(Number)
       const middle = pu.point.findIndex((p) => Math.abs(p.x - (pu.point[a].x + pu.point[b].x) / 2) < 1 && Math.abs(p.y - (pu.point[a].y + pu.point[b].y) / 2) < 1)
-      const inner = pu.point[pu.centerlist[0]].surround.find((id) => pu.point[id].x > pu.point[pu.centerlist[0]].x && pu.point[id].y > pu.point[pu.centerlist[0]].y)
+      // A small number's point in the first cell, a quarter cell in from the frame.
+      const first = pu.point[pu.centerlist[0]]
+      const small = pu.point.findIndex((p) => p.type !== 0 && Math.abs(first.x - p.x - pu.size / 4) < 2 && Math.abs(first.y - p.y - pu.size / 4) < 2)
+      if (small === -1) throw new Error('no small-number point in the first cell')
       const [feature, key, value] = {
-        middle: ['number', middle, ['5', 2, '1']], corner: ['number', a, ['5', 2, '1']], x: ['lineE', middle, 98], line: ['lineE', edge, 3], inner: ['number', inner, ['5', 2, '1']]
+        middle: ['number', middle, ['5', 2, '1']], corner: ['number', a, ['5', 2, '1']], x: ['lineE', middle, 98], line: ['lineE', edge, 3], small: ['numberS', small, ['5', 2]]
       }[what]
       pu.pu_a[feature][key] = value
       pu.redraw()
@@ -171,7 +174,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       return [isCovered, document.querySelector('.ui-margin-cover') !== null]
     }, what)
     for (const what of ['middle', 'corner', 'x']) assert.deepEqual(await isCoveredWith(what), [false, true], `${what}: the margin is bare while the mark is there, and covered again after`)
-    for (const what of ['line', 'inner']) assert.deepEqual(await isCoveredWith(what), [true, true], `${what}: the margin stays covered`)
+    for (const what of ['line', 'small']) assert.deepEqual(await isCoveredWith(what), [true, true], `${what}: the margin stays covered`)
     await context.close()
   })
 
