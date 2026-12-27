@@ -316,7 +316,7 @@
    ]
   },
   {
-   "step": 22,
+   "step": 20,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -376,7 +376,7 @@
    ]
   },
   {
-   "step": 27,
+   "step": 25,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -436,7 +436,7 @@
    ]
   },
   {
-   "step": 30,
+   "step": 28,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -496,7 +496,7 @@
    ]
   },
   {
-   "step": 33,
+   "step": 31,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -556,7 +556,7 @@
    ]
   },
   {
-   "step": 34,
+   "step": 32,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -625,7 +625,7 @@
    ]
   },
   {
-   "step": 35,
+   "step": 33,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -694,7 +694,7 @@
    ]
   },
   {
-   "step": 36,
+   "step": 34,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -987,7 +987,7 @@
    ]
   },
   {
-   "step": 37,
+   "step": 35,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -1280,7 +1280,7 @@
    ]
   },
   {
-   "step": 38,
+   "step": 36,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -1663,7 +1663,7 @@
    ]
   },
   {
-   "step": 39,
+   "step": 37,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -2046,7 +2046,7 @@
    ]
   },
   {
-   "step": 40,
+   "step": 38,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -2441,7 +2441,7 @@
    ]
   },
   {
-   "step": 41,
+   "step": 39,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
