@@ -35,8 +35,9 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-board:empty { height: min(100cqw, var(--ph-board-max)); }
 .ph-board > * { position: relative; }
 .ph-board, .ph-board canvas { touch-action: none; }
-/* Said of the canvas itself: WebKit computes `auto` on it under a page that says none. */
-.ph-board canvas { display: block; user-select: none; -webkit-user-select: none; }
+.ph-board canvas { display: block; }
+/* Said of each itself: WebKit computes `auto` on a canvas and on a button under a page that says none. */
+:is(.ph-page, .ph-sheet) :is(button, button *, canvas) { user-select: none; -webkit-user-select: none; }
 .boot-dark .ph-board.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
 
 /* The numbers of a board as high as its room push the grid down to the hint's place, so the hint has the 8px over the keys alone. */
