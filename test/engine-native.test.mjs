@@ -139,3 +139,14 @@ describe('a link that fails to load', () => {
     assert.deepEqual(failed(false), ['popup', 'blank board'])
   })
 })
+
+describe('the cell size a link states on a page that draws at its own size', () => {
+  it('is the drawn one', () => {
+    const size = inEngine(loadEngine(), () => {
+      pu.writes_drawn_size = true
+      pu.size = 60
+      return pu.__export_text_shared(false).split('\n')[0].split(',')[3]
+    })
+    assert.equal(size, '60')
+  })
+})

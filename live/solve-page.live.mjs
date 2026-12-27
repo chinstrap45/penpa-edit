@@ -314,12 +314,14 @@ describe('the theme', () => {
   })
 })
 
-// A rename of main.js's key handler would leave the gate unable to wrap it; onKey refuses then, so the UI
-// fails loudly instead of leaving every key ungated.
-describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
+// A key handler main.js adds without the gate would get every key; onKey refuses then, so the UI
+// fails loudly instead of leaving it ungated.
+describe('the key gate with one of Penpa+\'s key handlers left out of it', () => {
   it('makes engine.onKey throw', async (t) => {
-    const renamed = readFileSync(new URL('../docs/js/main.js', import.meta.url), 'utf8').replaceAll('onKeyUp', 'onKeyRelease')
-    const setup = (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: renamed }))
+    const main = readFileSync(new URL('../docs/js/main.js', import.meta.url), 'utf8')
+    const ungated = main.replace('gated(onKeyUp)', 'onKeyUp')
+    assert.notEqual(ungated, main, 'the planted line found its place')
+    const setup = (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: ungated }))
     const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, setup })
     t.after(() => context.close())
     const message = await page.evaluate(() => engine.ready.then(() => {

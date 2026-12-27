@@ -1515,8 +1515,8 @@ class Puzzle {
   /// ////SAVE/////////
 
   __export_text_shared (multisolution, drawEdges = this.draw_edges) {
-    // caneff: the size the puzzle came with, never the fitted one
-    const size = Math.min(this.link_size, CELL_SIZE_MAX)
+    // caneff: the size the puzzle came with, never a fitted one
+    const size = Math.min(this.writes_drawn_size ? this.size : this.link_size, CELL_SIZE_MAX)
     // Scaled through the cell count, `canvasx / this.size`: index.html reads the canvas size with parseInt, and scaling by
     // `size / this.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
     const canvasx = this.canvasx / this.size * size

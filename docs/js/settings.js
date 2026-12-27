@@ -608,6 +608,8 @@ const puzzleHost = {
     puzzle.ctx = puzzle.canvas.getContext('2d')
     puzzle.obj = document.getElementById('dvique')
     this.handSettings(puzzle)
+    // index.html draws at the size the user picks, so its links state that one; the built pages fit the board to the window.
+    puzzle.writes_drawn_size = !window.solvePage
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))
