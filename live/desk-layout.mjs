@@ -200,3 +200,9 @@ export async function tryTwice (page) {
   await tryButton.click()
   await page.getByText('Trial 2', { exact: true }).waitFor()
 }
+
+// With all three closed, the solve page's right column is as narrow as its controls, and every action is in "⋯".
+export const setRightCardsClosed = (page, closed) => page.evaluate(async (isClosed) => {
+  const { setCardClosed } = await window.deskReady
+  for (const id of ['pins', 'mode', 'recent']) setCardClosed(id, isClosed)
+}, closed)

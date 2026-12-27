@@ -113,16 +113,14 @@
     return { node, show }
   }
 
-  // A menu of actions, each `{ label, run, icon }`. `items` holds the menu items in the same order. With an icon on one item, each keeps
-  // the room of one, so the labels line up.
+  // A menu of actions, each `{ label, run, icon }`. `items` holds the menu items in the same order.
   function actionMenu (trigger, actions, attrs = {}) {
     trigger.setAttribute('slot', 'trigger')
-    const hasIcons = actions.some(({ icon }) => icon)
     const items = actions.map(({ label, icon }) => {
       const item = el('wa-dropdown-item', { value: label }, [label])
-      if (hasIcons) {
+      if (icon) {
         const slot = el('span', { slot: 'icon', class: 'ui-item-icon' })
-        slot.innerHTML = icon ? svgIcon(icon) : ''
+        slot.innerHTML = svgIcon(icon)
         item.prepend(slot)
       }
       return item

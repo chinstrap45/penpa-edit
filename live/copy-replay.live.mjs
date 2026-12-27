@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { controlButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseMore, moreItem, allowClipboard, readClipboard } from './page.mjs'
+import { controlButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseAction, moreItem, openMore, allowClipboard, readClipboard } from './page.mjs'
+import { setRightCardsClosed } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
@@ -9,7 +10,7 @@ const browser = useBrowser()
 // Cells and digits in an order that is not the board's, so a replay in board order would show.
 const MOVES = [[SHADED_CELL, '3'], [DIGIT_CELL, '1'], [MARK_CELL, '2']]
 
-const copyReplay = (page) => chooseMore(page, 'Copy replay link')
+const copyReplay = (page) => chooseAction(page, 'Copy replay link')
 
 async function openSolver (t) {
   const opened = await openNumberBoard(browser())
@@ -115,7 +116,9 @@ describe('Copy replay link', () => {
       // Past the timeouts that hand the focus back to the board.
       window.menuClosed = new Promise((resolve) => document.querySelector('.ui-more').addEventListener('wa-after-hide', () => setTimeout(resolve, 200), { once: true }))
     })
-    await copyReplay(page)
+    await setRightCardsClosed(page, true)
+    await openMore(page)
+    await moreItem(page, 'Copy replay link').click()
     await page.evaluate(() => window.menuClosed)
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Link to copy')
   })
@@ -135,6 +138,6 @@ describe('Copy replay link', () => {
     t.after(() => context.close())
     await controlButton(page, 'Share').waitFor()
 
-    assert.equal(await moreItem(page, 'Copy replay link').count(), 0)
+    assert.equal(await controlButton(page, 'Copy replay link').count(), 0)
   })
 })

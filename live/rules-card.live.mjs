@@ -70,7 +70,7 @@ describe('the Rules card', () => {
   it('counts rules made only of spaces and line breaks as none', async () => {
     const page = await open(' \n  \n')
     await page.getByRole('region', { name: 'Rules' }).waitFor()
-    assert.equal(await body(page).isVisible(), false, 'the header alone')
+    assert.equal(await body(page).innerText(), 'No answer check')
   })
 
   it('sizes the Rules card for the link it opens, whatever layout another link kept', async () => {
@@ -81,7 +81,7 @@ describe('the Rules card', () => {
       await loadLink(page, first)
       await loadLink(page, second)
       if (second === without) {
-        assert.equal(await body(page).isVisible(), false, 'a link with no rules shows the header alone')
+        assert.equal(await body(page).innerText(), 'No answer check', 'a link with no rules shows that line alone')
       } else {
         const overflow = await settle(() => body(page).evaluate((b) => b.scrollHeight - b.clientHeight), 0)
         assert.equal(overflow, 0, 'a link with rules shows all of them')

@@ -74,7 +74,11 @@ describe('the header and corner buttons on a laptop screen', () => {
       'Discard all': 'Undo everything entered since the first trial began, and end every trial',
       Pause: 'Pause F4',
       Cards: 'Cards',
-      More: 'More',
+      Restart: 'Restart',
+      'Copy replay link': 'Copy replay link',
+      'Set a puzzle': 'Set a puzzle',
+      'Add or remove rows and columns': 'Add or remove rows and columns',
+      'Penpa+': 'Penpa+',
       Help: 'Help ?',
       Settings: 'Settings'
     }

@@ -3,7 +3,7 @@
 import fc from 'fast-check'
 import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, headPoint, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk, chooseMore } from '../page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk, chooseAction } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
@@ -531,7 +531,7 @@ export const KINDS = [
     arg: fc.boolean(),
     label: (confirm) => `Restart and ${confirm ? 'confirm' : 'cancel'}`,
     run: async (page, confirm) => {
-      await chooseMore(page, 'Restart')
+      await chooseAction(page, 'Restart')
       const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
       await dialog.waitFor()
       await button(page, confirm ? 'Restart puzzle' : 'Cancel').click()

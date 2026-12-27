@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseMore } from './page.mjs'
+import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -10,7 +10,7 @@ const browser = useBrowser()
 const penpaLink = readPenpaLink()
 
 const entered = async (page) => (await board(page)).entered
-const open = (page) => chooseMore(page, 'Penpa+')
+const open = (page) => chooseAction(page, 'Penpa+')
 
 async function openWithEntries () {
   const link = await makeNumberSolveLink(browser())
@@ -30,7 +30,7 @@ async function openWithEntries () {
   return { ...opened, made, link }
 }
 
-describe('the "⋯" menu\'s Penpa+', () => {
+describe('the Penpa+ action', () => {
   it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
     const { context, page, made } = await openWithEntries()
     await open(page)

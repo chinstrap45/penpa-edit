@@ -69,7 +69,11 @@ wa-tooltip kbd { margin-left: 4px; }
     border-radius: var(--ui-radius-l);
 }
 .ui-corner-right { justify-content: flex-end; }
-.ui-corner-controls { flex: none; display: flex; align-items: center; gap: 1px; }
+:is(.ui-corner-controls, .ui-corner-actions) { flex: none; display: flex; align-items: center; gap: 1px; }
+.ui-corner-actions .ui-head-divider { background: var(--ui-bar-soft-ink); margin: 0 calc(6px * var(--ui-text-scale)); }
+/* The corner at its least, for desk.js to measure. "⋯" is a `wa-dropdown`, whose own display is `contents`. */
+.ui-corner.is-least .ui-corner-actions > :not(.ui-more) { display: none; }
+.ui-corner.is-least .ui-more[hidden] { display: contents !important; }
 /* The bar is dark in both themes. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
 :is(.ui-corner, .ui-view-panel) wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
 .ui-corner wa-button { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(25px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
@@ -130,10 +134,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column > .ui-card-mode.is-sized { min-height: max(170px, var(--ui-content-height, 170px)); }
 .ui-column .ui-body { flex: 1 1 auto; min-height: 0; }
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
-.ui-card.is-folded .ui-body { display: none; }
+.ui-card.is-folded:not(.is-line-alone) .ui-body { display: none; }
 /* The title bar's buttons that act on the body go with it (Chris, 2026-12-05). */
 .ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all, .ui-pins-hint) { display: none; }
-.ui-card.is-folded .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
+.ui-card.is-folded:not(.is-line-alone) .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
 .ui-column .ui-head { cursor: grab; touch-action: none; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
 .ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
@@ -239,7 +243,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-head .ui-view-panel wa-button:hover::part(base) { background: var(--ui-bar-lift); }
 .ui-more { --wa-color-text-normal: var(--ui-bar-ink); --wa-color-neutral-fill-normal: var(--ui-bar-lift); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-more wa-dropdown-item { color: var(--ui-bar-ink); }
-.ui-more wa-divider { --color: oklch(1 0 0 / .16); }
 .ui-item-icon { display: flex; width: calc(16px * var(--ui-text-scale)); }
 .ui-item-icon svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:first-of-type)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
@@ -297,6 +300,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-rules-marker { flex: none; white-space: pre; }
 .ui-rules-item-text { min-width: 0; }
 .ui-rules-line a { color: var(--ui-accent-deep); }
+.ui-answer-check { width: fit-content; margin-top: 8px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); color: var(--ui-label-ink); }
+/* With no rules text the line is all the card has under its header. */
+.is-line-alone .ui-body { min-height: 0; padding-block: 4px; }
+.is-line-alone .ui-answer-check { margin-top: 0; }
 
 .ui-mode { font-size: .86em; opacity: .72; }
 
@@ -456,7 +463,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-timer.is-paused { color: var(--ui-timer-dim); }
 .ui-timer.is-solved { color: oklch(0.48 0.13 150); }
 .ui-dark .ui-timer.is-solved { color: oklch(0.8058 0.1363 149.46); }
-.ui-answer-check { padding: 6px 10px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
 
 /* The trial strip, across the top of the Board card (#942). */
 .ui-root { --ui-trial-fill: oklch(0.9517 0.0508 88.57); --ui-trial-ink: oklch(0.3795 0.0810 72.61); --ui-trial-red: oklch(0.4750 0.1737 30.85); }
@@ -494,6 +500,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-solution-layer .ui-root:not(.ui-dark) .ui-head { color: var(--ui-note-ink); }
 .ui-solution-layer .ui-dark .ui-head, .ui-solution-layer .ui-dark .ui-preset-save::part(base) { color: var(--ui-head-ink); }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
+.ui-dark .ui-answer-check { color: oklch(0.74 0.015 264); }
 .ui-dark .ui-rules-line a { color: #8fb4ff; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
 .ui-dark .ui-paused-hint { color: #a9b0bd; }
