@@ -43,13 +43,15 @@ function openPage (store, { openId } = {}) {
     sessionStorage: session,
     crypto,
     structuredClone,
+    BroadcastChannel: class { postMessage () {} },
     setTimeout,
     clearTimeout,
     devicePixelRatio: 1,
     addEventListener: () => {},
     location: { search: '', hash: '#m=solve&p=x', pathname: '/edit.html', assign: () => {} },
     history: { replaceState: () => {} },
-    navigator: { locks: { request: async (name, options, held) => { held({}) } } },
+    // The list's lock is asked for with no options and waits for its job; a saved puzzle's is taken and not waited for.
+    navigator: { locks: { request: async (name, options, held) => { if (!held) return options({}); held({}) } } },
     document: {
       cookie: '',
       addEventListener: () => {},
@@ -264,5 +266,38 @@ describe('Unsolved puzzles over the kept list', () => {
     const entry = { hash: 'penpaOld', data: '?a#b', title: 'Old one', author: 'Test Setter', changed: 5, puzzleId: 'idOld' }
     const store = memoryStore({ [UNSOLVED_INDEX]: [entry], [progress('penpaOld')]: 'm=solve&p=x' })
     assert.deepEqual(plain(await openPage(store).unsolved.list()), [entry])
+  })
+})
+
+describe('two tabs deleting and adding at once', () => {
+  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
+  function slowStore (stored) {
+    const store = memoryStore(stored)
+    const getItem = store.getItem
+    store.getItem = async (key) => {
+      const value = await getItem(key)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return value
+    }
+    return store
+  }
+  const tabOver = (localforage) => {
+    const { sandbox } = loadScripts(['js/kept_list.js'], { localforage, navigator })
+    return sandbox.keptList({ key: SAVED_INDEX, idOf: (entry) => entry.id })
+  }
+  const entry = (id, changed) => ({ id, title: id, changed })
+  const ids = (store) => store.items.get(SAVED_INDEX).map((kept) => kept.id).sort()
+  it('keeps the other tab\'s row through a delete, and through its Undo', async () => {
+    const store = slowStore({ [SAVED_INDEX]: [entry('old', 1)] })
+    const [first, second] = [tabOver(store), tabOver(store)]
+    // The other tab's add is asked for as the step before each of the delete's writes runs, so the two overlap.
+    let added
+    const addAs = (id, changed) => { added = second.put(entry(id, changed)) }
+    const { putBack } = await first.remove('old', { hold: async () => addAs('new', 2), erase: async () => {}, restore: async () => addAs('newer', 3) })
+    await added
+    assert.deepEqual(ids(store), ['new'])
+    await putBack()
+    await added
+    assert.deepEqual(ids(store), ['new', 'newer', 'old'])
   })
 })

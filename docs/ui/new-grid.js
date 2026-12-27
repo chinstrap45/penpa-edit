@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, dialogAsked, el, formDialog, onDeskReady } = window.uiKit
+  const { DIALOG, askToLoseUnsaved, dialogAsked, el, formDialog, onDeskReady } = window.uiKit
 
   onDeskReady(({ root }) => {
     const types = engine.listGridTypes()
@@ -43,14 +43,25 @@
     })
     showFields()
 
+    // Set for the one run that follows a "Make it anyway".
+    let discard = false
+
     async function create () {
+      const options = { discard }
+      discard = false
       say(null)
       submit.toggleAttribute('disabled', true)
       try {
         // A grid that could not be kept does not reload the page.
         window.boardCoordinates.endPick()
-        const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])))
-        if (!result.created) {
+        const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])), options)
+        if (result.unsaved) {
+          const onConfirm = () => {
+            discard = true
+            run()
+          }
+          askToLoseUnsaved(root, { reason: result.unsaved, confirm: 'Make it anyway', onConfirm })
+        } else if (!result.created) {
           say(result.message)
         }
         return result.created

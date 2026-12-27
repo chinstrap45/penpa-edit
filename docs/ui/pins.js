@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { openPins, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, iconButton, onDeskReady, toolNameNodes, clamp } = window.uiKit
+  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp } = window.uiKit
 
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
@@ -43,11 +43,17 @@
     return e.getModifierState('CapsLock') || (isLetter && (e.key === e.key.toUpperCase()) !== e.shiftKey)
   }
 
-  onDeskReady(({ cards, fit, relayout }) => {
+  onDeskReady(({ root, cards, fit, relayout }) => {
     const tools = engine.listTools()
     const toolOf = (pin) => findTool(tools, pin)
 
-    const list = openPins()
+    function sayNotSaved () {
+      const notice = floatingNotice()
+      noticeStack(root).append(notice.node)
+      notice.show('Your pins cannot be saved: this browser\'s storage is full or blocked. They work until you close this page.')
+    }
+
+    const list = openPins({ onSaveFailed: sayNotSaved })
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))

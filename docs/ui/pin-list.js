@@ -124,15 +124,17 @@
 
   // `saved` is `{ pins, colours }` as `state()` gave it, or null on a first visit, which starts from `seed()`. `seed` is called again on
   // each reseed, since the Tab set names the sub-mode Penpa+ now remembers for Shape, Special and Composite. An `offerUndo(undo)` passed
-  // to a change is called with the function that takes the change back. `save(state)` runs on every change, before the listeners.
-  function createPinList ({ tools, saved, seed, save = () => {} }) {
+  // to a change is called with the function that takes the change back. `load()` gives the stored `{ pins, colours }`, which another tab may
+  // have changed, or null to keep this list's own; every change starts from it. `save(state)` runs on every change, before the listeners.
+  function createPinList ({ tools, saved, seed, load = () => null, save = () => {} }) {
     const isOffered = (tool) => Boolean(findTool(tools, tool))
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
     let cursor = -1
     let pins = (saved ? saved.pins : seed()).filter(isOffered).map(toolRef)
     // A colour number is kept after its tool is unpinned, so pinning it again finds its own.
-    const colours = Object.fromEntries(Object.entries(saved?.colours ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0))
+    const usable = (stored) => Object.fromEntries(Object.entries(stored ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0))
+    const colours = usable(saved?.colours)
 
     const indexOf = (tool) => pins.findIndex((p) => toolKey(p) === toolKey(tool))
 
@@ -155,21 +157,47 @@
       listeners.forEach((listener) => listener())
     }
 
+    function sync () {
+      const stored = load()
+      if (!stored) {
+        return
+      }
+      const cursorPin = pins[cursor]
+      pins = stored.pins.filter(isOffered).map(toolRef)
+      Object.assign(colours, usable(stored.colours))
+      cursor = cursorPin ? indexOf(cursorPin) : -1
+    }
+
     function replace (entries, offerUndo) {
+      sync()
       const earlier = list.snapshot()
       pins = entries.filter(isOffered).map(toolRef)
+      const placed = list.snapshot()
       changed()
-      offerUndo?.(() => replace(earlier))
+      offerUndo?.(() => {
+        sync()
+        // A pin another tab has added since stays, after the ones put back.
+        const own = new Set([...earlier, ...placed].map(toolKey))
+        earlier.push(...pins.filter((pin) => !own.has(toolKey(pin))))
+        replace(earlier)
+      })
     }
 
     function remove (tool, offerUndo) {
+      if (indexOf(tool) < 0) {
+        return
+      }
+      sync()
       const index = indexOf(tool)
       if (index < 0) {
+        // Another tab removed it: the strip is drawn without it.
+        changed()
         return
       }
       const [removed] = pins.splice(index, 1)
       changed()
       offerUndo?.(() => {
+        sync()
         if (indexOf(removed) < 0) {
           pins.splice(Math.min(index, pins.length), 0, removed)
           changed()
@@ -197,11 +225,20 @@
           remove(tool, offerUndo)
           return
         }
-        pins.push(toolRef(tool))
+        sync()
+        // Another tab may have pinned it, and a click on "Pin" leaves it pinned.
+        if (indexOf(tool) < 0) {
+          pins.push(toolRef(tool))
+        }
         changed()
       },
       move (tool, target, before) {
         if (toolKey(tool) === toolKey(target) || indexOf(tool) < 0 || indexOf(target) < 0) {
+          return
+        }
+        sync()
+        if (indexOf(tool) < 0 || indexOf(target) < 0) {
+          changed()
           return
         }
         const cursorPin = pins[cursor]
@@ -210,9 +247,13 @@
         cursor = pins.indexOf(cursorPin)
         changed()
       },
-      // Changes no pin's place, so the listeners are not called.
+      // The listeners are not called: the caller draws the strip after.
       setStyle (tool, style) {
-        pins[indexOf(tool)].style = style
+        sync()
+        const index = indexOf(tool)
+        if (index >= 0) {
+          pins[index].style = style
+        }
         save(list.state())
       },
       land (tool) {
@@ -237,22 +278,36 @@
     return list
   }
 
-  // The page's pins as this browser saved them, kept saved from here on.
-  function openPins () {
+  // The page's pins as this browser saved them, kept saved from here on. `onSaveFailed` is called the first time a save is refused.
+  function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const readPins = (key) => readStored(key, isSavedState, null, 'pins')
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
     const saved = readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
+    let unsaved = false
+    let failureTold = false
+    const load = () => (unsaved ? null : readPins(storageKey))
     function save (state) {
       const text = JSON.stringify(state)
-      localStorage.setItem(storageKey, text)
-      if (!engine.isSetterPage) {
-        localStorage.setItem(LAST_KEY, text)
+      try {
+        localStorage.setItem(storageKey, text)
+        if (!engine.isSetterPage) {
+          localStorage.setItem(LAST_KEY, text)
+        }
+        unsaved = false
+      } catch (err) {
+        console.warn('pins could not be saved:', err)
+        unsaved = true
+        if (!failureTold) {
+          failureTold = true
+          onSaveFailed()
+        }
       }
     }
-    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), save })
+    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), load, save })
     save(list.state())
     window.pinList.list = list
     return list
