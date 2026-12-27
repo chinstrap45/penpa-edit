@@ -296,19 +296,21 @@ describe('a trial while cells are picked', () => {
 })
 
 describe('a hidden board', () => {
-  it('dims Undo, Redo, Try, Keep and Discard until it shows again', async (t) => {
+  it('dims Undo, Redo and Try, and hides Keep and Discard, until it shows again', async (t) => {
     const page = await open(t, STRIP_BOARD)
     await tapCell(page, 0, 0)
     await tapCell(page, 1, 0)
     await place(page, 'Undo').tap()
     await shaded(page, [0])
     await tapTry(page)
-    const enabled = () => Promise.all([place(page, 'Undo'), place(page, 'Redo'), place(page, 'Try'), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map((node) => node.isEnabled()))
-    assert.deepEqual(await enabled(), Array(5).fill(true))
+    const enabled = () => Promise.all([place(page, 'Undo'), place(page, 'Redo'), place(page, 'Try')].map((node) => node.isEnabled()))
+    assert.deepEqual(await enabled(), Array(3).fill(true))
     await page.evaluate(() => engine.pauseTimer())
-    await settleTo(enabled, Array(5).fill(false))
+    await settleTo(enabled, Array(3).fill(false))
+    assert.equal(await strip(page).isVisible(), false)
     await page.evaluate(() => engine.startTimer())
-    await settleTo(enabled, Array(5).fill(true))
+    await settleTo(enabled, Array(3).fill(true))
+    assert.equal(await stripButton(page, 'Keep').isEnabled(), true)
   })
 })
 

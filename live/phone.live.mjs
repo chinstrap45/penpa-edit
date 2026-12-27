@@ -200,6 +200,8 @@ describe('the rules on the phone page', () => {
     await afterChange(page)
     assert.equal(await readSolverDigits(page), '{}')
     await page.keyboard.press('Escape')
+    await settleTo(() => sheetCount(page), 1)
+    await page.keyboard.press('Escape')
     await settleTo(() => sheetCount(page), 0)
     await page.keyboard.press('5')
     await settleTo(async () => (await readSolverDigits(page)).includes('5'), true, 'the same key types once the sheet is gone')
@@ -211,11 +213,11 @@ describe('the rules on the phone page', () => {
     await sheet(page, 'Menu').getByRole('button', { name: 'Rules' }).tap()
     const rules = sheet(page, 'Made up')
     await rules.waitFor()
-    assert.equal(await sheetCount(page), 1, 'the menu is gone')
+    assert.equal(await sheet(page, 'Menu').isVisible(), false, 'the menu does not cover the board behind the rules')
     assert.ok((await rules.boundingBox()).y > 60, 'some of the board stays in view')
     assert.ok(await rules.locator('.ph-sheet-body').evaluate((node) => node.scrollHeight > node.clientHeight), 'the text scrolls')
     await rules.getByRole('button', { name: 'Close' }).tap()
-    await settleTo(() => sheetCount(page), 0)
+    await settleTo(() => sheet(page, 'Menu').isVisible(), true)
   })
 
   it('do not open for a puzzle that has none', async (t) => {
@@ -242,7 +244,7 @@ describe('the phone page\'s menu', () => {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, 12)
+      assert.equal(found.length, 19)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()

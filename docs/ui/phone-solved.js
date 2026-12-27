@@ -3,23 +3,17 @@
 (function () {
   'use strict'
 
-  const { clockText, copyByHand, copyLink, el, solvedText } = window.uiKit
+  const { clockText, el, solvedText } = window.uiKit
 
   const CHECK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>'
 
   function openMessage ({ title, message }) {
-    const copy = el('button', { type: 'button', class: 'ph-row' }, ['Copy replay link'])
-    const told = el('div', { class: 'ph-copied', role: 'status' })
-    copy.addEventListener('click', async () => {
-      const { message: said, failed, text } = await copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
-      told.replaceChildren(said, ...(failed && text ? [copyByHand(text)] : []))
-    })
     window.phoneSheet.open('Puzzle solved', [
       ...(title ? [el('p', { class: 'ph-solved-title' }, [title])] : []),
       // The clock stopped at the solve, so it reads the time the solve took.
       el('p', { class: 'ph-solved-title' }, [solvedText(engine.getTimer().seconds)]),
       el('p', { class: 'ph-solved-message' }, [message]),
-      copy, told
+      ...window.phoneRows.replayRows()
     ])
   }
 
