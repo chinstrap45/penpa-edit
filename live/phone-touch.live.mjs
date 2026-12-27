@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { afterChange, shadedCellIndices, useBrowser } from './page.mjs'
-import { centreOfCell, openPhoneOnBoard, phoneLink, place, shade, tapCell } from './phone-page.mjs'
+import { cellSize as cell, centreOfCell, openPhoneToTouch, pinch, place, shade, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -14,14 +14,7 @@ const browser = useBrowser()
 const COLUMNS = 10
 const ROW = Array.from({ length: COLUMNS }, (_, column) => column)
 
-// The page on a made-up board, 10x14 unless told, and `touch(type, ...places)`, which sends where every finger down now is.
-async function open (t, fields = { size: COLUMNS, rows: 14 }) {
-  const page = await openPhoneOnBoard(t, browser(), await phoneLink(browser(), fields))
-  const cdp = await page.context().newCDPSession(page)
-  const touch = (type, ...places) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: places.map(({ x, y }, id) => ({ x, y, id })) })
-  return { page, touch }
-}
-
+const open = (t, fields = { size: COLUMNS, rows: 14 }) => openPhoneToTouch(t, browser(), fields)
 const setTool = (page, tool) => page.evaluate((wanted) => engine.setTool(wanted), tool)
 const LINE_AND_CROSS = { mode: 'combi', submode: 'lineox' }
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
@@ -100,7 +93,6 @@ describe('one finger on the phone page', () => {
   })
 })
 
-const cell = (page) => page.evaluate(() => engine.getState().cellSize)
 const fitButton = (page) => place(page, 'Fit')
 // Where the four corner cells are, and how much of the screen the board's box takes.
 const view = (page) => page.evaluate(() => {
@@ -109,18 +101,6 @@ const view = (page) => page.evaluate(() => {
   return { rows: [rows[0], rows.at(-1)], columns: [columns[0], columns.at(-1)], box: [top, bottom] }
 })
 const near = (a, b, px, message) => assert.ok(Math.abs(a - b) <= px, `${message}: ${a}, not ${b}`)
-
-// Two fingers land `spread` px each side of `at`, part to `times` as far and move by `by`.
-async function pinch (touch, at, { spread = 40, times = 1, by = { x: 0, y: 0 } }) {
-  const fingers = (half, { x, y }) => [{ x: x - half, y }, { x: x + half, y }]
-  await touch('touchStart', ...fingers(spread, at))
-  const steps = 4
-  for (let i = 1; i <= steps; i++) {
-    const part = i / steps
-    await touch('touchMove', ...fingers(spread * (1 + (times - 1) * part), { x: at.x + by.x * part, y: at.y + by.y * part }))
-  }
-  await touch('touchEnd')
-}
 
 describe('two fingers on the phone page', () => {
   it('zoom round the point between them and scroll, moving no key, and Fit shows the whole board again', async (t) => {

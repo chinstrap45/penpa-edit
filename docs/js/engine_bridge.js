@@ -171,7 +171,12 @@
   function isSelectingTool () {
     const mode = pu.mode[pu.mode.qa].edit_mode
     const submode = pu.mode[pu.mode.qa][mode][0]
-    return mode === 'sudoku' || mode === 'multicolor' || pu.number_multi_enabled() || (mode === 'number' && ['3', '9'].includes(submode))
+    return selectsManyCells() || (mode === 'number' && ['3', '9'].includes(submode))
+  }
+
+  // MVP gap: the tools whose press Penpa+ gives to `mouse_sudoku`.
+  function selectsManyCells () {
+    return ['sudoku', 'multicolor'].includes(pu.mode[pu.mode.qa].edit_mode) || pu.number_multi_enabled()
   }
 
   // The [column, row] (as `pu.point[...].index`) of every cell point `id` touches: itself for a cell or a mark in it, two for an
@@ -2320,6 +2325,7 @@
       }
       // `true`: Sudoku takes z, x, c and v as text, though typed they are shortcuts.
       letters.forEach((letter) => pu.key_number(letter, true))
+      pu.stop_picking()
       return true
     },
 
@@ -2331,6 +2337,7 @@
         return false
       }
       pu.key_space(DELETE_KEY_CODE)
+      pu.stop_picking()
       return true
     },
 
@@ -2534,7 +2541,11 @@
       // A polygon stays open between clicks, so `drawing` outlives the click that set it and the new tool would read it.
       // Ending it is what Penpa+'s closing click does: the vertex that follows the pointer goes, then `drawing`.
       const now = pu.mode[pu.mode.qa]
-      if (pu.drawing && (now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode)) {
+      const isOtherTool = now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode
+      if (isOtherTool) {
+        pu.stop_picking()
+      }
+      if (pu.drawing && isOtherTool) {
         if (now.edit_mode === 'special' && now.special[0] === 'polygon') {
           pu[pu.mode.qa].polygon.slice(-1)[0]?.pop()
         }
@@ -2580,6 +2591,7 @@
       }
       pu.stylemode_check('surface', style)
       pu.key_number(String(style))
+      pu.stop_picking()
       return true
     },
 
@@ -2636,6 +2648,46 @@
     takeBackPress () {
       boardCanvas()
       pu.take_back_finger()
+    },
+
+    // Picking: each press adds its cell to the selection or takes it out, and a drag does the same to every cell it touches. It
+    // starts with a press at a place in the viewport, whose cell joins the selection, and ends with the cells still selected on
+    // `stopPicking`, an entry, an erase, another tool, or the release that leaves no cell selected. `takeBackPress` takes back
+    // its start too. Returns false, starting nothing, off every cell, while the solver's pause covers the board, and in a tool
+    // that `canPickCells` refuses.
+    startPicking ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered || !selectsManyCells()) {
+        return false
+      }
+      fingerOnBoard('hold', x + window.scrollX, y + window.scrollY)
+      return pu.picks_cells
+    },
+
+    stopPicking () {
+      boardCanvas()
+      pu.stop_picking()
+    },
+
+    isPicking () {
+      boardCanvas()
+      return pu.picks_cells
+    },
+
+    canPickCells () {
+      boardCanvas()
+      return selectsManyCells()
+    },
+
+    // Whether two places in the viewport have the same cell nearest them.
+    isSameCell (a, b) {
+      const { left, top } = boardCanvas().getBoundingClientRect()
+      const cells = pu.point.filter((point) => point?.type === 0)
+      const nearest = ({ x, y }) => cells.reduce(([least, at], cell) => {
+        const far = (left + cell.x - x) ** 2 + (top + cell.y - y) ** 2
+        return far < least ? [far, cell] : [least, at]
+      }, [Infinity, null])[1]
+      return nearest(a) === nearest(b)
     },
 
     ignoreChangesIn (node) {

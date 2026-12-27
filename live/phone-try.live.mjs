@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, makeNumberSolveLink, PHONE_HEIGHTS, readClipboard, setTool, shadedCellIndices, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, checkLayout, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { BOARDS, boardLink, centreOfCell, checkLayout, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -248,6 +248,53 @@ describe('the Try panel', () => {
   })
 })
 
+describe('a trial while cells are picked', () => {
+  const picked = (page) => page.evaluate(() => [engine.isPicking(), engine.getMarkedAxes().cells.length])
+  const isDoneShown = (page) => place(page, 'Done').isVisible()
+
+  for (const [where, { board, act }] of Object.entries(PLACES)) {
+    it(`leaves the picking on through Try, Keep and Discard in ${where}, and Back closes one thing at a time`, async (t) => {
+      const page = await openPhone(t, browser(), await boardLink(browser(), board))
+      await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+      const touch = await touchOf(page)
+      const startPicking = async () => {
+        await touch('touchStart', await centreOfCell(page, 0, 0))
+        await settleTo(() => page.evaluate(() => engine.isPicking()), true)
+        await touch('touchEnd')
+        await tapCell(page, 1, 1)
+        assert.deepEqual(await picked(page), [true, 2])
+      }
+      await startPicking()
+      await tapTry(page)
+      assert.deepEqual(await picked(page), [true, 2])
+      assert.equal(await isDoneShown(page), true)
+      await tapCell(page, 2, 2)
+      assert.deepEqual(await picked(page), [true, 3])
+      if (await isInBar(page)) {
+        await tapTry(page)
+        await sheet(page, 'Trial 1').waitFor()
+        await page.keyboard.press('Escape')
+        await settleTo(() => sheetCount(page), 0)
+        await afterChange(page)
+        assert.deepEqual(await picked(page), [true, 3], 'the first Back closes the panel alone')
+      }
+      await page.keyboard.press('Escape')
+      await settleTo(() => picked(page), [false, 3], 'the next Back ends the picking, with the cells still selected')
+      await settleTo(() => isDoneShown(page), false)
+
+      await key(page, '5').tap()
+      await settleTo(() => typedDigits(page), ['5', '5', '5'])
+      await startPicking()
+      await act(page, 'Discard')
+      await settleTo(() => typedDigits(page), [])
+      assert.deepEqual(await picked(page), [true, 2])
+      await tapTry(page)
+      await act(page, 'Keep')
+      assert.deepEqual(await picked(page), [true, 2])
+    })
+  }
+})
+
 describe('a hidden board', () => {
   it('dims Undo, Redo, Try, Keep and Discard until it shows again', async (t) => {
     const page = await open(t, STRIP_BOARD)
@@ -273,7 +320,7 @@ describe('a solve', () => {
   }
   async function solve (page) {
     await tapCell(page, 0, 1)
-    await page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: '2', exact: true }).tap()
+    await key(page, '2').tap()
     await sheet(page, 'Puzzle solved').waitFor()
   }
   const time = (page) => page.getByRole('timer', { name: 'Solved in' })
