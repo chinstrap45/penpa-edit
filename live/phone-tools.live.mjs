@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -19,7 +20,7 @@ const foldRow = (page, name) => group(page, name).getByRole('button', { name, ex
 const isOpen = (page, name) => foldRow(page, name).getAttribute('aria-expanded')
 const search = (page) => toolsPage(page).getByRole('textbox', { name: 'Search tools' })
 const pinnedSection = (page) => toolsPage(page).getByRole('region', { name: 'Pinned' })
-const pinnedNames = (page) => pinnedSection(page).locator('.ph-tool-name').allInnerTexts()
+const pinnedNames = (page) => pinnedSection(page).locator('.ph-tool, .ph-pin-row').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel ?? node.querySelector('.ph-tool-name').textContent))
 const found = (page) => toolsPage(page).getByRole('region', { name: 'Found' }).getByRole('button')
 const toolNow = (page) => page.evaluate(() => { const { mode, submode } = engine.getTool(); return `${mode}/${submode ?? ''}` })
 
@@ -178,7 +179,7 @@ describe('a tool on the Tools page', () => {
 describe('the groups', () => {
   it('are folded, Sudoku first, and each opens and folds by itself, also through a search and a visit to the board', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const rows = () => toolsPage(page).locator('.ph-fold-row:visible').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.ariaExpanded]))
+    const rows = () => toolsPage(page).locator('.ph-fold-row:visible').evaluateAll((nodes) => nodes.map((node) => [node.querySelector('.ph-fold-name').textContent, node.ariaExpanded]))
     const folded = [
       'Sudoku', 'Shading and colour', 'Lines through cells', 'Edges and walls', 'Numbers and letters', 'Symbols and marks', 'Objects and cages', 'Moving things'
     ].map((name) => [name, 'false'])
@@ -187,7 +188,7 @@ describe('the groups', () => {
     await foldRow(page, 'Moving things').tap()
     const open = folded.map(([name]) => [name, String(['Sudoku', 'Moving things'].includes(name))])
     assert.deepEqual(await rows(), open)
-    assert.deepEqual(await group(page, 'Sudoku').locator('.ph-tool-name').allInnerTexts(), ['Digits', 'Corner marks', 'Centre marks'])
+    assert.deepEqual(await group(page, 'Sudoku').locator('.ph-tool').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel)), ['Digits', 'Corner marks', 'Centre marks'])
     await search(page).fill('cage')
     await settleTo(rows, [])
     await button(page, 'Clear the search').tap()
@@ -283,7 +284,7 @@ describe('Presets', () => {
     assert.equal(await inSheet(page, 'Save').isDisabled(), true, 'with no name')
     await name.fill('Mine')
     await inSheet(page, 'Save').tap()
-    const inGroup = (title) => sheet(page, 'Presets').getByRole('region', { name: title }).locator('.ph-preset').allInnerTexts()
+    const inGroup = (title) => sheet(page, 'Presets').getByRole('region', { name: title }).locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
     await settleTo(() => inGroup('Your presets'), ['Mine'])
     await inSheet(page, 'Favourite Mine').tap()
     await settleTo(() => inGroup('Favourites'), ['Mine'])
@@ -316,6 +317,87 @@ describe('Presets', () => {
     await settleTo(saved, [1])
     await inSheet(page, 'Undo save of Mine').tap()
     await settleTo(saved, [2])
+  })
+})
+
+// Each tile of the groups as its tool's name, its picture's pixels on a square of this size, and the contrast of the picture's strongest
+// ink on its ground, null for one drawn in the text's own colour.
+const PIXELS = 48
+async function tilePicturesInPage (side) {
+  const { parse, over, ratio } = window.__helpers()
+  const hex = (data) => Array.from(data, (v) => v.toString(16).padStart(2, '0')).join('')
+  return Promise.all([...document.querySelectorAll('.ph-folds .ph-tool')].map(async (tile) => {
+    const [drawing] = tile.querySelector('.ph-picture').children
+    const paper = document.createElement('canvas')
+    paper.width = paper.height = side
+    const ctx = paper.getContext('2d', { willReadFrequently: true })
+    let image = drawing
+    if (drawing.localName === 'svg') {
+      const copy = drawing.cloneNode(true)
+      Object.entries({ xmlns: 'http://www.w3.org/2000/svg', width: side, height: side, fill: 'none', stroke: 'black' }).forEach(([name, value]) => copy.setAttribute(name, value))
+      image = new Image()
+      image.src = `data:image/svg+xml,${encodeURIComponent(copy.outerHTML)}`
+    }
+    await image.decode()
+    ctx.drawImage(image, 0, 0, side, side)
+    const { data } = ctx.getImageData(0, 0, side, side)
+    const ground = image === drawing ? window.__groundOf(drawing, parse, over) : null
+    const inks = ground ? Array.from({ length: side * side }, (_, i) => data.slice(4 * i, 4 * i + 4)).filter(([, , , alpha]) => alpha) : []
+    return { name: tile.ariaLabel, pixels: hex(data), contrast: ground && Math.max(1, ...inks.map((ink) => ratio(over(ink, ground), ground))) }
+  }))
+}
+
+const WCAG_AA_GRAPHIC = 3
+describe('the tools\' pictures', () => {
+  it('draw something for every tool, no two the same, and read in both themes', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await addContrastHelpers(page)
+    await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      const pictures = await page.evaluate(tilePicturesInPage, PIXELS)
+      assert.equal(pictures.length, await page.evaluate(() => engine.listTools().length))
+      assert.deepEqual(pictures.filter(({ pixels }) => /^0*$/.test(pixels)).map(({ name }) => name), [], 'blank')
+      const first = new Map(pictures.map(({ name, pixels }) => [pixels, name]))
+      assert.deepEqual(pictures.filter(({ name, pixels }) => first.get(pixels) !== name).map(({ name, pixels }) => [name, first.get(pixels)]), [], 'the same')
+      assert.deepEqual(pictures.filter(({ contrast }) => contrast !== null && contrast < WCAG_AA_GRAPHIC).map(({ name, contrast }) => [name, contrast]), [], colorScheme)
+    }
+  })
+
+  for (const gridtype of ['snub_square', 'deltoidal_trihexagonal']) {
+    it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async (t) => {
+      const page = await openPhone(t, browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
+      await page.evaluate(() => engine.setTool({ mode: 'combi', submode: 'star' }))
+      await settleTo(() => modeNames(page).then((names) => names.at(-1)), 'Stars + ×')
+      await place(page, 'Tools').tap()
+      await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
+      const bare = await toolsPage(page).locator('.ph-folds .ph-tool').evaluateAll((nodes) => nodes.filter((node) => !node.querySelector('.ph-picture > :is(svg, img)')).map((node) => node.ariaLabel))
+      assert.deepEqual(bare, [])
+    })
+  }
+
+  it('stand on the pins, before a name found, on each group\'s row while it is folded, and on each preset', async (t) => {
+    const page = await openTools(t, ['Digits', 'Stars + ×'])
+    const count = (within) => within.locator('.ph-picture > :is(svg, img)').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).length)
+    assert.equal(await count(pinnedSection(page)), 2)
+    const shade = group(page, 'Shading and colour')
+    const sudoku = group(page, 'Sudoku')
+    assert.deepEqual([await count(shade), await count(sudoku)], [1 + 4, 1 + 3], 'the group\'s own and its first four tools')
+    await foldRow(page, 'Sudoku').tap()
+    assert.equal(await count(sudoku), 1 + 3, 'the row\'s own and the tiles')
+    assert.deepEqual(await sudoku.locator('.ph-tool-name').allInnerTexts().then((names) => names.map((name) => name.replaceAll('\u00ad', ''))), ['Digits', 'Corner marks', 'Centre marks'])
+    await button(page, 'Edit').tap()
+    assert.equal(await count(pinnedSection(page)), 2, 'while editing')
+    await button(page, 'Done').tap()
+    await search(page).fill('cage')
+    await settleTo(async () => await count(found(page).first()), 1)
+    assert.equal(await count(toolsPage(page).getByRole('region', { name: 'Found' })), await found(page).count())
+    await button(page, 'Clear the search').tap()
+    await button(page, 'Presets').tap()
+    const presets = await sheet(page, 'Presets').locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => [node.firstChild.textContent, node.querySelectorAll('.ph-picture > *').length]))
+    assert.deepEqual(presets.filter(([name]) => ['Puzzle defaults', 'Yajilin', 'Star battle'].includes(name)),
+      [['Puzzle defaults', await page.evaluate(() => engine.tabSet().length)], ['Yajilin', 1], ['Star battle', 2]])
   })
 })
 

@@ -551,12 +551,16 @@
   // The shape drawn alone, its cell `size` px, in the middle of a canvas `side` px square: `reach` is how far from the middle
   // it draws, in canvas px (-1: nothing), and `faint` says it is all white or nearly.
   function drawAlone (side, size, submode, value, colour) {
+    // `size` sets the drawing's scale. The cell named is any real one: some grids read its number of sides, and throw without a cell.
+    return drawSquare(side, (ctx) => withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, pu.center_n, colour)))
+  }
+
+  function drawSquare (side, draw) {
     const canvas = document.createElement('canvas')
     const width = canvas.width = canvas.height = Math.round(side * pu.resol)
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     ctx.scale(pu.resol, pu.resol)
-    // `size` sets the drawing's scale.
-    withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, 'panel', colour))
+    draw(ctx)
     const { data } = ctx.getImageData(0, 0, width, width)
     let reach = -1
     let faint = true
@@ -568,7 +572,7 @@
         faint &&= data[i] > FAINT_ABOVE && data[i + 1] > FAINT_ABOVE && data[i + 2] > FAINT_ABOVE
       }
     }
-    return { canvas, reach, faint }
+    return { canvas, data, reach, faint }
   }
 
   // `{ picture, faint }`, the picture a data URL, or null where the version draws nothing. A drawing that reaches past the
@@ -625,6 +629,33 @@
       versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO })] : marks))
     }
     return versionLists.get(key)
+  }
+
+  // The luminance over which an ink has less than 3:1 on white, WCAG's least for a graphic.
+  const PALE_ABOVE = 0.3
+  const SOLID_ALPHA = 128
+  function isPale (data) {
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]].map((v) => (v / 255) ** 2.2)
+      if (data[i + 3] >= SOLID_ALPHA && 0.2126 * r + 0.7152 * g + 0.0722 * b <= PALE_ABOVE) {
+        return false
+      }
+    }
+    return true
+  }
+
+  const symbolPictures = new Map()
+  function symbolsPicture (symbols) {
+    const key = JSON.stringify([symbols, pu.gridtype, pu.theta, pu.reflect, pu.resol])
+    if (!symbolPictures.has(key)) {
+      const { canvas, data, reach } = drawSquare(PICTURE_SIDE, (ctx) => symbols.forEach(({ symbol, version = 1, x, y, cell }) => {
+        const parts = pu.onoff_symbolmode_list[symbol]
+        withFields(pu, { size: cell * PICTURE_SIDE }, () =>
+          pu.draw_symbol_select_ccolor(ctx, x * PICTURE_SIDE, y * PICTURE_SIDE, parts ? Array(parts).fill(1) : version, symbol, pu.center_n))
+      }))
+      symbolPictures.set(key, reach < 0 ? null : Object.freeze({ picture: canvas.toDataURL(), pale: isPale(data) }))
+    }
+    return symbolPictures.get(key)
   }
 
   const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
@@ -2307,6 +2338,15 @@
       boardCanvas()
       requireTool('symbol', submode)
       return versionsOf(submode)
+    },
+
+    // Penpa+'s own drawing of one or more symbols in one square: `{ picture, pale }`, the picture a data URL, `pale` where no ink
+    // in it reads on white. `version` is the first where it is left out, and a symbol built from parts has them all; null
+    // where the board's grid draws nothing for them. `x` and `y` are the middle of the symbol's cell and `cell` its side, in
+    // parts of the square's side.
+    drawSymbols (symbols) {
+      boardCanvas()
+      return symbolsPicture(symbols)
     },
 
     // The digit a board click places with the tool in use; null where a click places none.

@@ -253,6 +253,10 @@ describe('the keys and modes', () => {
             assert.equal(layout.keys.length, 12, where)
             assert.equal(columnsOf(layout.modes), columns, where)
             checkLayout(layout, where)
+            assert.deepEqual([layout.pictureless, layout.cutNames], [[], []], `${where}: each mode has its picture whole and no name is cut`)
+            if (name === '9x9') {
+              assert.deepEqual(layout.nameless, [], `${where}: every name has room`)
+            }
           }
           const ratios = await Promise.all([key(page, '1'), key(page, 'Letters'), mode(page, 'Digits').locator('.ph-mode-name'), mode(page, 'Shade cells').locator('.ph-mode-name')].map(textRatio))
           assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
