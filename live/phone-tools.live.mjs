@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, key, mode, modeNames, MODES, openWithPins, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { boardLink, key, mode, modeNames, MODES, openPhone, openWithPins, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -71,6 +71,31 @@ describe('the bar on the Tools page', () => {
     await page.keyboard.press('Escape')
     await settleTo(() => toolsPage(page).isVisible(), false)
     await place(page, 'Tools').waitFor()
+  })
+
+  it('leaves nothing for Back to close once the board is back', async (t) => {
+    // A watcher left behind takes Android's next Back, which should leave the page, and shows nothing.
+    const countWatchers = (context) => context.addInitScript(() => {
+      const watching = window.watching = new Set()
+      window.CloseWatcher = class extends window.CloseWatcher {
+        constructor () {
+          super()
+          watching.add(this)
+          this.addEventListener('close', () => watching.delete(this))
+        }
+
+        destroy () {
+          super.destroy()
+          watching.delete(this)
+        }
+      }
+    })
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), { setup: countWatchers })
+    const watched = () => page.evaluate(() => window.watching.size)
+    await place(page, 'Tools').tap()
+    await settleTo(watched, 1)
+    await place(page, 'Board').tap()
+    await settleTo(watched, 0)
   })
 })
 
@@ -147,7 +172,7 @@ describe('the groups', () => {
 describe('the search', () => {
   it('finds a tool by our name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const first = { 'corner marks': 'Corner marks', Surface: 'Shade cells', cage: 'Cage', yajilin: 'Shade + line', center: 'Centre marks', linex: 'Line + edge ×', 'genre kakuro': 'Kakuro clue box' }
+    const first = { 'corner marks': 'Corner marks', Surface: 'Shade cells', cage: 'Cage', yajilin: 'Shade + line', center: 'Centre marks', 'helper(x)': 'Line helper ×', 'genre kakuro': 'Kakuro clue box' }
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
