@@ -253,7 +253,7 @@ export async function assertCursorClear (page, message) {
 }
 
 export async function assertAligned (page, columns, rows) {
-  const { canvas, cells } = await readCells(page)
+  const { cells } = await readCells(page)
   const labels = await page.evaluate(labelsInPage)
   const top = labels.filter((l) => l.axis === 'column' && l.side === 'start')
   const left = labels.filter((l) => l.axis === 'row' && l.side === 'start')
@@ -265,12 +265,12 @@ export async function assertAligned (page, columns, rows) {
   top.forEach((l, i) => {
     const cell = cells[`${firstRow},${firstColumn + i}`]
     assert.ok(Math.abs(l.cx - (cell.left + cell.right) / 2) <= SLACK_PX, `column ${i + 1} label is over its cell centre: ${l.cx} vs ${(cell.left + cell.right) / 2}`)
-    assert.ok(l.bottom <= canvas.top + SLACK_PX, `column ${i + 1} label is above the canvas`)
+    assert.ok(l.bottom <= cell.top + SLACK_PX, `column ${i + 1} label is above its cell`)
   })
   left.forEach((l, j) => {
     const cell = cells[`${firstRow + j},${firstColumn}`]
     assert.ok(Math.abs(l.cy - (cell.top + cell.bottom) / 2) <= SLACK_PX, `row ${j + 1} label is beside its cell centre: ${l.cy} vs ${(cell.top + cell.bottom) / 2}`)
-    assert.ok(l.right <= canvas.left + SLACK_PX, `row ${j + 1} label is left of the canvas`)
+    assert.ok(l.right <= cell.left + SLACK_PX, `row ${j + 1} label is left of its cell`)
   })
 }
 
@@ -359,8 +359,10 @@ export const size = (box) => ({ width: box.right - box.left, height: box.bottom 
 
 export const isCropped = ({ shown, canvas }) => size(canvas).width - size(shown).width > 1
 
+// Off the cells, that is: a label may lie in Penpa+'s own margin of half a cell round them.
 export async function assertLabelsOffTheBoard (page, what) {
-  const { shown } = await page.evaluate(boardBoxesInPage)
+  const { shown: box, cellPx } = await page.evaluate(boardBoxesInPage)
+  const shown = { left: box.left + cellPx / 2, top: box.top + cellPx / 2, right: box.right - cellPx / 2, bottom: box.bottom - cellPx / 2 }
   for (const l of await page.evaluate(labelsInPage)) {
     const over = l.left < shown.right && l.right > shown.left && l.top < shown.bottom && l.bottom > shown.top
     assert.equal(over, false, `${what}: ${l.axis} ${l.text} on the ${l.side} side is on the board`)

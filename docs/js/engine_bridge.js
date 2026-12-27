@@ -908,16 +908,10 @@
     }
   }
 
-  // A square grid from its first cell to its last, an outside-clue margin included.
-  function wholeGridBox () {
-    const { left, top } = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
-    const { right, bottom } = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
-    return { left, top, right, bottom }
-  }
-
   // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
   function ringAround (frame) {
-    const whole = wholeGridBox()
+    const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
+    const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
     const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
@@ -927,7 +921,7 @@
       right: Math.max(frame.right, ...held.map((b) => b.right)),
       bottom: Math.max(frame.bottom, ...held.map((b) => b.bottom))
     }
-    return { box, depth: { left: box.left - whole.left, top: box.top - whole.top, right: whole.right - box.right, bottom: whole.bottom - box.bottom } }
+    return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
 
   // The thick frame a blank ring is measured round, or null on a grid that is not square or has none.
@@ -2663,16 +2657,17 @@
       }
     },
 
-    // How far in from the shown board's edge the drawn content (the thick frame, else the whole grid, or a given or solver's entry
-    // beyond it) sits, in canvas px, the smallest of the four sides. An outside-clue margin counts as blank here, though
-    // `cropBlankRing` keeps it. 0 on a grid that is not square.
+    // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
+    // canvas px, the smallest of the four sides; 0 on a grid with no such frame. It is at least Penpa+'s own margin of half a cell,
+    // unless an entry reaches into that. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
     getFrameGap () {
-      if (!pu.grid_is_square()) {
+      const frame = ringFrame()
+      if (!frame) {
         return 0
       }
-      const { box } = ringAround(ringFrame() ?? wholeGridBox())
+      const { box } = ringAround(frame)
       const { width, height } = boardCanvas().getBoundingClientRect()
-      return Math.min(box.left, box.top, width - box.right, height - box.bottom) - croppedPx
+      return Math.max(0, Math.min(box.left, box.top, width - box.right, height - box.bottom) - croppedPx)
     },
 
     // The rows and columns the board marks, as `getGridAxes` gives them, each once: those the selection touches in a tool that

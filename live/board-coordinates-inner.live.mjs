@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -127,6 +127,26 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await assertLabelsOffTheBoard(page, 'cropped board')
     await context.close()
   })
+
+  for (const theme of ['light', 'dark']) {
+    it(`puts the labels against an ordinary grid's frame, over Penpa+'s margin painted as gutter, which still takes a press (${theme} theme, #1200)`, async () => {
+      const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
+      await saveSetting(page, 'farLabels', true)
+      await saveSetting(page, 'coordinatesBand', '#e4e1d8')
+      await saveSetting(page, 'theme', theme)
+      await page.reload()
+      await waitForDesk(page)
+      const gaps = await gapsToFrame(page)
+      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 2 && gaps[side] <= 16, `${side} labels are ${gaps[side]} px from the frame`)
+      const { shown, cellPx } = await page.evaluate(boardBoxesInPage)
+      const inMargin = { x: Math.round(shown.left + cellPx / 4), y: Math.round(shown.top + cellPx / 4) }
+      const [outside, margin] = await Promise.all([{ x: Math.round(shown.left) - 5, y: Math.round(shown.top) - 5 }, inMargin].map(({ x, y }) => screenshotPixels(page, { x, y, width: 1, height: 1 })))
+      assert.deepEqual(margin, outside, 'the margin has the gutter\'s colour')
+      assert.notDeepEqual(margin, [[255, 255, 255]], 'which is not the canvas\'s')
+      assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, inMargin), 'canvas', 'a press in the margin reaches the board')
+      await context.close()
+    })
+  }
 
   it('reads at WCAG AA in both themes on an 11 x 11 grid framed round its inner 9 x 9, once #502 has cropped its empty ring', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
