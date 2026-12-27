@@ -64,15 +64,3 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/nightly-seam-issue.sh "$RUNNER_TEMP/logs" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${{ needs.seam.result }}" "${{ needs.firefox.result }}"
-
-  ui-corpus-ran:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v6
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/ui-corpus-ran.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

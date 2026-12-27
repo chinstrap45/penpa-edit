@@ -62,6 +62,28 @@ describe('the nightly seam issue', () => {
     assert.match(body, /## Failing tests\n\n- `fixture\.test\.mjs:5:3` breaks here\n- `fixture\.test\.mjs:8:1` breaks at top level\n\nRun: /)
   })
 
+  it('names a planted failure of the UI driver\'s replay by its recording', () => {
+    // The title as `live/ui-replay-part.mjs` writes it, so a title that stops naming its recording fails here.
+    const source = readFileSync(new URL('../live/ui-replay-part.mjs', import.meta.url), 'utf8')
+    const [, title] = /\bit\(`([^`]*\$\{id\}[^`]*)`/.exec(source)
+    const ID = '$' + '{id}'
+    const dir = mkdtempSync(join(tmpdir(), 'corpus-fixture-'))
+    writeFileSync(join(dir, 'fixture.test.mjs'), [
+      "import assert from 'node:assert/strict'",
+      "import { describe, it } from 'node:test'",
+      "describe('the UI driver on solve.html', () => {",
+      `  it(${JSON.stringify(title.replace(ID, 'genre/planted'))}, () => { assert.equal('a difference', null) })`,
+      `  it(${JSON.stringify(title.replace(ID, 'genre/agreed'))}, () => {})`,
+      '})',
+      ''
+    ].join('\n'))
+    const { NODE_TEST_CONTEXT, ...env } = process.env
+    const run = spawnSync(process.execPath, ['--test', 'fixture.test.mjs'], { cwd: dir, env, encoding: 'utf8' })
+    const { body } = runReport({ 'live-1.log': run.stdout + run.stderr })
+    assert.match(body, /^- `fixture\.test\.mjs:\d+:\d+` replays genre\/planted /m)
+    assert.doesNotMatch(body, /genre\/agreed/)
+  })
+
   it('says it found no failing test rather than naming nothing', () => {
     const { body } = runReport({ 'live-1.log': 'npm error code ERESOLVE\n' })
     assert.match(body, /## Failing tests\n\n- No failing test is named in the log; read the run\.\n/)
@@ -129,5 +151,9 @@ describe('the nightly full round trips', () => {
     const ci = workflow('ci.yml')
     assert.match(ci, /workflow_call:\n {4}inputs:\n(?: {6}#.*\n)* {6}full-round-trips:\n(?: {8}.*\n)*? {8}default: false\n/)
     assert.match(ci, /REPLAY_FULL_ROUND_TRIPS: \$\{\{ inputs\.full-round-trips && '1' \|\| '' \}\}/)
+  })
+
+  it('has the nightly, and no PR, replay every recording on the UI driver', () => {
+    assert.match(workflow('ci.yml'), /REPLAY_UI_CORPUS: \$\{\{ inputs\.full-round-trips && 'all' \|\| '' \}\}/)
   })
 })
