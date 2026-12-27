@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView } from './page.mjs'
+import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView, hoverUntilTooltip } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -372,10 +372,13 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
 })
 
-describe('the Setter page\'s "Show Solution" box', () => {
+describe('the Setter page\'s "Show Solution" button', () => {
+  const WHY = 'The Solution layer always shows while you draw it'
   let opened
   let page
-  const box = () => page.getByRole('checkbox', { name: 'Show Solution' })
+  const eye = () => page.getByRole('button', { name: 'Show Solution', exact: true })
+  const pressed = () => eye().getAttribute('aria-pressed')
+  const struck = () => page.locator('.ui-solution-toggle svg .ui-eye-strike').count()
   const shaded = async (cell) => (await cellPixel(page, cell)).join() !== WHITE.join()
   const switchTo = (name) => page.getByRole('radio', { name, exact: true }).click()
 
@@ -393,24 +396,42 @@ describe('the Setter page\'s "Show Solution" box', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
-  it('hides the Solution layer on the board and shows it again, the givens staying', async () => {
-    await box().uncheck()
+  it('hides the Solution layer on the board and shows it again, the givens staying, with its state and eye following', async () => {
+    await settleTo(pressed, 'true')
+    assert.equal(await struck(), 0)
+    await eye().click()
     await settleTo(() => shaded(ANSWER_AT), false)
     assert.equal(await shaded(GIVEN_AT), true)
-    await box().check()
+    await settleTo(pressed, 'false')
+    assert.equal(await struck(), 1)
+    await openView(page)
+    await eye().click()
     await settleTo(() => shaded(ANSWER_AT), true)
+    await settleTo(pressed, 'true')
+    assert.equal(await struck(), 0)
   })
 
-  it('has no say on the Solution layer, where the answer always shows', async () => {
-    await box().uncheck()
+  it('follows a change made elsewhere', async () => {
+    await page.evaluate(() => engine.setSolutionShown(false))
+    await settleTo(pressed, 'false')
+    assert.equal(await struck(), 1)
+  })
+
+  it('is off limits on the Solution layer, where the answer always shows, and says why', async () => {
+    await eye().click()
     await switchTo('Solution')
     await openView(page)
-    await settleTo(() => box().isDisabled(), true)
+    await settleTo(() => eye().isDisabled(), true)
     assert.equal(await shaded(ANSWER_AT), true)
+    assert.equal(await pressed(), 'false', 'it shows the setting as it stands')
+    assert.equal(await eye().getAttribute('aria-description'), WHY)
+    await hoverUntilTooltip(page, () => page.locator('.ui-solution-toggle').hover({ force: true }))
+    await settleTo(() => page.locator('wa-tooltip[open]').allTextContents(), [WHY], 'the tooltip')
     await switchTo('Problem')
     await settleTo(() => shaded(ANSWER_AT), false)
     await openView(page)
-    assert.equal(await box().isChecked(), false)
+    assert.equal(await eye().isDisabled(), false)
+    assert.equal(await eye().getAttribute('aria-description'), null)
   })
 })
 

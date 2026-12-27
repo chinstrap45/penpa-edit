@@ -88,7 +88,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Share is the corners' one filled button. */
 .ui-corner wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
 .ui-corner wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
-.ui-sr-only, .ui-view-inline .ui-coordinates-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-sr-only, .ui-view-inline .ui-row-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
     position: absolute;
@@ -791,8 +791,6 @@ wa-dialog.ui-share { --width: 560px; }
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
-.ui-show-solution { display: flex; align-items: center; gap: 10px; padding: 6px 10px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
-.ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 wa-dialog.ui-tab-set { --width: 520px; }
 wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-tab-set-list { margin-top: 8px; }
@@ -830,8 +828,8 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 
 .ui-coordinates-split { display: flex; align-items: center; }
 .ui-coordinates-toggle { flex: 1; }
-.ui-coordinates-toggle::part(base) { justify-content: flex-start; }
-.ui-coordinates-toggle::part(label) { display: flex; align-items: center; gap: 10px; }
+.ui-row-toggle::part(base) { justify-content: flex-start; }
+.ui-row-toggle::part(label) { display: flex; align-items: center; gap: 10px; }
 /* The look Web Awesome gives its own menus, so this one matches the Cards menu. */
 .ui-coordinates-menu { line-height: inherit; }
 .ui-coordinates-menu::part(body) { color: var(--wa-color-text-normal); padding: .25em; border-radius: var(--wa-border-radius-m); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-m); }

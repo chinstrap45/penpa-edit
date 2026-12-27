@@ -112,7 +112,7 @@
       tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
     }
     show(icon, label)
-    return { node, show }
+    return { node, show, tooltip }
   }
 
   // A menu of actions, each `{ label, run, icon }`. `items` holds the menu items in the same order.

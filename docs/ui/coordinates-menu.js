@@ -21,7 +21,7 @@
   const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
 
   onDeskReady(({ view }) => {
-    const toggle = el('wa-button', { class: 'ui-icon-button ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
+    const toggle = el('wa-button', { class: 'ui-icon-button ui-row-toggle ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
     toggle.insertAdjacentHTML('afterbegin', ICON)
     addTooltip(toggle, 'Board coordinates')
     toggle.addEventListener('click', () => setWanted('coordinates', !isWanted('coordinates')))
