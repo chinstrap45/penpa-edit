@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, puzzleSolveLinkInPage, readSolverDigits,
+  addContrastHelpers, afterChange, borderClueLinkInPage, insetFrameBoardInPage, linkFromNewBoard, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, puzzleSolveLinkInPage, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -115,14 +115,16 @@ describe('the phone page while it loads', () => {
   })
 })
 
-const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8]
+// A 9x9 grid with a clue above every column and left of every row.
+const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8].flatMap((clue, i) => [[0, i + 1, String(clue)], [i + 1, 0, String(clue)]])
+const outsideCluesLink = () => linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues: CLUES })
 const BOARDS = [
   ['6x6', { size: 6 }],
   ['9x9', { size: 9 }],
   ['10x14', { size: 10, rows: 14 }],
   ['15x15', { size: 15 }],
   ['10x20', { size: 10, rows: 20 }],
-  ['9x9 with clues outside', { size: 11, outsideClues: CLUES }]
+  ['9x9 with clues outside', { size: 10, link: outsideCluesLink }]
 ]
 const MIN_KEYS_PX = 4 * 45 + 3 * 6 + 8 + 10
 // 6 px on each side, and what rounding to whole pixels takes.
@@ -141,10 +143,9 @@ function fitInPage () {
 }
 
 describe('the board on the phone page', () => {
-  for (const [name, fields] of BOARDS) {
+  for (const [name, { link, ...fields }] of BOARDS) {
     it(`fits ${name} at 412 px wide with nothing overlapping, in both themes`, async (t) => {
-      const page = await openOnBoard(t, await linkOf(fields))
-      const spare = fields.outsideClues ? 1 : 0
+      const page = link ? await open(t, await link()) : await openOnBoard(t, await linkOf(fields))
       const grounds = []
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
@@ -157,17 +158,16 @@ describe('the board on the phone page', () => {
           const { board, keys, bar, places } = await page.evaluate(boxesInPage)
           grounds.push(ground)
           assert.equal(scrolls, false, `${where}: the page does not scroll`)
-          assert.deepEqual([grid.columns, grid.rows], [fields.size - 2 * spare, fields.rows ?? fields.size - 2 * spare], where)
-          // Every cell, and the row and column of clues before the first.
-          const edge = cell * (0.5 + spare)
-          assert.ok(grid.left - edge >= Math.max(0, drawn.left) && grid.right + cell / 2 <= Math.min(412, drawn.right), `${where}: every column is on the screen`)
-          assert.ok(grid.top - edge >= Math.max(0, drawn.top) && grid.bottom + cell / 2 <= drawn.bottom, `${where}: every row is on the screen`)
+          assert.deepEqual([grid.columns, grid.rows], [fields.size, fields.rows ?? fields.size], where)
+          // The clues' row and column count as the grid's own.
+          assert.ok(grid.left - cell / 2 >= Math.max(0, drawn.left) && grid.right + cell / 2 <= Math.min(412, drawn.right), `${where}: every column is on the screen`)
+          assert.ok(grid.top - cell / 2 >= Math.max(0, drawn.top) && grid.bottom + cell / 2 <= drawn.bottom, `${where}: every row is on the screen`)
           assert.ok(Math.abs(drawn.left - (412 - drawn.right)) <= 1, `${where}: the margins are even`)
           assert.ok(drawn.bottom <= board.bottom && board.bottom <= keys.top && keys.bottom <= bar.top, `${where}: board, keys and bar are one under another`)
           assert.ok(keys.bottom - keys.top >= MIN_KEYS_PX, `${where}: the keys have ${keys.bottom - keys.top} px`)
           // One px more per cell would not fit: the board is held by the screen's width, or by the keys' least height.
-          const widest = (grid.columns + 2 * spare) * (cell + 1) + THIN_MARGINS_PX > 412
-          const tallest = (grid.rows + 2 * spare) * (cell + 1) + THIN_MARGINS_PX > bar.top - MIN_KEYS_PX
+          const widest = grid.columns * (cell + 1) + THIN_MARGINS_PX > 412
+          const tallest = grid.rows * (cell + 1) + THIN_MARGINS_PX > bar.top - MIN_KEYS_PX
           assert.ok(widest || tallest, `${where}: a ${cell} px cell leaves room for a larger one`)
           assert.deepEqual(places.map(([, , width]) => width).filter((width) => Math.abs(width - 412 / 5) > 1), [], `${where}: five equal places`)
         }

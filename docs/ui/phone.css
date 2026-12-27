@@ -12,7 +12,7 @@
 :root.boot-dark {
     color-scheme: dark;
     --ph-ground: oklch(0.21 0.012 264); --ph-ink: oklch(0.955 0.006 264); --ph-quiet: oklch(0.76 0.02 263); --ph-line: oklch(0.4 0.02 264);
-    --ph-board-ground: oklch(0 0 0); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255);
+    --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255);
 }
 
 html { background: var(--ph-ground); }
