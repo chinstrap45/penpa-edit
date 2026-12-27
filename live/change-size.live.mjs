@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseAction, controlButton } from './page.mjs'
+import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, newBoardSolveLinkInPage, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseAction, controlButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { reopen } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -313,6 +314,22 @@ describe('a resize keeps what the solver set on the puzzle', () => {
       await settleTo(() => rulesSize(page), size, 'the Rules card keeps its width and height')
     })
   }
+
+  it('keeps the puzzle\'s own pins after an added row, though another puzzle\'s were changed since', async (t) => {
+    const link = await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner'])
+    const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface'], size: 5 })
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    const address = page.url().split('#')[0]
+    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+    await page.evaluate(() => engine.changeSize('top', 1))
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true)
+    await reopen(page, address + other)
+    await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
+    await settleTo(() => pinned(page), [])
+    await reopen(page, address + link)
+    await settleTo(() => pinned(page), ['Sudoku Corner'])
+  })
 
   it('keeps a solved puzzle\'s clock stopped when it was undone, resized and reloaded', async (t) => {
     const { context, page } = await openNumberBoard({ served: true })

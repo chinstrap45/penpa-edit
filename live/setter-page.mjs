@@ -55,3 +55,8 @@ export function numbersByLayerInPage () {
   const numbers = (layer) => Object.entries(pu[layer].number).map(([cell, [digit]]) => [pu.centerlist.indexOf(Number(cell)), String(digit)])
   return { problem: numbers('pu_q'), solution: numbers('pu_a') }
 }
+
+// In a page: localforage, which holds the Setter page's lists and puzzles, refuses every write.
+export function refuseWritesInPage () {
+  localforage.setItem = async () => { throw new DOMException('the storage is full', 'QuotaExceededError') }
+}

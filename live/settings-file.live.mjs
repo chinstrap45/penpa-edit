@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, closeSettings, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, closeSettings, openSettings, openSolvePage, PENPA_ORIGIN, refuseStorageInPage, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
 
 // The `file` field of a Settings file.
 const TAG = 'Penpa (chinstrap45 fork) settings'
@@ -18,6 +18,8 @@ const storedSettings = async (page) => {
 }
 const entries = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)))
 const FILE = { name: 'penpa-settings.json', mimeType: 'application/json' }
+
+const problemLine = (page, hasText) => page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText })
 
 async function exportFile (page) {
   await openSettings(page)
@@ -146,7 +148,7 @@ describe('the Settings file (#845)', () => {
       const before = await entries(page)
       const cookies = await page.evaluate(() => document.cookie)
       await importFile(page, text, { reloads: false })
-      await page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: message }).waitFor()
+      await problemLine(page, message).waitFor()
       assert.deepEqual(await entries(page), before)
       assert.equal(await page.evaluate(() => document.cookie), cookies)
       assert.equal(await isDark(page), true)
@@ -160,23 +162,32 @@ describe('the Settings file (#845)', () => {
     const { context, page, errors } = await open({ [SETTINGS_KEY]: newer })
     let downloads = 0
     page.on('download', () => downloads++)
-    const problem = (hasText) => page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText }).waitFor()
     await openSettings(page)
     await showSection(page, 'Page')
     await page.getByRole('button', { name: 'Export settings', exact: true }).click()
-    await problem(/newer version.*then export/)
+    await problemLine(page, /newer version.*then export/).waitFor()
     await page.locator('input[type=file][aria-label="Settings file"]').setInputFiles({ ...FILE, buffer: Buffer.from(JSON.stringify({ file: TAG, version: 1, settings: {} })) })
-    await problem(/newer version.*not replaced/)
+    await problemLine(page, /newer version.*not replaced/).waitFor()
     assert.equal(downloads, 0)
     assert.equal((await entries(page))[SETTINGS_KEY], newer)
     assert.deepEqual(errors, [])
     await context.close()
   })
 
+  it('says why, and does not reload, when the storage refuses an Import', async () => {
+    const { context, page } = await open()
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
+    await page.evaluate(() => { window.notReloaded = true })
+    await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: { theme: 'dark' } }), { reloads: false })
+    await problemLine(page, 'the storage is full').waitFor()
+    assert.equal(await page.evaluate(() => window.notReloaded), true)
+    await context.close()
+  })
+
   it('drops a refused file\'s message when Settings is opened again', async () => {
     const { context, page } = await open()
     await importFile(page, '{', { reloads: false })
-    const problem = page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: 'not JSON' })
+    const problem = problemLine(page, 'not JSON')
     await problem.waitFor()
     await closeSettings(page)
     await openSettings(page)

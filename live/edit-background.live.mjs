@@ -161,6 +161,15 @@ describe('the Setter page\'s Background dialog', () => {
     assert.equal(await field(page, 'Width (px)').inputValue(), '200')
   })
 
+  it('keeps a new image across a reload with nothing else set', async () => {
+    await putImage(page, image)
+    await settleTo(async () => (await backgroundData(page)).url, image)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(async () => (await backgroundData(page)).url, image)
+  })
+
   it('names the unit of each size and place field', async () => {
     await openDialog(page)
     const labels = await dialog(page).locator('wa-input[type="number"]').evaluateAll((all) => all.map((node) => node.getAttribute('label')))
