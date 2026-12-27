@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { afterChange, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk } from './page.mjs'
 import { cellPixel } from './replay.mjs'
+import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -167,6 +168,68 @@ describe('the colour of a tool with no swatch', () => {
         pu.mode_set('special', 'url')
       })
       assert.equal(await drawnColour(page), '#ff0000')
+    } finally {
+      await context.close()
+    }
+  })
+})
+
+describe('the right-click colour of Surface', () => {
+  const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
+  const swatches = (page) => modeCard(page).getByRole('group', { name: 'Style' }).getByRole('button')
+  const swatch = (page, name) => modeCard(page).getByRole('button', { name, exact: true })
+  const marked = (page) => swatches(page).evaluateAll((all) => all.filter((b) => b.classList.contains('is-second')).map((b) => [b.getAttribute('aria-label'), b.title]))
+  const second = (page) => page.evaluate(() => engine.getSettings().secondcolor)
+  const only = (name) => [[`${name}, right-click colour`, `${name}, right-click colour`]]
+  const GREEN = 2
+  const BLACK = 4
+  const BLUE = 5
+  const RED = 6
+
+  for (const edit of [false, true]) {
+    it(`is set by a right-click on a swatch and marked there, on the ${edit ? 'Setter' : 'solve'} page`, async () => {
+      const { page, context } = edit
+        ? await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true })
+        : await openSolvePage(browser(), await newBoardSolveLink(browser()))
+      try {
+        await waitForDesk(page)
+        await setTool(page, { mode: 'surface', style: BLACK })
+        await afterChange(page)
+        assert.deepEqual(await marked(page), only('green'))
+
+        await swatch(page, 'red').click({ button: 'right' })
+        await afterChange(page)
+        assert.equal(await second(page), RED)
+        assert.deepEqual(await marked(page), only('red'))
+        assert.equal(await page.evaluate(() => engine.getTool().style), BLACK, 'the left-click colour stays')
+
+        const at = await cellPixel(page, 3)
+        await page.mouse.click(at.x, at.y, { button: 'right' })
+        assert.deepEqual(await page.evaluate((edit) => Object.values(edit ? pu.pu_q.surface : pu.pu_a.surface), edit), [RED])
+
+        await reopen(page, page.url())
+        await setTool(page, { mode: 'surface', style: BLACK })
+        await afterChange(page)
+        assert.deepEqual(await marked(page), only('red'), 'the choice is saved')
+
+        await page.evaluate((blue) => engine.setSetting('secondcolor', blue), BLUE)
+        await afterChange(page)
+        assert.deepEqual(await marked(page), only('blue'), 'a change from Settings moves the mark')
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
+  it('is not offered on a Multicolor swatch', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    try {
+      await setTool(page, { mode: 'multicolor', submode: null })
+      await afterChange(page)
+      await swatch(page, 'red').click({ button: 'right' })
+      await afterChange(page)
+      assert.equal(await second(page), GREEN)
+      assert.deepEqual(await marked(page), [])
     } finally {
       await context.close()
     }

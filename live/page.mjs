@@ -476,6 +476,23 @@ function solveLinkInPage () {
   return url.slice(url.indexOf('#'))
 }
 
+// A solve link whose givens are a digit, a shaded cell and an erased grid line. Returns the link's `#` part.
+export function givenMarksLinkInPage () {
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
+  pu.pu_q.number[pu.centerlist[0]] = ['1', 1, '1']
+  pu.pu_q.surface[pu.centerlist[1]] = 1
+  const corners = pu.point[pu.centerlist[0]].surround
+  pu.pu_q.deletelineE[[corners[1], corners[2]].sort((a, b) => a - b).join(',')] = 1
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
+export const markCountsInPage = (layer) => ({
+  number: Object.keys(pu[layer].number).length,
+  surface: Object.keys(pu[layer].surface).length,
+  erased: Object.keys(pu[layer].deletelineE).length
+})
+
 export function typeDigitInPage ({ index, digit }) {
   pu.mode_set('number')
   pu.cursol = pu.centerlist[index]

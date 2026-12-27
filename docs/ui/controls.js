@@ -41,6 +41,10 @@
 
   const LAYERS = [['problem', 'Problem'], ['solution', 'Solution']]
 
+  // The Grid menu's erase item; what it shows names the layer it erases.
+  const ERASE_LAYER_ITEM = 'Erase layer'
+  const eraseLayerLabel = (layer) => `Erase ${LAYERS.find(([name]) => name === layer)[1]} layer`
+
   const divider = () => el('span', { class: 'ui-head-divider', 'aria-hidden': 'true' })
 
   // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it.
@@ -49,12 +53,14 @@
   const sudokuTextItem = () => (engine.hasSudokuText() ? [SUDOKU_TEXT_TITLE] : [])
 
   // The Setter page's menus and their items, in order.
-  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set', ...sudokuTextItem(), SAVE_IMAGE_TITLE]], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
+  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set', ...sudokuTextItem(), SAVE_IMAGE_TITLE]], ['Grid', ['Transform', 'Background', ...sizeItem(), ERASE_LAYER_ITEM]]]
 
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {
-    const chosen = new Map([[CHANGE_SIZE_TITLE, () => window.changeSize.open()], [SAVE_IMAGE_TITLE, () => window.saveImage.open()]])
+    const chosen = new Map([[CHANGE_SIZE_TITLE, () => window.changeSize.open()], [SAVE_IMAGE_TITLE, () => window.saveImage.open()],
+      [ERASE_LAYER_ITEM, () => engine.erase('layer')]])
     const menus = setterMenuItems()
+    let eraseItem
     window.setterBar = {
       onChoose: (item, open) => {
         if (!menus.some(([, items]) => items.includes(item))) {
@@ -63,10 +69,17 @@
         chosen.set(item, open)
       }
     }
-    return menus.map(([title, items]) => {
+    const nodes = menus.map(([title, items]) => {
       const trigger = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's', 'with-caret': '' }, [title])
-      return actionMenu(trigger, items.map((label) => ({ label, run: () => chosen.get(label)() }))).node
+      const menu = actionMenu(trigger, items.map((label) => ({ label, run: () => chosen.get(label)() })))
+      eraseItem ??= menu.items[items.indexOf(ERASE_LAYER_ITEM)]
+      return menu.node
     })
+    const renderErase = () => {
+      eraseItem.textContent = eraseLayerLabel(engine.getLayer())
+      eraseItem.disabled = !engine.canErase('layer')
+    }
+    return { nodes, renderErase }
   }
 
   // On the Solution layer the answer always shows, so the button is off limits there.
@@ -142,8 +155,11 @@
       engine.on('change', solutionButton.render)
       solutionButton.render()
     })
-    corners.left.append(...setterMenus())
+    const menus = setterMenus()
+    corners.left.append(...menus.nodes)
     engine.on('change', render)
+    engine.on('change', menus.renderErase)
+    menus.renderErase()
     render()
   }
 

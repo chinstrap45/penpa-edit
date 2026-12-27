@@ -164,6 +164,8 @@ describe('the pen styles of line, edge line and wall (#158)', () => {
       const group = opened.page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' })
       for (const name of COLOUR_PENS) {
         const button = group.getByRole('button', { name, exact: true })
+        // The card is redrawn a frame after the tool changes.
+        await button.waitFor()
         assert.equal(await button.count(), 1, `${mode} ${name} button`)
         assert.equal(await button.getAttribute('title'), name)
         assert.equal(await button.innerText(), '', `${mode} ${name} shows no text`)

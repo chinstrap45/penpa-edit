@@ -63,6 +63,10 @@ const COPY_PROPS = ['number', 'symbol', 'surface', 'line', 'lineE']
 
 // caneff: the features kept as a list of cell lists, whose history entry names a place in the list and not a cell (#1065)
 const LIST_FEATURES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'killercages', 'polygon']
+// caneff: the dictionary features that hold marks. `deletelineE` is apart: both layers keep it in `pu_q` (#1083).
+const MARK_FEATURES = ['surface', 'number', 'numberS', 'symbol', 'line', 'lineE', 'wall', 'cage']
+// caneff: a point's id is recorded as a number, an edge's "a,b" as the string, as the tools record them
+const mark_key = (key) => (key.includes(',') ? key : Number(key))
 
 // caneff: an exact surface answer entry is [cell, colour...]; links and saves hold the colours in the order they were pressed (#1065)
 const sortSolutionColours = (text) => typeof text !== 'string' ? text : text.replace(/\[(\d+),(\d+(?:,\d+)+)\]/g, (_, cell, colours) => `[${cell},${colours.split(',').sort((a, b) => a - b)}]`)
@@ -2482,6 +2486,74 @@ class Puzzle {
 
   remove_surface (key) {
     this.remove_value('surface', key, true)
+  }
+
+  // caneff: erasing (#1083). A mark is `[feature, key]`: a dictionary feature's key, or a list feature's index. `givenErasures`
+  // are the grid lines the link came with erased, which the Solution layer keeps the solver's own erasures among.
+  layer_marks (givenErasures = null) {
+    return [...[...MARK_FEATURES, ...LIST_FEATURES].flatMap((feature) => this.feature_marks(feature)), ...this.erased_edge_marks(givenErasures)]
+  }
+
+  // caneff: the marks the tool in use draws; none for Composite, Box and Move
+  mode_marks (givenErasures = null) {
+    const qa = this.mode.qa
+    const mode = this.mode[qa].edit_mode
+    const sub = this.mode[qa][mode][0]
+    switch (mode) {
+      case 'surface':
+      case 'multicolor':
+        return this.feature_marks('surface')
+      case 'line':
+      case 'lineE':
+        if (mode === 'lineE' && sub === '5') return this.erased_edge_marks(givenErasures)
+        // 98 is a helper x, which is erased apart from the lines
+        return this.feature_marks(mode, (value) => (value === 98) === (sub === '4'))
+      case 'wall':
+      case 'symbol':
+        return this.feature_marks(mode)
+      case 'number':
+        return this.feature_marks(sub === '3' || sub === '9' ? 'numberS' : 'number')
+      case 'sudoku':
+        if (sub === '3') return this.feature_marks('number', (value) => value[2] === '5' || value[2] === '6')
+        return this.feature_marks(sub === '2' ? 'numberS' : 'number')
+      case 'cage':
+        return [...this.feature_marks('cage'), ...this.feature_marks('killercages')]
+      case 'special':
+        return this.feature_marks(sub)
+      default:
+        return []
+    }
+  }
+
+  feature_marks (feature, keep = () => true) {
+    const values = this[this.mode.qa][feature] ?? {}
+    const list = LIST_FEATURES.includes(feature)
+    return Object.keys(values)
+      .filter((key) => (!list || values[key]?.length > 0) && keep(values[key]))
+      .map((key) => [feature, mark_key(key)])
+  }
+
+  erased_edge_marks (givenErasures) {
+    const erased = Object.keys(this.pu_q.deletelineE)
+    if (this.mode.qa === 'pu_q') return erased.map((key) => ['deletelineE', mark_key(key)])
+    if (!givenErasures) return []
+    return erased.filter((key) => !givenErasures.includes(key)).map((key) => ['deletelineE', mark_key(key)])
+  }
+
+  // caneff: one undo step. An erased list item stays as an empty one, as a click leaves a thermometer, so no index moves.
+  erase_marks (marks) {
+    if (marks.length === 0) return false
+    const group = ++this.undoredo_counter
+    for (const [feature, key] of marks) {
+      const layer = feature === 'deletelineE' ? 'pu_q' : this.mode.qa
+      this.editEntry(feature, key, group, () => {
+        if (LIST_FEATURES.includes(feature)) this[layer][feature][key] = []
+        else delete this[layer][feature][key]
+        delete this[layer + '_col'][feature]?.[key]
+      })
+    }
+    this.redraw()
+    return true
   }
 
   /// //////////////////////////

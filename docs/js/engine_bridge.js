@@ -79,13 +79,12 @@
     }
     return text.split('\n')
   }
+  // The lines of a link's `p`; null for a link that carries no puzzle text.
+  const linkPuzzleLines = (p) => (p === undefined || p.startsWith('http') ? null : linkLines(p))
   // Field 19 of the link's header; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
     const p = window.penpaLink.param(location.search + location.hash, 'p')
-    if (p === undefined || p.startsWith('http')) {
-      return false
-    }
-    const field = linkLines(p)[0].split(',')[19]
+    const field = linkPuzzleLines(p)?.[0].split(',')[19]
     return field === 'ON' || field === '1'
   }
   // Penpa+ keeps conflict_detection 2 (off for this puzzle) in memory and turns it back on for each puzzle it loads, so a flag per
@@ -1595,6 +1594,51 @@
     return skipped
   }
 
+  let linkErasures = { p: null, keys: null }
+  // The erased grid lines of the link's puzzle text; null where it has none, or a resize has since moved the cells' ids.
+  function linkErasedLines () {
+    const p = window.penpaLink.param(location.search + location.hash, 'p')
+    if (engine.getOriginalPuzzleId() !== engine.getPuzzleId()) {
+      return null
+    }
+    if (linkErasures.p !== p) {
+      const layer = linkPuzzleLines(p)?.[3]
+      linkErasures = { p, keys: layer?.startsWith('{') ? Object.keys(JSON.parse(layer).deletelineE ?? {}) : null }
+    }
+    return linkErasures.keys
+  }
+  // The erased grid lines that are givens, among which the solve page keeps the solver's own, in `pu.pu_q`; null on the Setter
+  // page, whose Solution layer takes none. A line the solver touched is what it was before the oldest undo entry; for one with no
+  // entry (after a restart) the link says, since its address may by then hold a copy of the solve.
+  // MVP gap: reads `pu.pu_q.deletelineE` and Penpa+'s undo stack.
+  function givenErasures () {
+    if (setterPage || pu.mode.qa === 'pu_q') {
+      return null
+    }
+    const erased = Object.keys(pu.pu_q.deletelineE)
+    if (erased.length === 0) {
+      return []
+    }
+    const wasErased = new Map()
+    for (const [list, key, value] of pu.pu_a.command_undo.__a) {
+      if (list === 'deletelineE' && !wasErased.has(String(key))) {
+        wasErased.set(String(key), value !== null)
+      }
+    }
+    const fromLink = linkErasedLines()
+    return erased.filter((key) => wasErased.get(key) ?? fromLink?.includes(key) ?? true)
+  }
+
+  // `scope` is 'mode', what the tool in use draws, or 'layer', every mark on the layer being edited.
+  function marksToErase (scope) {
+    if (scope !== 'mode' && scope !== 'layer') {
+      throw new RangeError(`engine: no erase scope "${String(scope)}"`)
+    }
+    boardCanvas()
+    // MVP gap: `mode_marks` and `layer_marks` read Penpa+'s layer stores.
+    return scope === 'mode' ? pu.mode_marks(givenErasures()) : pu.layer_marks(givenErasures())
+  }
+
   const engine = {
     ready,
 
@@ -2039,6 +2083,20 @@
       }
       pu.redo()
       return true
+    },
+
+    canErase (scope) {
+      return marksToErase(scope).length > 0
+    },
+
+    // Never erases a given on the solve page. Returns false, changing nothing, where there is nothing to erase or the solver's
+    // pause covers the board.
+    erase (scope) {
+      const marks = marksToErase(scope)
+      if (engine.getTimer().covered) {
+        return false
+      }
+      return pu.erase_marks(marks)
     },
 
     // Clears the solver's entries (never the givens) and the undo history; the clock restarts from zero, running, and a paused board is uncovered.
