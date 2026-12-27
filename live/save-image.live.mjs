@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { inFirefoxRun } from './firefox.mjs'
+import { inFirefox } from './firefox.mjs'
 import { allowClipboard, chooseAction, chooseSetterItem, controlButton, DESK_SIZE, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfGrid, editLinkOfNewBoard } from './setter-page.mjs'
@@ -236,17 +236,23 @@ describe('Save image', () => {
     assert.equal(await loaded(), 1)
   })
 
-  it('copies the PNG, and offers no copy of an SVG', async () => {
+  const pressCopy = (dialog) => dialog.getByRole('button', { name: 'Copy image' }).click()
+
+  it('puts the PNG on the clipboard', inFirefox('image-clipboard'), async () => {
+    const { page, context } = await openSetter()
+    await allowClipboard(context)
+    await chooseSetterItem(page, 'Save image')
+    await pressCopy(saveDialog(page))
+    await settleTo(() => page.evaluate(async () => (await navigator.clipboard.read())[0]?.types.join()), 'image/png')
+  })
+
+  it('says it copied the PNG, and offers no copy of an SVG', async () => {
     const { page, context } = await openSetter()
     await allowClipboard(context)
     await chooseSetterItem(page, 'Save image')
     const dialog = saveDialog(page)
-    await dialog.getByRole('button', { name: 'Copy image' }).click()
+    await pressCopy(dialog)
     await settleTo(() => dialog.getByRole('status').textContent(), 'Copied the image.')
-    // Headless Firefox takes the image but reads back an empty clipboard; with a display it reads back the PNG (#1165).
-    if (!inFirefoxRun()) {
-      assert.equal(await page.evaluate(async () => (await navigator.clipboard.read())[0]?.types.join()), 'image/png')
-    }
     await dialog.getByRole('radio', { name: 'SVG' }).check()
     await dialog.getByRole('button', { name: 'Copy image' }).waitFor({ state: 'hidden' })
   })
