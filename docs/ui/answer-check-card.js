@@ -23,6 +23,9 @@
       .map(([key, name]) => layer(key, name))
   ]
 
+  // Far past the Saved puzzles list, so a puzzle still listed is not forgotten.
+  const TICKED_KEPT = 1000
+
   const DRAWN_WARNING = 'Drawn but not checked: solvers can leave it out.'
   const EMPTY_WARNING = 'Checked but nothing drawn: every solve must leave it empty.'
   const HINTS = {
@@ -86,8 +89,8 @@
       if (!hasCheck) {
         apply(drawnIds(drawn, several))
       }
-      const listed = new Set(engine.savedPuzzles.list().map((entry) => entry.id))
-      settingsStore.set('answerTicked', [...done.filter((kept) => listed.has(kept)), id])
+      // Not pruned to this tab's Saved puzzles list, which another tab's puzzles are missing from.
+      settingsStore.set('answerTicked', [...done, id].slice(-TICKED_KEPT))
     }
 
     function box (id, ticked, onChange) {

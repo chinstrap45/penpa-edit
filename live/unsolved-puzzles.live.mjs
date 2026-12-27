@@ -1,8 +1,8 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, KEPT_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js and kept_list.js define them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { slowReadsInPage, ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -287,5 +287,70 @@ describe('a solve\'s thumbnail', () => {
     await page.clock.runFor(await pause(page))
     assert.equal(await made(page), 0)
     assert.equal(await storedThumb(page), null)
+  })
+})
+
+describe('storage that refuses writes as the page opens', () => {
+  // Before the page's scripts, so the page's own write test meets it too.
+  const refuseWritesInPage = () => {
+    IDBObjectStore.prototype.put = function () { throw new DOMException('the storage is full', 'QuotaExceededError') }
+  }
+
+  it('still opens saved progress and lists the puzzle', async (t) => {
+    const page = await openTitled(t)
+    await typeDigit(page, DIGIT_CELL, '7')
+    await saveNow(page)
+    const marks = (await board(page)).entered
+    await page.addInitScript(refuseWritesInPage)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await board(page)).entered, marks)
+    await toPastePage(page)
+    assert.deepEqual(await rowNames(page), [TITLE])
+  })
+
+  it('still opens progress that only Penpa+\'s own entry holds', async (t) => {
+    const page = await openTitled(t)
+    await typeDigit(page, DIGIT_CELL, '7')
+    const marks = (await board(page)).entered
+    const link = await page.evaluate(duplicateLinkInPage)
+    await page.evaluate(async ([hash, text]) => {
+      // Saving off, so leaving the page does not store ours again.
+      UserSettings.save_current_puzzle = false
+      await SolveProgress.remove(hash)
+      await localforage.setItem(hash, text)
+    }, [await progressHash(page), link])
+    await page.addInitScript(refuseWritesInPage)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await board(page)).entered, marks)
+  })
+
+  it('opens the puzzle and says so when the progress cannot be read either', async (t) => {
+    const page = await openTitled(t)
+    await page.addInitScript(refuseWritesInPage)
+    await page.addInitScript(() => { IDBObjectStore.prototype.get = function () { throw new DOMException('unreadable', 'UnknownError') } })
+    await page.reload()
+    await waitForDesk(page)
+    await page.getByRole('alert').filter({ hasText: 'could not be read' }).waitFor()
+  })
+})
+
+describe('two tabs writing the list at once', () => {
+  it('lists every puzzle', async (t) => {
+    const first = await openTitled(t, 'First one')
+    await saveNow(first)
+    const second = await first.context().newPage()
+    await second.goto(first.url().split('#')[0] + await titledLink('Second one', AUTHOR))
+    await waitForDesk(second)
+    await saveNow(second)
+    const tabs = [first, second]
+    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage, 'chinstrap-unsolved-v1')))
+    const hashes = await Promise.all(tabs.map(async (page) => [page, await progressHash(page)]))
+    for (let round = 0; round < 5; round++) {
+      await first.evaluate(() => localforage.removeItem(UNSOLVED_INDEX_KEY))
+      await Promise.all(hashes.map(([page, hash]) => page.evaluate((own) => UnsolvedPuzzles.keep(own), hash)))
+      assert.equal((await index(first)).length, 2, `round ${round}`)
+    }
   })
 })

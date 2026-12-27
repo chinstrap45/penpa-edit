@@ -149,7 +149,7 @@
   "live/answer-check.live.mjs": 3,
   "live/mouse-card-style.live.mjs": 3,
   "live/solve-save-failed.live.mjs": 3,
-  "live/shape-click.live.mjs": 2,
+  "live/shape-click.live.mjs": 12,
   "live/built-site.live.mjs": 2,
   "live/engine-autosave.live.mjs": 2,
   "live/link-write.live.mjs": 2,
