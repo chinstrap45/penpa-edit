@@ -210,10 +210,11 @@ function writeErrorsOutInPage () {
   }
 }
 
-// Moves the pointer off the page's controls and waits for their tooltips to close: one left open can cover the next control to click.
+// Moves the pointer off the page's controls and waits for their tooltips to leave the screen: one still there can cover the next control to click, or be read half-faded.
 export async function pointerAway (page) {
   await page.mouse.move(0, 0)
-  await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
+  // Not `open`, which a tooltip drops before it fades out; and `animationsDone` sees no animation in a shadow root.
+  await settleTo(() => page.evaluate(() => [...document.querySelectorAll('wa-tooltip')].filter((t) => t.popup.active).length), 0, undefined, { patient: true })
 }
 
 // The clipboard's text, '' while it holds none: Firefox refuses a read of an empty clipboard, where Chromium gives ''.
