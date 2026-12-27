@@ -97,6 +97,34 @@ describe('the Character picker', () => {
     assert.equal(await picker(page).count(), 0, 'it comes back folded')
   })
 
+  it('opens below its button for every set, and only the characters scroll', async () => {
+    // What a browser leaves of a 1366x768 laptop screen.
+    await page.setViewportSize({ width: 1366, height: 650 })
+    await toggle(page).click()
+    await picker(page).waitFor()
+    await pick(page, 'Greek', 'α')
+    const button = await toggle(page).boundingBox()
+    const boxes = {}
+    for (const set of await picker(page).locator('.ui-characters-sets button').allTextContents()) {
+      await picker(page).getByRole('button', { name: set, exact: true }).click()
+      const { y, height } = await picker(page).boundingBox()
+      boxes[set] = y
+      assert.ok(y >= button.y + button.height, `${set} opens below the button`)
+      assert.ok(y + height <= 650, `${set} ends inside the window`)
+    }
+    assert.equal(new Set(Object.values(boxes)).size, 1, JSON.stringify(boxes))
+
+    const [first, last] = await picker(page).getByRole('group', { name: 'Kanji', exact: true }).getByRole('button').evaluateAll((all) => [all[0], all.at(-1)].map((b) => b.textContent))
+    const headTop = (await box(page).boundingBox()).y
+    await character(page, 'Kanji', last).scrollIntoViewIfNeeded()
+    const lastTop = (await character(page, 'Kanji', last).boundingBox()).y
+    assert.equal((await box(page).boundingBox()).y, headTop, 'the text box stays in place')
+    assert.ok((await character(page, 'Kanji', first).boundingBox()).y < headTop + 60, 'the longest set has scrolled')
+    await character(page, 'Kanji', last).click()
+    await settleTo(() => recent(page).getByRole('button').first().textContent(), last, 'the character is entered')
+    assert.equal((await character(page, 'Kanji', last).boundingBox()).y, lastTop, 'entering it does not move the scroll')
+  })
+
   it('enters a character in every selected cell', async () => {
     const [from, to] = [await cellPixel(page, CELL), await cellPixel(page, CELL + 2)]
     await page.mouse.move(from.x, from.y)

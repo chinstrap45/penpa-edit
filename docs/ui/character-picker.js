@@ -31,7 +31,7 @@
     const toggle = toggleButton()
     const panel = el('div', { role: 'group', 'aria-label': 'Characters', class: 'ui-characters', hidden: '' })
     const node = el('div', { class: 'ui-characters-row', hidden: '' }, [toggle, panel])
-    window.floatList(toggle, panel, () => card)
+    window.floatList(toggle, panel, () => card, { onlyBelow: true })
 
     const readRecent = () => {
       const kept = settingsStore.get(RECENT_SETTING)
@@ -86,11 +86,14 @@
     })
 
     const grid = el('div', { class: 'ui-styles' })
+    // The box and the set buttons stay in place above it.
+    const scroller = el('div', { class: 'ui-characters-scroll' }, [recentHead, recent, grid])
     const tabs = el('div', { role: 'group', 'aria-label': 'Character set', class: 'ui-characters-sets' })
     function showSet (name, characters) {
       grid.setAttribute('role', 'group')
       grid.setAttribute('aria-label', name)
       grid.replaceChildren(...[...characters].map(characterButton))
+      scroller.scrollTop = 0
       tabs.querySelectorAll('button').forEach((tab) => tab.setAttribute('aria-pressed', String(tab.textContent === name)))
     }
     SETS.forEach(([name, characters]) => {
@@ -101,7 +104,7 @@
       })
       tabs.append(tab)
     })
-    panel.append(form, recentHead, recent, tabs, grid)
+    panel.append(form, tabs, scroller)
     showSet(...SETS[0])
 
     function setOpen (open) {
