@@ -1668,11 +1668,12 @@ class Puzzle {
 
   maketext_duplicate () {
     const solving = this.mmode === 'solve'
+    // Retain undo in solve mode
+    const answer = solving ? ['command_redo'] : [...Puzzle.HISTORY, 'command_replay']
     const ba = this.__write_link({
       // if solution check exists, then read multisolution variable or else set to false
       multi: this.solution ? this.multisolution : false,
-      // Retain undo in solve mode
-      answer: solving ? ['command_redo'] : [...Puzzle.HISTORY, 'command_replay'],
+      answer,
       timer: solving ? sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths']) : null,
       comp: this.comp,
       message: this.share_info.message
