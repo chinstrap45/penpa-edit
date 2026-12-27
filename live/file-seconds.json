@@ -180,5 +180,6 @@
   "live/phone-try.live.mjs": 24,
   "live/phone-picking.live.mjs": 28,
   "live/phone-touch.live.mjs": 18,
-  "live/phone.live.mjs": 14
+  "live/phone.live.mjs": 14,
+  "live/phone-ios.live.mjs": 5
 }

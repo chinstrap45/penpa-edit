@@ -1,5 +1,5 @@
-// The phone page's sheets. One opened from another hides it until it closes. A modal `<dialog>` is its own close watcher, so Android's Back
-// closes the one on top, and it keeps every tap and key off the page under it.
+// The phone page's sheets. One opened from another hides it until it closes. A modal `<dialog>` keeps every tap and key off the page
+// under it, and Back closes the one on top (phone-back.js).
 (function () {
   'use strict'
 
@@ -14,7 +14,12 @@
 
   const openSheets = () => [...document.querySelectorAll('.ph-sheet[open]')]
 
+  // Each open sheet's release of its Back.
+  const releases = new WeakMap()
+
   function closeOne (sheet) {
+    // Now, not on `close`, which comes a task later: a sheet opened in this one would then move history twice.
+    releases.get(sheet)()
     sheet.close()
     sheet.remove()
   }
@@ -36,7 +41,11 @@
         close()
       }
     })
-    sheet.addEventListener('close', () => sheet.remove())
+    releases.set(sheet, window.phoneBack.watchDialog(() => closeOne(sheet)))
+    sheet.addEventListener('close', () => {
+      releases.get(sheet)()
+      sheet.remove()
+    })
     engine.ignoreChangesIn(sheet)
     document.body.append(sheet)
     sheet.showModal()

@@ -18,12 +18,12 @@ const FAILING_LOG = [
   ''
 ].join('\n')
 
-function runReport (logs, result = 'failure', open = {}, firefox = 'success') {
+function runReport (logs, result = 'failure', open = {}, firefox = 'success', webkit = 'success') {
   const { dir, env, calls } = stubGh(open)
   const logDir = join(dir, 'logs')
   mkdirSync(logDir)
   for (const [name, text] of Object.entries(logs)) writeFileSync(join(logDir, name), text)
-  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL, result, firefox], { env, encoding: 'utf8' })
+  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL, result, firefox, webkit], { env, encoding: 'utf8' })
   const writes = calls().filter(([, verb]) => verb !== 'list')
   // The body of a filed issue: the last argument of `gh issue create`.
   return { status, stderr, writes, body: writes[0]?.at(-1) }
@@ -114,6 +114,18 @@ describe('the nightly seam issue', () => {
     assert.match(body, /## Failing tests\n\n- `[^`]+` akari seed 3 keeps the invariants\n\n## Failing tests in Firefox\n\n- `[^`]+` kakuro seed 3/)
   })
 
+  it('names WebKit over the tests that failed there, when the rest passed', () => {
+    const { status, stderr, body } = runReport({ 'webkit.log': FAILING_LOG }, 'success', {}, 'success', 'failure')
+    assert.equal(status, 0, stderr)
+    assert.match(body, /^The nightly WebKit run failed on dev\.\n\n## Failing tests in WebKit\n\n- `live\/fuzz\.live\.mjs:12:3` akari seed 3 keeps the invariants\n\nRun: /)
+  })
+
+  it('names both when Firefox and WebKit failed', () => {
+    const { body } = runReport({ 'firefox-1.log': FAILING_LOG, 'webkit.log': FAILING_LOG }, 'success', {}, 'failure', 'failure')
+    assert.match(body, /^The nightly Firefox and WebKit runs failed on dev\./)
+    assert.match(body, /## Failing tests in Firefox\n[^#]*## Failing tests in WebKit\n/)
+  })
+
   it('does not call a night green while the Firefox run failed', () => {
     const { writes, body } = runReport({}, 'success', { listOutput: '41\tNightly seam failed\n' }, 'failure')
     assert.equal(writes.length, 1)
@@ -137,8 +149,14 @@ describe('the nightly full round trips', () => {
 
   it('runs the report job on a green night too and passes it the seam result and the Firefox result', () => {
     const nightly = workflow('nightly.yml')
-    assert.match(nightly, /report:\n {4}needs: \[seam, firefox\]\n {4}if: success\(\) \|\| failure\(\)\n/)
-    assert.match(nightly, /nightly-seam-issue\.sh .*\$GITHUB_RUN_ID" "\$\{\{ needs\.seam\.result \}\}" "\$\{\{ needs\.firefox\.result \}\}"\n/)
+    assert.match(nightly, /report:\n {4}needs: \[seam, firefox, webkit\]\n {4}if: success\(\) \|\| failure\(\)\n/)
+    assert.match(nightly, /nightly-seam-issue\.sh .*\$GITHUB_RUN_ID" "\$\{\{ needs\.seam\.result \}\}" "\$\{\{ needs\.firefox\.result \}\}" "\$\{\{ needs\.webkit\.result \}\}"\n/)
+  })
+
+  it('runs the phone files in WebKit in the nightly only, logging under the name the report tells apart', () => {
+    const nightly = workflow('nightly.yml')
+    assert.match(nightly, /\n {2}webkit:\n(?:.*\n)*? {10}browser: webkit\n(?:.*\n)*? {10}PENPA_BROWSER: webkit\n(?:.*\n)*?.*tee "\$RUNNER_TEMP\/logs\/webkit\.log"/)
+    assert.doesNotMatch(workflow('ci.yml'), /webkit/i)
   })
 
   it('runs the live files in Firefox in the nightly only, logging under a name the report tells apart', () => {

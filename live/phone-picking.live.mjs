@@ -6,6 +6,7 @@ import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, boardCanvasInPage, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLink, cellSize, centreOfCell, key, layoutInPage, mode, openModes, openPhone, pick, pinch, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inWebKit } from './webkit.mjs'
 
 /* global engine */
 
@@ -254,7 +255,7 @@ describe('the phone page\'s vibration', () => {
     'Every tap': { held: [TAP, HOLD], tapped: [TAP, TAP], heldMode: [TAP, HOLD] }
   }
 
-  it('starts on Hold, and Off, Hold and Every tap each make their own calls, none on a disabled button', async (t) => {
+  it('starts on Hold, and Off, Hold and Every tap each make their own calls, none on a disabled button', inWebKit('vibration'), async (t) => {
     const { page, touch } = await open(t)
     // The calls made while `act` runs.
     const during = async (act) => {

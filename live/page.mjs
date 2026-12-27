@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium, firefox } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 import { inFirefoxRun } from './firefox.mjs'
+import { inWebKitRun } from './webkit.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -37,7 +38,10 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromium
+export const browserUnderTest = (name) => {
+  if (inFirefoxRun(name)) return firefox
+  return inWebKitRun(name) ? webkit : chromium
+}
 
 // Without it Firefox can hold a read of the clipboard for a paste button no test presses, and the test times out.
 const FIREFOX_PREFS = { 'dom.events.testing.asyncClipboard': true }
@@ -194,7 +198,10 @@ function penpaAddress (served, solve = false, edit = false, phone = false) {
 }
 
 function onErrors (page, add) {
-  page.on('pageerror', (e) => add(e?.stack || String(e)))
+  page.on('pageerror', (e) => {
+    // The browser's notice that it puts a resize off to the next frame: no error, and only Playwright's WebKit passes it on as one.
+    if (!(inWebKitRun() && e.message === 'ResizeObserver loop completed with undelivered notifications.')) add(e?.stack || String(e))
+  })
   page.on('console', (m) => { if (m.type() === 'error') add(`console.error: ${m.text()}`) })
 }
 
@@ -585,11 +592,15 @@ export const placeUnderHeader = (notice) => notice.evaluate((node) => {
 })
 
 // Chris's phone in Chrome, 412 px wide: 768 px high under the browser's bar, 824 px in an installed app. Penpa+ listens for touches where the user agent names a phone.
+// WebKit's run keeps that size, so the layout tests read the same, and names an iPhone.
+const PHONE_AGENT = inWebKitRun()
+  ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+  : 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
 export const PHONE_HEIGHTS = [768, 824]
 export const PHONE_SCREEN = {
   viewport: { width: 412, height: PHONE_HEIGHTS[0] },
   hasTouch: true,
-  userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+  userAgent: PHONE_AGENT
 }
 
 // The phone page with its puzzle on it. Served, so a page opened after it in the same context finds what it saved.

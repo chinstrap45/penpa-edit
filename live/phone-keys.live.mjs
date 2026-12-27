@@ -21,10 +21,10 @@ const numbers = async (page) => Object.values((await answer(page)).number).map((
 
 async function hold (page, name) {
   const { x, y, width, height } = await mode(page, name).boundingBox()
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] })
+  const touch = await touchOf(page)
+  await touch('touchStart', { x: x + width / 2, y: y + height / 2 })
   await page.getByRole('dialog').waitFor()
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await touch('touchEnd')
   await afterChange(page)
 }
 

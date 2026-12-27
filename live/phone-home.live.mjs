@@ -11,6 +11,7 @@ import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
 import { addContrastHelpers, openPenpa, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inWebKit } from './webkit.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
 /* global engine */
@@ -47,7 +48,7 @@ async function pasteAndLoad (page, link) {
 }
 
 describe('the phone page as an app', () => {
-  it('can be installed from prod and from dev, as two apps with names, puzzles and progress of their own', async (t) => {
+  it('can be installed from prod and from dev, as two apps with names, puzzles and progress of their own', inWebKit('installability'), async (t) => {
     const site = join(scratch, 'site')
     const repo = fileURLToPath(new URL('..', import.meta.url))
     execFileSync(process.execPath, [join(repo, 'live/build-site.mjs'), repo, repo, site])
