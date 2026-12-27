@@ -1,3 +1,7 @@
+/* A drag or double-click selects no text, and a tap shows no highlight; fields still select. */
+html { user-select: none; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; }
+input, textarea { user-select: text; }
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
@@ -244,10 +248,9 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
-/* The UI root reverts Penpa+'s stylesheets, the board's white ground included. `margin: auto` centres a board that fits and lets
-   an outgrown one scroll from the top left. */
-/* Penpa+'s 1px border stays, transparent, so the board does not move; the ground is clipped inside it, or it would draw the line again. */
-.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
+/* `margin: auto` centres a board that fits and lets an outgrown one scroll from the top left. */
+/* A transparent 1px border, the room the fit allows round the grid; the ground is clipped inside it, or it would draw a line. */
+.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border: 1px solid transparent; background-clip: padding-box; }
 .ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
 .ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19), var(--ui-corner-name-room, 0px)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
@@ -544,7 +547,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-slot { --ui-slot-ink: oklch(0.72 0.015 264); border-color: oklch(0.42 0.022 264); }
 .ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); }
 
-/* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
+/* The dark board: a black canvas ground, as Penpa+'s dark theme draws it. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
 /* A filter, so no canvas pixel changes, and the board dims with its gutter and bands as one piece. */
 .ui-dark .ui-card-board .ui-body.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }

@@ -110,25 +110,6 @@
     <!-- Local styles -->
     <script>
         var ver = "3.2.4"; // Also defined in class_p.js
-        let style_sources = [
-            "./css/light_theme.css",
-            "./css/base-structure.css"
-        ];
-        let style_sources_ids = [
-            "color_theme",
-            "base_structure"
-        ];
-        const style_tag_cache = [];
-        for (let i = 0; i < style_sources.length; i++) {
-            let style = document.createElement('link');
-            style.rel = "stylesheet";
-            style.type = "text/css";
-            style.id = style_sources_ids[i];
-            style.href = style_sources[i] + "?v=" + ver;
-            style.async = false;
-            document.head.appendChild(style);
-            style_tag_cache[style_sources_ids[i]] = style;
-        }
     </script>
     <style>
         /* The failure message where desk.css did not load either; `:where` lets desk.css win. */
@@ -635,7 +616,6 @@
             "./js/engine_bridge.js",
             "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change
             "./js/saved_puzzles.js",
-            "./js/penpa_layer.js",
             "./js/customcolor.js",
             "./js/translate.js",
             "./js/recorder.js", // caneff: ?record=1 records a solve for replay

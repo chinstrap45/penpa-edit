@@ -100,7 +100,7 @@ describe('the address and title each built page names', () => {
 
 describe('the libraries and stylesheets left out of the built pages', () => {
   const DROPPED = ['select2.full.js', 'encoding.js', 'canvas2svg.js', 'vanillaSelectBox.js', 'gif.js',
-    'font-awesome.min.css', 'vanillaSelectBox.css', 'spectrum.css', 'select2.css']
+    'font-awesome.min.css', 'light_theme.css', 'base-structure.css', 'vanillaSelectBox.css', 'spectrum.css', 'select2.css']
   const named = (html) => DROPPED.filter((file) => html.includes(`/${file}"`))
 
   it('index.html still loads them all, so the build is what leaves them out', () => {
@@ -112,14 +112,6 @@ describe('the libraries and stylesheets left out of the built pages', () => {
       assert.deepEqual(named(read(name)), [])
     })
 
-    it(`${name}'s stylesheet ids are the ones penpa_layer.js puts in its layer`, () => {
-      const layer = read('js/penpa_layer.js')
-      const themeId = layer.match(/THEME_LINK_ID = '([^']+)'/)[1]
-      const layered = layer.match(/PENPA_STYLE_LINK_IDS = \[([^\]]*)\]/)[1]
-      const linked = read(name).match(/style_sources_ids = \[([^\]]*)\]/)[1]
-      const ids = (list) => list.match(/[A-Za-z_]+/g).map((id) => id === 'THEME_LINK_ID' ? themeId : id)
-      assert.deepEqual(ids(layered), ids(linked))
-    })
   }
 })
 

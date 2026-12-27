@@ -56,7 +56,7 @@ describe('chooseLiveFiles', () => {
   }
 
   for (const path of ['docs/index.html', 'docs/js/progress_autosave.js',
-    'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png',
+    'docs/css/base-structure.css', 'docs/css/images/corners.png',
     'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
     'live/engine-replay-0.live.mjs']) {
     it(`runs every live file but the fuzz for a change to ${path}, and says why`, () => {
@@ -74,7 +74,7 @@ describe('chooseLiveFiles', () => {
   })
 
   // Off the skip list but outside index.html's reach: the UI driver's replays still run.
-  for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
+  for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/gallery.js',
     'userscript/penpa-redirect.user.js',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
     it(`runs every live file but the engine side's for a change to ${path}, and says why`, () => {

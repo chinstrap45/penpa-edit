@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
+import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 import { modeCard, withPinnedPage } from './pin-card.mjs'
@@ -60,34 +60,20 @@ describe('the Mode card swatches', () => {
   })
 })
 
-describe('a saved dark theme whose stylesheet is slow to arrive (#247)', () => {
-  it('still draws every colour style of Surface and Number as a swatch, never as its name', async (t) => {
-    const link = await newBoardSolveLink(browser(), ['Surface', 'Number'])
-    // The dark stylesheet is held until the page has read its tools, as a slow network holds it on the live site; until it
-    // arrives Penpa+'s colour variables are undefined, so its legacy style labels have no background.
-    const opened = await openSolvePage(browser(), link, {
-      served: true,
-      setup: async (context) => {
-        await context.addInitScript(([key]) => localStorage.setItem(key, 'dark'), [THEME_KEY])
-        await context.route(/\/css\/dark_theme\.css/, async (route) => {
-          const page = context.pages()[0]
-          await page.waitForFunction(() => typeof engine !== 'undefined')
-          await page.evaluate(async () => { await engine.ready; engine.listTools() })
-          await route.fallback()
-        })
-      }
+describe('the Solve and Setter pages\' stylesheets (#1075)', () => {
+  for (const [name, options] of [['solve.html', {}], ['edit.html', { solve: false, edit: true }]]) {
+    it(`${name} requests none of Penpa+'s, through a switch of theme`, async (t) => {
+      const asked = []
+      const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']), {
+        served: true, ...options, setup: (context) => context.on('request', (request) => asked.push(new URL(request.url()).pathname))
+      })
+      t.after(() => opened.context.close())
+      await setTheme(opened.page, 'dark')
+      await opened.page.waitForLoadState('networkidle')
+      assert.ok(asked.includes('/ui/desk.css'), 'the page\'s own stylesheet was requested (the premise)')
+      assert.deepEqual(asked.filter((path) => path.startsWith('/css/') && path.endsWith('.css')), [])
     })
-    t.after(() => opened.context.close())
-    const { page } = opened
-    const colourStyles = (mode) => page.evaluate(([mode, names]) => engine.listTools().find((t) => t.mode === mode).styles
-      .filter((s) => names.includes(s.name)).map((s) => [s.name, typeof s.swatch]), [mode, COLOURS[mode]])
-    for (const [mode, names] of Object.entries(COLOURS)) {
-      assert.deepEqual(await colourStyles(mode), names.map((name) => [name, 'string']), `${mode}: every colour style has a swatch`)
-    }
-    await setTool(page, { mode: 'surface' })
-    const buttons = await settle(() => page.evaluate(() => [...document.querySelectorAll('.ui-stylebtn')].map((b) => b.querySelector('.ui-swatch') ? 'swatch' : b.textContent.trim())), null)
-    assert.deepEqual(buttons, COLOURS.surface.map(() => 'swatch'), 'every Surface button is a swatch')
-  })
+  }
 })
 
 describe('swatches', () => {
