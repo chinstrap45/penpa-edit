@@ -73,9 +73,9 @@ wa-tooltip kbd { margin-left: 4px; }
     border-radius: var(--ui-radius-l);
 }
 .ui-corner-right { justify-content: flex-end; }
-:is(.ui-corner-controls, .ui-corner-actions) { flex: none; display: flex; align-items: center; gap: 1px; }
+:is(.ui-corner-controls, .ui-corner-actions) { flex: none; display: flex; align-items: center; }
 /* No gap between the actions and a close divider, so every action of a 1366px window stays an icon. */
-.ui-corner-actions { gap: 0; }
+.ui-corner-controls { gap: 1px; }
 .ui-corner-actions .ui-head-divider { background: var(--ui-bar-soft-ink); margin: 0 calc(2px * var(--ui-text-scale)); }
 /* The corner at its least, for desk.js to measure, has "⋯" even when it is empty. A class, since Web Awesome's own rule for `hidden` cannot be overridden. */
 .ui-corner.is-least .ui-corner-actions > :not(.ui-more), .ui-corner:not(.is-least) .ui-more.is-empty { display: none; }

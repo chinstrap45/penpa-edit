@@ -2,9 +2,7 @@
 (function () {
   'use strict'
 
-  const { copyByHand, dialog: closeDialog, el, onDeskReady } = window.uiKit
-
-  const TITLE = 'Sudoku text'
+  const { SUDOKU_TEXT_TITLE: TITLE, dialog: closeDialog, el, onDeskReady } = window.uiKit
 
   onDeskReady(({ root }) => {
     // The Web Awesome bundle has no textarea (VENDOR.md).
@@ -35,13 +33,10 @@
     })
     root.append(dialog)
 
-    function tell (text, failure = '', link) {
+    function tell (text, failure = '') {
       status.textContent = text
-      problem.replaceChildren(failure)
+      problem.textContent = failure
       problem.hidden = !failure
-      if (link) {
-        problem.append(copyByHand(link))
-      }
     }
 
     // A field left empty is the first inside the blank border.
@@ -49,8 +44,9 @@
       .filter(([, field]) => field.input.value !== '').map(([name, field]) => [name, Number(field.input.value)]))
 
     importButton.addEventListener('click', () => {
-      const { imported, message } = engine.importSudokuText(box.value, start())
-      tell(imported ? 'Imported.' : '', message)
+      const { imported, skipped, message } = engine.importSudokuText(box.value, start())
+      const left = skipped ? ` Cells that hold a given were left as they are: ${skipped}.` : ''
+      tell(imported ? `Imported.${left}` : '', message)
     })
 
     exportButton.addEventListener('click', () => {
@@ -70,7 +66,8 @@
         tell('Copied the text.')
       } catch (err) {
         console.warn('copying the Sudoku text:', err)
-        tell('', 'This browser did not let the page copy the text. Copy it from here:', box.value)
+        box.select()
+        tell('', 'This browser did not let the page copy the text. It is selected above: copy it by hand.')
       }
     })
 

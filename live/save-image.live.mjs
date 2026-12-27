@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { chooseAction, chooseSetterItem, controlButton, DESK_SIZE, linkFromNewBoard, openPenpa, openSolvePage, setTheme, useBrowser, waitForDesk } from './page.mjs'
+import { chooseAction, chooseSetterItem, controlButton, DESK_SIZE, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard } from './setter-page.mjs'
+import { editLinkOfGrid, editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -69,24 +69,28 @@ async function download (page, format) {
   return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) }
 }
 
-const boardState = () => ({
-  canvas: pu.canvas.toDataURL(),
-  size: [pu.canvas.width, pu.canvas.height, engine.getState().cellSize],
-  selection: [...pu.selection],
-  cursor: pu.cursol,
-  tool: engine.getTool(),
-  history: engine.getState().historyLength
-})
+function boardState () {
+  // A fresh draw, so a selection or cursor draw left switched off would show.
+  pu.redraw()
+  return {
+    canvas: pu.canvas.toDataURL(),
+    size: [pu.canvas.width, pu.canvas.height, engine.getState().cellSize],
+    selection: [...pu.selection],
+    cursor: pu.cursol,
+    tool: engine.getTool(),
+    history: engine.getState().historyLength
+  }
+}
 
 describe('Save image', () => {
+  const solvePage = async () => {
+    const puzzle = { title: '', author: '', rules: '', tabs: ['Surface'], size: 4, outsideClues: [5] }
+    return openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle), { contextOptions: DESK_SIZE })
+  }
+
   for (const [name, open, choose] of [
     ['the Setter page', () => openSetter(), (page) => chooseSetterItem(page, 'Save image')],
-    ['the Solve page', async () => openSolvePage(browser(), await linkFromNewBoard(browser(), () => {
-      create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
-      pu.pu_q.number[pu.centerlist[0]] = ['5', 1, '1']
-      const url = pu.maketext_solve()
-      return url.slice(url.indexOf('#'))
-    }), { contextOptions: DESK_SIZE }), (page) => chooseAction(page, 'Save image')]
+    ['the Solve page', solvePage, (page) => chooseAction(page, 'Save image')]
   ]) {
     it(`downloads a PNG and an SVG of what is drawn on ${name}, leaving the board as it was`, async () => {
       const { page } = await open()
@@ -168,12 +172,7 @@ describe('Save image', () => {
 
   for (const [gridtype, form] of [['square', { size1: 6, size2: 6 }], ['hex', { size1: 4, space: [0] }], ['penrose_P3', { size1: 4, size2: 5, rotational: 0, variation: 0.1 }]]) {
     it(`crops to a whole ${gridtype} grid`, async () => {
-      const link = await linkFromNewBoard(browser(), ({ gridtype, form }) => {
-        UserSettings.gridtype = gridtype
-        create_newboard(undefined, { ...newgrid_form(), ...form })
-        const url = pu.maketext()
-        return url.slice(url.indexOf('#'))
-      }, { gridtype, form })
+      const link = await editLinkOfGrid(browser(), gridtype, form)
       const { page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
       await waitForDesk(page)
       const cropped = await measure(page, await picture(page))
@@ -185,23 +184,11 @@ describe('Save image', () => {
     })
   }
 
-  it('says why a background image from another site blocks the picture, and saves nothing', async () => {
-    const { page } = await openSetter({
-      setup: (context) => context.route('https://elsewhere.test/**', (route) => route.fulfill({
-        contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>'
-      }))
-    })
-    // A real tainted canvas: the image is loaded with no leave to copy it.
-    await page.evaluate(async () => {
-      const image = new Image()
-      image.src = 'https://elsewhere.test/background.svg'
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 20
-      canvas.getContext('2d').drawImage(image, 0, 0)
-      Object.assign(pu.bg_image_data, { url: image.src, x: 0, y: 0 })
-      Object.assign(pu, { bg_image: image, bg_image_canvas: canvas })
-    })
+  // An image its site will not let the page copy fails to load, as this broken one does; a refused copy would also log an error.
+  it('says why a background image that did not load blocks the picture, and saves nothing', async () => {
+    const { page } = await openSetter()
+    const set = await page.evaluate(() => engine.setBackground({ url: 'data:image/png;base64,AAAA' }))
+    assert.equal(set.shown, false)
     await chooseSetterItem(page, 'Save image')
     const dialog = saveDialog(page)
     await dialog.getByText('A background image from another site can block the picture.').waitFor()
@@ -210,9 +197,42 @@ describe('Save image', () => {
     for (const format of ['PNG', 'SVG']) {
       await dialog.getByRole('radio', { name: format }).check()
       await dialog.getByRole('button', { name: 'Download' }).click()
-      await settleTo(async () => (await dialog.getByRole('alert').textContent()).includes('does not let the page copy it'), true, `${format} says why`)
+      await settleTo(async () => (await dialog.getByRole('alert').textContent()).includes('could not be loaded'), true, `${format} says why`)
     }
     assert.deepEqual(downloads, [])
+  })
+
+  it('draws a background image that loaded into the picture', async () => {
+    const { page } = await openSetter()
+    const bare = await measure(page, await picture(page))
+    const set = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 40
+      canvas.getContext('2d').fillRect(0, 0, 40, 40)
+      return engine.setBackground({ url: canvas.toDataURL(), x: 0, y: 0 })
+    })
+    assert.deepEqual(set, { shown: true })
+    const withImage = await measure(page, await picture(page))
+    assert.ok(withImage.ink > bare.ink, `the image is in the picture: ${withImage.ink} pixels of ink after ${bare.ink}`)
+  })
+
+  it('refuses a blank board', async () => {
+    const { page } = await openSetter()
+    const message = await page.evaluate(() => {
+      pu.frame = {}
+      pu.pu_q.number = {}
+      return engine.getPicture().then(() => 'saved', (error) => error.message)
+    })
+    assert.equal(message, 'The board is blank, so there is nothing to save.')
+  })
+
+  it('loads the SVG writer only for an SVG', async () => {
+    const { page } = await openSetter()
+    const loaded = () => page.locator('script[src$="canvas2svg.js"]').count()
+    await picture(page)
+    assert.equal(await loaded(), 0)
+    await picture(page, { format: 'svg' })
+    assert.equal(await loaded(), 1)
   })
 
   it('copies the PNG, and offers no copy of an SVG', async () => {

@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { dialog: closeDialog, el, onDeskReady } = window.uiKit
+  const { SAVE_IMAGE_TITLE, dialog: closeDialog, el, onDeskReady } = window.uiKit
 
   const FORMATS = [['png', 'PNG'], ['svg', 'SVG']]
   // What a file system refuses in a name.
@@ -29,7 +29,7 @@
     const downloadButton = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Download'])
 
     const dialog = closeDialog({
-      label: 'Save image',
+      label: SAVE_IMAGE_TITLE,
       className: 'ui-save-image',
       children: [
         el('fieldset', { class: 'ui-picture-formats' }, [el('legend', {}, ['Format']), ...formats.map((f) => f.node)]),

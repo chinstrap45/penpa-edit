@@ -839,17 +839,22 @@
 
   const atPosition = (px) => Math.round(px * POSITION_STEPS_PER_PX) / POSITION_STEPS_PER_PX
 
+  function * drawnCellIds () {
+    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
+      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
+        yield i + j * pu.nx0
+      }
+    }
+  }
+
   // The centres of the drawn cells' columns (`xs`) and rows (`ys`), in canvas px, ascending; blank rows and columns included.
   // MVP gap: Penpa+ draws the cells `i + j * nx0` inside PENPA_MARGIN_CELLS on each side, turned and flipped in place.
   function drawnLines () {
     const xs = new Set()
     const ys = new Set()
-    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
-      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
-        const cell = pu.point[i + j * pu.nx0]
-        xs.add(atPosition(cell.x))
-        ys.add(atPosition(cell.y))
-      }
+    for (const id of drawnCellIds()) {
+      xs.add(atPosition(pu.point[id].x))
+      ys.add(atPosition(pu.point[id].y))
     }
     const ascending = (set) => [...set].sort((a, b) => a - b)
     return { xs: ascending(xs), ys: ascending(ys) }
@@ -1256,14 +1261,12 @@
 
   // ---- The saved picture (#1082): the board drawn again into a canvas or SVG of its own, so the page's board is never touched.
   // All lengths in CSS px.
-  const PICTURE_STYLE = Object.freeze({ cropPadding: 4, margin: 12, minTextWidth: 360, titlePx: 20, textPx: 14, lineHeight: 1.35, ink: '#000' })
+  const PICTURE_STYLE = Object.freeze({ cropPadding: 4, margin: 12, minTextWidth: 360, titlePx: 20, textPx: 14, lineHeight: 1.35 })
   const PICTURE_FONT_FAMILY = 'sans-serif'
   // A pixel with a channel under this holds ink on the white picture.
   const WHITE_LEVEL = 250
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const SVG_LIBRARY = 'js/libs/canvas2svg.js'
-  const TAINTED = 'The background image comes from a site that does not let the page copy it, so the picture cannot be made. ' +
-    'Remove the background image and try again.'
   const BLANK = 'The board is blank, so there is nothing to save.'
 
   let svgLibrary = null
@@ -1286,6 +1289,7 @@
   const NOT_PICTURED = ['draw_selection', 'draw_cursol', 'draw_freecircle']
 
   // The whole board, drawn into `ctx` in place of the board's own context.
+  // MVP gap: swaps `pu.ctx` and no-ops Penpa+'s selection and cursor draws for one `PatchRedraw.paint`.
   function paintBoard (ctx, svg) {
     for (const name of NOT_PICTURED) {
       pu[name] = () => {}
@@ -1410,7 +1414,7 @@
     const source = [region.x, region.y, region.width, region.height].map((v) => Math.round(v * scale))
     ctx.drawImage(raster, ...source, Math.round(layout.board.x * scale), Math.round(layout.board.y * scale), source[2], source[3])
     ctx.scale(scale, scale)
-    ctx.fillStyle = PICTURE_STYLE.ink
+    ctx.fillStyle = Color.BLACK
     for (const line of layout.lines) {
       ctx.font = canvasFont(line)
       ctx.textAlign = line.centred ? 'center' : 'left'
@@ -1441,7 +1445,7 @@
       const text = node('text', {
         x: line.x,
         y: line.y,
-        fill: PICTURE_STYLE.ink,
+        fill: Color.BLACK,
         'font-family': PICTURE_FONT_FAMILY,
         'font-size': line.size,
         'font-weight': line.bold ? 'bold' : 'normal',
@@ -1458,27 +1462,28 @@
     if (format !== 'png' && format !== 'svg') {
       throw new RangeError(`engine.getPicture: the format is 'png' or 'svg', got ${String(format)}`)
     }
+    // Penpa+ draws no image it could not load, as when its site refuses the page a copy, so the picture would lack it.
+    // MVP gap: reads `pu.bg_image_data` and `pu.bg_image_canvas`.
+    if (pu.bg_image_data.url && !pu.bg_image_canvas) {
+      throw new Error(`${imageNotLoadedMessage(pu.bg_image_data.url)} The picture would lack it: remove the background image and try again.`)
+    }
     if (format === 'svg') {
       await loadSvgLibrary()
     }
-    try {
-      // Drawn and read first for either format: it finds the grid, and a blank or unreadable board is refused here.
-      const raster = rasterBoard()
-      const ink = inkBox(raster)
-      if (!ink) {
-        throw new Error(BLANK)
-      }
-      const scale = pu.resol
-      const padding = Math.round(PICTURE_STYLE.cropPadding * scale)
-      const box = crop
-        ? { left: Math.max(0, ink.left - padding), top: Math.max(0, ink.top - padding), right: Math.min(raster.width, ink.right + padding), bottom: Math.min(raster.height, ink.bottom + padding) }
-        : { left: 0, top: 0, right: raster.width, bottom: raster.height }
-      const region = { x: box.left / scale, y: box.top / scale, width: (box.right - box.left) / scale, height: (box.bottom - box.top) / scale }
-      const layout = pictureLayout(region, { heading, rules })
-      return format === 'svg' ? svgPicture(region, layout) : await pngPicture(raster, region, layout)
-    } catch (error) {
-      throw error.name === 'SecurityError' ? new Error(TAINTED, { cause: error }) : error
+    // Drawn and read first for either format: it finds the grid, and a blank board is refused here.
+    const raster = rasterBoard()
+    const ink = inkBox(raster)
+    if (!ink) {
+      throw new Error(BLANK)
     }
+    const scale = pu.resol
+    const padding = Math.round(PICTURE_STYLE.cropPadding * scale)
+    const box = crop
+      ? { left: Math.max(0, ink.left - padding), top: Math.max(0, ink.top - padding), right: Math.min(raster.width, ink.right + padding), bottom: Math.min(raster.height, ink.bottom + padding) }
+      : { left: 0, top: 0, right: raster.width, bottom: raster.height }
+    const region = { x: box.left / scale, y: box.top / scale, width: (box.right - box.left) / scale, height: (box.bottom - box.top) / scale }
+    const layout = pictureLayout(region, { heading, rules })
+    return format === 'svg' ? svgPicture(region, layout) : pngPicture(raster, region, layout)
   }
 
   // ---- Sudoku text (#1084): a grid as a line of digits, or a block of rows, on the layer being edited.
@@ -1491,30 +1496,43 @@
   const SUDOKU_TEXT_COLOURS = Object.freeze({ pu_q: 1, pu_a: 9 })
   const EMPTY_CHARACTERS = new Set(['0', '.'])
 
-  // The rows of characters `text` holds, '.' or '0' for an empty cell. A line with tabs is a spreadsheet's row, where an empty
-  // field is an empty cell; a line with nothing on it is left out.
-  function textRows (text) {
-    return text.split(/\r\n?|\n/).flatMap((line) => {
+  // The rows of cells `text` holds, '.' or '0' for an empty one. A line with tabs is a spreadsheet's row, where each field is
+  // one cell and an empty one is empty. Lines of one character each are a spreadsheet's column, where an empty line is an empty
+  // cell; any other line with nothing on it is left out.
+  function textRows (lines) {
+    const bare = lines.map((line) => line.replace(/\s/g, ''))
+    if (lines.length > 1 && bare.every((line, i) => line.length <= 1 && !lines[i].includes('\t'))) {
+      return bare.map((line) => [line || '.'])
+    }
+    return lines.flatMap((line, i) => {
       if (line.includes('\t')) {
-        return [line.split('\t').flatMap((field) => [...field.replace(/\s/g, '') || '.'])]
+        return [line.split('\t').map((field) => field.replace(/\s/g, '') || '.')]
       }
-      const cells = [...line.replace(/\s/g, '')]
-      return cells.length ? [cells] : []
+      return bare[i] ? [[...bare[i]]] : []
     })
   }
 
-  // `{ rows }` to import, or `{ message }` when `text` is not a Sudoku.
   function parseSudokuText (text) {
-    const rows = textRows(text)
+    const lines = text.split(/\r\n?|\n/)
+    // The line break a copy ends with.
+    while (lines.length && !lines.at(-1).trim() && !lines.at(-1).includes('\t')) {
+      lines.pop()
+    }
+    const rows = textRows(lines)
     const cells = rows.flat()
     if (!cells.length) {
       return { message: 'There is nothing to import.' }
     }
-    const wrong = cells.find((c) => !/^[A-Za-z0-9.]$/.test(c))
+    const wrong = [...cells.join('')].find((c) => !/^[A-Za-z0-9.]$/.test(c))
     if (wrong !== undefined) {
       return { message: `"${wrong}" is not a digit or a letter.` }
     }
-    if (rows.length > 1) {
+    const long = cells.find((c) => c.length > 1)
+    if (long !== undefined) {
+      return { message: `A spreadsheet cell holds "${long}", more than one character.` }
+    }
+    // One tabbed line is a spreadsheet's row, not a grid written on one line.
+    if (rows.length > 1 || lines.some((line) => line.includes('\t'))) {
       return { rows }
     }
     const side = Math.sqrt(cells.length)
@@ -1525,18 +1543,17 @@
   }
 
   // The cell ids of the board as drawn, turned and flipped, as rows from the top, each from the left.
+  // MVP gap: places each cell by its `pu.point` position.
   function drawnCells () {
     const { xs, ys } = drawnLines()
     const cells = ys.map(() => Array(xs.length))
-    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
-      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
-        const id = i + j * pu.nx0
-        cells[ys.indexOf(atPosition(pu.point[id].y))][xs.indexOf(atPosition(pu.point[id].x))] = id
-      }
+    for (const id of drawnCellIds()) {
+      cells[ys.indexOf(atPosition(pu.point[id].y))][xs.indexOf(atPosition(pu.point[id].x))] = id
     }
     return cells
   }
 
+  // MVP gap: reads `pu.space`, the white space of Penpa+'s unturned board.
   const blankBorder = (side) => pu.space[penpaSideOf(side).space]
 
   // The cells inside the blank border from `row` and `column` (counted from 1, the first inside the border when left out), or
@@ -1558,20 +1575,28 @@
     }
   }
 
+  // Returns how many digits were left out because their cell holds a given.
   // MVP gap: writes `pu.pu_q.number` or `pu.pu_a.number` as `[digit, colour, submode]` entries of one undo group.
   function writeSudoku (rows, cells) {
     const layer = pu.mode.qa
     const group = ++pu.undoredo_counter
+    let skipped = 0
     rows.forEach((line, r) => line.forEach((digit, c) => {
       const id = cells[r][c]
-      // A solver's digit never goes over a given.
-      if (EMPTY_CHARACTERS.has(digit) || (layer === 'pu_a' && pu.pu_q.number[id])) {
+      if (EMPTY_CHARACTERS.has(digit)) {
+        return
+      }
+      // A solver's digit never goes over a given; a given's small marks are no digit.
+      const given = pu.pu_q.number[id]
+      if (layer === 'pu_a' && given && !SMALL_MARK_SUBMODES.has(given[2])) {
+        skipped++
         return
       }
       pu.record('number', id, group)
       delete pu[layer + '_col'].number[id]
       pu[layer].number[id] = [digit, SUDOKU_TEXT_COLOURS[layer], '1']
     }))
+    return skipped
   }
 
   const engine = {
@@ -2781,7 +2806,7 @@
     },
 
     // Puts the digits of `text` on the layer being edited, from `start` (`getSudokuStart`'s when left out), as one undo step.
-    // Returns `{ imported: true }`, or `{ imported: false, message }` and changes nothing.
+    // `skipped` counts the cells left for their given. A refused text changes nothing.
     importSudokuText (text, start) {
       requireSudokuGrid('importSudokuText')
       const { rows, message } = parseSudokuText(text)
@@ -2796,14 +2821,14 @@
       if (rows.length > area.cells.length || width > area.cells[0].length) {
         return { imported: false, message: `The grid is too small: the text needs ${rows.length} rows and ${width} columns from row ${area.row}, column ${area.column}.` }
       }
-      writeSudoku(rows, area.cells)
+      const skipped = writeSudoku(rows, area.cells)
       pu.redraw()
       SavedPuzzles.keep()
-      return { imported: true }
+      return { imported: true, skipped }
     },
 
-    // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`. Returns
-    // `{ text, side, row, column }`, or `{ message }`.
+    // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`.
+    // MVP gap: reads `pu.pu_q.number` or `pu.pu_a.number`.
     exportSudokuText (start) {
       requireSudokuGrid('exportSudokuText')
       const area = sudokuArea(start)
@@ -2814,9 +2839,11 @@
       const layer = pu[pu.mode.qa]
       const digits = area.cells.slice(0, side).flatMap((line) => line.slice(0, side)).map((id) => {
         const entry = layer.number[id]
-        return !entry || SMALL_MARK_SUBMODES.has(entry[2]) ? '0' : String(entry[0])
+        const value = !entry || SMALL_MARK_SUBMODES.has(entry[2]) ? '' : String(entry[0])
+        // Penpa+ writes 0 for a clue that is no digit or letter, such as "?".
+        return /^[A-Za-z0-9]+$/.test(value) ? value : '0'
       })
-      if (digits.some((digit) => digit.length !== 1)) {
+      if (digits.some((digit) => digit.length > 1)) {
         return { message: 'A cell holds more than one character, so the grid does not fit a line.' }
       }
       return { text: digits.join(''), side, row: area.row, column: area.column }

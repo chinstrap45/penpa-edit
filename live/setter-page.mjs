@@ -17,6 +17,16 @@ export function editLinkInPage ({ columns, rows = columns, given }) {
 
 export const editLinkOfNewBoard = (browser, board) => linkFromNewBoard(browser, editLinkInPage, board)
 
+// In a page: the edit link's `#` part of a new board of the grid type `gridtype`, with New grid's `form` fields.
+function editLinkOfGridInPage ({ gridtype, form }) {
+  UserSettings.gridtype = gridtype
+  create_newboard(undefined, { ...newgrid_form(), ...form })
+  const url = pu.maketext()
+  return url.slice(url.indexOf('#'))
+}
+
+export const editLinkOfGrid = (browser, gridtype, form) => linkFromNewBoard(browser, editLinkOfGridInPage, { gridtype, form })
+
 export const hashOf = (link) => link.slice(link.indexOf('#'))
 
 // A link in Penpa+'s first format, which has no `m` and opens in Edit mode (loadver1 in general.js): a 5 by 5 Square board with its first
