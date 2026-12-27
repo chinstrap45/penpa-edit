@@ -1,10 +1,10 @@
-// A finger's press on the engine (spec #1131): it has the chosen colour alone, repeated taps go through a tool's marks, and a press can be
-// taken back whole.
+// A finger's press on the engine (spec #1131): it has the chosen colour alone, places the chosen mark of a tool that has more than one, and
+// can be taken back whole.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
-/* global pu */
+/* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
 // Runs in the engine: `fingers`, each a list of grid cells [x, y] one finger passes through, with `tool`. One marked `takenBack` is taken
 // back in place of its release. Returns the whole state after each. `device` is what the page took itself to be on.
@@ -43,16 +43,225 @@ describe('a finger\'s press', () => {
       const [first, second, third] = run(['surface', '', 1], [tap, tap, tap], device).map(({ pu_a: answer }) => Object.values(answer.surface))
       assert.deepEqual([first, second, third], [[1], [], [1]])
     })
+  }
+})
 
-    it(`goes through both marks of Line + cell ○ × and then clears, on a page that took itself for ${device}`, () => {
-      const marks = run(['combi', 'lineox', 3], [tap, tap, tap], device).map(({ pu_a: answer }) => Object.values(answer.symbol))
-      assert.deepEqual(marks, [[[1, 'ox_E', 2]], [[4, 'ox_E', 2]], []])
+// Runs in the engine: `steps` with Composite's `submode`. A step is a mark to `choose`, `undo`, another tool to `visit`, a `given` symbol, or
+// the places one finger passes through, [x, y] in cells from the centre of the top left one, `takenBack` in place of its release.
+// Returns after each what the board holds, as { feature: { place: value } } with a place in the same cells, and the undo entries.
+function useMarks ({ submode, style, steps }) {
+  const setTool = (to) => {
+    pu.mode_set('combi')
+    pu.mode.pu_a.combi = [to, style]
+    pu.type = pu.type_set()
+  }
+  pu.mode.qa = 'pu_a'
+  setTool(submode)
+  const origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
+  const nameOf = (num) => [pu.point[num].x - origin.x, pu.point[num].y - origin.y].map((px) => Math.round(px / pu.size * 2) / 2).join()
+  const send = (action, [across, down]) => {
+    const [x, y] = [origin.x + across * pu.size, origin.y + down * pu.size]
+    const far = (num) => (pu.point[num].x - x) ** 2 + (pu.point[num].y - y) ** 2
+    const nearest = Object.keys(pu.point).filter((num) => pu.type.includes(pu.point[num].type)).reduce((a, b) => far(b) < far(a) ? b : a)
+    pu.fingerevent(action, x, y, pu.finger_point(action, x, y, Number(nearest)))
+  }
+  return steps.map(({ choose, undo, visit, given, places, takenBack }) => {
+    if (choose) pu.choose_finger_mark(submode, choose)
+    else if (undo) pu.undo()
+    else if (visit) {
+      setTool(visit)
+      setTool(submode)
+    } else if (given) pu.pu_q.symbol[pu.conflicts.xy_to_index(...given.at)] = given.symbol
+    else {
+      pu.start_finger()
+      send('down_left', places[0])
+      places.slice(1).forEach((place) => send('move', place))
+      if (takenBack) pu.take_back_finger()
+      else send('up', places.at(-1))
+    }
+    const held = ['symbol', 'surface', 'line', 'lineE'].map((feature) => [feature, Object.fromEntries(Object.entries(pu.pu_a[feature])
+      .map(([key, value]) => [key.split(',').map(nameOf).join(' '), value]))])
+    return { board: Object.fromEntries(held.filter(([, marks]) => Object.keys(marks).length)), undoEntries: pu.pu_a.command_undo.__a.length }
+  })
+}
+
+// Runs in the engine: on a board of each grid type, taps each mark of each tool twice near the middle cell. Returns the taps that did not
+// place one mark and then clear it, and the arrowheads that point away from the cell.
+function tapOnEveryGrid () {
+  const wrong = []
+  for (const gridtype of Object.keys(penpa_modes)) {
+    UserSettings.gridtype = gridtype
+    pu = make_class(gridtype, { ...newgrid_form(), size1: 6, size2: 6, rotational: 5 })
+    pu.reset_frame()
+    pu.pu_q.symbol = {} // Kakuro's black cells are given ones
+    pu.mode.qa = 'pu_a'
+    pu.mode_set('combi')
+    const cell = pu.centerlist[Math.floor(pu.centerlist.length / 2)]
+    const [edge] = pu.point[cell].neighbor
+    const [x, y] = ['x', 'y'].map((axis) => pu.point[cell][axis] * 0.3 + pu.point[edge][axis] * 0.7)
+    const count = () => ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature])).length
+    for (const submode of penpa_modes[gridtype].combisub) {
+      pu.mode.pu_a.combi = [submode, 3]
+      pu.type = pu.type_set()
+      for (const { mark } of pu.finger_marks(submode)) {
+        pu.choose_finger_mark(submode, mark)
+        const counts = [1, 2].map(() => {
+          for (const action of ['down_left', 'up']) {
+            if (action === 'down_left') pu.start_finger()
+            pu.fingerevent(action, x, y, pu.finger_point(action, x, y, cell))
+          }
+          const [version, name] = pu.pu_a.symbol[edge] ?? []
+          if (name === 'inequality' && !pu.grid_is_square() && pu.re_combi_linedir_arrow_toward(edge, cell)[0] !== version) wrong.push(`${gridtype} ${submode} ${mark} points away`)
+          return count()
+        })
+        if (counts.join() !== '1,0') wrong.push(`${gridtype} ${submode} ${mark}: ${counts}`)
+      }
+    }
+  }
+  return wrong
+}
+const marksAfter = (submode, steps, style = 3) => inEngine(loadEngine(), useMarks, { submode, style, steps }).map(({ board }) => board)
+const at = (...places) => ({ places })
+const choose = (mark) => ({ choose: mark })
+const CELL = '2,2'
+
+// Penpa+'s own values for the marks, as [mark, feature, value], in the ticket's order.
+const EDGE_CROSS = ['edge-cross', 'line', 98]
+const GREEN_DOT = ['dot', 'symbol', [12, 'circle_SS', 2]]
+const CROSS = ['cross', 'symbol', [0, 'star', 2]]
+const MARKS = {
+  star: [['star', 'symbol', [2, 'star', 2]], CROSS, GREEN_DOT],
+  blwh: [['white-circle', 'symbol', [1, 'circle_M', 2]], ['black-circle', 'symbol', [2, 'circle_M', 2]]],
+  tents: [['tent', 'symbol', [2, 'tents', 2]], ['dot', 'symbol', [8, 'ox_B', 2]], EDGE_CROSS],
+  mines: [['mine', 'symbol', [4, 'sun_moon', 2]], CROSS, GREEN_DOT],
+  doublemines: [['mine', 'symbol', [4, 'sun_moon', 2]], ['two-mines', 'symbol', [5, 'sun_moon', 2]], CROSS, GREEN_DOT],
+  akari: [['bulb', 'symbol', [3, 'sun_moon', 2]], ['dot', 'symbol', [8, 'ox_B', 1]], EDGE_CROSS],
+  battleship: [['ship-middle', 'symbol', [2, 'battleship_B', 2]], ['ship-circle', 'symbol', [1, 'battleship_B', 2]],
+    ['dot', 'symbol', [8, 'battleship_B', 2]], ['water', 'symbol', [7, 'battleship_B', 2]]],
+  magnets: [['plus', 'symbol', [2, 'math_G', 2]], ['minus', 'symbol', [3, 'math_G', 2]], ['shade', 'surface', 1]],
+  blpo: [['shade', 'surface', 1], ['dot', 'symbol', [8, 'ox_B', 2]]],
+  yajilin: [['shade', 'surface', 1], ['dot', 'symbol', [8, 'ox_B', 1]], EDGE_CROSS],
+  lineox: [['circle', 'symbol', [1, 'ox_E', 2]], ['cross', 'symbol', [4, 'ox_E', 2]]],
+  rassisillai: [['circle', 'symbol', [1, 'ox_G', 1]], ['shade', 'surface', 7]],
+  linedir: [EDGE_CROSS, ['arrowhead', 'symbol', [7, 'inequality', 2]]],
+  edgexoi: [['yellow', 'surface', 7], ['second-colour', 'surface', 2], ['edge-cross', 'lineE', 98]]
+}
+const DRAWS_LINES = { tents: 'line', akari: 'line', yajilin: 'line', lineox: 'line', rassisillai: 'line', linedir: 'line', edgexoi: 'lineE' }
+// Just right of the edge between two cells, and where a mark tapped there lands.
+const BY_THE_EDGE = [2.6, 2]
+const EDGE = '2.5,2'
+const landing = ([mark, , value]) => mark === 'edge-cross' || mark === 'arrowhead' || value === GREEN_DOT[2] ? EDGE : '3,2'
+
+describe('a finger in a tool with more than one mark', () => {
+  for (const [submode, marks] of Object.entries(MARKS)) {
+    it(`${submode}: starts on the first mark, places each where it lands near an edge, and clears it on the second tap`, () => {
+      const boardOf = (mark) => ({ [mark[1]]: { [landing(mark)]: mark[2] } })
+      const tap = at(BY_THE_EDGE)
+      assert.deepEqual(marksAfter(submode, [tap, tap]), [boardOf(marks[0]), {}])
+      const steps = marks.flatMap(([name]) => [choose(name), tap, tap])
+      assert.deepEqual(marksAfter(submode, steps), marks.flatMap((mark) => [{}, boardOf(mark), {}]))
+    })
+
+    it(`${submode}: replaces each mark by another at the same place, and one undo puts it back`, () => {
+      for (const before of marks) {
+        for (const after of marks.filter((mark) => mark !== before && landing(mark) === landing(before))) {
+          const [, first, , second, undone] = marksAfter(submode, [choose(before[0]), at(BY_THE_EDGE), choose(after[0]), at(BY_THE_EDGE), { undo: true }])
+          assert.deepEqual(second, { [after[1]]: { [landing(after)]: after[2] } }, `${before[0]} to ${after[0]}`)
+          assert.deepEqual(undone, first, `${before[0]} back from ${after[0]}`)
+        }
+      }
+    })
+
+    it(`${submode}: leaves nothing of a tap that a second finger takes back`, () => {
+      const [placed, takenBack] = inEngine(loadEngine(), useMarks, { submode, style: 3, steps: [at(BY_THE_EDGE), { ...at(BY_THE_EDGE), takenBack: true }] })
+      assert.deepEqual(takenBack, placed)
     })
   }
 
-  it('goes through both marks of Star Battle, whose mouse press has one', () => {
-    const marks = run(['combi', 'star', ''], [tap, tap, tap]).map(({ pu_a: answer }) => Object.values(answer.symbol))
-    assert.deepEqual(marks, [[[2, 'star', 2]], [[0, 'star', 2]], []])
+  for (const [submode, feature] of Object.entries(DRAWS_LINES)) {
+    it(`${submode}: draws its line in a drag with every mark, from near an edge too, and places no mark`, () => {
+      const [path, segments] = feature === 'lineE'
+        ? [[[0.5, 0.5], [1.5, 0.5], [2.5, 0.5]], ['0.5,0.5 1.5,0.5', '1.5,0.5 2.5,0.5']]
+        : [[[1.4, 1], [2, 1], [3, 1]], ['1,1 2,1', '2,1 3,1']]
+      for (const [mark] of MARKS[submode]) {
+        const [, { [feature]: lines, ...others }] = marksAfter(submode, [choose(mark), at(...path)])
+        assert.deepEqual([Object.keys(lines).sort(), others], [segments, {}], mark)
+      }
+      const [first] = MARKS[submode]
+      const [, back] = marksAfter(submode, [choose(first[0]), at(path[0], path[1], path[0])])
+      assert.deepEqual(back.symbol ?? back.surface, undefined, 'a line that ends in its first cell marks nothing')
+    })
+  }
+
+  for (const [submode, marks] of Object.entries(MARKS).filter(([name]) => !DRAWS_LINES[name])) {
+    it(`${submode}: lays a mark on every cell a drag crosses, over the tool's other marks, and clears that mark alone in one begun on it`, () => {
+      for (const [mark, feature, value] of marks.filter((mark) => mark[0] !== 'ship-middle' && mark !== GREEN_DOT)) {
+        const [other, otherFeature, otherValue] = marks.find(([name]) => name !== mark)
+        const row = at([1, 1], [2, 1], [3, 1])
+        const steps = [choose(other), at([2, 1]), choose(mark), row, { undo: true }, row, choose(other), at([2, 1]), choose(mark), row]
+        const [, one, , laid, undone, , , , , cleared] = marksAfter(submode, steps)
+        assert.deepEqual(laid, { [feature]: { '1,1': value, '2,1': value, '3,1': value } }, mark)
+        assert.deepEqual(undone, one, `${mark}: the drag is one undo step`)
+        assert.deepEqual(cleared, { [otherFeature]: { '2,1': otherValue } }, `${mark}: another mark stays`)
+      }
+    })
+  }
+
+  it('lays the dots of Stars + × on the corners and edges a drag passes over, and on none it passes by', () => {
+    const [, along, , across] = marksAfter('star', [choose('dot'), at([1.5, 1.5], [2, 1.5], [2.5, 1.5]), at([1.5, 1.5], [2, 1.5], [2.5, 1.5]), at([1.5, 4], [2, 4], [2.5, 4])])
+    assert.deepEqual(Object.keys(along.symbol).sort(), ['1.5,1.5', '2,1.5', '2.5,1.5'])
+    assert.deepEqual(Object.keys(across.symbol).sort(), ['1.5,4', '2.5,4'])
+  })
+
+  it('makes a ship end of a drag with the ship middle chosen, on a middle too', () => {
+    const drag = at([2, 2], [2.4, 2], [3, 2])
+    const [end] = marksAfter('battleship', [drag])
+    assert.deepEqual([Object.keys(end.symbol), end.symbol[CELL][1]], [[CELL], 'battleship_B'])
+    assert.ok([3, 4, 5, 6].includes(end.symbol[CELL][0]), `an end, not version ${end.symbol[CELL][0]}`)
+    assert.deepEqual(marksAfter('battleship', [at([2, 2]), drag])[1], end)
+    assert.deepEqual(marksAfter('battleship', [drag, at([2, 2])])[1], { symbol: { [CELL]: [2, 'battleship_B', 2] } }, 'a tap replaces the end')
+  })
+
+  it('points an arrowhead to the side of the edge the finger is on, turns it and clears it', () => {
+    const taps = (...places) => marksAfter('linedir', [choose('arrowhead'), ...places.map((place) => at(place))]).slice(1).map(({ symbol }) => symbol)
+    const head = (version, edge) => ({ [edge]: [version, 'inequality', 2] })
+    assert.deepEqual(taps([2.4, 2], [2.6, 2], [2.6, 2]), [head(5, EDGE), head(7, EDGE), undefined])
+    assert.deepEqual(taps([2, 2.4], [2, 2.6], [2, 2.6]), [head(6, '2,2.5'), head(8, '2,2.5'), undefined])
+    // On the frame, from outside it and from inside.
+    assert.deepEqual(taps([-0.6, 2], [-0.4, 2]), [head(5, '-0.5,2'), head(7, '-0.5,2')])
+  })
+
+  it('places and clears every mark on every grid type, and an arrowhead between hexagons or triangles points to the finger\'s side', () => {
+    const wrong = inEngine(loadEngine(), tapOnEveryGrid)
+    assert.deepEqual(wrong, [])
+  })
+
+  it('leaves a given circle and a given ship piece alone, in a tap and in a drag', () => {
+    for (const [submode, symbol, mark] of [['blwh', [1, 'circle_M', 2], 'black-circle'], ['battleship', [2, 'battleship_B', 2], 'water']]) {
+      const [, , tapped, dragged] = marksAfter(submode, [{ given: { at: [2, 2], symbol } }, choose(mark), at([2, 2]), at([2, 2], [3, 2])])
+      assert.deepEqual([tapped, Object.keys(dragged.symbol)], [{}, ['3,2']], submode)
+    }
+    const drag = at([2, 2], [2.4, 2], [3, 2])
+    assert.deepEqual(marksAfter('battleship', [{ given: { at: [2, 2], symbol: [2, 'battleship_B', 2] } }, drag, at([2, 2])]), [{}, {}, {}], 'no ship end either')
+  })
+
+  it('puts no × of Edges + inside / outside on an edge line, as Penpa+ does', () => {
+    const [drawn, , tapped] = marksAfter('edgexoi', [at([1.5, 1.5], [1.5, 2.5]), choose('edge-cross'), at([1.6, 2])])
+    assert.deepEqual(tapped, drawn)
+  })
+
+  it('takes the dots round a cell away with a mine, in the same undo step, as Penpa+ does', () => {
+    const [, dotted, , mined, undone] = marksAfter('mines', [choose('dot'), at([2.5, 2]), choose('mine'), at([2, 2]), { undo: true }])
+    assert.deepEqual(mined, { symbol: { [CELL]: [4, 'sun_moon', 2] } })
+    assert.deepEqual(undone, dotted)
+  })
+
+  it('marks the outer cell from just outside the frame', () => {
+    assert.deepEqual(marksAfter('star', [at([-0.55, 2])]), [{ symbol: { '0,2': [2, 'star', 2] } }])
+  })
+
+  it('keeps the chosen mark through another tool', () => {
+    assert.deepEqual(marksAfter('star', [choose('cross'), { visit: 'tents' }, at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
   })
 })
 
