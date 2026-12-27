@@ -270,6 +270,8 @@ describe('the page\'s controls', () => {
       const page = await openSetter({ viewport })
       await assertHeaderFits(page, 'the first tool')
       assert.deepEqual((await placesOf(page)).boardRight.slice(1), SETTER_VIEW_CONTROLS)
+      const widthOf = async (name) => (await controlButton(page, name).boundingBox()).width
+      assertNear(await widthOf('Show Solution'), await widthOf('Zoom in'), 'the eye is an icon alone, its name not drawn')
       assert.equal(await isToolNameWhole(page), true)
     })
   }
@@ -281,6 +283,7 @@ describe('the page\'s controls', () => {
     await narrowBoard(page)
     await settleTo(() => focusedName(page), 'View', 'the closed View took Show Solution')
     await openView(page)
+    assert.ok((await page.locator('.ui-solution-toggle > span').boundingBox()).width > 20, 'the menu row reads its name')
     await eye.focus()
     await narrowBoard(page, null)
     await settleTo(() => isInHeader(page), true)
