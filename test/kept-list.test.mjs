@@ -287,14 +287,17 @@ describe('two tabs deleting and adding at once', () => {
   }
   const entry = (id, changed) => ({ id, title: id, changed })
   const ids = (store) => store.items.get(SAVED_INDEX).map((kept) => kept.id).sort()
-  const none = { hold: async () => {}, erase: async () => {}, restore: async () => {} }
-
   it('keeps the other tab\'s row through a delete, and through its Undo', async () => {
     const store = slowStore({ [SAVED_INDEX]: [entry('old', 1)] })
     const [first, second] = [tabOver(store), tabOver(store)]
-    const [{ putBack }] = await Promise.all([first.remove('old', none), second.put(entry('new', 2))])
+    // The other tab's add is asked for as the step before each of the delete's writes runs, so the two overlap.
+    let added
+    const addAs = (id, changed) => { added = second.put(entry(id, changed)) }
+    const { putBack } = await first.remove('old', { hold: async () => addAs('new', 2), erase: async () => {}, restore: async () => addAs('newer', 3) })
+    await added
     assert.deepEqual(ids(store), ['new'])
-    await Promise.all([putBack(), second.put(entry('newer', 3))])
+    await putBack()
+    await added
     assert.deepEqual(ids(store), ['new', 'newer', 'old'])
   })
 })
