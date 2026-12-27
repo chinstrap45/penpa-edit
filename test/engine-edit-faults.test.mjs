@@ -213,7 +213,7 @@ describe('the Move tool', () => {
   })
 
   it('replays an undone move as the item going back', () => {
-    const { board, replayed, start } = run(() => {
+    const { board, forward, backward, start, target } = run(() => {
       const [from, to] = [cell(2, 2), cell(4, 2)]
       pu.pu_a.number[from] = ['5', 2, '1']
       drag('pu_a', from, to)
@@ -222,14 +222,23 @@ describe('the Move tool', () => {
       // The board as the replay starts it, then every replay entry played as Replay plays it.
       const entries = pu.pu_a.command_replay.__a.map((a, i) => [a, pu.pu_a_col.command_replay.__a[i]])
       pu.pu_a.number = { [from]: ['5', 2, '1'] }
+      const at = () => Object.keys(pu.pu_a.number).map(Number)
+      const forward = []
       for (const [entry, colour] of entries) {
         pu.pu_a.command_redo.push(entry)
         pu.pu_a_col.command_redo.push(colour)
         pu.redo(true)
+        forward.push(at())
       }
-      return { board, replayed: Object.keys(pu.pu_a.number).map(Number), start: from }
+      // Replay stepping backwards.
+      const backward = []
+      for (let i = 0; i < entries.length; i++) {
+        pu.undo(true)
+        backward.push(at())
+      }
+      return { board, forward, backward, start: from, target: to }
     })
-    assert.deepEqual([board, replayed], [[start], [start]])
+    assert.deepEqual({ board, forward, backward }, { board: [start], forward: [[target], [start]], backward: [[target], [start]] })
   })
 
   for (const end of ['up', 'out']) {

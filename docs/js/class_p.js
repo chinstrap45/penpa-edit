@@ -2275,9 +2275,11 @@ class Puzzle {
     } else if (arr === 'move') { // a[1]:point_from by feature, a[2]:point_to
       for (const i in num) {
         if (num[i] != a[2]) {
-          this.moveValue(this[store][i], ...(undoing ? [a[2], num[i]] : [num[i], a[2]]))
+          // caneff: a replay holds an undone move as the move itself, so in a replay the item goes to the end it is not at (#1062)
+          const back = replay ? this[store][i][num[i]] === undefined : undoing
+          this.moveValue(this[store][i], ...(back ? [a[2], num[i]] : [num[i], a[2]]))
           if (a_col) {
-            this.moveValue(this[col][i], ...(undoing ? [a_col[2], a_col[1][i]] : [a_col[1][i], a_col[2]]))
+            this.moveValue(this[col][i], ...(back ? [a_col[2], a_col[1][i]] : [a_col[1][i], a_col[2]]))
           }
         }
       }
@@ -2312,21 +2314,11 @@ class Puzzle {
     }
 
     if (answer && !replay) {
-      const at = this.replayTimestamp()
-      // caneff: a replay plays a move forward, so an undone move is written as moves back to where each item started (#1062)
-      const played = arr === 'move' && undoing
-        ? Object.keys(num).filter((i) => num[i] != a[2]).map((i) => {
-          const back = [{ [i]: a[2] }, num[i]]
-          return [[arr, ...back, ...done.slice(3)], done_col && [done_col[0], ...back, ...done_col.slice(3)]]
-        })
-        : [[done, done_col]]
-      for (const [entry, entry_col] of played) {
-        entry[5] = at
-        stacks.command_replay.push(entry)
-        if (entry_col) {
-          entry_col[5] = at
-          stacks_col.command_replay.push(entry_col)
-        }
+      done[5] = this.replayTimestamp()
+      stacks.command_replay.push(done)
+      if (a_col) {
+        done_col[5] = done[5]
+        stacks_col.command_replay.push(done_col)
       }
     }
   }
@@ -2946,10 +2938,18 @@ class Puzzle {
         }
         case '7': // Candidates
           if (str_num_no0.indexOf(key) != -1) {
-            const held = this[this.mode.qa].number[k]
-            con = held && held[2] === '7' ? held[0] : ''
-            number = this.onofftext(9, key, con)
-            this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
+            const prop = 'number'
+            // caneff: not set_value, since onofftext changes the held marks in place and the undo entry is written before it
+            this.editEntry(prop, k, this.undoredo_counter, () => {
+              if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === '7') {
+                con = this[this.mode.qa].number[k][0]
+              } else {
+                con = ''
+              }
+              number = this.onofftext(9, key, con)
+              const value = [number, submode[1], submode[0], ...orientation]
+              this[this.mode.qa][prop][k] = value
+            })
           }
           break
         case '11': // Killer Sum

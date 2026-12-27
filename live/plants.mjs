@@ -287,8 +287,8 @@ export const PLANTS = [
     bug: 'undoing a Move leaves the cell where it went',
     file: 'class_p.js',
     handler: 'stepEntry',
-    find: 'this.moveValue(this[store][i], ...(undoing ? [a[2], num[i]] : [num[i], a[2]]))',
-    replace: 'if (!undoing) this.moveValue(this[store][i], num[i], a[2]);'
+    find: 'this.moveValue(this[store][i], ...(back ? [a[2], num[i]] : [num[i], a[2]]))',
+    replace: 'if (!back) this.moveValue(this[store][i], num[i], a[2]);'
   },
   {
     id: 'undo-edge-delete-in-wrong-layer',
@@ -303,8 +303,8 @@ export const PLANTS = [
     bug: 'an undo is left out of the live replay',
     file: 'class_p.js',
     handler: 'stepEntry',
-    find: 'stacks.command_replay.push(entry)',
-    replace: 'if (!undoing) stacks.command_replay.push(entry)'
+    find: 'stacks.command_replay.push(done)',
+    replace: 'if (!undoing) stacks.command_replay.push(done)'
   },
   {
     id: 'redo-restores-nothing',
@@ -359,8 +359,8 @@ export const PLANTS = [
     bug: 'a redo is left out of the live replay',
     file: 'class_p.js',
     handler: 'stepEntry',
-    find: 'stacks.command_replay.push(entry)',
-    replace: 'if (undoing) stacks.command_replay.push(entry)'
+    find: 'stacks.command_replay.push(done)',
+    replace: 'if (undoing) stacks.command_replay.push(done)'
   },
   {
     id: 'record-keeps-no-history',
