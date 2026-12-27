@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
+import { FOOTER_GAP_PX, MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
 import { LAPTOP, LONG_RULES_PUZZLE, currentTool, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
@@ -89,7 +89,7 @@ describe('the Mode card while stepping through the pins', () => {
   })
 })
 
-describe('the side columns end at the desk\'s bottom', () => {
+describe('the side columns end at the desk\'s bottom, the left one above the footer', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
@@ -99,11 +99,12 @@ describe('the side columns end at the desk\'s bottom', () => {
   }
   for (const [name, linkOf] of Object.entries(puzzles)) {
     for (const viewport of [LAPTOP, FULL_HD, HUGE]) {
-      it(`puts the Mouse and Recent cards' bottoms on the Board card's on ${name} at ${viewport.width}x${viewport.height}`, async () => {
+      it(`ends Recent on the Board card's bottom and Mouse above the footer on ${name} at ${viewport.width}x${viewport.height}`, async () => {
         opened = await openSolvePage(browser(), await linkOf(browser()), { contextOptions: { viewport } })
         await useUnpinnedTool(opened.page)
         const read = await steady(opened.page, readCardsInPage, CARDS)
-        assert.deepEqual({ Mouse: Math.abs(read.Mouse.bottom - read.Board.bottom) <= SLACK_PX, Recent: Math.abs(read.Recent.bottom - read.Board.bottom) <= SLACK_PX },
+        const footer = await opened.page.locator('.ui-footer').boundingBox()
+        assert.deepEqual({ Mouse: Math.abs(read.Mouse.bottom - (footer.y - FOOTER_GAP_PX)) <= SLACK_PX, Recent: Math.abs(read.Recent.bottom - read.Board.bottom) <= SLACK_PX },
           { Mouse: true, Recent: true }, JSON.stringify(read))
       })
     }
