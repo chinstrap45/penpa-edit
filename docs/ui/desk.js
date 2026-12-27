@@ -164,6 +164,7 @@
     Object.entries(DESK_SIZES).forEach(([name, px]) => root.style.setProperty(name, `${px}px`))
     engine.ignoreChangesIn(root)
     document.body.append(root)
+    view.watch({ head: cards.board.head, left: boardHead.left, tool })
     if (!engine.isSetterPage) {
       rulesCard.addAnswerCheck(cards.rules.body, engine.hasAnswerCheck())
       cards.rules.node.classList.toggle('is-line-alone', cards.rules.isBare)

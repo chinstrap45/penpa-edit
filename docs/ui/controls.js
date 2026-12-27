@@ -116,7 +116,7 @@
       })
     }
     boardHead.left.append(undo.node, redo.node, divider(), group)
-    view.add(solutionBox.node)
+    view.add(solutionBox.node, { stays: true })
     corners.left.append(...setterMenus())
     engine.on('change', render)
     render()

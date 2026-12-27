@@ -88,7 +88,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Share is the corners' one filled button. */
 .ui-corner wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
 .ui-corner wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
-.ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-sr-only, .ui-view-inline .ui-coordinates-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
     position: absolute;
@@ -234,9 +234,19 @@ wa-tooltip kbd { margin-left: 4px; }
 /* View and "⋯" are on the corners' dark ground in both themes. */
 .ui-view-menu::part(body), .ui-more::part(menu) { padding: 6px; border: 0; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); color: var(--ui-bar-ink); box-shadow: 0 4px 16px oklch(0 0 0 / .45); outline: 1px solid oklch(1 0 0 / .16); }
 .ui-view { display: flex; }
+/* The controls at the header's end, spaced and sized as the left part's. */
+.ui-view-inline { flex: none; display: flex; align-items: center; gap: 1px; }
+.ui-view-inline[hidden] { display: none; }
+.ui-view-inline .ui-zoom { gap: 1px; }
+.ui-view-inline wa-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
+.ui-view-inline .ui-coordinates-arrow { width: calc(16px * var(--ui-text-scale)); height: calc(24px * var(--ui-text-scale)); }
+.ui-view-inline .ui-coordinates-arrow:hover, .ui-view-inline .ui-coordinates-arrow:focus-visible { background: var(--ui-head-ground); }
+.ui-view-inline .ui-coordinates-arrow:focus-visible { outline-color: var(--ui-accent-ring); }
+.ui-card-board .ui-head .ui-view-inline .ui-coordinates-toggle.is-on::part(base) { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-view-panel { display: flex; flex-direction: column; min-width: calc(230px * var(--ui-text-scale)); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; }
 .ui-view-panel .ui-zoom { padding: 0 0 6px 10px; margin-bottom: 4px; border-bottom: 1px solid oklch(1 0 0 / .16); }
 .ui-zoom-name { margin-right: auto; }
+.ui-view-inline .ui-zoom-name { display: none; }
 .ui-head .ui-view-panel wa-button { font-size: inherit; --wa-form-control-height: calc(30px * var(--ui-text-scale)); --wa-form-control-padding-inline: 10px; }
 .ui-card-board .ui-head .ui-view-panel wa-button::part(base) { color: var(--ui-btn-ink); }
 .ui-head .ui-view-panel wa-button:hover::part(base) { background: var(--ui-bar-lift); }

@@ -277,9 +277,14 @@ export async function chooseAction (page, name) {
 
 export const viewIsOpen = (page) => page.locator('.ui-view-menu').evaluate((node) => node.open)
 
-// Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes.
+// Narrows the Board card's header past room for its controls, which puts them in View; `null` gives the card its width back.
+export const HEADER_WITH_NO_ROOM_PX = 420
+export const narrowBoard = (page, px = HEADER_WITH_NO_ROOM_PX) => page.locator('.ui-card-board').evaluate((node, width) => { node.style.maxWidth = width === null ? '' : `${width}px` }, px)
+
+// Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes. Where the header holds all
+// the menu would, there is no View to open.
 async function setView (page, open) {
-  if (await viewIsOpen(page) === open) return
+  if (!await controlButton(page, 'View').isVisible() || await viewIsOpen(page) === open) return
   const menu = page.locator('.ui-view-menu')
   await menu.evaluate((node, type) => {
     window.viewSettled = new Promise((resolve) => node.addEventListener(type, (e) => { if (e.target === node) resolve() }))
@@ -290,7 +295,7 @@ async function setView (page, open) {
 export const openView = (page) => setView(page, true)
 export const closeView = (page) => setView(page, false)
 
-// Presses one of the View menu's buttons, and closes the menu again.
+// Presses one of the header's or the View menu's buttons, and closes the menu again.
 export async function pressInView (page, name, times = 1) {
   await openView(page)
   for (let i = 0; i < times; i++) await page.getByRole('button', { name, exact: true }).click()
