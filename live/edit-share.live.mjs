@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
+import { controlButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -57,8 +57,6 @@ async function fillShare (page) {
   await dialog.getByLabel('Message when solved').fill(MESSAGE)
 }
 
-const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
-
 describe('the Setter page\'s Share dialog', () => {
   let opened
   let page
@@ -67,9 +65,9 @@ describe('the Setter page\'s Share dialog', () => {
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
-    await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await allowClipboard(opened.context)
     await page.evaluate(setPuzzleInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     await waInput(shareDialog(page), 'Title').waitFor()
     await fillShare(page)
   })
@@ -167,7 +165,7 @@ describe('the Setter page\'s Share dialog', () => {
     // `fillShare` left the dialog scrolled to its last field.
     await page.keyboard.press('Escape')
     await dialog.getByRole('dialog').waitFor({ state: 'hidden' })
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     const buttons = dialog.locator('.ui-share-links wa-button')
     assert.deepEqual(await buttons.allTextContents(), ['Copy solve link', 'Copy for Discord', 'Copy edit link', 'Copy clone link', 'Copy contest link', 'Copy replay link'])
     assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.getAttribute('variant'))), ['brand', 'brand', 'neutral', 'neutral', 'neutral', 'neutral'])
@@ -228,17 +226,17 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
   })
 
-  it('opens the same test-solve tab with the bar\'s Test solve, without the Share dialog', async () => {
+  it('opens the same test-solve tab with the Test solve button, without the Share dialog', async () => {
     await page.keyboard.press('Escape')
     await shareDialog(page).waitFor({ state: 'hidden' })
     const tab = opened.context.waitForEvent('page')
-    await barButton(page, 'Test solve').click()
+    await controlButton(page, 'Test solve').click()
     const solve = await tab
     await waitForDesk(solve)
     assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), title: engine.getInfo().title })),
       { check: true, title: TITLE })
     assert.equal(await shareDialog(page).isVisible(), false)
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     await waInput(shareDialog(page), 'Title').fill('From the dialog')
     const loaded = solve.waitForEvent('load')
     await testSolve(page)
@@ -246,11 +244,11 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal(testSolveTabs().length, 1)
   })
 
-  it('says so in the Share dialog when the bar\'s Test solve cannot make the link', async () => {
+  it('says so in the Share dialog when the Test solve button cannot make the link', async () => {
     await page.keyboard.press('Escape')
     await shareDialog(page).waitFor({ state: 'hidden' })
     await page.evaluate(() => { engine.getLinks = () => { throw new Error('planted') } })
-    await barButton(page, 'Test solve').click()
+    await controlButton(page, 'Test solve').click()
     await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not open the solve link: planted')
     assert.equal(testSolveTabs().length, 0)
   })
@@ -296,7 +294,7 @@ describe('the Setter page\'s Share dialog', () => {
     await page.evaluate(() => { window.open(location.href) })
     const other = await popup
     await waitForDesk(other)
-    await barButton(other, 'Share').click()
+    await controlButton(other, 'Share').click()
     await waInput(shareDialog(other), 'Title').fill('Other puzzle')
     const second = await testSolveInNewTab(other)
     assert.deepEqual([await solveTitle(first), await solveTitle(second)], [TITLE, 'Other puzzle'])

@@ -7,7 +7,7 @@ const browser = useBrowser()
 
 const WIDTH = 1366
 // A short window the preset list fits neither under nor over its field, and one short enough that no list fits below its field.
-const HEIGHTS = [650, 500]
+const HEIGHTS = [600, 500]
 const EMPTY_DESK = { x: 5, y: 400 }
 
 const rectOf = (locator) => locator.evaluate((node) => {
@@ -37,7 +37,7 @@ for (const height of HEIGHTS) {
     after(async () => { await opened?.context.close() })
 
     const page = () => opened.page
-    const barBottom = () => rectOf(page().locator('.ui-bar')).then(({ y, height: barHeight }) => y + barHeight)
+    const cornerBottom = () => rectOf(page().locator('.ui-corner-right')).then(({ y, height: cornerHeight }) => y + cornerHeight)
 
     for (const { card: cardName, field: fieldName, list: listOf, row, overflow } of CASES) {
       describe(`the ${cardName} card's list`, () => {
@@ -47,13 +47,13 @@ for (const height of HEIGHTS) {
         const focusField = () => card().getByRole('combobox', { name: fieldName }).evaluate((node) => node.focus({ preventScroll: true }))
         const list = () => listOf(card()).locator('xpath=ancestor-or-self::*[contains(@class,"ui-list")][1]')
 
-        it('opens inside the window and below the top bar, over the card, and leaves the card its size', async () => {
+        it('opens inside the window and below the corner over its column, over the card, and leaves the card its size', async () => {
           await page().keyboard.press('Escape')
           await page().mouse.click(EMPTY_DESK.x, EMPTY_DESK.y)
           const before = await rectOf(card())
           await focusField()
           await list().waitFor()
-          const top = await barBottom()
+          const top = await cornerBottom()
           const fits = ({ y, height: listHeight }) => y >= top && y + listHeight <= height
           const open = await settle(async () => fits(await rectOf(list())), true)
           assert.equal(open, true, `the list's box ${JSON.stringify(await rectOf(list()))} is between y=${top} and y=${height}`)
@@ -70,13 +70,14 @@ for (const height of HEIGHTS) {
           await settleTo(() => list().evaluate((node) => node.scrollHeight > node.clientHeight), true, 'the list is taller than its box (the premise)')
           const at = await rectOf(list())
           await page().mouse.move(at.x + at.width / 2, at.y + at.height / 2)
-          await page().mouse.wheel(0, 100000)
           const last = listOf(card()).getByRole(row).last()
           const reached = await settle(async () => {
+            // Again on each read: one wheel event scrolls Firefox a few hundred pixels only, however far it asks.
+            await page().mouse.wheel(0, 100000)
             const box = await rectOf(list())
             const { y, height: rowHeight } = await rectOf(last)
             return y >= box.y && y + rowHeight <= box.y + box.height + 1
-          }, true)
+          }, true, { patient: true })
           assert.equal(reached, true, 'the wheel brings the last row into the list\'s visible box')
         })
 

@@ -7,7 +7,7 @@
 
   const NOTHING_TO_UNDO = 'There is nothing to undo.'
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const status = el('p', { class: 'ui-transform-note', role: 'status' })
     const transforms = engine.listTransforms()
     const buttons = transforms.map(({ action, label }) => {
@@ -40,6 +40,6 @@
       status.textContent = ''
       dialog.open = true
     })
-    bar.after(dialog)
+    root.append(dialog)
   })
 })()

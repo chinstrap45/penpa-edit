@@ -150,6 +150,8 @@ describe('engine.setSetting', () => {
       engine.setSetting('conflict_detection', 3)
       engine.setSetting('outline_text', false)
     })
+    // Firefox shows one tab another's write a moment later.
+    await settleTo(async () => picked(await stored(page), ['conflict_detection', 'outline_text']), { conflict_detection: 3, outline_text: false })
     await page.evaluate(() => engine.setSetting('secondcolor', 3))
     assert.deepEqual(picked(await stored(page), ['conflict_detection', 'outline_text', 'secondcolor']), { conflict_detection: 3, outline_text: false, secondcolor: 3 })
     await context.close()

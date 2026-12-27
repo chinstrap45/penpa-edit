@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
+import { controlButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
 import { contrastViolations, judgeShortText, openSetterIn } from './contrast.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -245,7 +245,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
   })
 
   it('has its own tips in the Help sheet, with no Try and no Penpa+ tip', async () => {
-    await barButton(page, 'Help').click()
+    await controlButton(page, 'Help').click()
     const sheet = page.locator('wa-dialog[label="Help"][open]')
     await sheet.waitFor({ state: 'attached' })
     assert.deepEqual(await sheet.locator('.ui-help-tips li').allTextContents(), [

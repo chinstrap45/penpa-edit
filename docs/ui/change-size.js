@@ -2,12 +2,8 @@
 (function () {
   'use strict'
 
-  const { el, iconButton, onDeskReady } = window.uiKit
+  const { CHANGE_SIZE_TITLE, el, onDeskReady } = window.uiKit
   const { fitBoard } = window.boardView
-
-  const TITLE = 'Add or remove rows and columns'
-  // A grid with a plus beside it, so it does not read as a zoom control.
-  const ICON = '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>'
 
   const SIDE_LABELS = {
     top: { add: 'Add a row above', remove: 'Remove the row above' },
@@ -19,12 +15,7 @@
   const kindOf = (change) => (change > 0 ? 'add' : 'remove')
   const refusalOf = (changes, side, change) => changes.sides[side][kindOf(change)]
 
-  onDeskReady(({ cards }) => {
-    // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it;
-    // `show` still says why nothing can change, for a New grid whose save failed and left the page up.
-    if (engine.getSizeChanges().unavailable !== null) {
-      return
-    }
+  onDeskReady(({ root }) => {
     const size = el('div', { class: 'ui-size-board' })
     const status = el('p', { class: 'ui-size-note', role: 'status' })
     const buttons = []
@@ -40,12 +31,13 @@
     }
     const sideGroup = (side) => el('div', { class: `ui-size-side ui-size-${side}` }, [sideButton(side, -1, '\u2212'), sideButton(side, 1, '+')])
 
-    const dialog = el('wa-dialog', { label: TITLE }, [
+    const dialog = el('wa-dialog', { label: CHANGE_SIZE_TITLE }, [
       el('div', { class: 'ui-size-grid' }, [sideGroup('top'), sideGroup('left'), size, sideGroup('right'), sideGroup('bottom')]),
       status
     ])
-    document.querySelector('.ui-root').append(dialog)
+    root.append(dialog)
 
+    // It says why nothing can change, for a New grid whose save failed and left the page up.
     function show (message = '') {
       const changes = engine.getSizeChanges()
       size.textContent = changes.unavailable ? '' : `${changes.columns} \u00d7 ${changes.rows}`
@@ -68,12 +60,11 @@
       show()
     }
 
-    // An icon, so the Board card's header keeps room for its tool name.
-    const open = iconButton(ICON, TITLE, () => {
-      show()
-      dialog.open = true
-    })
-    open.node.classList.add('ui-change-size')
-    cards.board.head.prepend(open.node)
+    window.changeSize = {
+      open: () => {
+        show()
+        dialog.open = true
+      }
+    }
   })
 })()

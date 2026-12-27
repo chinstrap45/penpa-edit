@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk } from './page.mjs'
+import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseMore } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -10,7 +10,7 @@ const browser = useBrowser()
 const penpaLink = readPenpaLink()
 
 const entered = async (page) => (await board(page)).entered
-const open = (page) => page.getByRole('button', { name: 'Penpa+', exact: true })
+const open = (page) => chooseMore(page, 'Penpa+')
 
 async function openWithEntries () {
   const link = await makeNumberSolveLink(browser())
@@ -30,10 +30,10 @@ async function openWithEntries () {
   return { ...opened, made, link }
 }
 
-describe('the Penpa+ button', () => {
+describe('the "⋯" menu\'s Penpa+', () => {
   it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
     const { context, page, made } = await openWithEntries()
-    await open(page).click()
+    await open(page)
     // Back needs the new page attached: pressed at the commit, while Chromium is still swapping pages, `goBack` can fail with "Not attached to an active page".
     await page.waitForURL(UPSTREAM_PAGE)
     const data = new URL(page.url()).hash
@@ -49,7 +49,7 @@ describe('the Penpa+ button', () => {
   it('asks first when the progress is not being saved, and opens upstream\'s site only on "Open anyway"', async () => {
     const { context, page } = await openWithEntries()
     await page.evaluate(() => engine.setSetting('local_storage', false))
-    await open(page).click()
+    await open(page)
     const dialog = page.getByRole('dialog', { name: 'Progress is not being saved' })
     await dialog.waitFor()
     assert.match(await page.locator('wa-dialog[label="Progress is not being saved"]').textContent(), /is not kept on this page\. Open anyway takes it with you to Penpa\+\./)
@@ -58,7 +58,7 @@ describe('the Penpa+ button', () => {
     await dialog.waitFor({ state: 'hidden' })
     assert.equal(new URL(page.url()).pathname, '/solve.html', 'Stay here stays')
 
-    await open(page).click()
+    await open(page)
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     await context.close()

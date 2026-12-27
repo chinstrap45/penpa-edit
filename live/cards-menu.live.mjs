@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool, toggleInCardsMenu, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
-import { CARDS, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, CORNER_GAP_PX, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -81,7 +81,7 @@ describe('Reset layout brings closed cards back', () => {
       assert.notEqual(progress, '{}', 'a digit was entered')
       const first = await read(page)
       const firstMenu = await readCardsMenu(page)
-      for (const name of ['Rules', 'Pinned', 'Recent']) await closeByX(page, name)
+      for (const name of ['Mouse', 'Pinned', 'Recent']) await closeByX(page, name)
       const kept = await keptApartFromLayout(page)
 
       await reset(page)
@@ -148,21 +148,20 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     assert.equal(measured.cards.Mode.y > measured.cards.Pinned.y + measured.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
     await closeByX(page, 'Pinned')
     const closed = await read(page)
-    assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
+    assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX + closed.corner.h + CORNER_GAP_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
     await toggleInCardsMenu(page, 'Pinned')
     assertSamePlaces(await read(page), measured, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
   })
 
-  it('lays out a desk with Rules and Recent closed, and one with every card but the Board closed', async () => {
+  it('lays out a desk with Mouse and Recent closed, and one with every closeable card closed', async () => {
     opened = await open()
     const { page } = opened
-    await closeByX(page, 'Rules')
+    await closeByX(page, 'Mouse')
     await closeByX(page, 'Recent')
-    assertTidy(await read(page), 'Rules and Recent closed')
-    for (const name of ['Mouse', 'Pinned', 'Mode']) await closeByX(page, name)
+    assertTidy(await read(page), 'Mouse and Recent closed')
+    for (const name of ['Pinned', 'Mode']) await closeByX(page, name)
     const bare = await read(page)
-    assert.deepEqual(CLOSEABLE_CARDS.filter((name) => bare.cards[name]), [], 'only the Board is left')
-    assertTidy(bare, 'only the Board')
+    assert.deepEqual(CARDS.filter((name) => bare.cards[name]), ['Board', 'Rules'], 'the Board and Rules are left')
   })
 
   it('gives the Board the width of a column whose cards are all closed', async () => {
@@ -170,12 +169,10 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     opened = await open({ viewport: DESK_SIZE.viewport })
     const { page } = opened
     const before = await read(page)
-    await closeByX(page, 'Rules')
-    await closeByX(page, 'Mouse')
+    for (const name of ['Pinned', 'Mode', 'Recent']) await closeByX(page, name)
     const freed = await read(page)
     assert.equal(freed.cards.Board.w > before.cards.Board.w + ROUNDING_PX, true,
       `the Board widens from ${before.cards.Board.w}px, got ${freed.cards.Board.w}px`)
-    assertTidy(freed, 'Rules and Mouse closed')
   })
 
   it('reopens a card into its column where the column sits now, after the window changed size while it was closed', async () => {
@@ -229,7 +226,7 @@ describe('With cards closed the keys still work', () => {
     await waitForTool(page, { mode: 'sudoku', submode: '1' }, 'Tab wraps past the unpinned tool to pin 1')
   })
 
-  it('opens the Help sheet on ? with every card but the Board closed', async () => {
+  it('opens the Help sheet on ? with every closeable card closed', async () => {
     opened = await open()
     const { page } = opened
     for (const name of CLOSEABLE_CARDS) await closeByX(page, name)

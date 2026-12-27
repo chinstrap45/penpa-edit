@@ -3,7 +3,7 @@
 import fc from 'fast-check'
 import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, headPoint, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk } from '../page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk, chooseMore } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
@@ -531,7 +531,7 @@ export const KINDS = [
     arg: fc.boolean(),
     label: (confirm) => `Restart and ${confirm ? 'confirm' : 'cancel'}`,
     run: async (page, confirm) => {
-      await button(page, 'Restart').click()
+      await chooseMore(page, 'Restart')
       const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
       await dialog.waitFor()
       await button(page, confirm ? 'Restart puzzle' : 'Cancel').click()
@@ -551,7 +551,7 @@ export const KINDS = [
       await cover.waitFor()
       if (resume === PAUSE_KEY) await page.keyboard.press(PAUSE_KEY)
       else if (resume === 'cover') await button(cover, 'Resume').click()
-      else await button(page.locator('.ui-bar'), 'Resume').click()
+      else await button(page.locator('.ui-card-board .ui-head'), 'Resume').click()
       await cover.waitFor({ state: 'hidden' })
     }
   },

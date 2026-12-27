@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME, openView, chooseMore } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -50,6 +50,7 @@ for (const theme of ['light', 'dark']) {
     it('holds with the Board coordinates menu open, coordinates off and on (#939)', async (t) => {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
+      await openView(page)
       await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
       const menu = page.locator('.ui-coordinates-menu')
       await menu.getByRole('button', { name: 'Off', exact: true }).waitFor()
@@ -85,7 +86,7 @@ for (const theme of ['light', 'dark']) {
     it('holds with the Add or remove rows and columns dialog open', async (t) => {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
-      await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Add or remove rows and columns' }).click()
+      await chooseMore(page, 'Add or remove rows and columns')
       await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])

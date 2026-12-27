@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -8,8 +8,6 @@ const browser = useBrowser()
 
 const SUDOKU = { mode: 'sudoku', submode: '1' }
 const LINE = { mode: 'line', submode: '1' }
-// Zoom out, Zoom in and Fit.
-const ZOOM_BUTTONS = 3
 const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const THEMES = {
@@ -68,7 +66,7 @@ const away = async (page) => {
 const faintIconContrast = () => {
   const { parse, over, ratio } = window.__helpers()
   return [...document.querySelectorAll('.ui-head wa-button:not([disabled]):not([data-refused])')]
-    .filter((node) => !node.closest('.ui-zoom') && node.getBoundingClientRect().width > 0)
+    .filter((node) => node.getBoundingClientRect().width > 0)
     .map((node) => {
       const base = node.shadowRoot.querySelector('[part~="base"]')
       const ground = window.__groundOf(node, parse, over)
@@ -103,13 +101,13 @@ for (const theme of ['light', 'dark']) {
     it('draws a header button with no box and a faint icon, full while the card or the button is pointed at or focused', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
-      const close = page.getByRole('region', { name: 'Rules' }).getByRole('button', { name: 'Close the Rules card' })
-      const button = page.locator('section[aria-label="Rules"] wa-button.ui-close')
+      const close = page.getByRole('region', { name: 'Mouse' }).getByRole('button', { name: 'Close the Mouse card' })
+      const button = page.locator('section[aria-label="Mouse"] wa-button.ui-close')
       const look = async () => { await animationsDone(page); return partLook(button) }
       await away(page)
       const patient = { patient: true }
       await settleTo(look, { colour: want.faint, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'at rest', patient)
-      await page.getByRole('region', { name: 'Rules' }).locator('.ui-body').hover()
+      await page.getByRole('region', { name: 'Mouse' }).locator('.ui-body').hover()
       await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the card pointed at', patient)
       await button.hover()
       await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at', patient)
@@ -118,22 +116,24 @@ for (const theme of ['light', 'dark']) {
       await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the button focused', patient)
     })
 
-    it('keeps the zoom group\'s icons full, with and without the pointer on the Board card', async () => {
+    it('keeps the Board header\'s buttons full, with and without the pointer on the Board card', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
-      const group = page.locator('.ui-zoom wa-button')
+      const group = page.locator('.ui-card-board > .ui-head > * > wa-button:not([disabled]), .ui-view > wa-button')
       const colours = async () => {
         await animationsDone(page)
         return Promise.all((await group.all()).map(async (button) => (await partLook(button)).colour))
       }
-      const full = Array(ZOOM_BUTTONS).fill(want.strong)
+      const buttons = await group.count()
+      assert.ok(buttons > 0, 'there are buttons')
+      const full = Array(buttons).fill(want.strong)
       await away(page)
       await settleTo(colours, full, 'the pointer away')
       await page.getByRole('region', { name: 'Board' }).locator('.ui-body').hover()
       await settleTo(colours, full, 'the pointer on the card')
       await away(page)
       const boxes = await Promise.all((await group.all()).map(partLook))
-      assert.deepEqual(boxes.map((b) => [b.ground, ...b.edges]), Array(ZOOM_BUTTONS).fill([CLEAR, CLEAR, CLEAR]))
+      assert.deepEqual(boxes.map((b) => [b.ground, ...b.edges]), Array(buttons).fill([CLEAR, CLEAR, CLEAR]))
     })
 
     it(`holds every faint header icon at ${WCAG_GRAPHIC}:1`, async () => {
@@ -275,12 +275,15 @@ describe('the quiet look in either theme', () => {
     await canvas.dispose()
   })
 
-  it('draws a calmer title', async () => {
-    const read = await opened.page.evaluate(() => ['.ui-title', '.ui-author'].map((selector) => {
+  it('draws the title large and bold beside a plain author', async () => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, author: 'Ada' })
+    const { page, context } = await openSolvePage(browser(), link)
+    const read = await page.evaluate(() => ['.ui-title', '.ui-author'].map((selector) => {
       const s = getComputedStyle(document.querySelector(selector))
       return [s.fontSize, s.fontWeight]
     }))
-    assert.deepEqual(read, [['22px', '600'], ['14px', '400']])
+    assert.deepEqual(read, [['24px', '700'], ['14px', '400']])
+    await context.close()
   })
 
   it('changes the frame and the header tool name over 120ms, and at once under reduced motion', async () => {
@@ -335,7 +338,7 @@ describe('the quiet look in either theme', () => {
         widths: [widthOf('11:11'), widthOf('00:00')]
       }
     })
-    assert.deepEqual(read.font, ['600', '16px', true, 'tabular-nums'])
+    assert.deepEqual(read.font, ['600', '14px', true, 'tabular-nums'])
     assert.equal(read.widths[0], read.widths[1])
   })
 })

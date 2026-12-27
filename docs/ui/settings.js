@@ -124,7 +124,7 @@
     return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(indexOfSection(title)) }
   }
 
-  onDeskReady(({ bar, resetLayout }) => {
+  onDeskReady(({ root, corners, resetLayout }) => {
     const controls = new Map()
     const settingRows = new Map()
     const tag = el('span', { class: 'ui-tag', hidden: '' }, [PER_PUZZLE_TAG])
@@ -391,7 +391,7 @@
 
     const gear = iconButton(GEAR_ICON, 'Settings', () => openDialog()).node
     gear.setAttribute('data-button', 'settings')
-    bar.append(window.shortcutSheet.button, gear)
-    document.querySelector('.ui-root').append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
+    corners.right.append(window.shortcutSheet.button, gear)
+    root.append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
   })
 })()

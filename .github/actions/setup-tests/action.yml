@@ -1,5 +1,9 @@
 name: Set up the tests
-description: Node, the npm dependencies and Playwright's Chromium, as `npm test` and `npm run test:live` need them.
+description: Node, the npm dependencies and Playwright's browser, as `npm test` and `npm run test:live` need them.
+inputs:
+  browser:
+    description: The browser to install, `chromium` or, for the nightly's Firefox run, `firefox`.
+    default: chromium
 runs:
   using: composite
   steps:
@@ -19,10 +23,10 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-${{ inputs.browser }}
     - if: steps.playwright-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: npx playwright install chromium
+      run: npx playwright install ${{ inputs.browser }}
     # The cache restores the browser, not the apt packages it needs.
     - shell: bash
-      run: npx playwright install-deps chromium
+      run: npx playwright install-deps ${{ inputs.browser }}

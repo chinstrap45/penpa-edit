@@ -29,10 +29,10 @@ const styleOf = (locator, props, part) => locator.evaluate((node, [keys, name]) 
 
 // The ring is judged against the element's own ground when drawn inside it, its parent's when drawn outside.
 async function assertRing (page, locator, want, name, part) {
-  await page.keyboard.press('Shift')
   // A control not yet drawn takes no focus, so focus is tried until it lands. One the page then takes away is not given back.
   await settleTo(async () => {
-    await locator.focus()
+    // Firefox draws no keyboard ring on a checkbox a script focused, unless asked.
+    await locator.evaluate((node) => node.focus({ focusVisible: true }))
     return locator.evaluate((node) => node.matches(':focus-within'))
   }, true, `${name} takes focus`, { patient: true })
   let ring
@@ -98,11 +98,11 @@ for (const theme of ['light', 'dark']) {
       assert.ok(ring.ratio >= WCAG_GRAPHIC, `the ring is ${ring.ratio.toFixed(2)}:1`)
     })
 
-    it('rings keyboard focus on the bar, the cards and a dialog at 3:1 or more', async (t) => {
+    it('rings keyboard focus on the corner, the cards and a dialog at 3:1 or more', async (t) => {
       const page = await open(t, theme)
       const ring = RING[theme]
-      // The bar is dark in both themes, so its rings are the light accent in both.
-      await assertRing(page, page.locator('.ui-bar wa-button:not([disabled]):visible').first(), ACCENT_LIGHT, 'a bar button', 'base')
+      // The corner is dark in both themes, so its rings are the light accent in both.
+      await assertRing(page, page.locator('.ui-corner wa-button:not([disabled]):visible').first(), ACCENT_LIGHT, 'a corner button', 'base')
       await assertRing(page, pinnedCard(page).locator('.ui-chip-main').first(), ring, 'a pin')
       await assertRing(page, page.getByRole('region', { name: 'Mode' }).getByRole('combobox', { name: 'Tool' }), ring, 'the tool field')
       await page.keyboard.press('Escape')
@@ -200,11 +200,11 @@ describe('the cards\' sizes and grounds', () => {
       clock: await size(page.getByRole('timer')),
       card: await radius(page.locator('.ui-card-board')),
       chip: await radius(pinnedCard(page).locator('.ui-chip').first())
-    }, { heading: '16px', clock: '16px', card: '10px', chip: '6px' })
+    }, { heading: '16px', clock: '14px', card: '10px', chip: '6px' })
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     const paused = page.getByRole('region', { name: 'Paused' })
     await paused.waitFor()
-    assert.deepEqual([await size(paused), await radius(paused)], ['22px', '10px'])
+    assert.deepEqual([await size(paused), (await styleOf(paused, ['borderBottomLeftRadius'])).borderBottomLeftRadius], ['22px', '10px'])
   })
 
   const boardGround = (page) => page.locator('.ui-card-board .ui-body').evaluate((body) => {

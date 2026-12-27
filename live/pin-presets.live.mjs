@@ -161,6 +161,21 @@ describe('typing in the preset field', () => {
     }
   })
 
+  it('leaves the list\'s first row clear of the line that says what was loaded', async () => {
+    const { page } = opened
+    await choosePreset(page, PATHS)
+    await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${PATHS}”.`).waitFor()
+    await openList(page)
+    const covered = await presetList(page).getByRole('option').first().evaluate((row) => {
+      const { left, top, width, height } = row.getBoundingClientRect()
+      const at = document.elementFromPoint(left + width / 2, top + height / 2)
+      return row.contains(at) ? null : at.className
+    })
+    assert.equal(covered, null)
+    await page.keyboard.press('Escape')
+    await closed(page)
+  })
+
   it('picks the highlighted preset with Arrow keys and Enter, and hands the keyboard back to the board', async () => {
     const { page } = opened
     await closed(page)

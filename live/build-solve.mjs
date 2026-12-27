@@ -56,7 +56,8 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     find: '<body>\n',
     replace: `<body>
 <div class="boot" aria-hidden="true">
-    <div class="boot-bar"></div>
+    <div class="boot-corner" data-side="right"></div>
+    <div class="boot-card" data-card="rules"></div>
     <div class="boot-card" data-card="mouse"></div>
     <div class="boot-card" data-card="board"></div>
     <div class="boot-card" data-card="pins"></div>
@@ -239,6 +240,7 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/ui-kit.js",
             "./ui/board-view.js",
             "./ui/rules-card.js",
+            "./ui/view-menu.js",
             "./ui/desk.js",
             "./ui/tool-guide.js",
             "./ui/pin-list.js",
@@ -248,7 +250,7 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/combobox.js",
             "./ui/tool-cards.js",
             "./ui/keys.js",
-            "./ui/top-bar.js",
+            "./ui/controls.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
             "./ui/recent.js",
@@ -281,8 +283,8 @@ export const EDIT_EDITS = [
   },
   {
     name: 'the Setter page\'s own cards and dialogs',
-    find: '            "./ui/top-bar.js",\n',
-    replace: `            "./ui/top-bar.js",
+    find: '            "./ui/controls.js",\n',
+    replace: `            "./ui/controls.js",
             "./ui/saved-puzzles.js",
             "./ui/share.js",
             "./ui/answer-check-card.js",
@@ -332,6 +334,11 @@ export const EDIT_EDITS = [
     name: 'the Setter page\'s own twitter:description',
     find: '    <meta name="twitter:description" content="Web application to create and solve Sudokus and Puzzles.">\n',
     replace: '    <meta name="twitter:description" content="Web application to create Sudokus and Puzzles.">\n'
+  },
+  {
+    name: 'the Setter page\'s loading screen has the controls over its left column',
+    find: '<div class="boot" aria-hidden="true">\n    <div class="boot-corner" data-side="right"></div>\n',
+    replace: '<div class="boot" aria-hidden="true">\n    <div class="boot-corner" data-side="left"></div>\n    <div class="boot-corner" data-side="right"></div>\n'
   },
   {
     name: 'a Setter page that cannot finish loading says open, not solve',

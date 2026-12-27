@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { openSolvePage, useBrowser, DESK_SIZE } from './page.mjs'
+import { openSolvePage, useBrowser, DESK_SIZE, openView } from './page.mjs'
 import { boardLinkOf, screenshotPixels } from './board-coordinates.mjs'
 
 const browser = useBrowser()
@@ -12,6 +12,7 @@ const INK = 0.5
 it('the icon\'s four digits and grid are each at least 1px apart and none touches the icon\'s edge', async (t) => {
   const { page, context } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, contextOptions: { ...DESK_SIZE, deviceScaleFactor: SCALE } })
   t.after(() => context.close())
+  await openView(page)
   const svg = page.locator('.ui-coordinates-toggle svg')
   const box = await svg.boundingBox()
   const side = box.width * SCALE

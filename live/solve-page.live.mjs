@@ -43,11 +43,11 @@ describe('solve.html on a solve link', () => {
     assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 1, 'only the UI\'s Undo is on the page')
   })
 
-  it('shows the title and author in the top bar and the rules in the Rules card, as text', async () => {
+  it('shows the title, the author and the rules in the Rules card, as text', async () => {
     const { page } = opened
     assert.equal(await page.getByRole('heading', { name: TITLE, level: 1 }).textContent(), TITLE)
-    assert.equal(await page.locator('.ui-bar').getByText(AUTHOR, { exact: false }).count(), 1, 'the author is in the top bar')
     const rules = page.getByRole('region', { name: 'Rules' })
+    assert.equal(await rules.locator('.ui-head').getByText(AUTHOR, { exact: false }).count(), 1, 'the author is in the card\'s header')
     assert.equal(await rules.getByText('Shade a<b cells.').count(), 1)
     assert.equal(await rules.locator('b').count(), 0, 'no element is made from the text')
   })
@@ -320,7 +320,7 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
   it('makes engine.onKey throw', async (t) => {
     const renamed = readFileSync(new URL('../docs/js/main.js', import.meta.url), 'utf8').replaceAll('onKeyUp', 'onKeyRelease')
     const setup = (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: renamed }))
-    const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, setup })
+    const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, setup })
     t.after(() => context.close())
     const message = await page.evaluate(() => engine.ready.then(() => {
       try {
@@ -344,7 +344,7 @@ describe('a solve link that opens in another mode', () => {
     const forced = general.replace('await load(urlParam);', 'await load(urlParam); pu.mmode = \'edit\';')
     assert.notEqual(forced, general, 'the planted line found its place')
     const setup = (context) => context.route(jsRequest('general.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: forced }))
-    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { setup })
+    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { served: true, setup })
     t.after(() => context.close())
     assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
     // The paste page came with the rejection, so `ready` has settled by the next task unless the rejection never came.
@@ -356,7 +356,7 @@ describe('a solve link that opens in another mode', () => {
   })
 })
 
-describe('Penpa+\'s CSS and the top bar', () => {
+describe('Penpa+\'s CSS and the page\'s buttons', () => {
   it('does not restyle a Web Awesome button', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
     t.after(() => context.close())
@@ -369,11 +369,11 @@ describe('Penpa+\'s CSS and the top bar', () => {
       outside.className = 'button'
       document.body.append(outside)
       const control = read(outside)
-      // The same rule aimed at a top-bar Web Awesome button: the class Penpa+'s selector needs, planted on a clone.
-      const topBar = document.querySelector('header wa-button')
-      const planted = topBar.cloneNode(true)
+      // The same rule aimed at a Web Awesome button of ours: the class Penpa+'s selector needs, planted on a clone.
+      const button = document.querySelector('.ui-corner wa-button')
+      const planted = button.cloneNode(true)
       planted.classList.add('button')
-      topBar.after(planted)
+      button.after(planted)
       return { control, planted: read(planted) }
     })
     assert.deepEqual(styles.control, { padding: '5px', radius: '4px' }, 'Penpa+\'s stylesheet is active on the page')

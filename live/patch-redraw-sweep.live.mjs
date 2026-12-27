@@ -1,9 +1,10 @@
 // The patch redraw over every board set-up and every shape (#987); the nightly tier's.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { assertLooksWhole, changed, openBoard, randomRun, STEPS, useBoardBrowser } from './patch-redraw.mjs'
+import { assertLooksWhole, changed, openBoard, randomRun, STEPS } from './patch-redraw.mjs'
+import { useBrowser } from './page.mjs'
 
-const browser = useBoardBrowser()
+const browser = useBrowser()
 
 // Each sets the board up in a way the whole draw must follow too, and the random changes then run on it.
 const BOARDS = {

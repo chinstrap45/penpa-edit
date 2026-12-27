@@ -7,8 +7,10 @@ const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
-// A title bar's 28px and the card's two borders.
-const FOLDED_HEIGHT_PX = 30
+// A title bar's 22px and the card's two borders.
+const FOLDED_HEIGHT_PX = 24
+// The title's 28px line, its padding and the borders.
+const FOLDED_RULES_PX = 43
 const SIDE_CARDS = [...LEFT_CARDS, ...RIGHT_CARDS]
 
 let link
@@ -78,7 +80,8 @@ describe('a folded card', () => {
     await page.setViewportSize({ width: 1600, height: 900 })
     await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
     const desk = await readDesk(page)
-    for (const name of ['Mouse', 'Rules', 'Mode']) assertNear(desk.cards[name].h, FOLDED_HEIGHT_PX, `${name}'s height`)
+    for (const name of ['Mouse', 'Mode']) assertNear(desk.cards[name].h, FOLDED_HEIGHT_PX, `${name}'s height`)
+    assertNear(desk.cards.Rules.h, FOLDED_RULES_PX, 'Rules\' height')
   })
 
   it('is unfolded by Reset layout, as every card is', async () => {
@@ -102,7 +105,7 @@ describe('a folded card', () => {
     const before = await readDesk(page)
     await foldButton(page, 'Rules').focus()
     await page.keyboard.press('Enter')
-    assertNear((await readDesk(page)).cards.Rules.h, FOLDED_HEIGHT_PX, 'Rules\' height')
+    assertNear((await readDesk(page)).cards.Rules.h, FOLDED_RULES_PX, 'Rules\' height')
     await unfoldButton(page, 'Rules').focus()
     await page.keyboard.press('Space')
     assert.deepEqual(await readDesk(page), before)
@@ -114,15 +117,15 @@ describe('a folded card', () => {
     await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
     const firstShownWidth = async (folded) => {
       await saveSetting(page, 'layout', undefined)
-      await saveSetting(page, 'closedCards', LEFT_CARDS.map((name) => name.toLowerCase()))
+      await saveSetting(page, 'closedCards', ['pins', 'mode'])
       await page.reload()
       await waitForDesk(page)
-      if (folded) await foldButton(page, 'Pinned').click()
-      await toggleInCardsMenu(page, 'Mouse')
-      return (await readDesk(page)).cards.Mouse.w
+      if (folded) await foldButton(page, 'Mouse').click()
+      await toggleInCardsMenu(page, 'Pinned')
+      return (await readDesk(page)).cards.Pinned.w
     }
     const unfolded = await firstShownWidth(false)
     assert.equal(await firstShownWidth(true), unfolded)
-    assertNear((await readDesk(page)).cards.Pinned.h, FOLDED_HEIGHT_PX, 'Pinned\'s height')
+    assertNear((await readDesk(page)).cards.Mouse.h, FOLDED_HEIGHT_PX, 'Mouse\'s height')
   })
 })

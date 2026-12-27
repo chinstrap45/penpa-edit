@@ -1,10 +1,8 @@
 // What the patch redraw's live files share: a made-up board over PatchRedraw's size, and the comparison with a whole redraw.
-// CI has no Firefox: run either file in it by hand, after a change to the patch drawing, with `PENPA_BROWSER=firefox node --test`.
+// The nightly's Firefox run leaves them out: run either by hand there, after a change to the patch drawing, with `PENPA_BROWSER=firefox node --test`.
 import assert from 'node:assert/strict'
-import { after, before } from 'node:test'
-import { firefox } from 'playwright'
 import { random } from './fuzz.mjs'
-import { openPenpa, useBrowser } from './page.mjs'
+import { openPenpa } from './page.mjs'
 
 export const SIDE = 24
 export const STEPS = 60
@@ -72,17 +70,6 @@ export async function openBoard (browser) {
   const opened = await openPenpa(browser)
   await opened.page.evaluate(setUpInPage, SIDE)
   return opened
-}
-
-// Chromium, or Firefox when the run asks for it.
-export function useBoardBrowser () {
-  const chromiumBrowser = useBrowser()
-  let firefoxBrowser
-  if (process.env.PENPA_BROWSER === 'firefox') {
-    before(async () => { firefoxBrowser = await firefox.launch() })
-    after(async () => { await firefoxBrowser?.close() })
-  }
-  return () => firefoxBrowser ?? chromiumBrowser()
 }
 
 // Runs in the page: a seeded run of random changes and undoes, one `step()` each, on the layer in use.

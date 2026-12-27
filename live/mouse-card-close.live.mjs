@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
+import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
 
@@ -124,7 +124,7 @@ describe('The Mouse card closes and reopens', () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const fitted = await cellSize(page)
-    await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in')
     const zoomed = await cellSize(page)
     assert.notEqual(zoomed, fitted, 'Zoom in changes the cell size')
     await page.getByRole('button', { name: 'Close the Mouse card' }).click()

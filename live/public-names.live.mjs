@@ -48,8 +48,8 @@ describe('the public names on the solve page and the Setter page', () => {
     await openSettings(page)
     const found = await page.evaluate((PARTS) => ({
       dialog: document.querySelector('[data-dialog="settings"]') === document.querySelector('.ui-root wa-dialog[label="Settings"]'),
-      bar: document.querySelector('[data-bar="top"]') === document.querySelector('.ui-root > .ui-bar'),
-      gear: document.querySelector('[data-button="settings"]').parentElement === document.querySelector('.ui-root > .ui-bar'),
+      bar: document.querySelector('[data-bar="top"]') === document.querySelector('.ui-corner-right > .ui-corner-controls'),
+      gear: document.querySelector('[data-button="settings"]').parentElement === document.querySelector('[data-bar="top"]'),
       gearLabel: document.querySelector('[data-button="settings"] .ui-sr-only').textContent.trim(),
       pageTab: document.querySelector('[data-tab="page"]').getAttribute('aria-controls') === document.querySelector('[data-tab-panel="page"]').id,
       misplacedParts: PARTS.filter((name) => document.querySelector(`[data-part="${name}"]`) !== document.getElementById(name))

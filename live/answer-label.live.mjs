@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
-import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, textRatio, typeDigitInPage, openMore, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
@@ -153,92 +152,15 @@ describe('the answer check label', () => {
     await solvedDialog(page).waitFor()
   })
 
-  it('follows the pause button, inside the clock\'s group, and is no stop for Tab', async (t) => {
-    const { page } = await open(t, await makeNumberSolveLink(browser()))
-    assert.equal(await label(page).evaluate((node) => node.previousElementSibling.textContent.trim()), 'Pause')
-    assert.equal(await label(page).evaluate((node) => node.nextElementSibling.matches('.ui-bar-divider')), true)
-    await page.getByRole('button', { name: 'Pause', exact: true }).focus()
-    await page.keyboard.press('Tab')
-    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Restart')
-  })
-
   for (const theme of ['light', 'dark']) {
-    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more against the bar in the ${theme} theme`, async (t) => {
+    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more against the "⋯" menu in the ${theme} theme`, async (t) => {
       const { page } = await open(t, await makeNumberSolveLink(browser()))
       await setTheme(page, theme)
       await addContrastHelpers(page)
+      await openMore(page)
       assert.equal(await label(page).evaluate((node) => getComputedStyle(node).fontSize), '13px')
       const ratio = await textRatio(label(page))
       assert.equal(ratio >= WCAG_AA_TEXT, true, `${ratio.toFixed(2)}:1`)
     })
   }
-})
-
-// A heading long enough to meet the controls somewhere in the widths below, and one longer still.
-const HEADED = { title: 'A title of some length', author: 'An author', rules: 'Shade some cells.', tabs: ['Surface'] }
-const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow bar can hold in full!', author: 'An author with thirty letters!' }
-const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
-const NARROW = 1100
-
-async function barAt (page, width) {
-  await page.setViewportSize({ width, height: 720 })
-  return steady(page, readBarInPage)
-}
-
-const button = (page, name) => page.getByRole('button', { name, exact: true })
-
-const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Help', 'Settings']
-const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
-
-// Returns whether the words showed at some width and not at another.
-async function assertTrialMovesNothing (page, widths) {
-  const seen = new Set()
-  for (const width of widths) {
-    const none = await barAt(page, width)
-    seen.add(none.labelShown)
-    await tryTwice(page)
-    const deep = await steady(page, readBarInPage)
-    assert.deepEqual([deep.labelShown, deep.compact, places(deep)], [none.labelShown, none.compact, places(none)], `at ${width}px`)
-    // One trial at a time: a narrow Board keeps "Discard all" in a menu.
-    await button(page, 'Discard').click()
-    await button(page, 'Discard').click()
-    await page.getByText(/^Trial \d+$/).waitFor({ state: 'hidden' })
-  }
-  return seen.size === 2
-}
-
-describe('the answer check label in a bar short of room', () => {
-  let link
-  let longLink
-  before(async () => {
-    link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, HEADED)
-    longLink = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_HEADED)
-  })
-
-  for (const [name, headed] of [['a short heading', () => link], ['a long heading', () => longLink]]) {
-    it(`goes before the heading is cut and before a button shrinks, with ${name}`, async (t) => {
-      const { page } = await open(t, headed())
-      const reads = []
-      for (const width of WIDTHS) reads.push({ width, ...await barAt(page, width) })
-      for (const { width, labelShown, compact, cut } of reads) {
-        assert.equal(labelShown && (compact || cut), false, `at ${width}px: ${JSON.stringify({ labelShown, compact, cut })}`)
-      }
-      assert.equal(reads.some((r) => !r.labelShown), true, 'some width drops it (the premise)')
-      const widest = await barAt(page, 1920)
-      assert.equal(widest.labelShown, true, 'and a bar grown wide shows it again')
-    })
-  }
-
-  it(`overlaps nothing at ${NARROW}px wide with a two-deep trial`, async (t) => {
-    const { page } = await open(t, longLink)
-    await barAt(page, NARROW)
-    await tryTwice(page)
-    const read = await steady(page, readBarInPage)
-    assert.deepEqual([overlapping(read), outside(read)], [[], []])
-  })
-
-  it('stays as it was when a trial opens, so no button moves', async (t) => {
-    const { page } = await open(t, link)
-    assert.equal(await assertTrialMovesNothing(page, [WIDTHS[0], NARROW, 1040]), true, 'widths with the words and without (the premise)')
-  })
 })

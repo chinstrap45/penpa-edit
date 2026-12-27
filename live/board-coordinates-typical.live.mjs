@@ -2,7 +2,7 @@
 // are in the other board-coordinates live files, the nightly tier's (`live/run-live.mjs`). The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it, afterEach } from 'node:test'
-import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits } from './page.mjs'
+import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
@@ -23,6 +23,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     const { context, page } = await openZoomed()
     const atScroll = await scrollThird(page, bandsInPage)
     assertBandsMatch(atScroll, await page.evaluate(bodyViewInPage), 'as the scroll event ends')
+    await openView(page)
     const zoomOut = await page.getByRole('button', { name: 'Zoom out' }).elementHandle()
     const atZoom = await page.evaluate(([button, read]) => {
       button.click()
@@ -88,10 +89,10 @@ describe('the labels on the grids Penpa+ draws', () => {
     for (const l of await page.evaluate(labelsInPage)) {
       assert.ok(l.left >= card.left && l.right <= card.right && l.top >= card.top && l.bottom <= card.bottom, `label ${l.axis} ${l.text} is inside the Board card`)
     }
-    await page.getByRole('button', { name: 'Zoom in' }).click()
-    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in')
+    await pressInView(page, 'Zoom in')
     await assertAligned(page, 9, 9)
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await pressInView(page, 'Fit')
     await assertAligned(page, 9, 9)
     await page.reload()
     await waitForDesk(page)
@@ -343,6 +344,7 @@ describe('the Board coordinates button and its menu (#695)', () => {
     opened = await open()
     const { page } = opened
     assert.equal(await pressed(page), 'false')
+    await openView(page)
     await button(page).click()
     await settleTo(() => pressed(page), 'true')
     assert.equal(await savedSetting(page, 'coordinates'), true)
@@ -353,6 +355,7 @@ describe('the Board coordinates button and its menu (#695)', () => {
     await page.keyboard.press('Escape')
     await page.reload()
     await settleTo(() => pressed(page), 'true', 'the state survives a reload')
+    await openView(page)
     await button(page).click()
     await settleTo(() => pressed(page), 'false')
     assert.equal(await savedSetting(page, 'coordinates'), null)

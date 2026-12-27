@@ -4,7 +4,7 @@
 
   const { DIALOG, dialogAsked, el, formDialog, onDeskReady } = window.uiKit
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const types = engine.listGridTypes()
     const typeSelect = el('wa-select', { label: 'Grid type', value: types[0].type }, types.map(({ type, label }) => el('wa-option', { value: type }, [label])))
     const fieldBox = el('div', { class: 'ui-new-grid-fields' })
@@ -64,7 +64,7 @@
       showFields()
       dialog.open = true
     })
-    bar.after(dialog)
+    root.append(dialog)
     if (dialogAsked === DIALOG.newGrid) {
       dialog.open = true
     }

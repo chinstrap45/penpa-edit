@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme, pressInView, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -36,7 +36,7 @@ describe('the Board card follows the cursor while zoomed', () => {
     const { context, page } = await openSudoku()
     t.after(() => context.close())
     await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
-    for (let i = 0; i < 6; i++) await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in', 6)
     for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
     const gaps = () => cursorAgainstBody(page)
     await settleTo(async () => isVisible(await gaps()), true, async () => JSON.stringify(await gaps()))
@@ -49,7 +49,7 @@ describe('+ and -', () => {
     t.after(() => context.close())
     await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
     for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
-    for (let i = 0; i < 6; i++) await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in', 6)
     const offCentre = async () => {
       const { left, right, top, bottom } = await cursorAgainstBody(page)
       return Math.max(Math.abs(left - right), Math.abs(top - bottom))
@@ -60,14 +60,14 @@ describe('+ and -', () => {
   it('keep the scroll of a board the solver has not touched the cursor of', async (t) => {
     const { context, page } = await openSudoku()
     t.after(() => context.close())
-    for (let i = 0; i < 4; i++) await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in', 4)
     const scrolled = await page.evaluate((selector) => {
       const body = document.querySelector(`${selector} .ui-body`)
       body.scrollTo(body.scrollWidth, body.scrollHeight)
       return [body.scrollLeft, body.scrollTop]
     }, BOARD)
     assert.ok(scrolled[0] > 0 && scrolled[1] > 0, `the board overflows the card (${scrolled})`)
-    await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in')
     const after = await page.evaluate((selector) => { const body = document.querySelector(`${selector} .ui-body`); return [body.scrollLeft, body.scrollTop] }, BOARD)
     assert.ok(after.every((at, i) => Math.abs(at - scrolled[i]) <= 1), `the scroll stays where it was (${scrolled} -> ${after})`)
   })
@@ -78,6 +78,7 @@ describe('the zoom buttons', () => {
     const { context, page } = await openSudoku()
     t.after(() => context.close())
     const { min, max } = await page.evaluate(() => engine.CELL_SIZE_RANGE)
+    await openView(page)
     const out = button(page, 'Zoom out')
     const zoomIn = button(page, 'Zoom in')
     for (let i = 0; i < 80 && await out.isEnabled(); i++) await out.click()
@@ -96,8 +97,8 @@ describe('a zoom the solver set', () => {
     const { context, page } = await openSudoku()
     t.after(() => context.close())
     const fitted = await cellSize(page)
-    await button(page, 'Zoom in').click()
-    await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in')
+    await pressInView(page, 'Zoom in')
     const zoomed = await cellSize(page)
     assert.notEqual(zoomed, fitted)
     const { width, height } = page.viewportSize()
@@ -105,7 +106,7 @@ describe('a zoom the solver set', () => {
     // A "nothing happened" check: the card's resize observer runs within a frame, so after two the zoom would be gone.
     await afterChange(page)
     assert.equal(await cellSize(page), zoomed, 'a smaller window keeps the zoom')
-    await button(page, 'Fit').click()
+    await pressInView(page, 'Fit')
     await settleTo(async () => (await cellSize(page)) !== zoomed, true, 'Fit refits')
     const refitted = await cellSize(page)
     await page.setViewportSize({ width: width - 300, height: height - 250 })

@@ -19,7 +19,7 @@ const PLAIN = {
   dark: { desk: '#16181d', card: '#22252c', head: '#2b2f38', bar: '#2b2f38', board: '#22252c' }
 }
 
-const SURFACES = { desk: '.ui-desk', card: '.ui-card-mouse', head: '.ui-card-mouse .ui-head', bar: '.ui-bar', board: '.ui-card-board', filled: '.ui-layer[aria-checked="true"]' }
+const SURFACES = { desk: '.ui-desk', card: '.ui-card-mouse', head: '.ui-card-mouse .ui-head', bar: '.ui-corner', board: '.ui-card-board', filled: '.ui-layer[aria-checked="true"]' }
 
 const wrongSurfaces = (page, want) => page.evaluate(({ surfaces, want }) => {
   const { parse } = window.__helpers()
