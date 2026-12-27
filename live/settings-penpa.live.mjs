@@ -221,7 +221,7 @@ describe('conflict detection', () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     await setThenSaveOthers(page, OFF_THIS_PUZZLE)
     const next = await context.newPage()
-    await next.goto(new URL(page.url()).origin + '/' + AKARI_SOLVE)
+    await next.goto(page.url().split(/[?#]/)[0] + AKARI_SOLVE)
     assert.equal(await readConflictDetection(next), ON)
     await context.close()
   })

@@ -22,7 +22,7 @@ function solveLinkInPage () {
 
 // A function that opens `link`, on the site `page` is served from, in a new page of `context`.
 function opener (context, page, link) {
-  const url = new URL(page.url()).origin + '/' + link.slice(link.indexOf('#'))
+  const url = page.url().split(/[?#]/)[0] + link.slice(link.indexOf('#'))
   return async () => {
     const p = await context.newPage()
     await p.goto(url)

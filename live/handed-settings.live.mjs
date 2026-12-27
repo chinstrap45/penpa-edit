@@ -388,7 +388,7 @@ async function onPage (base, act) {
   }
   if (!base) return withPage(browser(), '', run, { served: true })
   const setup = (context) => serveDocs(context, base)
-  const { context, page } = await openPenpa(browser(), '', { url: `${base}/`, setup })
+  const { context, page } = await openPenpa(browser(), '', { url: `${base}/engine-test.html`, setup })
   try {
     return await run(page)
   } finally {

@@ -1,6 +1,6 @@
 /* global infoMsg, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
-// index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
+// No page has Penpa+'s controls (#923, #1076). Only upstream's files
 // still ask, through setControlDisplay().
 // eslint-disable-next-line no-unused-vars -- read by upstream's files
 function setControlDisplay (id, display) {
@@ -390,7 +390,7 @@ const UserSettings = {
     // As Penpa+ does, the open puzzle's grid type and cell size go with every save.
     if (this._settingsLoaded) {
       this.gridtype_size.forEach((setting) => {
-        // caneff: index.html clamps a larger stored size with its max-size message
+        // caneff: with no Bridge, a larger stored size is clamped with a max-size message
         store.settings[setting] = setting === 'displaysize' ? Math.min(this[setting], CELL_SIZE_MAX) : this[setting]
       })
       // caneff: the set chosen here, not the open link's
@@ -518,7 +518,7 @@ const puzzleHost = {
     puzzle.ctx = puzzle.canvas.getContext('2d')
     puzzle.obj = document.getElementById('dvique')
     this.handSettings(puzzle)
-    // index.html draws at the size the user picks, so its links state that one; the built pages fit the board to the window.
+    // With no solve page the board is drawn at the size the user picks, so its links state that one; the built pages fit the board to the window.
     puzzle.writes_drawn_size = !window.solvePage
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
