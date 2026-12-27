@@ -488,17 +488,6 @@ function redraw_grid() {
     }
 }
 
-function getValues(id) {
-    let result = [];
-    let collection = document.querySelectorAll("#" + id + " option");
-    collection.forEach(function(x) {
-        if (x.selected) {
-            result.push(x.value);
-        }
-    });
-    return result;
-}
-
 function duplicate(in_place = false) {
     var address = pu.maketext_duplicate();
     if (pu.mmode === "solve") {
@@ -1545,21 +1534,6 @@ function set_source_href(anchor, source) {
 
 function isEmpty(obj) {
     return !Object.keys(obj).length;
-}
-
-function isEmptycontent(pu_qa, array, num, value) {
-    for (var i in pu[pu_qa][array]) {
-        if (value != null) {
-            if (pu[pu_qa][array][i][num] === value) {
-                return false;
-            }
-        } else {
-            if (pu[pu_qa][array][i][num]) {
-                return false;
-            }
-        }
-    }
-    return true;
 }
 
 function encrypt_data(puzdata) {

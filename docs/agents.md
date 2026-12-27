@@ -44,7 +44,7 @@ The core logic resides here.
 *   **Core Puzzle Engine:**
     *   `class_p.js`: Defines fundamental data structures (`Point`, `Stack`) and potentially the base `Puzzle` class, which handles history, state, and generic grid operations.
     *   `modes.js`: Defines the mappings for tools to actual modes and submodes for different geometries.
-    *   `interface.js`: Acts as the bridge between user input (from `main.js` listeners) and the puzzle state modification.
+    *   `interface.js`: `PenpaUI`, which the grid classes call; it does nothing. <!-- caneff: Penpa+'s page is deleted (#1074) -->
     *   `timer.js`: Handles logic for the solving timer.
 
 *   **Grid Geometries (Subclasses):**
@@ -55,12 +55,10 @@ The core logic resides here.
 
 *   **Features:**
     *   `puzzlink.js`: Logic for parsing and generating puzzlink/penpa URLs (serialization/deserialization).
-    *   `constraints.js`: Manages logical constraints for solving or validating puzzles.
     *   `conflicts.js`: Handles conflict detection within the grid (e.g., duplicate numbers in a Sudoku row).
     *   `customcolor.js`: Logic for the custom color palette interactions.
     *   `genre_tags.js`: Manages tags associated with puzzle genres.
     *   `translate.js`: Internationalization and translation support.
-    *   `conversion.js`: Unclear, possibly related to converting between different puzzle formats or older penpa versions.
     *   `style.js`: Could be dynamic styling or canvas drawing style configuration.
 
 ### Libraries (`docs/js/libs/`)

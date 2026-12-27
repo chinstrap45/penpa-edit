@@ -30,11 +30,10 @@ function setUpHost () {
   }
 }
 
-// A page with no control at all, as `hasPenpaControls` sees one built without them.
+// A page with no control at all, as one built without them.
 const PAGE = `
   var window = globalThis
   var location = { href: 'https://penpa.test/', hash: '' }
-  var hasPenpaControls = () => false
   var getSelection = () => ''
   var setControlDisplay = () => {}
   var Image = class { addEventListener () {} }

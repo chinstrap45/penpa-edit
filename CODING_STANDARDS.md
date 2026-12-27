@@ -55,7 +55,8 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
     diverges when the first changes.
 11. **No parameter, flag or function that nothing calls.** An unused option is a
     promise nobody tests. In an upstream file rule 14 wins: leave upstream's own uncalled code in place
-    (Chris, 2026-11-13).
+    (Chris, 2026-11-13). Page code of the retired Penpa+ page may go; upstream's uncalled checker code stays
+    (Chris, 2026-12-26).
 12. **Name things with `GLOSSARY.md`'s terms.** A synonym splits one concept in two.
 
 ## Release

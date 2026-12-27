@@ -17,16 +17,12 @@ const KEPT = {
   ignore_line_style: ['true', true],
   local_storage: ['false', false],
   mousemiddle_button: ['2', 2],
-  quick_panel_button: ['false', false],
   reload_button: ['true', true],
-  responsive_mode: ['2', 2],
   secondcolor: ['3', 3],
   shorten_links: ['true', true],
   starbattle_dots: ['2', 2],
   sudoku_centre_size: ['2', 2],
   sudoku_normal_size: ['2', 2],
-  timerbar_status: ['2', 2],
-  warn_long_links: ['false', false],
   gridtype: ['hex', 'hex'],
   displaysize: ['50', 50],
   tab_settings: ['["Surface"]', ['Surface']],
@@ -53,9 +49,17 @@ describe('a browser with Penpa+ settings in cookies', () => {
     const listed = Object.keys(KEPT_STORED).filter((name) => name in shown)
     assert.ok(listed.length > 10, 'the engine lists the settings the check compares')
     assert.deepEqual(picked(shown, listed), picked(KEPT_STORED, listed))
-    assert.deepEqual(await page.evaluate(() => [UserSettings.app_language, UserSettings.quick_panel_button, UserSettings.responsive_mode,
-      UserSettings.timerbar_status, UserSettings.shorten_links, UserSettings.warn_long_links, UserSettings.shortcuts_enabled]),
-    ['JP', false, 2, 2, true, false, false])
+    assert.deepEqual(await page.evaluate(() => [UserSettings.app_language, UserSettings.shorten_links, UserSettings.shortcuts_enabled]),
+      ['JP', true, false])
+    await context.close()
+  })
+
+  it('loads a store that holds names no setting has any more', async () => {
+    const old = { quick_panel_button: false, responsive_mode: 2, timerbar_status: 2, warn_long_links: false, resize_whitespace: true }
+    const { context, page } = await open({ storage: Object.fromEntries([settingsEntry({ ...old, secondcolor: 4 })]) })
+    assert.equal((await settingsOf(page)).secondcolor, 4)
+    await page.evaluate(() => engine.setSetting('starbattle_dots', 2))
+    assert.deepEqual(picked(await stored(page), ['secondcolor', 'starbattle_dots']), { secondcolor: 4, starbattle_dots: 2 })
     await context.close()
   })
 
@@ -181,12 +185,12 @@ describe('a setting Penpa+\'s own controls change', () => {
     const first = await openPenpa(browser(), '', { served: true })
     await waitForSettingsLoaded(first.page)
     await first.page.evaluate(() => {
-      UserSettings.responsive_mode = 2
-      UserSettings.warn_long_links = false
+      UserSettings.secondcolor = 3
+      UserSettings.ignore_line_style = true
     })
     const second = await restarted(first.context, '')
     await waitForSettingsLoaded(second.page)
-    assert.deepEqual(await second.page.evaluate(() => [UserSettings.responsive_mode, UserSettings.warn_long_links]), [2, false])
+    assert.deepEqual(await second.page.evaluate(() => [UserSettings.secondcolor, UserSettings.ignore_line_style]), [3, true])
     await second.context.close()
   })
 })
@@ -203,7 +207,7 @@ describe('conflict detection', () => {
   // Setting another setting afterwards makes Penpa+ save every setting, conflict_detection included.
   const setThenSaveOthers = (page, value) => page.evaluate((v) => {
     UserSettings.conflict_detection = v
-    UserSettings.warn_long_links = false
+    UserSettings.ignore_line_style = true
   }, value)
   it('"off for this puzzle" is on in another puzzle after the browser restarts', async () => {
     const first = await openPenpa(browser(), '', { served: true })

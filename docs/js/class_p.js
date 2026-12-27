@@ -6,9 +6,6 @@
 /* global Conflicts, HEADER_TEXT, STAR_DOTS_DISABLED, STAR_DOTS_LOW, SUDOKU_CENTRE_AUTO, SUDOKU_CENTRE_SMALL,
    infoMsg, isAltKeyHeld, isShiftKeyHeld, penpa_modes_map */
 
-// eslint-disable-next-line no-unused-vars -- a global of the page
-const MAX_EXPORT_LENGTH = 7360
-
 // caneff: the largest cell size a link or the stored setting states; index.html clamps a larger one with its max-size message.
 // The solve page draws past it, so a small board can fill a large Board card.
 const CELL_SIZE_MAX = 90
