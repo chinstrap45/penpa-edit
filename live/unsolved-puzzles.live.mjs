@@ -32,7 +32,7 @@ const listRead = (page) => page.locator('.ui-unsolved[data-listed]').waitFor({ s
 
 // The same page with no puzzle in its link: the Paste page.
 async function toPastePage (page) {
-  await page.goto(page.url().split('#')[0])
+  await page.goto(page.url().split(/[?#]/)[0])
   await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
   await listRead(page)
 }
@@ -104,8 +104,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
-    await page.goto(page.url().split(/[?#]/)[0])
-    await listRead(page)
+    await toPastePage(page)
     await rows(page).first().click()
     await waitForDesk(page)
     await settleTo(() => typedDigits(page), ['7'])
