@@ -1,4 +1,4 @@
-/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
+/* global infoMsg, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
 // still ask, through setControlDisplay().
@@ -265,24 +265,11 @@ const UserSettings = {
   },
 
   _color_theme: THEME_LIGHT,
-  _theme_urls: {
-    1: './css/light_theme.css',
-    2: './css/dark_theme.css'
-  },
   set color_theme (newValue) {
     const valueInt = newValue ? parseInt(newValue, 10) : THEME_LIGHT
-    if (this._color_theme === valueInt) { return } // avoid loading the theme css repeatedly
+    if (this._color_theme === valueInt) { return }
 
     this._color_theme = valueInt
-
-    let themeStylesheet = this._theme_urls[valueInt]
-    if (!themeStylesheet) { themeStylesheet = this._theme_urls[THEME_LIGHT] }
-
-    if (style_tag_cache.color_theme) {
-      style_tag_cache.color_theme.href = themeStylesheet
-    } else {
-      console.error('Could not find color theme stylesheet to change.')
-    }
 
     if (window.pu) {
       pu.redraw()

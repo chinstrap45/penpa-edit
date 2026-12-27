@@ -22,11 +22,8 @@ describe(`the page reach of ${ENGINE_PAGE}`, () => {
     })
     t.after(() => context.close())
     await waitForSettingsLoaded(page)
-    const dark = page.waitForResponse((response) => response.url().includes('/css/dark_theme.css'))
-    await page.evaluate(() => { UserSettings.color_theme = THEME_DARK })
-    await dark
     await page.waitForLoadState('networkidle')
-    assert.ok(asked.has('docs/js/class_p.js') && asked.has('docs/css/dark_theme.css'), 'the page loaded its scripts and the dark theme (the premise)')
+    assert.ok(asked.has('docs/js/class_p.js') && asked.has('docs/css/light_theme.css'), 'the page loaded its scripts and its stylesheets (the premise)')
     const reach = pageReach(ROOT, ENGINE_PAGE)
     assert.deepEqual([...asked].filter((path) => !reach.has(path)).sort(), [], 'every file the page loaded is reached')
   })

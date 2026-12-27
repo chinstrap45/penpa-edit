@@ -26,7 +26,6 @@ docs/js/solve_forward.js merge=ours
 docs/js/settings_store.js merge=ours
 docs/js/settings.js merge=ours
 docs/js/dev_storage.js merge=ours
-docs/js/penpa_layer.js merge=ours
 docs/js/patch_redraw.js merge=ours
 docs/js/class_p.js merge=ours
 docs/js/general.js merge=ours

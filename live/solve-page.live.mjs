@@ -357,28 +357,3 @@ describe('a solve link that opens in another mode', () => {
     assert.match(outcome, /did not open in solve mode/)
   })
 })
-
-describe('Penpa+\'s CSS and the page\'s buttons', () => {
-  it('does not restyle a Web Awesome button', async (t) => {
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
-    t.after(() => context.close())
-    await page.getByRole('region', { name: 'Board' }).waitFor()
-    const styles = await page.evaluate(async () => {
-      await customElements.whenDefined('wa-button')
-      const read = (el) => { const s = getComputedStyle(el); return { padding: s.paddingLeft, radius: s.borderTopLeftRadius } }
-      // Penpa+ styles its own `.button` with a 5px padding and a 4px radius. A control outside the UI shows its sheets are on.
-      const outside = document.createElement('a')
-      outside.className = 'button'
-      document.body.append(outside)
-      const control = read(outside)
-      // The same rule aimed at a Web Awesome button of ours: the class Penpa+'s selector needs, planted on a clone.
-      const button = document.querySelector('.ui-corner wa-button')
-      const planted = button.cloneNode(true)
-      planted.classList.add('button')
-      button.after(planted)
-      return { control, planted: read(planted) }
-    })
-    assert.deepEqual(styles.control, { padding: '5px', radius: '4px' }, 'Penpa+\'s stylesheet is active on the page')
-    assert.deepEqual(styles.planted, { padding: '0px', radius: '0px' })
-  })
-})

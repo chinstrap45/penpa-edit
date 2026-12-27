@@ -94,8 +94,9 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     replace: ''
   },
   {
-    name: 'no stylesheet the built pages have no use for',
-    find: `            "./css/font-awesome.min.css",
+    name: 'no stylesheet of Penpa+\'s, and nothing that loads one',
+    find: `        let style_sources = [
+            "./css/font-awesome.min.css",
             "./css/light_theme.css",
             "./css/base-structure.css",
             "./css/vanillaSelectBox.css",
@@ -109,14 +110,20 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
             "tab_setting_css",
             "custom_color_css",
             "constraints_settings_css"
-`,
-    replace: `            "./css/light_theme.css",
-            "./css/base-structure.css"
         ];
-        let style_sources_ids = [
-            "color_theme",
-            "base_structure"
-`
+        const style_tag_cache = [];
+        for (let i = 0; i < style_sources.length; i++) {
+            let style = document.createElement('link');
+            style.rel = "stylesheet";
+            style.type = "text/css";
+            style.id = style_sources_ids[i];
+            style.href = style_sources[i] + "?v=" + ver;
+            style.async = false;
+            document.head.appendChild(style);
+            style_tag_cache[style_sources_ids[i]] = style;
+        }
+`,
+    replace: ''
   },
   {
     name: 'no library the built pages have no use for; spectrum.js stays, for its tinycolor',
@@ -219,13 +226,12 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
     replace: ''
   },
   {
-    name: 'engine bridge, autosave and layer scripts',
+    name: 'engine bridge and autosave scripts',
     find: '            "./js/general.js",\n',
     replace: `            "./js/general.js",
             "./js/tool_calls.js", // caneff: the one list of the Puzzle calls that change the tool (#422)
             "./js/engine_bridge.js",
             "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change
-            "./js/penpa_layer.js",
 `
   },
   {
