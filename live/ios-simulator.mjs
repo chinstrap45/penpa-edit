@@ -21,13 +21,37 @@ async function ask (method, path, body) {
   return value
 }
 
+const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+// The newest iOS's first iPhone, booted and with Safari run once before safaridriver asks: left to it, a fresh simulator's
+// boot outlasts the time it waits for Safari.
+const [runtime, devices] = Object.entries(JSON.parse(simctl('list', 'devices', 'available', '--json')).devices)
+  .filter(([name, list]) => name.includes('.iOS-') && list.some((device) => device.name.startsWith('iPhone')))
+  .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+  .at(-1)
+const device = devices.find(({ name }) => name.startsWith('iPhone'))
+console.log('simulator:', device.name, runtime)
+if (device.state !== 'Booted') simctl('boot', device.udid)
+simctl('bootstatus', device.udid, '-b')
+simctl('openurl', device.udid, base)
+
+// Safari may still be settling after the first boot.
+async function newSession (triesLeft = 3) {
+  try {
+    return await ask('POST', '/session', {
+      capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': device.udid } }
+    })
+  } catch (error) {
+    if (triesLeft === 1) throw error
+    console.log(error.message)
+    return newSession(triesLeft - 1)
+  }
+}
+
 mkdirSync(out, { recursive: true })
 const driver = spawn('safaridriver', ['--port', '4444'], { stdio: 'inherit' })
 try {
   await settleTo(() => fetch(`${DRIVER}/status`).then(() => true, () => false), true, 'safaridriver listens', { patient: true })
-  const { sessionId, capabilities } = await ask('POST', '/session', {
-    capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } }
-  })
+  const { sessionId, capabilities } = await newSession()
   console.log('session:', JSON.stringify(capabilities))
   const session = `/session/${sessionId}`
   const run = (script, ...args) => ask('POST', `${session}/execute/sync`, { script, args })
@@ -38,12 +62,12 @@ try {
   const drawn = () => ask('POST', `${session}/execute/async`, { script: 'const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done()))', args: [] })
   const shoot = async (name) => {
     await drawn()
-    execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', join(out, `${name}.png`)], { stdio: 'inherit' })
+    simctl('io', device.udid, 'screenshot', join(out, `${name}.png`))
   }
   const press = (selector) => run('[...document.querySelectorAll(arguments[0])].at(-1).click()', selector)
 
   for (const theme of ['light', 'dark']) {
-    execFileSync('xcrun', ['simctl', 'ui', 'booted', 'appearance', theme], { stdio: 'inherit' })
+    simctl('ui', device.udid, 'appearance', theme)
     // A new address each time, so the page loads again and the rules show.
     await ask('POST', `${session}/url`, { url: 'about:blank' })
     await ask('POST', `${session}/url`, { url: `${base}/phone.html${LINK}` })
