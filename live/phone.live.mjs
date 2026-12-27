@@ -2,49 +2,18 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  addContrastHelpers, afterChange, borderClueLinkInPage, insetFrameBoardInPage, linkFromNewBoard, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, puzzleSolveLinkInPage, readSolverDigits,
+  addContrastHelpers, afterChange, borderClueLinkInPage, insetFrameBoardInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
+import { centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const RULES = 'Shade some cells.\nNo two shaded cells touch.'
-const linkOf = (fields = {}) => linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: 'Made up', author: 'A Tester', rules: RULES, tabs: ['Surface'], size: 6, ...fields })
-
-let madeUpLink
-const madeUp = () => (madeUpLink ??= linkOf())
-
-const place = (page, name) => page.getByRole('button', { name, exact: true })
-const sheet = (page, name) => page.getByRole('dialog', { name })
-const sheetCount = (page) => page.locator('dialog').count()
-
-async function open (t, query, options) {
-  const opened = await openPhonePage(browser(), query, options)
-  t.after(() => opened.context.close())
-  return opened.page
-}
-
-// The page with the rules, which a first opening shows, closed.
-async function openOnBoard (t, query, options) {
-  const page = await open(t, query, options)
-  await sheet(page, 'Made up').getByRole('button', { name: 'Close' }).tap()
-  await settleTo(() => sheetCount(page), 0)
-  return page
-}
-
-const shade = (page) => page.evaluate(() => engine.setTool({ mode: 'surface', style: 1 }))
-
-const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
-  const { rows, columns } = engine.getGridAxes()
-  return { x: columns[c], y: rows[r] }
-}, [row, column])
-
-async function tapCell (page, row, column) {
-  const { x, y } = await centreOfCell(page, row, column)
-  await page.touchscreen.tap(x, y)
-  await afterChange(page)
-}
+const linkOf = (fields) => phoneLink(browser(), fields)
+const madeUp = () => linkOf()
+const open = (t, query, options) => openPhone(t, browser(), query, options)
+const openOnBoard = (t, query, options) => openPhoneOnBoard(t, browser(), query, options)
 
 function boxesInPage () {
   const box = (selector) => {

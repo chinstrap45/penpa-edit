@@ -7,6 +7,8 @@ let isAltKeyHeld = e => e.altKey;
 
 // caneff: set by onload, which holds the key handlers' state
 let releaseSudokuHold = null;
+// caneff: set by onload, which holds the hit test
+let fingerOnBoard = null;
 
 // caneff: how far into a cell's corner, in cells along both axes together, a selecting drag's move is ignored
 const DRAG_CORNER_LIMIT = 0.65;
@@ -257,6 +259,26 @@ onload = async function() {
         }
         return;
     }
+
+    // caneff: a finger's `down_left`, `move` or `up` at a place on the page. It asks for the points the touch path of onDown,
+    // onMove and onUp asks for, whatever device the user agent names.
+    fingerOnBoard = function(mouse_mode, pageX, pageY) {
+        if (mouse_mode === "down_left") {
+            pu.start_finger();
+        }
+        const edit_mode = pu.mode[pu.mode.qa].edit_mode;
+        const selects = edit_mode === "sudoku" || (edit_mode === "number" && pu.number_multi_enabled());
+        const cells_only = selects || (edit_mode === "combi" && ["yajilin", "akari"].includes(pu.mode[pu.mode.qa].combi[0]));
+        const is_move = mouse_mode === "move";
+        const { x, y, num, corner } = coord_point({ pageX, pageY }, is_move && cells_only ? "flex" : "none", is_move && selects ? "move" : "none");
+        if (restrict_mouse(num)) {
+            if (mouse_mode !== "down_left") {
+                onOut();
+            }
+        } else if (!corner && (mouse_mode === "up" || pu.point[num].use === 1)) {
+            pu.fingerevent(mouse_mode, x, y, num);
+        }
+    };
 
     function onContextmenu(e) { //右クリック
         e.preventDefault();

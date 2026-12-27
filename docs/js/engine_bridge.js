@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global fingerOnBoard, PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -2572,6 +2572,44 @@
       document.body.classList.add('engine-mounted')
     },
 
+    // A finger on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
+    // `takeBackPress`, which leaves the board, the history and the selection as they were before the press. The layer drawn on, and
+    // whether the press lands on a cell, an edge or a corner, are the open tool's. Returns false, pressing nothing, while the
+    // solver's pause covers the board.
+    pressBoard ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      fingerOnBoard('down_left', x + window.scrollX, y + window.scrollY)
+      return true
+    },
+
+    // The board is drawn once however many places the finger passed.
+    dragBoard (places) {
+      boardCanvas()
+      let isStale = false
+      pu.redraw = () => { isStale = true }
+      try {
+        places.forEach(({ x, y }) => fingerOnBoard('move', x + window.scrollX, y + window.scrollY))
+      } finally {
+        delete pu.redraw // Puzzle's own shows again
+      }
+      if (isStale) {
+        pu.redraw()
+      }
+    },
+
+    releaseBoard ({ x, y }) {
+      boardCanvas()
+      fingerOnBoard('up', x + window.scrollX, y + window.scrollY)
+    },
+
+    takeBackPress () {
+      boardCanvas()
+      pu.take_back_finger()
+    },
+
     ignoreChangesIn (node) {
       if (!(node instanceof Node)) {
         throw new TypeError('engine.ignoreChangesIn: node must be a DOM node')
@@ -2629,6 +2667,13 @@
       const { x, y } = pu.point[id]
       const { width, height } = boardCanvas().getBoundingClientRect()
       return x < reach || y < reach || x > width - reach || y > height - reach
+    },
+
+    // The whole canvas, a cropped ring and margin included, in viewport px, and how many pixels it holds.
+    getCanvasBox () {
+      const canvas = boardCanvas()
+      const { left, top, width, height } = canvas.getBoundingClientRect()
+      return { left, top, width, height, pixels: canvas.width * canvas.height }
     },
 
     // The cursor's cell and its box in viewport px; null when the cursor is on an edge or a corner, or names no point (a board with
