@@ -145,6 +145,18 @@ describe('two fingers on the phone page', () => {
     assert.equal(await fitButton(page).count(), 0)
   })
 
+  it('show Fit on the board alone, and the last cell can be scrolled out from under it', async (t) => {
+    const { page, touch } = await open(t)
+    const at = await centreOfCell(page, 6, 4)
+    await pinch(touch, at, { times: 2 })
+    for (let i = 0; i < 5; i++) await pinch(touch, at, { by: { x: -150, y: -200 } })
+    const fit = await fitButton(page).boundingBox()
+    const [top, bottom] = (await view(page)).box
+    assert.ok(fit.y >= top && fit.y + fit.height <= bottom, `Fit is at ${fit.y} to ${fit.y + fit.height}, the board at ${top} to ${bottom}`)
+    const last = await centreOfCell(page, 13, 9)
+    assert.ok(last.y + await cell(page) / 2 <= fit.y, `the last row ends at ${last.y + await cell(page) / 2}, Fit starts at ${fit.y}`)
+  })
+
   it('stop at the size that fits, with Fit gone', async (t) => {
     const { page, touch } = await open(t)
     const [fitted, before] = [await cell(page), await view(page)]

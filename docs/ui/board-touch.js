@@ -5,9 +5,9 @@
 
   // A finger that has moved less is still tapping.
   const DRAG_START_PX = 8
-  // The browser reports a fast finger every few cells, so the places between are filled in, this many cells apart. Off a cell's
-  // centre, a tool that also marks edges takes a finger for the cell's over little more than this.
-  const DRAG_STEP_CELLS = 0.1
+  // The browser reports a fast finger every few cells, so the places between are filled in, this many cells apart: a tool that
+  // also marks edges takes a finger for the cell's over 0.4 of a cell where it passes far from the centre.
+  const DRAG_STEP_CELLS = 0.25
 
   const placeOf = ({ clientX: x, clientY: y }) => ({ x, y })
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -79,7 +79,7 @@
       drop()
       if (touches.length === 2) {
         pinch = { ids: touches.map((touch) => touch.identifier), move: startPinch(pinchOf(...touches.map(placeOf))) }
-      } else if (touches[0].target instanceof HTMLCanvasElement) {
+      } else {
         const start = placeOf(touches[0])
         finger = { id: touches[0].identifier, start, last: start, isDragging: false }
       }
