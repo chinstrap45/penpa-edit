@@ -167,8 +167,8 @@
   }
 
   // `promptPlace` is where a pick's prompt shows. The board is fitted to `room`, padding aside: a page whose board body follows the
-  // board's size names another box.
-  function mount (boardBody, promptPlace, room = boardBody) {
+  // board's size names another box. `showLabels` is a page's own drawing of the board coordinates (board-coordinates.js).
+  function mount (boardBody, promptPlace, room = boardBody, showLabels = null) {
     body = boardBody
     fitArea = room
     showBrightness(getBrightness())
@@ -180,7 +180,8 @@
         if (!isZoomed) {
           fitBoard()
         }
-      }
+      },
+      showLabels
     })
     window.addEventListener('keydown', () => { isKeyboardInput = true }, true)
     window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)

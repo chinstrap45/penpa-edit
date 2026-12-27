@@ -5,7 +5,7 @@
 
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
-  const { boardTouch, boardView, phoneSheet } = window
+  const { boardTouch, boardView, phoneNumbers, phoneSheet } = window
 
   const BOARD_MARGIN_PX = 6
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
@@ -52,10 +52,17 @@
     return el('fieldset', { class: 'ph-row', 'aria-label': 'Theme' }, [el('span', { class: 'ph-row-name' }, ['Theme']), el('div', { class: 'ph-choices' }, choices)])
   }
 
+  function numbersRow () {
+    const input = el('input', { type: 'checkbox', role: 'switch' })
+    input.checked = boardView.isWanted('coordinates')
+    input.addEventListener('change', () => boardView.setWanted('coordinates', input.checked))
+    return el('label', { class: 'ph-row' }, [el('span', { class: 'ph-row-name' }, ['Row and column numbers']), input])
+  }
+
   function openMenu () {
     const rules = el('button', { type: 'button', class: 'ph-row' }, ['Rules'])
     rules.addEventListener('click', openRules)
-    phoneSheet.open('Menu', [rules, themeRow()])
+    phoneSheet.open('Menu', [rules, themeRow(), numbersRow()])
   }
 
   function renderBar () {
@@ -78,7 +85,7 @@
     return el('div', { class: 'ph-tools', role: 'group', 'aria-label': 'Tool' }, buttons)
   }
 
-  function mountTouch (board) {
+  function mountTouch (board, shownCells) {
     const fit = el('button', { type: 'button', class: 'ph-fit' }, ['Fit'])
     const showFit = () => { fit.hidden = boardView.zoomedCellPx() === null }
     fit.addEventListener('click', () => {
@@ -93,7 +100,7 @@
         moveTo(now)
         showFit()
       }
-    })
+    }, shownCells)
   }
 
   function build () {
@@ -103,10 +110,11 @@
     }
     const board = part('board')
     const stage = part('stage')
-    boardView.mount(board, part('keys'), stage)
+    const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
+    boardView.mount(board, part('keys'), stage, numbers.show)
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
-    mountTouch(board)
+    mountTouch(board, numbers.shownCells)
     part('keys').append(toolRow())
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())

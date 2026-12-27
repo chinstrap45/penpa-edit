@@ -17,16 +17,22 @@
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.max(1, distance(a, b)) }
   }
 
-  // `startPinch({ x, y, spread })` returns what is called with each later place of the two fingers.
-  function mount (board, startPinch) {
+  // `startPinch({ x, y, spread })` returns what is called with each later place of the two fingers. `shownCells()` is the box, in
+  // viewport px, where the board's cells show: a finger that lands outside it marks nothing.
+  function mount (board, startPinch, shownCells) {
     // One finger. It presses only once it drags or lifts, so one that a second finger soon follows has marked nothing.
     let finger = null
     let pinch = null
 
     // The nearest shown part of the board, so a finger that slides off it marks no cell scrolled out of sight.
     function onBoard ({ x, y }) {
-      const { left, right, top, bottom } = board.getBoundingClientRect()
+      const { left, right, top, bottom } = shownCells()
       return { x: Math.min(right - 1, Math.max(left, x)), y: Math.min(bottom - 1, Math.max(top, y)) }
+    }
+
+    function isOnCells ({ x, y }) {
+      const { left, right, top, bottom } = shownCells()
+      return x >= left && x <= right && y >= top && y <= bottom
     }
 
     function dragTo (place) {
@@ -81,7 +87,7 @@
         pinch = { ids: touches.map((touch) => touch.identifier), move: startPinch(pinchOf(...touches.map(placeOf))) }
       } else {
         const start = placeOf(touches[0])
-        finger = { id: touches[0].identifier, start, last: start, isDragging: false }
+        finger = !isOnCells(start) ? null : { id: touches[0].identifier, start, last: start, isDragging: false }
       }
     }
 

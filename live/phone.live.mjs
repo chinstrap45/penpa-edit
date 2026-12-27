@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  addContrastHelpers, afterChange, borderClueLinkInPage, insetFrameBoardInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
+  addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
-import { centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { BOARDS, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -84,17 +84,6 @@ describe('the phone page while it loads', () => {
   })
 })
 
-// A 9x9 grid with a clue above every column and left of every row.
-const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8].flatMap((clue, i) => [[0, i + 1, String(clue)], [i + 1, 0, String(clue)]])
-const outsideCluesLink = () => linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues: CLUES })
-const BOARDS = [
-  ['6x6', { size: 6 }],
-  ['9x9', { size: 9 }],
-  ['10x14', { size: 10, rows: 14 }],
-  ['15x15', { size: 15 }],
-  ['10x20', { size: 10, rows: 20 }],
-  ['9x9 with clues outside', { size: 10, link: outsideCluesLink }]
-]
 const MIN_KEYS_PX = 4 * 45 + 3 * 6 + 8 + 10
 // 6 px on each side, and what rounding to whole pixels takes.
 const THIN_MARGINS_PX = 14
@@ -114,7 +103,7 @@ function fitInPage () {
 describe('the board on the phone page', () => {
   for (const [name, { link, ...fields }] of BOARDS) {
     it(`fits ${name} at 412 px wide with nothing overlapping, in both themes`, async (t) => {
-      const page = link ? await open(t, await link()) : await openOnBoard(t, await linkOf(fields))
+      const page = link ? await open(t, await link(browser())) : await openOnBoard(t, await linkOf(fields))
       const grounds = []
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
@@ -251,7 +240,7 @@ describe('the phone page\'s menu', () => {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, 7)
+      assert.equal(found.length, 8)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()

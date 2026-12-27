@@ -32,8 +32,22 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-board, .ph-board canvas { touch-action: none; }
 .ph-board canvas { display: block; }
 .boot-dark .ph-board.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
-/* The board's numbers have no room or look of their own on this page yet (#1138). */
-.ui-grid-coordinates { display: none; }
+
+/* phone-numbers.js says where the numbers stand, and moves the board for them. */
+.ph-board.has-numbers > * { margin-top: var(--ph-numbers-top); margin-left: var(--ph-numbers-left); left: var(--ph-numbers-right); clip-path: inset(var(--ph-numbers-cut)); }
+/* The blank margin that is pushed past the edge is no place to scroll to. */
+.ph-board.is-at-rest.has-numbers { overflow: clip; }
+.ph-numbers { grid-row: 1 / 2; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ph-numbers[hidden] { display: none; }
+.ph-strip { position: absolute; left: 0; top: 0; }
+.ph-strip[data-axis="column"] { right: 0; }
+.ph-strip[data-axis="row"] { bottom: 0; }
+.ph-number { position: absolute; transform: translate(-50%, -50%); font: 10px/1 var(--ph-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ph-quiet); }
+.ph-number[hidden] { display: none; }
+.ph-number[data-axis="column"] { left: var(--ph-at); top: 50%; }
+.ph-number[data-axis="row"] { left: 50%; top: var(--ph-at); font-size: calc(10px * var(--ph-shrink, 1)); }
+.is-on-strips .ph-strip { background: var(--ph-board-ground); }
+.is-on-strips .ph-number.ph-number { font-size: 13px; color: var(--ph-ink); }
 
 .ph-fit {
     grid-row: 1 / 2; position: absolute; right: 8px; bottom: 8px; min-width: 56px; height: 44px; padding: 0 14px; border: 1px solid var(--ph-line); border-radius: 22px;
@@ -95,6 +109,11 @@ fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 
 .ph-choice { position: relative; display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; }
 .ph-choice:has(:checked) { background: var(--ph-tint); font-weight: 600; }
 .ph-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+
+.ph-row input[role="switch"] { appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0 6px; border-radius: 14px; background: var(--ph-quiet); }
+.ph-row input[role="switch"]::before { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ph-ground); }
+.ph-row input[role="switch"]:checked { background: var(--ph-accent); }
+.ph-row input[role="switch"]:checked::before { left: 23px; }
 
 .boot-failure-panel { padding: 24px; }
 /* Dev's chip would cover the bar's Menu. */
