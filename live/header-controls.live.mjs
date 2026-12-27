@@ -393,10 +393,35 @@ describe('the page\'s controls', () => {
     await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor({ state: 'hidden' })
   })
 
-  const toggleLookInPage = () => {
-    const base = document.querySelector('.ui-coordinates-toggle').shadowRoot.querySelector('[part~="base"]')
-    return { ground: getComputedStyle(base).backgroundColor, ink: getComputedStyle(base).color }
+  it('close an open View left with nothing in it, the focus on no control of it', async () => {
+    const page = await openSolveWithView()
+    await openView(page)
+    await page.evaluate(() => document.activeElement.blur())
+    await narrowBoard(page, null)
+    await settleTo(() => viewIsOpen(page), false)
+  })
+
+  it('close View on one Escape after the options menu has been used in the header', async () => {
+    const page = await openSolve()
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Board coordinates', exact: true })
+    await dialog.waitFor()
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await narrowBoard(page)
+    await settleTo(() => isInHeader(page), false)
+    await openView(page)
+    await page.keyboard.press('Escape')
+    await settleTo(() => viewIsOpen(page), false)
+  })
+
+  // The colour painted behind the button's icon.
+  const toggleGroundInPage = () => {
+    const { parse, over } = window.__helpers()
+    return window.__groundOf(document.querySelector('.ui-coordinates-toggle').shadowRoot.querySelector('[part~="base"]'), parse, over)
   }
+  // Least contrast between the button's ground off and on for the two to be told apart.
+  const ON_APART = 1.2
 
   for (const theme of ['light', 'dark']) {
     it(`draw the coordinates button apart on and off, each clear of its ground, in the ${theme} theme`, async () => {
@@ -407,11 +432,12 @@ describe('the page\'s controls', () => {
       for (const wanted of [false, true]) {
         await page.evaluate((on) => window.boardView.setWanted('coordinates', on), wanted)
         await page.locator('.ui-coordinates-toggle').evaluate((node) => Promise.all(node.shadowRoot.querySelector('[part~="base"]').getAnimations().map((a) => a.finished)))
-        looks.push(await steady(page, toggleLookInPage))
+        looks.push(await steady(page, toggleGroundInPage))
         const ratio = await textRatio(page.locator('.ui-coordinates-toggle [part~="base"]'))
         assert.ok(ratio >= WCAG_GRAPHIC, `${wanted ? 'on' : 'off'}: ${ratio}`)
       }
-      assert.notDeepEqual(looks[0], looks[1])
+      const apart = await page.evaluate(([off, on]) => window.__helpers().ratio(off, on), looks)
+      assert.ok(apart >= ON_APART, `on against off: ${apart}`)
     })
   }
 

@@ -55,12 +55,12 @@
       const isEmpty = toInline && moved.length === rows.length
       inline.hidden = !toInline
       trigger.hidden = isEmpty
+      if (isEmpty) menu.open = false
       if (row) {
         menu.open = false
         const same = popover ? row.querySelector('#' + popover.getAttribute('for')) : focused
         ;(toInline ? same : trigger).focus()
       } else if (isEmpty && focused === trigger) {
-        menu.open = false
         controlsIn(inline)[0].focus()
       }
     }
