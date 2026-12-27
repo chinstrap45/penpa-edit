@@ -261,7 +261,7 @@ onload = async function() {
     }
 
     // caneff: a finger's `down_left`, `hold`, `move` or `up` at a place on the page. It asks for the points the touch path of onDown,
-    // onMove and onUp asks for, whatever device the user agent names.
+    // onMove and onUp asks for, whatever device the user agent names, or for the point a tool's chosen mark lands on.
     fingerOnBoard = function(mouse_mode, pageX, pageY) {
         const is_press = mouse_mode === "down_left" || mouse_mode === "hold";
         if (is_press) {
@@ -271,7 +271,8 @@ onload = async function() {
         const selects = edit_mode === "sudoku" || (edit_mode === "number" && pu.number_multi_enabled());
         const cells_only = selects || (edit_mode === "combi" && ["yajilin", "akari"].includes(pu.mode[pu.mode.qa].combi[0]));
         const is_move = mouse_mode === "move";
-        const { x, y, num, corner } = coord_point({ pageX, pageY }, is_move && cells_only ? "flex" : "none", is_move && selects ? "move" : "none");
+        const { x, y, num: nearest, corner } = coord_point({ pageX, pageY }, is_move && cells_only ? "flex" : "none", is_move && selects ? "move" : "none");
+        const num = pu.finger_point(mouse_mode, x, y, nearest);
         if (restrict_mouse(num)) {
             if (!is_press) {
                 onOut();
