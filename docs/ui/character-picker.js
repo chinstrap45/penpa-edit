@@ -3,7 +3,6 @@
 (function () {
   'use strict'
 
-  // The Panel's sets (class_panel.js) less its plain letters and digits, its blanks and its delete keys.
   const SETS = [
     ['Signs', '!?#$%&()[]+－×＊/÷＝∞^<>～|@;:,._'],
     ['Roman', 'ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅺⅻ'],

@@ -574,48 +574,6 @@ onload = function() {
                         pu.key_shiftspace();
                         e.returnValue = false;
                         break;
-                    case "i": //Ctrl+i
-                    case "I":
-                        if (UserSettings.panel_shown &&
-                            (typeof panel_select !== "undefined") &&
-                            (panel_select < panel_pu.cont.length) &&
-                            pu.mode[pu.mode.qa].edit_mode !== "symbol") {
-                            var paneletc = ["ja_K", "ja_H", "Kan", "Rome", "Greek", "Cyrillic", "europe", "Chess", "card"];
-
-                            if (panel_pu.panelmode === "number") {
-                                if (0 <= panel_select && panel_select <= 9) {
-                                    pu.key_number(panel_pu.cont[panel_select].toString());
-                                } else if (panel_select === 10) {
-                                    pu.key_backspace();
-                                } else if (panel_select === 11) {
-                                    pu.key_space();
-                                }
-                            } else if (panel_pu.panelmode === "alphabet" || panel_pu.panelmode === "alphabet_s") {
-                                if (0 <= panel_select && panel_select <= 27) {
-                                    pu.key_number(panel_pu.cont[panel_select].toString(), true);
-                                } else if (panel_select === 28) {
-                                    pu.key_number(" ");
-                                } else if (panel_select >= 29) {
-                                    pu.key_space();
-                                }
-                            } else if (panel_pu.panelmode === "Text") {
-                                panel_pu.inputtext();
-                            } else if (panel_pu.panelmode === "key_symbol") {
-                                if (panel_pu.cont[panel_select] && panel_pu.cont[panel_select] != " ") {
-                                    pu.key_number(panel_pu.cont[panel_select]);
-                                } else if (panel_pu.cont[panel_select] === " ") {
-                                    pu.key_space();
-                                }
-                            } else if (paneletc.indexOf(panel_pu.panelmode) != -1) {
-                                if (panel_pu.cont[panel_select] && panel_pu.cont[panel_select] != "　") {
-                                    pu.key_number(panel_pu.cont[panel_select]);
-                                } else if (panel_pu.cont[panel_select] === "　") {
-                                    pu.key_space();
-                                }
-                            }
-                        }
-                        e.returnValue = false;
-                        break;
                     case "0":
                     case "1":
                     case "2":

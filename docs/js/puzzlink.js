@@ -996,7 +996,7 @@ function decode_puzzlink(url) {
     // caneff: no white space is zeroed here; a new board starts with none, on Puzzle
     function setupProblem(puzzle, mode) {
         puzzle.reset_frame(); // Draw the board
-        panel_pu.draw_panel();
+        // caneff: the key panel is deleted (#1072)
         setControlDisplay('modal', 'none'); // caneff: #923
         puzzle.mode_set(mode); //include redraw
     }

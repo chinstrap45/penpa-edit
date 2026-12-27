@@ -83,9 +83,6 @@ function create() {
     pu = make_class(gridtype, newgrid_form());
     pu.reset_frame();
 
-    // Drawing Panel
-    panel_pu = new Panel();
-    panel_pu.draw_panel();
     pu.mode_set("surface"); //include redraw
 
     UserSettings.loadFromCookies("others");
@@ -142,7 +139,6 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
         }
 
         pu.reset_frame(); // Draw the board
-        panel_pu.draw_panel();
         pu.mode_set(pu.mode[pu.mode.qa].edit_mode); //include redraw
     } else {
         errorMsg(PenpaText.get('display_size_warning'))
@@ -465,16 +461,10 @@ function redraw_grid() {
     pu.reset_frame_newgrid();
     pu.size = sizer;
     pu.redraw();
-    panel_pu.draw_panel();
     if (sw_timer.isPaused()) {
         pu.show_pause_layer();
     }
 }
-
-function panel_off() {
-    UserSettings.panel_shown = false;
-}
-
 
 function getValues(id) {
     let result = [];
@@ -618,8 +608,6 @@ async function load(urlParam, type = 'url', origurl = null) {
     }
 
     update_title();
-
-    panel_pu = new Panel();
 
     // Check if Replay exist
     var valid_replay = false;
@@ -952,7 +940,6 @@ async function load(urlParam, type = 'url', origurl = null) {
         pu.point_reflect_UD();
     }
     pu.make_frameline(); // Draw Board
-    panel_pu.draw_panel();
 
     // custom color
     if (rtext[13]) {
@@ -1065,9 +1052,6 @@ async function load(urlParam, type = 'url', origurl = null) {
         // set the mode to surface, so that no cursor is shown
         pu.mode_set("surface"); //include redraw
 
-        // Turn Panel Off if its ON
-        panel_off();
-
         sw_timer.reset();
         pu.undoredo_disable = true;
     }
@@ -1115,8 +1099,6 @@ function loadver1(paramArray, rtext) {
     pu.canvasy = (parseInt(rtext_para[2]) + 1) * parseInt(rtext_para[3]);
     pu.search_center();
     pu.center_n0 = pu.center;
-
-    panel_pu = new Panel();
 
     if (!paramArray.m) { //edit_mode
         var rtext_q = JSON.parse(rtext[1]);
@@ -1174,7 +1156,6 @@ function loadver1(paramArray, rtext) {
 
     pu.centerlist = pre_centerlist;
     pu.make_frameline(); // Board drawing
-    panel_pu.draw_panel();
     pu.mode_qa(pu.mode.qa); //include redraw
     pu.mode_set(pu.mode[pu.mode.qa].edit_mode); //include redraw
 }
@@ -1608,4 +1589,4 @@ if (!String.prototype.startsWith) {
             return this.substring(pos, pos + search.length) === search;
         }
     });
-}
+}

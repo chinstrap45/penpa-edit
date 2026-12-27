@@ -78,7 +78,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   several. Not a Mode family, which groups whole modes by how their keys and clicks work.
 - **Subgroup**: a heading under the Symbols and marks tool group (Solving marks, Shapes, Arrows, Signs and small marks, Genre
   symbols), so that group's tree is four levels deep and the others three.
-- **Version**: one of the drawings of a Shape, entered by its digit (Penpa+'s Panel shows them; a symbol entry's variants are
+- **Version**: one of the drawings of a Shape, entered by its digit (a symbol entry's variants are
   whole tools, not versions). A shape built from parts has one per part, and a digit switches its part on or off.
 - **Shape picker**: the Mode card's pictures of every version of the current Shape that draws something, each with its digit
   (`docs/ui/tool-cards.js`, from the Engine API's `listVersions`). A click chooses the version a board click places, the first

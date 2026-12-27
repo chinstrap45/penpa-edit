@@ -55,12 +55,7 @@ function trans_text(button_text, label_text, placeholder) {
                 visibilityButton.textContent = PenpaText.get(UserSettings._show_solution ? "on" : "off");
             }
         }
-        if (UserSettings._panel_shown !== undefined) {
-            const panelButton = document.getElementById("quick_panel_toggle");
-            if (panelButton) {
-                panelButton.textContent = PenpaText.get(UserSettings._panel_shown ? "on" : "off");
-            }
-        }
+        // caneff: the key panel is deleted (#1072)
         if (UserSettings._draw_edges !== undefined) {
             const edgeButton = document.getElementById("edge_button");
             if (edgeButton) {

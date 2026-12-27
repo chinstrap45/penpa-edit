@@ -282,11 +282,6 @@ const ROWS = {
   'a Line cross takes its colour': cross('re_lineX', 'line', 'undefined'),
   'removing an Edge cross removes its colour': cross('re_lineEX', 'lineE', 98),
   'an Edge cross takes its colour': cross('re_lineEX', 'lineE', 'undefined'),
-  'a shape click places the panel\'s choice': {
-    setting: 'panel_shown',
-    values: [false, true],
-    run: '(() => { const c = T.board("symbol"); panel_pu.edit_num = 0; pu.mouse_mode = "down_left"; pu.mouse_symbol(0, 0, c); return pu.pu_q.symbol[c] ?? null })()'
-  },
   'a Special stroke keeps its colour': customColours('(() => { const c = T.board(); T.pick(); pu.pu_q.thermo = [[c]]; pu.last = c; pu.re_special(c + 1, "thermo"); return pu.pu_q_col.thermo?.[0] ?? null })()'),
   'a Special stroke released where it began drops its colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return pu.pu_q_col.thermo.length })()'),
   'a Special click on a start clears that one\'s colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c, c + 1], [c]]; pu.pu_q_col.thermo = [T.CC, T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return JSON.stringify(pu.pu_q_col.thermo[0]) })()'),
@@ -327,14 +322,6 @@ const ROWS = {
       return [...new Set(T.styles('fill', 'fillStyle', () => pu.draw_surface('pu_q')))]
     })()`
   },
-  'a Shape cursor is dark blue with the panel shown': {
-    setting: 'panel_shown',
-    values: [false, true],
-    run: `(() => {
-      pu.cursol = T.board('symbol')
-      return T.styles('stroke', 'strokeStyle', () => pu.draw_cursol())
-    })()`
-  },
   'the cursor is a diamond on edges': {
     setting: 'draw_edges',
     values: [false, true],
@@ -363,14 +350,13 @@ const ROWS = {
 const HOST_ROWS = {
   'a failed import\'s restored puzzle has the current settings': `(() => {
     T.board()
-    T.set('panel_shown', false)
-    // Its new board shows the panel before the link fails.
+    T.set('secondcolor', 4)
     import_puzzlink('https://puzz.link/p?hakoiri/6/6')
-    return UserSettings.panel_shown === true && pu.panel_shown === true
+    return pu.secondcolor === 4
   })()`,
   'a setting changed on the open board is on the puzzle at once': `(() => {
     T.board()
-    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, panel_shown: true, secondcolor: 5, shortcuts_enabled: false, shorten_links: true, starbattle_dots: 3, sudoku_centre_size: 3 }
+    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, secondcolor: 5, shortcuts_enabled: false, shorten_links: true, starbattle_dots: 3, sudoku_centre_size: 3 }
     const fieldOf = (name) => name === 'conflict_detection' ? 'show_conflicts' : name
     const behind = []
     const check = () => Object.keys(changes).forEach((name) => { if (pu[fieldOf(name)] !== UserSettings[fieldOf(name)]) behind.push(name) })
@@ -381,9 +367,6 @@ const HOST_ROWS = {
     check()
     return behind.length === 0
   })()`,
-  'the first Shape tool shows the panel': '(() => { T.set("panel_shown", false); T.board(); pu.panelflag = false; pu.mode_set("symbol"); return UserSettings.panel_shown === true })()',
-  'a touch on Number shows the panel': '(() => { T.board(); T.set("panel_shown", false); pu.ondown_key = "touchstart"; pu.mode_set("number"); return UserSettings.panel_shown === true })()',
-  'a touch on another tool hides the panel': '(() => { T.board(); T.set("panel_shown", true); pu.ondown_key = "touchstart"; pu.mode_set("surface"); return UserSettings.panel_shown === false })()',
   'the page\'s copy reaches the puzzle': pageEvent('copy', 'copy_handler'),
   'the page\'s cut reaches the puzzle': pageEvent('cut', 'cut_handler'),
   'the page\'s paste reaches the puzzle': pageEvent('paste', 'paste_handler'),

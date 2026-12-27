@@ -116,17 +116,6 @@ describe('the selection and cursor outlines of solve.html', () => {
   })
 })
 
-describe('the cursor of a Shape with the panel shown, on solve.html', () => {
-  it('stays in Penpa+\'s dark blue', async (t) => {
-    const page = await open(t)
-    await page.evaluate(() => { UserSettings.panel_shown = true })
-    const read = await selected(page, { tool: SHAPE })
-    const darkBlue = await page.evaluate(() => Color.BLUE_DARK_VERY)
-    assert.ok((await readBoard(read.canvas, { cellPx: CELL_PX, at: ON_CELL, colour: darkBlue })).blues > 0, 'dark blue pixels')
-    assert.equal(read.blues, 0, 'pixels of the selection\'s blue')
-  })
-})
-
 describe('the selection of index.html', () => {
   it('is still Penpa+\'s red', async (t) => {
     const { context, page } = await openPenpa(browser(), await link(), { served: true, contextOptions: WINDOW })

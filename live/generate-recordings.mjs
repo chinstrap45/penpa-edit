@@ -77,8 +77,6 @@ function runInPage ({ cell, types, length }) {
     if (!next) break
     run.push(next)
   }
-  // Shape mode's key panel floats over the board and takes its clicks. Moved, not closed, so `UserSettings.panel_shown` stays as the engine set it.
-  document.getElementById('float-key').style.left = '-10000px'
   return run.map((p) => p.num)
 }
 
