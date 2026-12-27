@@ -41,7 +41,7 @@ const TITLE = 'Shared, with a comma & more'
 const AUTHOR = 'Chris N'
 const SOURCE = 'https://example.test/?id=1&x=2'
 const RULES = 'Place digits, one per cell.\nNo repeats.'
-const MESSAGE = 'Well done, you finished it & more'
+const MESSAGE = 'Well done, you finished it & more\nSecond line'
 const LINKS = ['edit', 'solve', 'clone', 'contest', 'replay']
 
 // The dialog's rows are the host's children, outside the inner dialog that holds the role.
@@ -125,6 +125,8 @@ describe('the Setter page\'s Share dialog', () => {
       await waitForDesk(again.page)
       assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo()),
         { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE })
+      await controlButton(again.page, 'Share').click()
+      assert.equal(await shareDialog(again.page).getByLabel('Message when solved').inputValue(), MESSAGE)
       const shown = await again.page.evaluate(puzzleInPage)
       assert.deepEqual({ answers: shown.answers, solveMode: shown.solveMode }, { answers: 1, solveMode: false })
     } finally {
@@ -151,7 +153,7 @@ describe('the Setter page\'s Share dialog', () => {
       await clickCell(solve.page, ANSWER_CELL)
       await solve.page.keyboard.press('2')
       await solve.page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-      assert.equal(await solve.page.locator('.ui-solved-message').textContent(), MESSAGE)
+      assert.equal(await solve.page.locator('.ui-solved-message').innerText(), MESSAGE)
     } finally {
       await solve.context.close()
     }
