@@ -54,9 +54,7 @@ export const LEFT_OUT = {
 // Each a test, by the key its file passes to `inFirefox`: `skip` for one that cannot run there, `todo` for a known failure,
 // which runs and does not fail the run.
 export const TESTS = {
-  'about-shift-tab': { todo: "#1095: Shift+Tab in Settings' About section never leaves the dialog element" },
   'cell-paste': { todo: "#1097: the paste event carries no Penpa+ cell data in Playwright's Firefox" },
-  'coordinates-menu-shift-tab': { todo: '#1096: Shift+Tab in the Board coordinates menu skips the arrow button' },
   'image-clipboard': { skip: 'headless Firefox reads back an empty clipboard after any image is copied; with a display it reads the PNG (#1165)' },
   'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" }
 }
