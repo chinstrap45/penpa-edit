@@ -56,28 +56,25 @@ try {
   for (let tries = 1; !await settle(listens, true, { patient: true }); tries++) {
     if (tries === LISTEN_TRIES) throw new Error('safaridriver does not listen')
   }
-  const { sessionId, capabilities } = await newSession()
-  console.log('session:', JSON.stringify(capabilities))
-  const session = `/session/${sessionId}`
-  const run = (script, ...args) => ask('POST', `${session}/execute/sync`, { script, args })
-  await ask('POST', `${session}/timeouts`, { script: 120000 })
-  // Resolves in the page once `script` holds, so no read of it races a slow simulator.
-  const until = (script) => ask('POST', `${session}/execute/async`, { script: `const done = arguments[0]; const look = () => (${script}) ? done() : setTimeout(look, 100); look()`, args: [] })
-  // Safari draws after the script returns: two frames, asked of the page itself.
-  const drawn = () => ask('POST', `${session}/execute/async`, { script: 'const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done()))', args: [] })
-  const shoot = async (name) => {
-    await drawn()
-    simctl('io', device.udid, 'screenshot', join(out, `${name}.png`))
-  }
-  const press = (selector) => run('[...document.querySelectorAll(arguments[0])].at(-1).click()', selector)
-
+  // A session of its own for each theme: its storage starts empty, so the rules show.
   for (const theme of ['light', 'dark']) {
     simctl('ui', device.udid, 'appearance', theme)
-    // A new address each time, so the page loads again and the rules show.
-    await ask('POST', `${session}/url`, { url: 'about:blank' })
+    const { sessionId, capabilities } = await newSession()
+    console.log('session:', JSON.stringify(capabilities))
+    const session = `/session/${sessionId}`
+    const run = (script, ...args) => ask('POST', `${session}/execute/sync`, { script, args })
+    await ask('POST', `${session}/timeouts`, { script: 120000 })
+    // Resolves in the page once `script` holds, so no read of it races a slow simulator.
+    const until = (script) => ask('POST', `${session}/execute/async`, { script: `const done = arguments[0]; const look = () => (${script}) ? done() : setTimeout(look, 100); look()`, args: [] })
+    // Safari draws after the script returns: two frames, asked of the page itself.
+    const drawn = () => ask('POST', `${session}/execute/async`, { script: 'const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done()))', args: [] })
+    const shoot = async (name) => {
+      await drawn()
+      simctl('io', device.udid, 'screenshot', join(out, `${name}.png`))
+    }
+    const press = (selector) => run('[...document.querySelectorAll(arguments[0])].at(-1).click()', selector)
+
     await ask('POST', `${session}/url`, { url: `${base}/phone.html${LINK}` })
-    await run('localStorage.clear()')
-    await ask('POST', `${session}/refresh`, {})
     await until('window.phoneReady && document.querySelector(".ph-sheet[open]")')
     await shoot(`${theme}-rules`)
     await press('.ph-close')
@@ -96,8 +93,8 @@ try {
       const at = { x: left + width / 2, y: top + height / 2 }
       window.boardView.pinchFrom({ ...at, spread: 40 })({ ...at, spread: 90 })`)
     await shoot(`${theme}-zoomed`)
+    await ask('DELETE', session)
   }
-  await ask('DELETE', session)
 } finally {
   driver.kill()
 }
