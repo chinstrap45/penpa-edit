@@ -142,25 +142,12 @@
   // The styles whose width set_line_style already takes from `pu.size`: 13 (bold dash) and 17 (a wall's bold dash).
   const CELL_SIZED_LINE_STYLES = new Set([13, 17])
   const FRAME_GROWTH_SHARE = 0.5
-  // True while Penpa+ draws the grid and the outer frame: its draw_frame and draw_frameBold, which no grid class overrides.
-  let drawingFrame = false
-  for (const name of ['draw_frameBold']) {
-    const penpaDraw = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      drawingFrame = true
-      try {
-        return penpaDraw.apply(this, arguments)
-      } finally {
-        drawingFrame = false
-      }
-    }
-  }
   const penpaSetLineStyle = window.set_line_style
   window.set_line_style = function (ctx, type) {
     penpaSetLineStyle.apply(this, arguments)
     if (ctx === pu.ctx && !CELL_SIZED_LINE_STYLES.has(type)) {
       const growth = Math.max(1, pu.size / PENPA_NORMAL_CELL_SIZE) - 1
-      ctx.lineWidth *= 1 + growth * (drawingFrame || pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
+      ctx.lineWidth *= 1 + growth * (pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
     }
   }
 
