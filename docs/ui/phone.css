@@ -75,6 +75,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-key.is-soft { background: transparent; border-color: var(--ph-line); font-size: clamp(14px, calc(var(--ph-key) * .28), 18px); }
 .ph-key :is(svg, img) { width: 62%; height: 62%; }
 .ph-key.is-soft svg { width: 26px; height: 26px; }
+/* style-pictures.js draws for a page whose pictures have the browser's own fill and no stroke. */
+.ph-key:not(.is-soft) svg, .ph-strip svg:not(.ph-arrow) { fill: black; stroke: none; stroke-width: 1; }
 /* Penpa+ draws a version and a number's style for the white board. */
 .ph-key.is-on-white, .ph-strip.is-on-white { background: oklch(1 0 0); color: oklch(0.27 0.012 264); }
 .ph-key.is-on-white { border-color: var(--ph-line); }
@@ -90,7 +92,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 .ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 max(10px, min(14px, var(--ph-key) * .21, (var(--ph-key) - 6px) / (var(--ph-longest-word) * .66)))/1.12 var(--ph-font); -webkit-touch-callout: none; }
 .ph-mode-name { flex: 1; min-height: 0; width: 100%; display: grid; place-content: center; padding: 1px; box-sizing: border-box; hyphens: auto; overflow-wrap: anywhere; text-align: center; }
-.ph-mode[aria-pressed="true"] { border: 2px solid var(--ph-accent); background: var(--ph-tint); font-weight: 600; }
+.ph-mode[aria-pressed="true"] { border: 2px solid var(--ph-accent); background: var(--ph-tint); }
 .ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
 .ph-strip svg { width: auto; height: 100%; }
 .ph-strip .ph-arrow { stroke-width: 2.2; }
