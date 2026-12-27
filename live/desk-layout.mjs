@@ -41,22 +41,24 @@ export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
 
 // desk.css's padding of the Board card's body round the grid.
 export const CARD_PADDING_PX = 8
-// desk.js's widest a measure or a scaled hand-set width makes a side column, the right one's measured least aside.
+// desk.js's widest a measure or a scaled hand-set width makes a side column, the right one's wanted width aside.
 export const SIDE_COLUMN_MAX_PX = 640
-// desk.js's least width of each side column and of the Board, and its unmeasured right column. A window narrower than
+// desk.js's least width of each side column and of the Board. A window narrower than
 // NARROW_WINDOW_PX has the `_NARROW_` ones.
 export const NARROW_WINDOW_PX = 1200
 export const LEFT_COLUMN_MIN_PX = 260
 export const RIGHT_COLUMN_MIN_PX = 280
 export const LEFT_COLUMN_NARROW_MIN_PX = 200
+export const RIGHT_COLUMN_NARROW_MIN_PX = 260
 // desk.js's width of a column whose shown cards are all folded, at text scale 1.
 export const FOLDED_COLUMN_PX = 150
 export const BOARD_MIN_PX = 240
-export const RIGHT_COLUMN_UNMEASURED_PX = 410
-// desk.js's least measured right column at text scale 1 (the `_NARROW_` one in a narrow window), and its greatest text scale
+// desk.js's mark of a layout whose widths it need not measure again.
+export const MEASURE_VERSION = 2
+// desk.js's measured right column at text scale 1 where a square Board leaves room and no pinned name needs more (the `_NARROW_` one in a narrow window), and its greatest text scale
 // (reached at 3840x2160).
-export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
-export const RIGHT_COLUMN_NARROW_MEASURED_MIN_PX = 290
+export const RIGHT_COLUMN_WANTED_PX = 370
+export const RIGHT_COLUMN_NARROW_WANTED_PX = 290
 export const TEXT_SCALE_MAX = 2.25
 
 export function dockedFaults ({ desk, corner, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
@@ -180,7 +182,8 @@ export async function moveCard (page, name, where, target) {
 // The controls of the Board card's header and of the corners, each with the part it is in and the box that must hold it.
 export function readHeaderInPage () {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
-  const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
+  // The coordinates button's icon has digits of its own.
+  const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+(?=Board)/, '')
   const CONTROLS = ':is(wa-button, .ui-timer, .ui-layer-switch, .ui-board-tool)'
   const holders = [document.querySelector('.ui-card-board > .ui-head'), ...document.querySelectorAll('.ui-corner')]
   return holders.flatMap((holder) => [...holder.querySelectorAll(CONTROLS)]
@@ -198,3 +201,9 @@ export async function tryTwice (page) {
   await tryButton.click()
   await page.getByText('Trial 2', { exact: true }).waitFor()
 }
+
+// With all three closed, the solve page's right column is as narrow as its controls, and every action is in "⋯".
+export const setRightCardsClosed = (page, closed) => page.evaluate(async (isClosed) => {
+  const { setCardClosed } = await window.deskReady
+  for (const id of ['pins', 'mode', 'recent']) setCardClosed(id, isClosed)
+}, closed)

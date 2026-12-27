@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
@@ -17,6 +17,8 @@
     pause: '<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.4"/>',
     resume: '<path d="M5 3l8 5-8 5z" fill="currentColor"/>',
     link: '<path d="M6.5 9.5l3-3"/><path d="M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1"/><path d="M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"/>',
+    openOut: '<path d="M7 3.2H3.9A1.4 1.4 0 0 0 2.5 4.6v7.5a1.4 1.4 0 0 0 1.4 1.4h7.5a1.4 1.4 0 0 0 1.4-1.4V9M9.6 2.5h3.9v3.9M13.2 2.8L7.6 8.4"/>',
+    pencil: '<path d="M2.6 13.4l.8-3.2 7.4-7.4a1.3 1.3 0 0 1 1.9 0l.5.5a1.3 1.3 0 0 1 0 1.9l-7.4 7.4zM9.3 4.3l2.4 2.4"/>',
     more: '<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/>',
     // A grid with a plus beside it, so it does not read as a zoom control.
     size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>'
@@ -113,10 +115,64 @@
       })
     }
     boardHead.left.append(undo.node, redo.node, divider(), group)
-    view.add(solutionBox.node)
+    view.add(solutionBox.node, { stays: true })
     corners.left.append(...setterMenus())
     engine.on('change', render)
     render()
+  }
+
+  // `controls` is the box in the corner the other files add their buttons to. `firstOut` is the order in which actions that do not fit go
+  // into "⋯".
+  function cornerActions (controls, actions, firstOut) {
+    const corner = controls.parentElement
+    const buttons = new Map(actions.map((action) => [action, iconButton(action.icon, action.label, action.run).node]))
+    const trigger = iconButton(ICONS.more, 'More', () => {}).node
+    const more = actionMenu(trigger, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
+    const itemOf = (action) => more.items[actions.indexOf(action)]
+    const groupEnd = divider()
+    const group = el('div', { class: 'ui-corner-actions' }, [...buttons.values(), more.node, groupEnd])
+    corner.prepend(group)
+
+    const isCut = () => group.getBoundingClientRect().left < corner.getBoundingClientRect().left + parseFloat(getComputedStyle(corner).paddingLeft) - BOX_SLACK_PX
+    function showButtons (outCount) {
+      firstOut.forEach((action, i) => { buttons.get(action).hidden = i < outCount })
+      more.node.classList.toggle('is-empty', outCount === 0)
+      // The least corner is Cards, Help, Settings and "⋯" alone.
+      groupEnd.hidden = outCount === actions.length
+    }
+    let shownOut = null
+    function fit () {
+      const focused = document.activeElement
+      let outCount = 0
+      showButtons(outCount)
+      while (outCount < actions.length && isCut()) {
+        outCount += 1
+        showButtons(outCount)
+      }
+      if (outCount === shownOut) {
+        return
+      }
+      shownOut = outCount
+      more.node.open = false
+      // Web Awesome's arrow keys stop on a hidden item too, so the menu holds only what is out.
+      const isOut = (action) => buttons.get(action).hidden
+      more.items.forEach((item) => item.remove())
+      more.node.append(...actions.filter(isOut).map(itemOf))
+      const moved = actions.find((action) => [buttons.get(action), itemOf(action)].includes(focused))
+      if (moved) {
+        (isOut(moved) ? trigger : buttons.get(moved)).focus()
+      } else if (focused === trigger && outCount === 0) {
+        buttons.get(firstOut[0]).focus()
+      }
+    }
+    // Neither observed box changes with what `fit` shows. The controls' box follows the text scale.
+    const sizes = new ResizeObserver(fit)
+    ;[corner, controls].forEach((node) => sizes.observe(node))
+
+    return (action, disabled) => {
+      buttons.get(action).toggleAttribute('disabled', disabled)
+      itemOf(action).disabled = disabled
+    }
   }
 
   onDeskReady((desk) => {
@@ -241,9 +297,6 @@
 
     const clock = el('span', { class: 'ui-timer', role: 'timer', 'aria-label': 'Time' })
 
-    const checks = engine.hasAnswerCheck()
-    const answerCheck = el('div', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
-
     const restartDialog = confirmDialog({
       label: 'Restart the puzzle?',
       text: 'This clears everything you entered and the undo history, and restarts the clock.',
@@ -304,21 +357,13 @@
 
     const pausedOff = [cards.pins.body, cards.mode.body, cards.recent.body]
 
-    boardHead.left.append(undo.node, redo.node, divider(), tryButton.node)
-    boardHead.middle.append(clock, pause.node)
-    const actions = [
-      { label: 'Restart', icon: ICONS.restart, changesBoard: true, run: () => { restartDialog.open = true } },
-      { label: 'Copy replay link', icon: ICONS.link, run: copyReplay },
-      { label: 'Set a puzzle', run: setPuzzle },
-      ...sizeItem().map((label) => ({ label, icon: ICONS.size, changesBoard: true, run: () => window.changeSize.open() })),
-      { label: 'Penpa+', run: openInPenpa }
-    ]
-    const more = actionMenu(iconButton(ICONS.more, 'More', () => {}).node, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
-    more.node.append(el('wa-divider'), answerCheck)
-    // Beside the box the other files add to, so it stays last.
-    corners.right.after(more.node)
-    // Added once the label is on the page: the tooltip finds it by id.
-    addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
+    boardHead.left.append(undo.node, redo.node, divider(), tryButton.node, divider(), clock, pause.node)
+    const restart = { label: 'Restart', icon: ICONS.restart, run: () => { restartDialog.open = true } }
+    const copy = { label: 'Copy replay link', icon: ICONS.link, run: copyReplay }
+    const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
+    const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
+    const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: openInPenpa }
+    const disableAction = cornerActions(corners.right, [restart, copy, setOwn, ...size, penpa], [penpa, setOwn, ...size, copy, restart])
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
     root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
@@ -343,7 +388,7 @@
       if (cover.hidden === covered) {
         cover.hidden = !covered
         // A paused board takes no change.
-        actions.forEach(({ changesBoard }, i) => { more.items[i].disabled = Boolean(changesBoard) && covered })
+        ;[restart, ...size].forEach((action) => disableAction(action, covered))
         pausedOff.forEach((body) => body.toggleAttribute('inert', covered))
         renderHistory()
       }

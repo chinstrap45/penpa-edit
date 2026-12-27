@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseMore, pressInView } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseAction, pressInView } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -82,7 +82,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
 
     await settleTo(() => typedDigits(page), [], 'the entries are gone')
@@ -99,7 +99,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
     assert.match(await page.locator('wa-dialog[open]').textContent(), /restarts the clock\./)
     await button(page, 'Cancel').click()
@@ -508,7 +508,7 @@ describe('Trial', () => {
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 2', 'two trials are on (the premise)')
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await expectDigits(page, [], 'the restart cleared the board (the premise)')
     await expectTrial(page, null, 'no trial is left')
@@ -565,8 +565,9 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'View']
-const CORNER_TAB_ORDER = ['Cards', 'Help', 'Settings', 'More']
+const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Zoom out', 'Zoom in', 'Fit', 'Board coordinates', 'Board coordinates options']
+// At the default 1280x720 two of the actions are in "⋯".
+const CORNER_TAB_ORDER = ['Restart', 'Copy replay link', 'Add or remove rows and columns', 'More', 'Cards', 'Help', 'Settings']
 
 function controlLookInPage (node) {
   const { parse } = window.__helpers()
@@ -590,7 +591,8 @@ describe('the header and corner buttons', () => {
       await page.getByRole('button', { name: order[0], exact: true }).focus()
       const visited = []
       for (let i = 0; i < order.length; i++) {
-        visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
+        // The coordinates button's icon has digits of its own.
+        visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim().replace(/^[\d\s]+(?=Board)/, '')))
         await page.keyboard.press('Tab')
       }
       assert.deepEqual(visited, order)
@@ -628,14 +630,15 @@ describe('the header and corner buttons', () => {
       await setTheme(page, theme)
       await addContrastHelpers(page)
       for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
-        await controlButton(page, name).focus()
+        // The options arrow is a plain button, with no shadow tree.
+        await controlButton(page, name).or(page.getByRole('button', { name: 'Board coordinates options', exact: true }).and(page.getByRole('button', { name, exact: true }))).focus()
         await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
         await page.keyboard.press('Tab')
         await animationsDone(page)
         const ring = await page.evaluate(() => {
           const { parse, over, ratio } = window.__helpers()
           const host = document.activeElement
-          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
           const ground = window.__groundOf(host.parentElement, parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
         })
@@ -701,7 +704,7 @@ describe('the trial strip (#942)', () => {
     await settleTo(async () => (await steady(page, boardInPage)).height, before.height, 'the size it had')
   })
 
-  const NARROW_WINDOW = { width: 1024, height: 768 }
+  const NARROW_WINDOW = { width: 940, height: 768 }
 
   it('only slides the grid where the board has height to spare', async (t) => {
     const { context, page } = await openSolve({ contextOptions: { viewport: NARROW_WINDOW } })
@@ -732,7 +735,7 @@ describe('the trial strip (#942)', () => {
   const more = (page) => button(page, 'Keep all or discard all')
   const item = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
-  it('folds Keep all and Discard all into a menu at its end at 1024x768, nothing clipped', async (t) => {
+  it('folds Keep all and Discard all into a menu at its end at 940x768, nothing clipped', async (t) => {
     const page = await openNarrow(t)
     assert.deepEqual(await page.evaluate(stripInPage), ['Trial 2', 'Keep', 'Discard', 'Keep all or discard all'])
     await more(page).click()
@@ -912,7 +915,7 @@ describe('Penpa+', () => {
     const { context, page } = await openSolve({ served: true })
     t.after(() => context.close())
     await enterDigit(page)
-    await chooseMore(page, 'Penpa+')
+    await chooseAction(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
   })
@@ -922,7 +925,7 @@ describe('Penpa+ with a stray query on the address', () => {
   it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
     const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
     t.after(() => context.close())
-    await chooseMore(page, 'Penpa+')
+    await chooseAction(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
   })
@@ -938,7 +941,7 @@ describe('Set a puzzle', () => {
     // Read before the new tab's scripts run: Penpa+ rewrites an address as it loads.
     await context.addInitScript(() => { window.openedAt = window.location.href })
 
-    const [setter] = await Promise.all([context.waitForEvent('page'), chooseMore(page, 'Set a puzzle')])
+    const [setter] = await Promise.all([context.waitForEvent('page'), chooseAction(page, 'Set a puzzle')])
     await waitForDesk(setter)
     assert.equal(await setter.evaluate(() => window.openedAt), `${PENPA_ORIGIN}/edit.html`)
     assert.equal(await setter.evaluate(() => window.opener), null)
@@ -949,36 +952,36 @@ describe('Set a puzzle', () => {
   })
 })
 
-describe('the clock\'s width', () => {
-  const clockWidth = (page) => page.getByRole('timer').evaluate((node) => node.getBoundingClientRect().width)
+describe('the clock\'s place', () => {
+  const clockLeft = (page) => page.getByRole('timer').evaluate((node) => node.getBoundingClientRect().x)
   const runFrom = (page, seconds) => page.evaluate((from) => {
     sw_timer.stop()
     sw_timer.start({ startValues: { seconds: from }, precision: 'secondTenths' })
     sw_timer.pause()
   }, seconds)
 
-  it('is the same at 00:09, 10:00 and 1:00:00, so the header does not jump', async (t) => {
+  it('is the same at 00:09, 10:00 and 1:00:00, so nothing before it moves', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await runFrom(page, 9)
     await settleTo(() => timerText(page), '00:09', 'the clock shows 00:09')
-    const early = await clockWidth(page)
+    const early = await clockLeft(page)
     await runFrom(page, 600)
     await settleTo(() => timerText(page), '10:00', 'the clock shows 10:00')
-    assert.equal(await clockWidth(page), early, 'the width did not change')
+    assert.equal(await clockLeft(page), early, 'the clock did not move')
     await runFrom(page, 3600)
     await settleTo(() => timerText(page), '1:00:00', 'the clock shows 1:00:00')
-    assert.equal(await clockWidth(page), early, 'nor with an hour')
+    assert.equal(await clockLeft(page), early, 'nor with an hour')
   })
 
   it('is the same with the check mark of a solve', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const running = await clockWidth(page)
+    const running = await clockLeft(page)
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
     await settleTo(() => clockHas(page, 'is-solved'), true, 'the clock is solved')
-    assert.equal(await clockWidth(page), running)
+    assert.equal(await clockLeft(page), running)
   })
 })

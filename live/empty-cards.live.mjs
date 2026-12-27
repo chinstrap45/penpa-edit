@@ -6,8 +6,8 @@ import { readRecording } from './recordings.mjs'
 
 const browser = useBrowser()
 const LAPTOP = { viewport: { width: 1366, height: 768 } }
-// A side card's 22px header and the card's two borders.
-const HEADER_ALONE_PX = 24
+// A side card's 22px header, the answer check line's 18px with 4px above and under it, and the card's two borders.
+const HEADER_AND_LINE_PX = 50
 
 const sudoku9x9 = async () => (await readRecording('solve/sudoku-9x9')).header.source
 const withRules = () => linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
@@ -34,13 +34,13 @@ describe('what a link leaves empty is hidden', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`opens the Sudoku 9x9 with no visible "Untitled puzzle", only a header for Rules and no Recent card in the ${theme} theme`, async () => {
+    it(`opens the Sudoku 9x9 with no visible "Untitled puzzle", only a header and the answer check line for Rules, and no Recent card in the ${theme} theme`, async () => {
       const page = await open(await sudoku9x9())
       await setTheme(page, theme)
       const { desk, cards } = await read(page)
       assert.equal(cards.Recent, null)
       assertNear(cards.Rules.y, desk.y + TOP_MARGIN_PX, 'the top of Rules')
-      assertNear(cards.Rules.h, HEADER_ALONE_PX, 'the height of Rules')
+      assertNear(cards.Rules.h, HEADER_AND_LINE_PX, 'the height of Rules')
       assert.equal(await page.getByText('Untitled puzzle', { exact: true }).count(), 1, 'only the hidden heading says it')
       const heading = page.getByRole('heading', { level: 1 })
       assert.equal(await heading.count(), 1, 'a screen reader still finds an h1')
@@ -139,7 +139,7 @@ describe('what a link leaves empty is hidden', () => {
     await loadLink(page, await sudoku9x9())
     await resetLayoutInSettings(page)
     const { cards } = await read(page)
-    assertNear(cards.Rules.h, HEADER_ALONE_PX, 'the height of Rules')
+    assertNear(cards.Rules.h, HEADER_AND_LINE_PX, 'the height of Rules')
     assert.equal(cards.Recent, null)
     const items = await readCardsMenu(page)
     const state = (name) => items.filter((item) => item.name === name).map(({ disabled, checked }) => [disabled, checked])

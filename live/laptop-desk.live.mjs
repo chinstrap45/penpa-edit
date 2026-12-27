@@ -74,7 +74,11 @@ describe('the header and corner buttons on a laptop screen', () => {
       'Discard all': 'Undo everything entered since the first trial began, and end every trial',
       Pause: 'Pause F4',
       Cards: 'Cards',
-      More: 'More',
+      Restart: 'Restart',
+      'Copy replay link': 'Copy replay link',
+      'Set a puzzle': 'Set a puzzle',
+      'Add or remove rows and columns': 'Add or remove rows and columns',
+      'Penpa+': 'Penpa+',
       Help: 'Help ?',
       Settings: 'Settings'
     }
@@ -83,7 +87,7 @@ describe('the header and corner buttons on a laptop screen', () => {
     await controlButton(page, 'Try').click()
     await controlButton(page, 'Try').click()
     await page.mouse.move(0, 0)
-    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle, .ui-trial) wa-button:visible')
+    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-trial) wa-button:visible')
     const names = await buttons.evaluateAll((hosts) => hosts.map((host) => host.querySelector('.ui-sr-only')?.textContent ?? host.textContent.trim()))
     assert.equal(names.length, await buttons.count(), 'every button of the header, the corner and the strip has a name')
     assert.deepEqual(names.sort(), Object.keys(want).sort(), 'every one of them is listed here')
@@ -177,9 +181,9 @@ describe('the desk on a laptop screen', () => {
     assert.deepEqual(overlappingCards(read.cards), [])
   })
 
-  it('names each button of the View menu and the Rules card\'s header on hover', async () => {
+  it('names each zoom button and each button of the Rules card\'s header on hover', async () => {
     const page = await open(LAPTOPS[1])
-    const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
+    const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board', 'Board coordinates': 'Board coordinates' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
     for (const [card, labels] of Object.entries(want)) {
       if (card === 'Board') await openView(page)
       for (const [name, label] of Object.entries(labels)) {
@@ -195,12 +199,22 @@ describe('the desk on a laptop screen', () => {
     const text = label.locator('.ui-tool-text')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
-    await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await page.setViewportSize({ width: 970, height: 720 })
-    await deskSettled(page)
+    const longest = await page.evaluate(() => {
+      const length = (tool) => toolGuide.nameParts(tool).name.length
+      const tool = engine.listTools().filter((t) => t.mode === 'combi').reduce((a, b) => (length(b) > length(a) ? b : a))
+      engine.setTool(tool)
+      return toolGuide.chipLabel(tool)
+    })
+    // The name gets the room the left group leaves, so the width that cuts it follows the fonts: narrow the window until one does.
+    const isCut = () => text.evaluate((node) => node.scrollWidth > node.clientWidth)
+    for (let width = 970; width >= 850 && !(await isCut()); width -= 10) {
+      await page.setViewportSize({ width, height: 720 })
+      await deskSettled(page)
+    }
+    assert.equal(await isCut(), true, 'the label is cut short')
+    assert.equal(await text.evaluate((node) => getComputedStyle(node).textOverflow), 'ellipsis', 'with an ellipsis')
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
-    assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
-    assert.equal(await label.getAttribute('title'), await page.evaluate(() => toolGuide.chipLabel(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex'))), 'its whole name is its tooltip')
+    assert.equal(await label.getAttribute('title'), longest, 'its whole name is its tooltip')
     await page.setViewportSize({ width: 750, height: 720 })
     const read = await deskSettled(page)
     assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
@@ -229,9 +243,10 @@ describe('the desk on a laptop screen', () => {
         assert.equal(text, want[0], 'the label names the Composite tool')
         assert.equal(read.overflowY.Board, 0, `${text}: the board body does not scroll`)
         assert.equal((await label.boundingBox()).height, oneLine, `${text}: the label stays one line`)
-        const view = await controlButton(page, 'View').boundingBox()
+        // The header's controls after the name, or View where they are in it.
+        const after = await page.locator('.ui-card-board .ui-view').boundingBox()
         const box = await label.boundingBox()
-        assert.equal(box.x + box.width <= view.x + SLACK_PX, true, `${text}: the label ends before View`)
+        assert.equal(box.x + box.width <= after.x + SLACK_PX, true, `${text}: the label ends before the controls`)
         assert.equal(await label.getAttribute('title'), want[1], `${text}: the full name is its tooltip`)
       }
     })

@@ -16,8 +16,10 @@ const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2
 // The words a chip breaks inside (Chris, 2026-12-06), at a soft hyphen pins.js put in them, shown here as a bar: a word wider than the chip's
 // 120px least width.
-const BROKEN_AT_DEFAULT = SIZES.map((size) => [size, []])
-const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, ['Double|Mines', 'Mine|sweeper'], false], [SIZES[2], [], true], [SIZES[3], [], true]]
+const BROKEN = ['Double|Mines', 'Mine|sweeper']
+// At the first size a square Board leaves the right column about its least width.
+const BROKEN_AT_DEFAULT = SIZES.map((size, i) => [size, i === 0 ? BROKEN : []])
+const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, BROKEN, false], [SIZES[2], [], true], [SIZES[3], [], true]]
 const tool = (mode, submode = null) => ({ mode, submode, style: null })
 const SIX_WITH_MODE = [tool('number', '1'), tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('number', '7'), tool('line', '1')]
 // A name with no mode word, long enough to need two lines in a narrow card.

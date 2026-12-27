@@ -147,12 +147,12 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
   })
 
   // Where one banded edge meets a gutter at rest: the label of the resting edge would else be left in the band's corner.
-  for (const [spot, at, label] of [['top left', 0, 'row 8 start'], ['bottom right', 1, 'row 2 end']]) {
+  for (const [spot, at, label] of [['top left', 0, 'row 7 start'], ['bottom right', 1, 'row 3 end']]) {
     it(`hides ${label} on Sudoku 9x9 scrolled to the ${spot}`, async () => {
       const { source } = (await readRecording('solve/sudoku-9x9')).header
       const { context, page } = await openSolvePage(browser(), source, { served: true, contextOptions: { viewport: { width: 1366, height: 768 } } })
       await flipSettingsSwitch(page, SWITCH)
-      await pressInView(page, 'Zoom in', 6)
+      await pressInView(page, 'Zoom in', 8)
       await scrollBoard(page, at, at)
       const labels = await page.evaluate(labelsInPage)
       const index = labels.findIndex((l) => `${l.axis} ${l.text} ${l.side}` === label)

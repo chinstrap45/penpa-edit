@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, textRatio, typeDigitInPage, openMore, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
@@ -153,11 +153,10 @@ describe('the answer check label', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more against the "⋯" menu in the ${theme} theme`, async (t) => {
+    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more on the Rules card in the ${theme} theme`, async (t) => {
       const { page } = await open(t, await makeNumberSolveLink(browser()))
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      await openMore(page)
       assert.equal(await label(page).evaluate((node) => getComputedStyle(node).fontSize), '13px')
       const ratio = await textRatio(label(page))
       assert.equal(ratio >= WCAG_AA_TEXT, true, `${ratio.toFixed(2)}:1`)

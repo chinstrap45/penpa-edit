@@ -160,6 +160,8 @@
 
     function showUndo (message, label, action, { untilListCloses = false, untilPinned = false } = {}) {
       undoRow.show(message, label, action)
+      // Only a delete's line is of use while the list is open; any other would hide the list's first row.
+      undoRow.node.classList.toggle('is-over-list', untilListCloses)
       clearOnListClose = untilListCloses
       clearOnPin = untilPinned
     }

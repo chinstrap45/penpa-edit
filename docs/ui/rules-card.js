@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, readSetting, clamp } = window.uiKit
+  const { addTooltip, el, readSetting, clamp } = window.uiKit
 
   const TEXT_RANGE_PX = { min: 10, max: 20, step: 2 }
   const MARKER = /^(\s*(?:[-•*]|\d{1,2}[.)])\s+)([\s\S]*)$/
@@ -73,6 +73,13 @@
     }))
   }
 
+  // `body` is on the page: the tooltip finds the line by its id.
+  function addAnswerCheck (body, checks) {
+    const line = el('div', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
+    body.append(line)
+    addTooltip(line, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
+  }
+
   // The puzzle's title and author head the card in place of its name. The title stays the page's one `h1` when it is not shown.
   function heading ({ title, author }, textButtons) {
     const name = title
@@ -124,5 +131,5 @@
 
   const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
-  window.rulesCard = { parseRules, hasRules, heading, show, headHeight, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, heading, show, addAnswerCheck, height, showTextSize, stepTextSize, forgetTextSize }
 })()

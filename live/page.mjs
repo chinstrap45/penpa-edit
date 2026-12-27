@@ -242,7 +242,7 @@ export const controlButton = (page, name) => {
   const buttons = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button')
   const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
   // An icon with text in it adds that text to the button's own, so an icon button is also found by its name span.
-  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
+  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('span:not([slot])', { hasText }) }))
 }
 
 const itemText = (item) => ({ hasText: new RegExp(`^\\s*${item}\\s*$`) })
@@ -255,24 +255,36 @@ export async function chooseSetterItem (page, item) {
   await setterMenuItem(page, item).click()
 }
 
-// The "⋯" menu of the solve page.
+// An item of the solve page's "⋯" menu, which holds the actions whose icons do not fit.
 export const moreItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
 export async function openMore (page) {
   await controlButton(page, 'More').click()
-  await moreItem(page, 'Restart').waitFor()
+  await page.locator('.ui-more wa-dropdown-item').first().waitFor()
 }
 
-export async function chooseMore (page, name) {
-  await openMore(page)
-  await moreItem(page, name).click()
+// Presses one of the solve page's actions (Restart, Penpa+, ...), on its icon or, where the column is too narrow for that, in "⋯".
+export async function chooseAction (page, name) {
+  const icon = controlButton(page, name)
+  await icon.or(controlButton(page, 'More')).filter({ visible: true }).first().waitFor()
+  if (await icon.isVisible()) {
+    await icon.click()
+  } else {
+    await openMore(page)
+    await moreItem(page, name).click()
+  }
 }
 
 export const viewIsOpen = (page) => page.locator('.ui-view-menu').evaluate((node) => node.open)
 
-// Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes.
+// Narrows the Board card's header past room for its controls, which puts them in View; `null` gives the card its width back.
+const HEADER_WITH_NO_ROOM_PX = 420
+export const narrowBoard = (page, px = HEADER_WITH_NO_ROOM_PX) => page.locator('.ui-card-board').evaluate((node, width) => { node.style.maxWidth = width === null ? '' : `${width}px` }, px)
+
+// Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes. Where the header holds all
+// the menu would, there is no View to open.
 async function setView (page, open) {
-  if (await viewIsOpen(page) === open) return
+  if (!await controlButton(page, 'View').isVisible() || await viewIsOpen(page) === open) return
   const menu = page.locator('.ui-view-menu')
   await menu.evaluate((node, type) => {
     window.viewSettled = new Promise((resolve) => node.addEventListener(type, (e) => { if (e.target === node) resolve() }))
@@ -283,7 +295,7 @@ async function setView (page, open) {
 export const openView = (page) => setView(page, true)
 export const closeView = (page) => setView(page, false)
 
-// Presses one of the View menu's buttons, and closes the menu again.
+// Presses one of the header's or the View menu's buttons, and closes the menu again.
 export async function pressInView (page, name, times = 1) {
   await openView(page)
   for (let i = 0; i < times; i++) await page.getByRole('button', { name, exact: true }).click()
@@ -744,6 +756,8 @@ export const CLOSEABLE_CARDS = ['Mouse', 'Pinned', 'Mode', 'Recent']
 export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
 
 export async function openCardsMenu (page) {
+  // The tooltip of the right column's top × can reach over Cards.
+  await pointerAway(page)
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
 }

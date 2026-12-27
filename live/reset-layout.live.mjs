@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_UNMEASURED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -8,15 +8,12 @@ const browser = useBrowser()
 
 const FULL_HD = { viewport: { width: 1920, height: 1080 } }
 const SHORT = { viewport: { width: 1920, height: 800 } }
-// Each card's smallest width: its column's (desk.css); the left column's caps the Board card.
+// Each card's smallest width: its column's (desk.js).
 const MIN_WIDTH_PX = { Board: BOARD_MIN_PX, Mouse: LEFT_COLUMN_MIN_PX, Rules: LEFT_COLUMN_MIN_PX, Pinned: RIGHT_COLUMN_MIN_PX, Mode: RIGHT_COLUMN_MIN_PX, Recent: RIGHT_COLUMN_MIN_PX }
 // The pixels a drawn height may miss its room by: the cell size is whole pixels, so a 9-row board comes up to 9 short.
 const FIT_SLACK_PX = 12
-// The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
-const WIDE_BOARD_SLACK_PX = 50
 const GAP_SLACK_PX = 2
-// Further than the wide board's slack, so a Board card left narrowed misses its cap.
-const NARROWED_BY_PX = 2 * WIDE_BOARD_SLACK_PX
+const NARROWED_BY_PX = 100
 const MOUSE_SHARES = 8
 const SHORT_RULES = 'Put a digit from 1 to 9 in every cell.'
 const RULES = Array.from({ length: 6 }, (_, i) => `Paragraph ${i + 1}: put a digit from 1 to 9 in every cell so no row, column or box repeats one, and the clues around the grid hold.`).join('\n\n')
@@ -100,16 +97,15 @@ describe('Reset layout fits the desk to the puzzle', () => {
     assert.deepEqual(fresh.cards, after.cards)
   })
 
-  it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
+  it('gives a wide board a square room too and keeps every card at its minimum width', async () => {
     const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
     await settleTo(() => boardFitsWidth(page), true)
-    const capped = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
-    // Narrowed by hand first, so only Reset layout can bring the card back to its cap.
+    const measured = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    // Narrowed by hand first, so only Reset layout can bring the card back.
     await dragColumnBar(page, 'right', -NARROWED_BY_PX)
-    await settleTo(async () => capped - (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w >= NARROWED_BY_PX / 2, true, 'the drag narrowed the Board card')
+    await settleTo(async () => measured - (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w >= NARROWED_BY_PX / 2, true, 'the drag narrowed the Board card')
     const read = await reset(page, boardFitsWidth)
-    const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - RIGHT_COLUMN_UNMEASURED_PX
-    assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)
+    assert.equal(Math.abs(read.boardRoom.w - read.boardRoom.h) <= GAP_SLACK_PX, true, `the board's room is ${read.boardRoom.w}x${read.boardRoom.h}px`)
     assert.equal(read.canvas.w <= read.boardRoom.w + FIT_SLACK_PX, true, `the board ${read.canvas.w}px fits its ${read.boardRoom.w}px room`)
     for (const name of CARDS) assert.equal(read.cards[name].w >= MIN_WIDTH_PX[name] - 1, true, `${name} is ${read.cards[name].w}px wide`)
     assertCardsOnDesk(read)
@@ -132,8 +128,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
     assertCardsOnDesk(read)
   })
 
-  it('leaves no gap past the margin, the left column wider than the fitted right one', async () => {
-    // Rules that fit, so the left column starts at its narrowest rather than taking the width for long rules.
+  it('leaves no gap past the margin', async () => {
     const page = await open({ cols: 9, rows: 9, rules: SHORT_RULES })
     const { cards, desk } = await reset(page)
     const gaps = [
@@ -143,7 +138,6 @@ describe('Reset layout fits the desk to the puzzle', () => {
       desk.x + desk.w - (cards.Pinned.x + cards.Pinned.w)
     ]
     assert.equal(gaps.every((gap) => Math.abs(gap - DESK_MARGIN_PX) <= GAP_SLACK_PX), true, `the gaps are ${gaps}`)
-    assert.equal(cards.Mouse.w > cards.Pinned.w, true, `the left column is ${cards.Mouse.w}px, the right ${cards.Pinned.w}px`)
   })
 
   it('keeps every card on the desk, none over another, when the window shrinks after Reset layout', async () => {

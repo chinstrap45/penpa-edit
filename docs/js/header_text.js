@@ -1,5 +1,6 @@
 // The header is comma separated, so a comma becomes `%2C`. `%` is not escaped, to keep upstream's link format, so a
 // `%2C` typed in the text reads back as a comma, as in upstream (Chris, 2026-11-13).
+// `rules` also codes the solved message, the last line of a link.
 const HEADER_ESCAPES = { ',': '%2C', '\n': '%2D', '&': '%2E', '=': '%2F' }
 
 function headerCodec (chars) {

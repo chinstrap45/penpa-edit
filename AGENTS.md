@@ -35,7 +35,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   system's theme asks for one with `contextOptions.colorScheme` and changes it with `page.emulateMedia`. A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
-  Upstream's own phone support is left as it is. The one exception is routing: a touch-first screen (`pointer: coarse`) is checked to leave every fork page for upstream's site
+  Upstream's own phone support is left as it is. One exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The other is routing: a touch-first screen (`pointer: coarse`) is checked to leave every fork page for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
 - **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
   Chris's setter name). Nobody else's real puzzle goes into a test, fixture,
@@ -116,7 +116,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update
   all"), which prints each file's change in plain words before it writes; every other change goes to Chris. CI's `expected-files` job fails a PR that changes an expected file no ticket it
   closes listed before the fix started (the earliest author date of the PR's commits), passes a new recording, and posts
-  each change in plain words as a PR comment. A ticket edit starts no run: re-run the job after one. A new recording is written by
+  each change in plain words as a PR comment. For a PR into another branch than `dev` (a slice), "closes" is a closing line in the PR body; on a
+  spec's integration PR each slice's squash commit is judged by that slice's own PR, its tickets and its start (#1109). A ticket edit starts no run: re-run the job after one. A new recording is written by
   `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
