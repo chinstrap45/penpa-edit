@@ -1,4 +1,4 @@
-/* global HISTORY_CHUNK_PREFIX, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK_PREFIX, HistoryStore, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
@@ -200,6 +200,9 @@ describe('Penpa+\'s close-time save', () => {
 describe('an older tab of one solve', () => {
   const savedEntries = async (page) => (await ownEntry(page)).history.pu_a.command_undo.length
 
+  // A tab hears of another's save by a message and through localStorage, which a slow machine can deliver after that save returns.
+  const untilTold = (page) => settleTo(() => page.evaluate(() => HistoryStore.superseded(SolveProgress.key(PenpaProgress.getHash(pu.url)))), true)
+
   async function openBehind (t) {
     const older = await open(t)
     await typeDigit(older, CELL, '7')
@@ -209,6 +212,7 @@ describe('an older tab of one solve', () => {
     await typeDigit(newer, OTHER_CELL + 1, '9')
     await saveNow(newer)
     assert.equal(await savedEntries(newer), 3)
+    await untilTold(older)
     return { older, newer }
   }
 
@@ -259,6 +263,7 @@ describe('an older tab of one solve', () => {
     await typeDigit(newer, OTHER_CELL, '8')
     await typeDigit(newer, OTHER_CELL + 1, '9')
     await saveNow(newer)
+    await untilTold(older)
     await setPageHidden(older, true)
     assert.equal(await savedEntries(older), 3)
   })
@@ -272,6 +277,7 @@ describe('an older tab of one solve', () => {
     const newer = await openSecond(older)
     await typeDigit(newer, OTHER_CELL, '8')
     await saveNow(newer)
+    await untilTold(older)
     await setPageHidden(older, true)
     assert.equal(await made(older), 0, 'the one waiting is not made')
   })
