@@ -338,7 +338,7 @@
       return button
     }
 
-    function styleGroup (tool, style) {
+    function styleGroup (tool, style, secondStyle) {
       const group = el('div', { role: 'group', 'aria-label': 'Style', class: 'ui-styles' })
       if (tool.styles.length === SWATCHES_IN_TWO_ROWS) {
         group.classList.add('is-grid')
@@ -346,7 +346,9 @@
       }
       const colourTool = tool.mode === 'surface' || tool.mode === MULTICOLOR_MODE
       tool.styles.forEach((s) => {
-        const button = pressButton({ class: 'ui-stylebtn', pressed: s.style === style, 'aria-label': s.name, title: s.name }, () => {
+        const second = tool.mode === 'surface' && s.style === secondStyle
+        const name = second ? `${s.name}, right-click colour` : s.name
+        const button = pressButton({ class: second ? 'ui-stylebtn is-second' : 'ui-stylebtn', pressed: s.style === style, 'aria-label': name, title: name }, () => {
           if (tool.mode === MULTICOLOR_MODE) {
             engine.colourSelection(s.style)
           } else {
@@ -354,6 +356,13 @@
           }
         })
         button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
+        if (tool.mode === 'surface') {
+          button.addEventListener('contextmenu', (e) => {
+            e.preventDefault()
+            engine.setSetting('secondcolor', s.style)
+            button.blur()
+          })
+        }
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, [colourTool ? 'Colour' : 'Style']), group]
@@ -409,8 +418,8 @@
       return [el('div', { class: 'ui-sub' }, ['Colour']), picker]
     }
 
-    function renderToolOptions (target, tool, { style, orientation, edges, colour, versions, version }) {
-      const parts = [...(versions ? versionGroup(tool, versions, version) : []), ...(tool.styles.length ? styleGroup(tool, style) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
+    function renderToolOptions (target, tool, { style, secondStyle, orientation, edges, colour, versions, version }) {
+      const parts = [...(versions ? versionGroup(tool, versions, version) : []), ...(tool.styles.length ? styleGroup(tool, style, secondStyle) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
       target.replaceChildren(...parts)
       target.hidden = parts.length === 0
@@ -523,7 +532,7 @@
       titleBarText.replaceChildren(nameParts(tool).name)
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
-      mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour, versions, version })
+      mode.render(tool, { style: current.style, secondStyle: settings.secondcolor, orientation, edges: settings.draw_edges, colour: toolColour, versions, version })
     }
 
     render()
