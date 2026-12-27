@@ -17,4 +17,10 @@ describe('the Character picker\'s sets', () => {
       assert.equal(new Set(characters).size, [...characters].length, name)
     }
   })
+
+  // The counts of the sets Penpa+'s key panel offered, so a character lost from one shows.
+  it('keep every character', () => {
+    assert.deepEqual(Array.from(offeredSets(), ([name, characters]) => [name, [...characters].length]),
+      [['Signs', 29], ['Roman', 24], ['Greek', 48], ['Cyrillic', 32], ['Accented', 37], ['Chess', 43], ['Cards', 8], ['Hiragana', 85], ['Katakana', 85], ['Kanji', 87]])
+  })
 })

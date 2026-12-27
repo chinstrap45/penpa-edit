@@ -184,6 +184,25 @@ describe('the Character picker', () => {
     await picker(page).waitFor({ state: 'hidden' })
   })
 
+  it('enters no character in Candidates, and lists none as used', async () => {
+    await setTool(page, { mode: 'number', submode: '7' })
+    await toggle(page).click()
+    await pick(page, 'Greek', 'α')
+    assert.equal(await recent(page).getByRole('button').count(), 0)
+    assert.equal(await page.evaluate(() => engine.enterText('α')), false)
+  })
+
+  it('enters nothing and picks no shape version while the pause covers the board', async () => {
+    const called = await page.evaluate(() => {
+      engine.pauseTimer()
+      const text = engine.enterText('5')
+      engine.setTool({ mode: 'symbol', submode: 'star' })
+      return [text, engine.pickVersion(3), engine.getVersion()]
+    })
+    assert.deepEqual(called, [false, false, 1])
+    assert.deepEqual(await entered(page), [])
+  })
+
   it('closes on a second press of its button', async () => {
     await toggle(page).click()
     await toggle(page).click()
