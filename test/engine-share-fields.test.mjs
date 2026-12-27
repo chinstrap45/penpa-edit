@@ -1,5 +1,6 @@
 // A link written from the Share fields on Puzzle brings them back, and nothing else reads them wrong.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 
@@ -36,6 +37,33 @@ describe('a link written from the Share fields on Puzzle', () => {
       assert.deepEqual(inEngine(await openLink(linkOf(method)), () => pu.share_info), fields)
     })
   }
+})
+
+const TWO_LINES = 'Line one\nLine two, a & b = c'
+
+describe('a two-line message', () => {
+  for (const [kind, { method, fields }] of Object.entries(LINK_KINDS)) {
+    if (!fields.message) continue
+    it(`comes back as two lines: ${kind}`, async () => {
+      const opened = await openLink(linkOf(method, { ...FIELDS, message: TWO_LINES }))
+      assert.equal(inEngine(opened, () => pu.share_info.message), TWO_LINES)
+    })
+  }
+
+  it('is told in two lines to a solver who finishes', async () => {
+    const opened = await openLink(linkOf('maketext_solve_solution', { ...FIELDS, message: TWO_LINES }))
+    assert.equal(inEngine(opened, (answer) => {
+      pu.pu_a.surface[pu.centerlist[answer]] = 1
+      return pu.check_solution().message
+    }, ANSWER), TWO_LINES)
+  })
+
+  // Made by the writers as they were before the message was read back with its line breaks.
+  it('comes back as two lines from a link made before', async () => {
+    const link = JSON.parse(readFileSync(new URL('./link-bytes.expected.json', import.meta.url), 'utf8')).square.maketext
+    const opened = await openLink(link.slice(link.indexOf('#')))
+    assert.equal(inEngine(opened, () => pu.share_info.message), 'Well done, A & B = 1\n<b>bye</b><br>z "grid"')
+  })
 })
 
 describe('what else reads the Share fields', () => {

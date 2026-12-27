@@ -671,7 +671,7 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // custom answer check message // Moving earlier to set the value before check_solution is called for first time
     if (rtext[18] && rtext[18] !== "") {
-        let custom_message = rtext[18].replace(/%2C/g, ',').replace(/%2D/g, '<br>').replace(/%2E/g, '&').replace(/%2F/g, '=');
+        const custom_message = HEADER_TEXT.rules.decode(rtext[18]); // caneff: a line break comes back as one
         if (custom_message != "false") {
             pu.share_info.message = custom_message;
         }

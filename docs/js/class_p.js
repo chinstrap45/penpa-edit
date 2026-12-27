@@ -1554,10 +1554,6 @@ class Puzzle {
   __export_version_shared (options = {}) {
     let text = ''
 
-    if (!options.skipTimerPlaceholder) {
-      text += JSON.stringify('x') + '\n' // Dummy, to match the size of maketext_duplicate
-    }
-
     text += JSON.stringify(options.comp ? 'comp' : 'x') + '\n'
 
     // Version
@@ -1595,11 +1591,6 @@ class Puzzle {
     return text
   }
 
-  __export_finalize_shared (text) {
-    const puzzle_data = encrypt_data(text)
-    return puzzle_data
-  }
-
   maketext_baseurl () {
     // Replace base URL with canonical github url if shortening, so links are still valid externally
     if (this.shorten_links &&
@@ -1621,89 +1612,72 @@ class Puzzle {
     return line
   }
 
-  maketext () {
-    let text = this.__export_text_shared(false)
+  // caneff: the one writer of a link's puzzle data; each line is at the position load() reads it from.
+  // `answer` is null for a solve link, else the stacks left out of the answer layers. `timer` is the solver's elapsed time,
+  // whose line stands in for one of the dummies. A null `message` is written as false.
+  __write_link ({ multi = false, answer = null, timer = null, comp = false, message = null }) {
+    let text = this.__export_text_shared(multi)
 
     text += JSON.stringify(this.space) + '\n'
-    text += JSON.stringify(this.mode) + '\n'
+    if (answer) {
+      text += JSON.stringify(this.mode) + '\n'
+    } else {
+      const edit_mode = this.mode.pu_a.edit_mode
+      text += [this.mode.grid, edit_mode, this.mode.pu_a[edit_mode]].map(part => JSON.stringify(part)).join('~') + '\n'
+    }
 
-    // No need to save replay information in edit link
+    // No need to save replay information in the link
     text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n'
-    text += this.__layer_without('pu_a', [...Puzzle.HISTORY, 'command_replay']) + '\n'
+    text += (answer ? this.__layer_without('pu_a', answer) : '') + '\n'
 
     text += this.__export_list_tab_shared()
+
+    if (timer !== null) {
+      text += timer + '\n'
+    }
     text += this.__export_solcheck_shared()
-    text += this.__export_version_shared()
+    if (timer === null) {
+      text += JSON.stringify('x') + '\n' // dummy to compensate the time saver
+    }
+    text += this.__export_version_shared({ comp })
 
     text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n'
-    text += this.__layer_without('pu_a_col', [...Puzzle.HISTORY, 'command_replay']) + '\n'
+    text += (answer ? this.__layer_without('pu_a_col', answer) : 'x') + '\n'
 
     text += this.__export_checker_shared()
 
     // Custom Answer Message
-    if (this.mmode === 'solve') {
-      text += '\n' + false
-    } else {
-      const custom_message = this.share_info.message
-      text += '\n' + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F')
-    }
+    text += '\n' + (message === null ? false : HEADER_TEXT.rules.encode(message))
 
     for (let i = 0; i < COMPRESS_SUB.length; i++) {
       text = text.split(COMPRESS_SUB[i][0]).join(COMPRESS_SUB[i][1])
     }
 
+    return encrypt_data(text)
+  }
+
+  maketext () {
+    const ba = this.__write_link({
+      answer: [...Puzzle.HISTORY, 'command_replay'],
+      message: this.mmode === 'solve' ? null : this.share_info.message
+    })
     const url = this.maketext_baseurl()
-    const ba = this.__export_finalize_shared(text)
 
     return url + '#m=edit&p=' + ba
   }
 
   maketext_duplicate () {
-    // if solution check exists, then read multisolution variable or else set to false
-    const multi = this.solution ? this.multisolution : false
-
-    let text = this.__export_text_shared(multi)
-
-    text += JSON.stringify(this.space) + '\n'
-    text += JSON.stringify(this.mode) + '\n'
-
+    const solving = this.mmode === 'solve'
     // Retain undo in solve mode
-    const answer = this.mmode === 'solve' ? ['command_redo'] : [...Puzzle.HISTORY, 'command_replay']
-    text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n'
-    text += this.__layer_without('pu_a', answer) + '\n'
-
-    text += this.__export_list_tab_shared()
-
-    // Save timer
-    if (this.mmode === 'solve') {
-      text += sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths']) + '\n'
-    }
-
-    text += this.__export_solcheck_shared()
-
-    if (this.mmode !== 'solve') {
-      text += JSON.stringify('x') + '\n' // dummy to compensate time saver for non solve cloning
-    }
-
-    text += this.__export_version_shared({
-      skipTimerPlaceholder: true,
-      comp: this.comp
+    const answer = solving ? ['command_redo'] : [...Puzzle.HISTORY, 'command_replay']
+    const ba = this.__write_link({
+      // if solution check exists, then read multisolution variable or else set to false
+      multi: this.solution ? this.multisolution : false,
+      answer,
+      timer: solving ? sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths']) : null,
+      comp: this.comp,
+      message: this.share_info.message
     })
-
-    text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n'
-    text += this.__layer_without('pu_a_col', answer) + '\n'
-
-    text += this.__export_checker_shared()
-
-    // Custom Answer Message
-    const custom_message = this.share_info.message
-    text += '\n' + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F')
-
-    for (let i = 0; i < COMPRESS_SUB.length; i++) {
-      text = text.split(COMPRESS_SUB[i][0]).join(COMPRESS_SUB[i][1])
-    }
-
-    const ba = encrypt_data(text)
     const url = this.maketext_baseurl()
 
     let solution_clone
@@ -1729,66 +1703,15 @@ class Puzzle {
       multi = this.multisolution
     }
 
-    let text = this.__export_text_shared(multi)
-
-    text += JSON.stringify(this.space) + '\n'
-    text += JSON.stringify(this.mode.grid) + '~' + JSON.stringify(this.mode.pu_a.edit_mode) + '~' + JSON.stringify(this.mode.pu_a[this.mode.pu_a.edit_mode]) + '\n'
-
-    text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n' + '\n'
-
-    text += this.__export_list_tab_shared()
-    text += this.__export_solcheck_shared()
-    text += this.__export_version_shared()
-
-    text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n' + 'x' + '\n'
-
-    text += this.__export_checker_shared()
-
-    // Custom Answer Message
-    if (type === 'answercheck') {
-      const custom_message = this.share_info.message
-      text += '\n' + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F')
-    } else {
-      text += '\n' + false
-    }
-
-    for (let i = 0; i < COMPRESS_SUB.length; i++) {
-      text = text.split(COMPRESS_SUB[i][0]).join(COMPRESS_SUB[i][1])
-    }
-
+    const ba = this.__write_link({ multi, message: type === 'answercheck' ? this.share_info.message : null })
     const url = this.maketext_baseurl()
-    const ba = this.__export_finalize_shared(text)
 
     return url + '#m=solve&p=' + ba
   }
 
   maketext_compsolve () {
-    let text = this.__export_text_shared(false)
-
-    text += JSON.stringify(this.space) + '\n'
-    text += JSON.stringify(this.mode.grid) + '~' + JSON.stringify(this.mode.pu_a.edit_mode) + '~' + JSON.stringify(this.mode.pu_a[this.mode.pu_a.edit_mode]) + '\n'
-
-    text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n' + '\n'
-
-    text += this.__export_list_tab_shared()
-    text += this.__export_solcheck_shared()
-    text += this.__export_version_shared({
-      comp: true
-    })
-
-    text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n' + 'x' + '\n'
-
-    text += this.__export_checker_shared()
-
-    // Custom Answer Message
-    text += '\n' + false
-
-    for (let i = 0; i < COMPRESS_SUB.length; i++) {
-      text = text.split(COMPRESS_SUB[i][0]).join(COMPRESS_SUB[i][1])
-    }
-
+    const ba = this.__write_link({ comp: true })
     const url = this.maketext_baseurl()
-    const ba = this.__export_finalize_shared(text)
 
     return url + '#m=solve&p=' + ba
   }
