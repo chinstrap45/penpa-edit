@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
+  const { DIALOG, askToLoseUnsaved, noticeStack, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
 
   onDeskReady(({ root }) => {
     const saved = engine.savedPuzzles
@@ -22,7 +22,7 @@
       title: puzzle.title,
       changed: puzzle.changed,
       thumbnail: () => saved.thumbnail(puzzle.id),
-      onOpen: () => saved.open(puzzle.id),
+      onOpen: () => open(puzzle.id),
       onDelete: async (name) => {
         const putBack = await saved.remove(puzzle.id)
         if (putBack) {
@@ -31,6 +31,13 @@
         return putBack !== null
       }
     })
+
+    async function open (id, options) {
+      const reason = await saved.open(id, options)
+      if (reason !== null) {
+        askToLoseUnsaved(root, { reason, confirm: 'Open anyway', onConfirm: () => open(id, { discard: true }) })
+      }
+    }
 
     // "Nothing is saved yet" would read oddly over the line that offers the last one back.
     function showEmpty () {
@@ -45,7 +52,8 @@
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
     saved.onChange(() => { if (dialog.open) render() })
     saved.onNotice(notice.show)
-    root.append(dialog, notice.node)
+    root.append(dialog)
+    noticeStack(root).append(notice.node)
     if (dialogAsked === DIALOG.savedPuzzles) {
       render()
       dialog.open = true

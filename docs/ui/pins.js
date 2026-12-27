@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
+  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
@@ -49,7 +49,7 @@
     return e.getModifierState('CapsLock') || (isLetter && (e.key === e.key.toUpperCase()) !== e.shiftKey)
   }
 
-  onDeskReady(({ cards, fit, relayout }) => {
+  onDeskReady(({ root, cards, fit, relayout }) => {
     const tools = engine.listTools()
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const toolOf = (pin) => findTool(tools, pin)
@@ -59,17 +59,34 @@
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
     const savedState = () => readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
 
-    const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
+    // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
+    let unsaved = false
+    const load = () => (unsaved ? null : readPins(storageKey))
+    const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet(), load })
     window.pinList.list = list
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
+    let failureTold = false
+
     function save () {
       const state = JSON.stringify(list.state())
-      localStorage.setItem(storageKey, state)
-      if (!engine.isSetterPage) {
-        localStorage.setItem(LAST_KEY, state)
+      try {
+        localStorage.setItem(storageKey, state)
+        if (!engine.isSetterPage) {
+          localStorage.setItem(LAST_KEY, state)
+        }
+        unsaved = false
+      } catch (err) {
+        console.warn('pins could not be saved:', err)
+        unsaved = true
+        if (!failureTold) {
+          failureTold = true
+          const notice = floatingNotice()
+          noticeStack(root).append(notice.node)
+          notice.show('Your pins cannot be saved: this browser\'s storage is full or blocked. They work until you close this page.')
+        }
       }
     }
     save()
