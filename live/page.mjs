@@ -482,6 +482,8 @@ export function retitleInPage (title) {
 }
 
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
+// The text in each of the solver's corner and side marks.
+export const readSolverMarks = (page) => page.evaluate(() => Object.values(pu.pu_a.numberS).map(([text]) => text))
 
 // The page's link of one kind, from `#` on: the kinds of `LINK_KINDS`, and `unanswered`, a solve link with no answer check.
 export function linkOfKindInPage (kind) {

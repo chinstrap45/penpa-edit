@@ -367,6 +367,14 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 .ui-stylebtn.ui-versionbtn { display: flex; flex-direction: column; align-items: center; height: auto; width: calc(36px * var(--ui-text-scale)); padding: 2px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.1; }
 .ui-versionbtn img { display: block; width: 100%; aspect-ratio: 1; }
+.ui-characters-row { margin-top: 8px; }
+.ui-characters { display: grid; gap: 6px; padding: 8px; }
+.ui-characters[hidden], .ui-characters [hidden] { display: none; }
+.ui-characters-form { display: flex; gap: 6px; }
+.ui-characters-form .ui-search { flex: 1; min-width: 0; }
+.ui-characters-sets { display: flex; flex-wrap: wrap; gap: 3px; }
+.ui-characters-sets .ui-levelbtn[aria-pressed="true"] { font-weight: 700; border-color: var(--ui-accent-ring); background: var(--ui-accent-tint); }
+.ui-charbtn { font: inherit; font-size: calc(var(--ui-text-l) * var(--ui-text-scale)); line-height: 1; min-width: calc(28px * var(--ui-text-scale)); width: auto; }
 /* A white shape shows only on a ground. */
 .ui-versionbtn img.is-faint { background: oklch(0.72 0.012 264); border-radius: var(--ui-radius-m); }
 
@@ -504,6 +512,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-dark .ui-levelbtn { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-tl1 > .ui-trow { color: #e3e6eb; }
+.ui-dark .ui-characters-sets .ui-levelbtn[aria-pressed="true"] { background: var(--ui-accent-shade); }
 .ui-dark .ui-sub, .ui-dark .ui-none, .ui-dark .ui-levels, .ui-dark .ui-tchev, .ui-dark .ui-tcount, .ui-dark .ui-tmatch, .ui-dark .ui-tpenpa { color: #a9b0bd; }
 .ui-dark .ui-entry:hover, .ui-dark .ui-entry-btn:hover { background: #30343e; }
 .ui-dark .ui-entry-btn { color: #a9b0bd; }
