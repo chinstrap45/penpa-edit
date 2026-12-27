@@ -79,13 +79,12 @@
     }
     return text.split('\n')
   }
+  // The lines of a link's `p`; null for a link that carries no puzzle text.
+  const linkPuzzleLines = (p) => (p === undefined || p.startsWith('http') ? null : linkLines(p))
   // Field 19 of the link's header; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
     const p = window.penpaLink.param(location.search + location.hash, 'p')
-    if (p === undefined || p.startsWith('http')) {
-      return false
-    }
-    const field = linkLines(p)[0].split(',')[19]
+    const field = linkPuzzleLines(p)?.[0].split(',')[19]
     return field === 'ON' || field === '1'
   }
   // Penpa+ keeps conflict_detection 2 (off for this puzzle) in memory and turns it back on for each puzzle it loads, so a flag per
@@ -1595,10 +1594,23 @@
     return skipped
   }
 
-  // The erased grid lines the link came with, which the solve page keeps the solver's own among, in `pu.pu_q`. The link's text says
-  // them while the board keeps the link's cell ids; after a resize, or for a link with no puzzle text, the undo history says which
-  // the solver added. Null on the Setter page, whose Solution layer takes none.
   let linkErasures = { p: null, keys: null }
+  // The erased grid lines of the link's puzzle text; null where it has none, or a resize has since moved the cells' ids.
+  function linkErasedLines () {
+    const p = window.penpaLink.param(location.search + location.hash, 'p')
+    if (engine.getOriginalPuzzleId() !== engine.getPuzzleId()) {
+      return null
+    }
+    if (linkErasures.p !== p) {
+      const layer = linkPuzzleLines(p)?.[3]
+      linkErasures = { p, keys: layer?.startsWith('{') ? Object.keys(JSON.parse(layer).deletelineE ?? {}) : null }
+    }
+    return linkErasures.keys
+  }
+  // The erased grid lines that are givens, among which the solve page keeps the solver's own, in `pu.pu_q`; null on the Setter
+  // page, whose Solution layer takes none. A line the solver touched is what it was before the oldest undo entry; for one with no
+  // entry (after a restart) the link says, since its address may by then hold a copy of the solve.
+  // MVP gap: reads `pu.pu_q.deletelineE` and Penpa+'s undo stack.
   function givenErasures () {
     if (setterPage || pu.mode.qa === 'pu_q') {
       return null
@@ -1607,18 +1619,14 @@
     if (erased.length === 0) {
       return []
     }
-    const p = window.penpaLink.param(location.search + location.hash, 'p')
-    if (p !== undefined && !p.startsWith('http') && engine.getOriginalPuzzleId() === engine.getPuzzleId()) {
-      if (linkErasures.p !== p) {
-        const layer = linkLines(p)[3]
-        linkErasures = { p, keys: layer?.startsWith('{') ? Object.keys(JSON.parse(layer).deletelineE ?? {}) : null }
-      }
-      if (linkErasures.keys) {
-        return linkErasures.keys
+    const wasErased = new Map()
+    for (const [list, key, value] of pu.pu_a.command_undo.__a) {
+      if (list === 'deletelineE' && !wasErased.has(String(key))) {
+        wasErased.set(String(key), value !== null)
       }
     }
-    const added = new Set(pu.pu_a.command_undo.__a.filter(([list, , value]) => list === 'deletelineE' && value === null).map(([, key]) => String(key)))
-    return erased.filter((key) => !added.has(key))
+    const fromLink = linkErasedLines()
+    return erased.filter((key) => wasErased.get(key) ?? fromLink?.includes(key) ?? true)
   }
 
   // `scope` is 'mode', what the tool in use draws, or 'layer', every mark on the layer being edited.
@@ -2081,8 +2089,8 @@
       return marksToErase(scope).length > 0
     },
 
-    // Erases `scope`'s marks and their colours, never a given on the solve page, as one undo step. Returns false, changing
-    // nothing, where there is nothing to erase or the solver's pause covers the board.
+    // Never erases a given on the solve page. Returns false, changing nothing, where there is nothing to erase or the solver's
+    // pause covers the board.
     erase (scope) {
       const marks = marksToErase(scope)
       if (engine.getTimer().covered) {

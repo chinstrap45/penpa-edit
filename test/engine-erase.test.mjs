@@ -46,7 +46,9 @@ function eraseThenUndo ({ qa, tool, given, features, lists }) {
   const state = () => ({ here: marksOf(qa), other: marksOf(other), colours: colours(), values: [pu[qa].number, pu[qa].line, pu[qa].lineE, pu.pu_q.deletelineE] })
   const before = state()
   const marks = tool ? pu.mode_marks(given) : pu.layer_marks(given)
+  const replayBefore = pu.pu_a.command_replay.__a.length
   const erased = pu.erase_marks(marks)
+  const replayed = pu.pu_a.command_replay.__a.length - replayBefore
   const after = state()
   const again = (tool ? pu.mode_marks(given) : pu.layer_marks(given)).length
   pu.undo()
@@ -54,7 +56,7 @@ function eraseThenUndo ({ qa, tool, given, features, lists }) {
   const historyLeft = pu[qa].command_undo.__a.length
   pu.redo()
   const redone = state()
-  return { before, after, again, undone, redone, erased, historyLeft, replay: pu.pu_a.command_replay.__a.length }
+  return { before, after, again, undone, redone, erased, historyLeft, replayed, marked: marks.length }
 }
 
 const run = (given) => inEngine(loadEngine(), eraseThenUndo, { qa: 'pu_a', given: null, features: BOARD_FEATURES, lists: LISTS, ...given })
@@ -67,7 +69,6 @@ const TOOLS = [
   ['Helper line', ['line', '4'], { line: ['30,31'] }],
   ['Edge line', ['lineE', '1'], { lineE: ['2,3'] }],
   ['Helper edge', ['lineE', '4'], { lineE: ['1,2'] }],
-  ['Erased edge', ['lineE', '5'], {}],
   ['Wall', ['wall', null], { wall: [] }],
   ['Number', ['number', '1'], { number: [] }],
   ['Quarter number', ['number', '3'], { numberS: [] }],
@@ -82,7 +83,6 @@ const TOOLS = [
 
 describe('erasing the tool\'s marks', () => {
   for (const [name, tool, taken] of TOOLS) {
-    if (!Object.keys(taken).length) continue
     it(`${name} takes its marks and no other, in one undo step`, () => {
       const got = run({ tool })
       assert.equal(got.erased, true)
@@ -138,7 +138,9 @@ describe('erasing a layer', () => {
     })
   }
 
-  it('the Solution layer keeps the erase in its replay', () => {
-    assert.ok(run({ qa: 'pu_a' }).replay > 0)
+  it('the Solution layer records each erased mark in its replay', () => {
+    const { replayed, marked } = run({ qa: 'pu_a' })
+    assert.ok(marked > 0)
+    assert.equal(replayed, marked)
   })
 })

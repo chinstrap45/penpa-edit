@@ -487,7 +487,6 @@ export function givenMarksLinkInPage () {
   return url.slice(url.indexOf('#'))
 }
 
-// The marks a layer holds, as the number of them.
 export const markCountsInPage = (layer) => ({
   number: Object.keys(pu[layer].number).length,
   surface: Object.keys(pu[layer].surface).length,

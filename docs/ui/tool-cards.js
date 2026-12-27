@@ -177,7 +177,7 @@
     R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
   }
 
-  // What the Mode card's erase button says goes, null for a tool with no marks of its own.
+  // What the Mode card's erase button says goes; no entry for a tool with no marks of its own.
   const ERASED_BY_MODE = {
     surface: () => 'shading',
     multicolor: () => 'shading',
@@ -197,9 +197,10 @@
     const mode = button()
     const layer = engine.isSetterPage ? null : button()
     layer?.append('Erase all my marks')
-    const row = el('div', { class: 'ui-erase' }, [mode, ...(layer ? [layer] : [])])
-    for (const [node, scope] of [[mode, 'mode'], [layer, 'layer']]) {
-      node?.addEventListener('click', () => {
+    const buttons = [[mode, 'mode'], ...(layer ? [[layer, 'layer']] : [])]
+    const row = el('div', { class: 'ui-erase' }, buttons.map(([node]) => node))
+    for (const [node, scope] of buttons) {
+      node.addEventListener('click', () => {
         engine.erase(scope)
         node.blur()
       })
@@ -213,10 +214,8 @@
         row.hidden = !what && !layer
       },
       enable () {
-        for (const [node, scope] of [[mode, 'mode'], [layer, 'layer']]) {
-          if (node) {
-            node.disabled = !engine.canErase(scope)
-          }
+        for (const [node, scope] of buttons) {
+          node.disabled = !engine.canErase(scope)
         }
       }
     }

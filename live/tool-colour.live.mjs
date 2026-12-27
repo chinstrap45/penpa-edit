@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk } from './page.mjs'
 import { cellPixel } from './replay.mjs'
-import { reopen } from './setter-page.mjs'
+import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -181,18 +181,18 @@ describe('the right-click colour of Surface', () => {
   const marked = (page) => swatches(page).evaluateAll((all) => all.filter((b) => b.classList.contains('is-second')).map((b) => [b.getAttribute('aria-label'), b.title]))
   const second = (page) => page.evaluate(() => engine.getSettings().secondcolor)
   const only = (name) => [[`${name}, right-click colour`, `${name}, right-click colour`]]
+  const GREEN = 2
   const BLACK = 4
+  const BLUE = 5
   const RED = 6
 
   for (const edit of [false, true]) {
     it(`is set by a right-click on a swatch and marked there, on the ${edit ? 'Setter' : 'solve'} page`, async () => {
-      const link = await newBoardSolveLink(browser())
-      const { page, context } = await openSolvePage(browser(), link)
+      const { page, context } = edit
+        ? await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true })
+        : await openSolvePage(browser(), await newBoardSolveLink(browser()))
       try {
-        if (edit) {
-          await page.goto(page.url().replace('solve.html', 'edit.html').split('#')[0].split('?')[0])
-          await waitForDesk(page)
-        }
+        await waitForDesk(page)
         await setTool(page, { mode: 'surface', style: BLACK })
         await afterChange(page)
         assert.deepEqual(await marked(page), only('green'))
@@ -212,7 +212,7 @@ describe('the right-click colour of Surface', () => {
         await afterChange(page)
         assert.deepEqual(await marked(page), only('red'), 'the choice is saved')
 
-        await page.evaluate(() => engine.setSetting('secondcolor', 5))
+        await page.evaluate((blue) => engine.setSetting('secondcolor', blue), BLUE)
         await afterChange(page)
         assert.deepEqual(await marked(page), only('blue'), 'a change from Settings moves the mark')
       } finally {
@@ -228,7 +228,7 @@ describe('the right-click colour of Surface', () => {
       await afterChange(page)
       await swatch(page, 'red').click({ button: 'right' })
       await afterChange(page)
-      assert.equal(await second(page), 2)
+      assert.equal(await second(page), GREEN)
       assert.deepEqual(await marked(page), [])
     } finally {
       await context.close()
