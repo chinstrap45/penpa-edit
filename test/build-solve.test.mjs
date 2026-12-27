@@ -111,7 +111,6 @@ describe('the libraries and stylesheets left out of the built pages', () => {
     it(`${name} loads none of them`, () => {
       assert.deepEqual(named(read(name)), [])
     })
-
   }
 })
 

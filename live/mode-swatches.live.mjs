@@ -12,10 +12,6 @@ const LAPTOP = { width: 1366, height: 768 }
 const HUGE = { width: 2560, height: 1440 }
 // The least a swatch must grow from 1366x768 to 2560x1440: well past rounding, short of the desk's full text scale.
 const MIN_GROWTH = 1.3
-const COLOURS = {
-  surface: ['dark grey', 'grey', 'light grey', 'black', 'green', 'blue', 'red', 'yellow', 'pink', 'orange', 'purple', 'brown'],
-  number: ['black', 'green', 'blue', 'grey', 'dark blue', 'red']
-}
 
 function swatchContrastsInPage () {
   const { parse, ratio } = window.__helpers()
