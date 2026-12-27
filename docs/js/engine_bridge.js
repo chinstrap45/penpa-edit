@@ -71,10 +71,8 @@
     starbattle_dots: () => untagged() || pu.user_tags.includes('starbattle')
   }
 
-  // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. Penpa+ writes the option into the
-  // saved progress text, which boot() loads in place of the link, so boot() puts the link's value back after the load and
-  // every save writes that value, not the flipped one.
-  let linkDrawEdges = null
+  // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. The saved progress text holds the
+  // option and boot() loads it in place of the link, so boot() puts the link's value back after the load.
   // The lines of a link's puzzle data `p`, decoded as general.js's load() does.
   function linkLines (p) {
     let text = decrypt_data(p)
@@ -92,12 +90,6 @@
     const field = linkLines(p)[0].split(',')[19]
     return field === 'ON' || field === '1'
   }
-  const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
-  Puzzle.prototype.maketext_duplicate = function () {
-    return withFields(UserSettings, linkDrawEdges === null ? {} : { _draw_edges: linkDrawEdges },
-      () => penpaMakeTextDuplicate.apply(this, arguments))
-  }
-
   // Penpa+ keeps conflict_detection 2 (off for this puzzle) in memory and turns it back on for each puzzle it loads, so a flag per
   // puzzle is stored and boot() puts the setting back. The key's prefix must not change: flags saved before still read.
   const CONFLICT_OFF_FLAG = '1'
@@ -348,9 +340,9 @@
         return openOnSetterPage()
       }
       applyTheme(shownTheme())
-      linkDrawEdges = drawEdgesOfLink()
-      if (UserSettings.draw_edges !== linkDrawEdges) {
-        UserSettings.draw_edges = linkDrawEdges
+      pu.link_draw_edges = drawEdgesOfLink()
+      if (UserSettings.draw_edges !== pu.link_draw_edges) {
+        UserSettings.draw_edges = pu.link_draw_edges
       }
       bootDone = true
       if (setterPage) {

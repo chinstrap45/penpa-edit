@@ -176,6 +176,8 @@ class Puzzle {
     Puzzle.host.connect(this)
     // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in
     this.link_size = Number(this.displaysize)
+    // caneff: the Draw on Edges a link opened with, which a saved solve keeps over a flip; null writes the board's own
+    this.link_draw_edges = null
 
     // Drawing position
     this.mouse_mode = ''
@@ -1508,7 +1510,7 @@ class Puzzle {
 
   /// ////SAVE/////////
 
-  __export_text_shared (multisolution) {
+  __export_text_shared (multisolution, drawEdges = this.draw_edges) {
     // caneff: the size the puzzle came with, never the fitted one
     const size = Math.min(this.link_size, CELL_SIZE_MAX)
     // Scaled through the cell count, `canvasx / this.size`: index.html reads the canvas size with parseInt, and scaling by
@@ -1536,7 +1538,7 @@ class Puzzle {
     text += ',' + HEADER_TEXT.rules.encode(ruleinfo)
 
     // Border button status
-    const border_status = this.draw_edges ? 'ON' : 'OFF'
+    const border_status = drawEdges ? 'ON' : 'OFF'
     text += ',' + border_status
 
     // Multi Solution status, it will be true only when generating solution checking
@@ -1675,7 +1677,7 @@ class Puzzle {
     // if solution check exists, then read multisolution variable or else set to false
     const multi = this.solution ? this.multisolution : false
 
-    let text = this.__export_text_shared(multi)
+    let text = this.__export_text_shared(multi, this.link_draw_edges ?? this.draw_edges)
 
     text += JSON.stringify(this.space) + '\n'
     text += JSON.stringify(this.mode) + '\n'
