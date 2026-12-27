@@ -1,8 +1,8 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, closePopupNow, dropFailedLink -- progress_autosave.js, class_p.js, settings.js
-   and general.js define them */
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, closePopupNow, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+   CONFLICT_OFF_ALL -- progress_autosave.js, class_p.js, settings.js and general.js define them */
 (function () {
   'use strict'
 
@@ -40,9 +40,6 @@
 
   // The Penpa+ settings the solve UI shows. The numbers listed are the values of Penpa+'s own controls.
   const BOOLEAN = 'boolean'
-  const CONFLICT_ON = 1
-  const CONFLICT_OFF_THIS_PUZZLE = 2
-  const CONFLICT_OFF_ALL = 3
   const SETTINGS = {
     sudoku_centre_size: [1, 2, 3],
     sudoku_normal_size: [1, 2],

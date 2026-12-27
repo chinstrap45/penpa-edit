@@ -24,6 +24,10 @@ const STAR_DOTS_HIGH = 1
 const STAR_DOTS_LOW = 2
 const STAR_DOTS_DISABLED = 3
 /* eslint-enable no-unused-vars */
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_ON = 1
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_OFF_THIS_PUZZLE = 2
 const CONFLICT_OFF_ALL = 3
 
 /**

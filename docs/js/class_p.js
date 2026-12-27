@@ -194,7 +194,7 @@ class Puzzle {
     this.drawing_mode = -1
     this.cursol = 0
     this.cursolS = 0
-    this.last_press = null // caneff: the point the last press snapped to, which engine_bridge.js sets and reads
+    this.last_press = null // caneff: the point the last press snapped to, for the labels; a resize moves it, as it does the cursor
     this.old_selection = null
     this.rect_select_base = null
     this.rect_surface_draw = false
