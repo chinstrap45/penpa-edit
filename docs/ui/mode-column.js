@@ -8,6 +8,7 @@
   const { findTool, toolKey, toolCall, toolRef, chipTooltip, placeTool } = window.toolGuide
   const { createFollower } = window.pinList
   const { inkOn, styleSample } = window.stylePictures
+  const { toolPicture, shortName } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
@@ -104,18 +105,36 @@
 
     function modeButton (pin, isCurrent) {
       const behind = isCurrent ? keypad.choicesBehind() : null
-      const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent) }, [el('span', { class: 'ph-mode-name' }, [nameOf(pin)])])
-      button.style.setProperty('--ph-longest-word', Math.max(...nameOf(pin).split(' ').map((word) => word.length)))
+      const tool = findTool(tools, pin)
+      const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent), 'aria-label': nameOf(pin) }, [
+        el('span', { class: 'ph-mode-face' }, [toolPicture(tool), el('span', { class: 'ph-mode-name' }, [shortName(tool)])])
+      ])
       if (behind) {
         const isOpen = keypad.isChoosing()
         button.setAttribute('aria-expanded', String(isOpen))
         button.setAttribute('aria-label', `${nameOf(pin)}, tap for ${isOpen ? 'the keys' : behind}`)
-        button.append(strip(findTool(tools, pin), isOpen))
+        button.append(strip(tool, isOpen))
       }
       button.addEventListener('click', () => pick(pin))
       onHold(button, () => openHeld(pin))
       return button
     }
+
+    // A name with no room under its picture is drawn smaller, and one that still has none is left out.
+    const FITS = ['', 'is-tight', 'is-picture']
+    function fitNames () {
+      node.querySelectorAll('.ph-mode').forEach((button) => {
+        const [face] = button.children
+        FITS.some((fit) => {
+          button.classList.remove(...FITS.filter(Boolean))
+          if (fit) {
+            button.classList.add(fit)
+          }
+          return face.scrollWidth <= face.clientWidth && face.scrollHeight <= face.clientHeight
+        })
+      })
+    }
+    new ResizeObserver(fitNames).observe(node)
 
     // Drawn again only when what it shows has changed, or a button would go from under the finger that holds it.
     function draw () {
@@ -140,6 +159,7 @@
       drawn = signature
       node.dataset.columns = shown.length > PLACES_IN_ONE_COLUMN ? 2 : Math.min(1, shown.length)
       node.replaceChildren(...shown.map((pin) => (toolKey(pin) === removedKey ? offer.node : modeButton(pin, toolKey(pin) === toolKey(current)))))
+      fitNames()
     }
 
     pins.onChange(draw)

@@ -98,9 +98,9 @@ export async function openModes (t, browser, names, { board = { size: 9 }, ...op
 export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
 export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
 export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
-// A mode's button is named by the mode, and what a tap on it opens after a comma.
-export const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has: page.getByText(name, { exact: true }) })
-export const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
+// A mode's button is named by the mode, and what a tap on it opens after a comma; the name it shows may be shorter.
+export const mode = (page, name) => modes(page).locator(`.ph-mode:is([aria-label="${name}"], [aria-label^="${name}, tap for "])`)
+export const modeNames = (page) => modes(page).locator('.ph-mode').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel.split(', tap for ')[0]))
 
 export async function pick (page, name) {
   if (await mode(page, name).getAttribute('aria-pressed') === 'false') {
@@ -109,13 +109,28 @@ export async function pick (page, name) {
   await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
 }
 
-// Every key and mode, for `checkLayout`.
+// Every key and mode, for `checkLayout`, and of the modes those whose picture is cut or missing, those whose name is cut and those that
+// show no name.
 export function layoutInPage () {
   const boxes = (selector) => [...document.querySelectorAll(selector)].map((node) => {
     const { left, top, right, bottom } = node.getBoundingClientRect()
     return { left, top, right, bottom }
   })
+  const modes = [...document.querySelectorAll('.ph-mode')].map((node) => {
+    const name = node.querySelector('.ph-mode-name')
+    const text = document.createRange()
+    text.selectNodeContents(name)
+    const strip = node.querySelector('.ph-strip')
+    const [picture, words] = [node.querySelector('.ph-picture > *'), text].map((part) => part.getBoundingClientRect())
+    const { left, right, top, bottom } = node.getBoundingClientRect()
+    const isWhole = (box, over) => box.left >= left && box.right <= right && box.top >= over && box.bottom <= (strip?.getBoundingClientRect().top ?? bottom)
+    return { label: node.ariaLabel, hasPicture: picture.width >= 14 && isWhole(picture, top), hasName: name.checkVisibility(), isNameCut: name.checkVisibility() && !isWhole(words, picture.bottom - 1) }
+  })
+  const labels = (isOne) => modes.filter(isOne).map(({ label }) => label)
   return {
+    pictureless: labels(({ hasPicture }) => !hasPicture),
+    cutNames: labels(({ isNameCut }) => isNameCut),
+    nameless: labels(({ hasName }) => !hasName),
     keys: boxes('.ph-key'),
     modes: boxes('.ph-mode'),
     top: document.querySelector('.ph-board').getBoundingClientRect().bottom,

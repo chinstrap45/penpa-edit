@@ -130,8 +130,17 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-key.is-swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ph-ground); }
 .ph-key:active, .ph-mode:active { filter: brightness(.88); }
 
-.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 max(10px, min(14px, var(--ph-key) * .21, (var(--ph-key) - 6px) / (var(--ph-longest-word) * .66)))/1.12 var(--ph-font); -webkit-touch-callout: none; }
-.ph-mode-name { flex: 1; min-height: 0; width: 100%; display: grid; place-content: center; padding: 1px; box-sizing: border-box; hyphens: auto; overflow-wrap: anywhere; text-align: center; }
+.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 clamp(11px, calc(var(--ph-key) * .22), 14px)/1.12 var(--ph-font); -webkit-touch-callout: none; }
+.ph-mode-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2px; margin: 0 1px; overflow: hidden; }
+.ph-mode .ph-picture { width: 24px; height: 24px; }
+.ph-mode-name { max-width: 100%; hyphens: none; text-align: center; }
+/* mode-column.js picks these by what fits. */
+.ph-mode.is-tight { font-size: 11px; letter-spacing: -.03em; }
+.ph-mode.is-tight .ph-mode-face { gap: 0; }
+.ph-mode.is-tight .ph-picture { width: min(20px, var(--ph-key) * .4); height: min(20px, var(--ph-key) * .4); }
+.ph-mode.is-tight:has(.ph-strip) .ph-picture { width: calc(var(--ph-key) * .35); height: calc(var(--ph-key) * .35); }
+.ph-mode.is-tight .ph-mode-name { hyphens: manual; }
+.ph-mode.is-picture .ph-mode-name { display: none; }
 /* A thicker border would leave the name less room than it has unchosen. */
 .ph-mode[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
 .ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
@@ -167,28 +176,38 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-icon[aria-pressed="true"] svg { fill: currentColor; }
 .ph-tools-note { margin: 0; padding: 8px 2px; color: var(--ph-quiet); font-size: 15px; }
 .ph-tools-note:empty { display: none; }
-.ph-tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(50px, auto); gap: 8px; }
+.ph-tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(84px, auto); gap: 8px; }
 .ph-tool {
-    position: relative; display: grid; place-content: center; min-width: 0; margin: 0; padding: 4px 6px; border: 1px solid var(--ph-line); border-radius: 10px;
-    background: transparent; color: inherit; font: 500 15px/1.2 var(--ph-font); text-align: center;
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 8px 4px 5px; border: 1px solid var(--ph-line); border-radius: 10px;
+    background: transparent; color: inherit; font: 500 14px/1.15 var(--ph-font); text-align: center;
 }
-.ph-tool-name { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.ph-tool-name { max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: none; }
+/* Four across a narrower screen leave less than some words. */
+@media (max-width: 400px) { .ph-tool-name { hyphens: manual; } }
+.ph-tool > .ph-tool-name { flex: 1; display: grid; place-content: center; }
+.ph-tool .ph-picture { width: 36px; height: 36px; }
 .ph-tool-more { color: var(--ph-quiet); font-size: 14px; font-weight: 400; }
 .ph-tool[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
 .ph-tool-pin { display: none; }
-.is-editing .ph-tool { padding: 4px 17px; }
 .is-editing .ph-tool-pin { display: block; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; color: var(--ph-quiet); }
 .is-editing .ph-tool[aria-pressed="true"] .ph-tool-pin { color: var(--ph-accent); fill: currentColor; }
-.ph-found .ph-tool { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin-bottom: 6px; padding: 4px 26px 4px 14px; text-align: left; }
-.ph-found .ph-tool-name { flex: 1; font-size: 16px; }
+.ph-found .ph-tool { flex-direction: row; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin-bottom: 6px; padding: 4px 26px 4px 10px; text-align: left; }
+.ph-found .ph-picture { width: 30px; height: 30px; }
+.ph-found .ph-tool > .ph-tool-name { display: block; font-size: 16px; }
 .ph-found .ph-tool-more { flex: 0 1 auto; max-width: 50%; text-align: right; }
 .ph-pin-row { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--ph-line); }
+.ph-pin-row .ph-picture { width: 28px; height: 28px; margin-right: 10px; }
 .ph-pin-row .ph-tool-name { flex: 1; font-size: 16px; }
 .ph-folds { margin-top: 12px; }
-.ph-fold-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 600 17px/1.25 var(--ph-font); text-align: left; }
-.is-part > .ph-fold-row { padding-left: 14px; border-top: 0; font-weight: 500; }
-.ph-fold-row svg { flex: none; width: 18px; height: 18px; }
-.ph-fold-row[aria-expanded="true"] svg { transform: rotate(90deg); }
+.ph-fold-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 600 17px/1.25 var(--ph-font); text-align: left; }
+.is-part > .ph-fold-row { padding-left: 38px; border-top: 0; font-weight: 500; }
+.ph-fold-name { flex: 1; min-width: 0; }
+.ph-fold-row > .ph-picture { width: 26px; height: 26px; }
+.ph-fold-previews { flex: none; display: flex; gap: 8px; opacity: .5; }
+.ph-fold-previews .ph-picture { width: 20px; height: 20px; }
+.ph-fold-row[aria-expanded="true"] .ph-fold-previews { display: none; }
+.ph-fold-row > svg { flex: none; width: 18px; height: 18px; color: var(--ph-quiet); }
+.ph-fold-row[aria-expanded="true"] > svg { transform: rotate(90deg); }
 .ph-fold-inside > .ph-tool-grid { padding: 2px 1px 14px; }
 .ph-offer { position: sticky; bottom: 0; background: var(--ph-ground); }
 .ph-offer .ui-undo-bar:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 4px 0 14px; border-top: 1px solid var(--ph-line); }
@@ -202,6 +221,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-preset-row { display: flex; align-items: center; border-top: 1px solid var(--ph-line); }
 .ph-preset { flex: 1; min-width: 0; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: inherit; font: 17px/1.25 var(--ph-font); text-align: left; overflow-wrap: anywhere; }
 .ph-preset .ph-tool-more { display: block; }
+.ph-preset-pictures { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; }
+.ph-preset-pictures .ph-picture { width: 24px; height: 24px; }
 
 .ph-message { padding: 24px 20px; }
 .ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
@@ -220,6 +241,13 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-bar button:disabled { opacity: .4; }
 .ph-bar button:active { background: oklch(1 0 0 / .12); }
 :is(.ph-page, .ph-sheet) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* tool-pictures.js draws them. Penpa+ draws a symbol for the white board, so in the dark it has a light ground, and a white or pale grey one a dark ground in both. */
+.ph-picture { flex: none; display: block; }
+.ph-picture > :is(svg, img) { display: block; width: 100%; height: 100%; stroke-width: 2; }
+.boot-dark .ph-picture img { background: oklch(0.94 0 0); border-radius: 18%; }
+:root .ph-picture img.is-pale { background: oklch(0.4 0 0); border-radius: 18%; }
+
 .ph-page button:focus-visible { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
 
 .ph-sheet {
