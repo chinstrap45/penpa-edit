@@ -1,5 +1,5 @@
 // The one list of the Puzzle calls that change the tool, and the one hook on the Puzzle calls that change what a page shows:
-// subscribe to it and never patch `Puzzle`'s methods for that. It lives here and not in engine_bridge.js because index.html
+// subscribe to it and never patch `Puzzle`'s methods for that. It lives here and not in engine_bridge.js because the engine
 // runs the autosave and the recorder without the bridge.
 // `subsymbolmode` and `subcombimode` keep the Shape or Composite tool where other modes keep their sub-mode.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
@@ -14,6 +14,7 @@ const PUZZLE_CALL_KINDS = Object.freeze({
   reset_board: 'restart',
   mouseevent: 'press',
   dblmouseevent: 'press',
+  choose_version: 'press',
   key_number: 'press',
   key_space: 'press',
   key_shiftspace: 'press',

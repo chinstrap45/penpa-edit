@@ -37,7 +37,13 @@ function startSolveTimer() {
     sw_timer.start({ precision: 'secondTenths' });
 }
 
-onload = function() {
+onload = async function() {
+    // caneff: the Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled
+    // first. The page counts as booting from here, as solve.html's check at `pageshow` asks.
+    if (window.solvePage?.setterPage) {
+        window.solvePage.bootStarted = true;
+        await SavedPuzzles.beforeBoot();
+    }
 
     // Detect mobile or Ipad beforing booting
     var ua = navigator.userAgent;
@@ -55,7 +61,8 @@ onload = function() {
     }
     this.ondown_key = ondown_key;
 
-    boot().catch(bootFailed);
+    // caneff: engine_bridge.js defines `aroundBoot`, the solve UI's work round boot(); the engine runs without it
+    (window.aroundBoot ?? ((run) => run()))(boot).catch(bootFailed);
 
     document.addEventListener("beforeunload", function(eve) {
         eve.returnValue = "Move page.";
@@ -68,8 +75,10 @@ onload = function() {
     canvas.addEventListener("mousemove", onMove, {passive: false});
     canvas.addEventListener("mouseout", onOut, {passive: false});
     canvas.addEventListener("contextmenu", onContextmenu, {passive: false});
-    document.addEventListener("keydown", onKeyDown, {passive: false});
-    document.addEventListener("keyup", onKeyUp, {passive: false});
+    // caneff: engine_bridge.js defines `gateKeyHandler`, which answers or holds back a key before its handler; the engine runs without it
+    const gated = window.gateKeyHandler ?? ((handler) => handler);
+    document.addEventListener("keydown", gated(onKeyDown), {passive: false});
+    document.addEventListener("keyup", gated(onKeyUp), {passive: false});
 
     let restrict_grids = ["square", "sudoku", "kakuro"];
     let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai"];
@@ -273,13 +282,7 @@ onload = function() {
     };
 
     const targetIDs = {
-        "savetextarea_pp": 1,
-        "custom_message": 1,
-        "iostring": 1,
-        "inputtext": 1,
-        "select2_search": 1,
-        "saveinforules": 1,
-        "urlstring": 1
+        "saveinforules": 1
     };
 
     function onKeyDown(e) {
@@ -572,48 +575,6 @@ onload = function() {
                         break;
                     case " ": //Ctrl+space
                         pu.key_shiftspace();
-                        e.returnValue = false;
-                        break;
-                    case "i": //Ctrl+i
-                    case "I":
-                        if (UserSettings.panel_shown &&
-                            (typeof panel_select !== "undefined") &&
-                            (panel_select < panel_pu.cont.length) &&
-                            pu.mode[pu.mode.qa].edit_mode !== "symbol") {
-                            var paneletc = ["ja_K", "ja_H", "Kan", "Rome", "Greek", "Cyrillic", "europe", "Chess", "card"];
-
-                            if (panel_pu.panelmode === "number") {
-                                if (0 <= panel_select && panel_select <= 9) {
-                                    pu.key_number(panel_pu.cont[panel_select].toString());
-                                } else if (panel_select === 10) {
-                                    pu.key_backspace();
-                                } else if (panel_select === 11) {
-                                    pu.key_space();
-                                }
-                            } else if (panel_pu.panelmode === "alphabet" || panel_pu.panelmode === "alphabet_s") {
-                                if (0 <= panel_select && panel_select <= 27) {
-                                    pu.key_number(panel_pu.cont[panel_select].toString(), true);
-                                } else if (panel_select === 28) {
-                                    pu.key_number(" ");
-                                } else if (panel_select >= 29) {
-                                    pu.key_space();
-                                }
-                            } else if (panel_pu.panelmode === "Text") {
-                                panel_pu.inputtext();
-                            } else if (panel_pu.panelmode === "key_symbol") {
-                                if (panel_pu.cont[panel_select] && panel_pu.cont[panel_select] != " ") {
-                                    pu.key_number(panel_pu.cont[panel_select]);
-                                } else if (panel_pu.cont[panel_select] === " ") {
-                                    pu.key_space();
-                                }
-                            } else if (paneletc.indexOf(panel_pu.panelmode) != -1) {
-                                if (panel_pu.cont[panel_select] && panel_pu.cont[panel_select] != "　") {
-                                    pu.key_number(panel_pu.cont[panel_select]);
-                                } else if (panel_pu.cont[panel_select] === "　") {
-                                    pu.key_space();
-                                }
-                            }
-                        }
                         e.returnValue = false;
                         break;
                     case "0":
@@ -965,7 +926,6 @@ onload = function() {
         }
 
         if (e.target.id === "canvas") {
-            document.getElementById("inputtext")?.blur(); // Remove focus from text box
             onDown(e);
             e.preventDefault();
         }
@@ -976,7 +936,6 @@ onload = function() {
 
     function window_dblclick(e) {
         if (e.target.id === "canvas") {
-            document.getElementById("inputtext")?.blur(); // Remove focus from text box
             onDown(e);
             e.preventDefault();
         }

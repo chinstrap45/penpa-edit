@@ -391,7 +391,7 @@ const UnsolvedPuzzles = (function () {
 // Whether this page keeps progress at all.
 const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
 
-// Resolves false, saving no progress, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry.
+// Resolves false, saving no progress, when Penpa+ would not save it. The Setter page keeps Penpa+'s entry.
 // MVP gap: PenpaProgress.save does not wait for its write, so this is a second copy of its conditions and stored text that
 // awaits the write, until the engine API owns saving.
 async function saveProgressNow () {

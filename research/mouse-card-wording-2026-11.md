@@ -393,3 +393,10 @@ dash (`-`, `re_combi_alfl_move`). Surface's second colour is `UserSettings.secon
 the card draws a dot in it. "Shift+digit" writes corner marks (`key_space`); Shift + click adds or removes a cell
 (`mouse_sudoku`): two gestures, two rows. Polygon's Drag stays `as a click where it starts`, not `—`: a drag starts a
 polygon (checked live), so `—` would be false.
+
+## Rows #1070 changed (2026-12-26)
+
+The Shape picker (#1070) lets a click place any version, so the variant Shapes' rows now read: Left click "the chosen
+version → clear; on another version: the chosen version", Digit "the version with that digit at the cursor → clear (same
+digit)". The on/off shapes' Digit reads "the part with that digit added at the cursor, again: removed". The rows above
+keep the earlier words.

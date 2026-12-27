@@ -1,6 +1,6 @@
 // Ours: wraps puzzlink.js's decode_puzzlink so a failed import keeps the current board.
 
-/* global pu:writable, panel_pu, UserSettings, PenpaText, errorMsg, decode_puzzlink */
+/* global pu:writable, UserSettings, PenpaText, errorMsg, decode_puzzlink */
 // The snake_case names are the ones upstream's scripts call and define, so they stay.
 /* eslint-disable camelcase */
 
@@ -25,7 +25,6 @@ function import_puzzlink (url) {
     Puzzle.host.handSettings(pu) // a setting changed while the other board was open (#1002)
     UserSettings.tab_settings = tab_settings
     pu.reset_frame()
-    panel_pu.draw_panel()
     pu.mode_qa(pu.mode.qa)
     console.warn('puzz.link import failed:', e)
     errorMsg(PenpaText.get('puzzlink_import_failed'))

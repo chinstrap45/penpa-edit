@@ -144,7 +144,7 @@ function applyStepInPage (step) {
       return
     }
     case 'key':
-      if (!/^key_/.test(step.call) || typeof pu[step.call] !== 'function') throw new Error(`no key call ${step.call}`)
+      if (!/^(key_|choose_version$)/.test(step.call) || typeof pu[step.call] !== 'function') throw new Error(`no key call ${step.call}`)
       pu[step.call](...step.args)
       return
     case 'select':
@@ -285,14 +285,6 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
     keepsPick = keepsNum.filter((c) => pu.coord_p_edgex(c.x - left, c.y - top, edgeDrag.hit) === want)
   }
   return keepsPick.find(inside) ?? keepsPick[0] ?? keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
-}
-
-// Runs in the page: moves Shape mode's key panel off the board when it floats over `pixel`, as a solver drags it aside
-// (and as the generator does, `live/generate-recordings.mjs`); a click on it never reaches the board. It stays open, so
-// `UserSettings.panel_shown` stays as the engine set it.
-function clearPanelInPage (pixel) {
-  const panel = document.getElementById('float-key')
-  if (panel?.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
 }
 
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a
@@ -525,7 +517,6 @@ function startUiDriver (page, steps, choices) {
   const pixelOf = async ({ x, y, num }) => {
     const point = pointAtSize({ x, y }, await page.evaluate(() => pu.size))
     const pixel = await page.evaluate(pagePixelInPage, { point, recorded: { x, y }, recordedSize: RECORDED_CELL_PX, num, edgeDrag: EDGE_DRAG })
-    await page.evaluate(clearPanelInPage, pixel)
     return pixel
   }
   let mousePixel = null
@@ -609,6 +600,12 @@ function startUiDriver (page, steps, choices) {
       case 'pointer':
         return pointer(step)
       case 'key':
+        // The shape picker's choice is a click on its picture, not a key.
+        if (step.call === 'choose_version') {
+          // As for Orientation: the paused clock holds back the frame that draws the pictures.
+          await page.clock.runFor(FRAME_MS)
+          return page.getByRole('button', { name: `Version ${step.args[1]}`, exact: true }).click()
+        }
         return page.keyboard.press(await keyFor(step))
       case 'mode':
         return mode(step)

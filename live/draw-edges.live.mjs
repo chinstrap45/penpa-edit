@@ -112,44 +112,44 @@ function withoutDrawEdgesField ({ hash, field }) {
 
 const storedDrawEdges = (page, link) => page.evaluate(async ({ field, puzzle }) => {
   const hash = PenpaProgress.getHash(puzzle)
-  // solve.html keeps an entry of its own; index.html's is the text itself.
+  // solve.html keeps an entry of its own; the engine page's is the text itself.
   const text = (await SolveProgress.read(hash))?.link ?? await localforage.getItem(hash)
   const p = /[#&]p=([^&]*)/.exec(text ?? '')
   const value = p && decrypt_data(p[1]).split('\n')[0].split(',')[field]
   return value === undefined || value === null ? null : value === 'ON' || value === '1'
 }, { field: DRAW_EDGES_FIELD, puzzle: /(?:^|&)p=([^&=]*)/.exec(link.slice(1))[1] })
 
-describe('the Draw on edges value index.html saved', () => {
+describe('the Draw on edges value the engine page saved', () => {
   const contexts = []
   after(async () => { await Promise.all(contexts.map((context) => context.close())) })
 
-  async function solveAfterIndexFlip (link) {
+  async function solveAfterEngineFlip (link) {
     const { context, page } = await openPenpa(browser(), link, { served: true })
     contexts.push(context)
     await page.evaluate(() => sw_timer.pause())
     const want = await page.evaluate(() => !UserSettings.draw_edges)
     await page.evaluate((want) => { UserSettings.draw_edges = want }, want)
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
-    await settleTo(() => storedDrawEdges(page, link), want, 'index.html saved the flipped value')
+    await settleTo(() => storedDrawEdges(page, link), want, 'the engine page saved the flipped value')
     await page.goto(PENPA_ORIGIN + '/solve.html' + link)
     await page.evaluate(() => engine.ready)
     return page
   }
 
-  it('opens off when the link is off and index.html flipped it on', async () => {
-    const page = await solveAfterIndexFlip(await newBoardSolveLink(browser()))
+  it('opens off when the link is off and the engine page flipped it on', async () => {
+    const page = await solveAfterEngineFlip(await newBoardSolveLink(browser()))
     assert.equal(await edgesState(page), false)
   })
 
-  it('opens on when the link is on and index.html flipped it off', async () => {
-    const page = await solveAfterIndexFlip(await newBoardSolveLink(browser(), undefined, undefined, true))
+  it('opens on when the link is on and the engine page flipped it off', async () => {
+    const page = await solveAfterEngineFlip(await newBoardSolveLink(browser(), undefined, undefined, true))
     assert.equal(await edgesState(page), true)
   })
 
-  it('opens off when the link has no Draw on Edges field, whatever index.html saved', async () => {
+  it('opens off when the link has no Draw on Edges field, whatever the engine page saved', async () => {
     const hash = await newBoardSolveLink(browser())
     const old = await withPage(browser(), '', (page) => page.evaluate(withoutDrawEdgesField, { hash, field: DRAW_EDGES_FIELD }))
-    const page = await solveAfterIndexFlip(old)
+    const page = await solveAfterEngineFlip(old)
     assert.equal(await edgesState(page), false)
   })
 })

@@ -42,7 +42,7 @@ const typed = puzzle('sudoku-9x9')
 
 test('the file list holds the built pages and what they and their style sheets load, each a file of docs/', async () => {
   const files = await siteFiles()
-  for (const file of ['index.html', 'solve.html', 'edit.html', 'ui/desk.css', 'ui/welcome.js', 'js/class_p.js', 'css/images/corners.png', 'fonts/fontawesome-webfont.woff2']) {
+  for (const file of ['index.html', 'solve.html', 'edit.html', 'ui/desk.css', 'ui/welcome.js', 'js/class_p.js', 'css/images/logo.png', 'ui/vendor/webawesome/webawesome-default-theme.css']) {
     assert.ok(files.includes(file), `${file} is not in the list`)
   }
   assert.deepEqual(files.filter((file) => !existsSync(new URL(file, DOCS))), [])

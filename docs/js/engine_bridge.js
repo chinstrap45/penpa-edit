@@ -1,18 +1,14 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED -- progress_autosave.js defines it */
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, closePopupNow, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+   CONFLICT_OFF_ALL -- progress_autosave.js, class_p.js, settings.js and general.js define them */
 (function () {
   'use strict'
 
-  // UserSettings.displaysize clamps to 12-90 with a popup (settings.js). The solve page draws up to `max` so a small board can
-  // fill a large Board card; a size over PENPA_CELL_SIZE_MAX is written past the setter and never leaves the page (exportAtPenpaSize).
-  const PENPA_CELL_SIZE_MAX = 90
+  // UserSettings.displaysize clamps to 12-CELL_SIZE_MAX with a popup (settings.js). The solve page draws up to `max`; a size over
+  // CELL_SIZE_MAX is written past the setter.
   const CELL_SIZE_RANGE = Object.freeze({ min: 12, max: 240 })
-
-  // A selected cell's fill: a hueless grey, so it never reads like the conflict pink; Penpa+ paints the board white in both themes.
-  // MVP gap: draw_selection fills with `selection_fill` when it is set (a caneff: line in class_p.js).
-  Puzzle.prototype.selection_fill = 'rgba(110, 110, 110, 0.05)'
 
   // Penpa+'s square-cell grids keep this many unused cells (`pu.point` ids) round the board on each side.
   const PENPA_MARGIN_CELLS = 2
@@ -39,61 +35,11 @@
     }
   }
 
-  // ---- The selection and cursor outlines: blue over a white hairline, with no glow, since red means a cell that breaks a rule.
-  const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
-  const HAIRLINE_COLOUR = 'oklch(1 0 0)'
-  const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
-  // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red except draw_cursol's dark blue for a Shape
-  // with the panel shown, which keeps its stroke.
-  for (const name of ['draw_selection', 'draw_cursol']) {
-    const penpaDraw = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      const penpaStroke = this.ctx.stroke
-      function strokeSelection (...path) {
-        if (this.strokeStyle === Color.BLUE_DARK_VERY) {
-          return penpaStroke.apply(this, path)
-        }
-        for (const pass of [
-          { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH },
-          { strokeStyle: SELECTION_COLOUR }
-        ]) {
-          withFields(this, { ...pass, shadowColor: Color.TRANSPARENTBLACK }, () => penpaStroke.apply(this, path))
-        }
-      }
-      return withFields(this.ctx, { stroke: strokeSelection }, () => penpaDraw.apply(this, arguments))
-    }
-  }
-
-  // A link is written at the cell size the puzzle came with (`link_size`), never the fitted size; the stored `displaysize` at the
-  // fitted size, at most PENPA_CELL_SIZE_MAX, since index.html clamps a larger one with its max-size message.
-  // MVP gap: this assumes every link and the stored progress text leave through Puzzle.__export_text_shared and the setting
-  // through UserSettings.save; a new way out of the page would carry the fitted size.
-  function exportAtPenpaSize () {
-    const original = Puzzle.prototype.__export_text_shared
-    Puzzle.prototype.__export_text_shared = function (...args) {
-      const real = { size: this.size, canvasx: this.canvasx, canvasy: this.canvasy }
-      const size = Math.min(this.link_size, PENPA_CELL_SIZE_MAX)
-      // Scaled through the cell count, `canvasx / size`: index.html reads the canvas size with parseInt, and scaling by
-      // `size / real.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
-      return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
-        () => original.apply(this, args))
-    }
-    const originalSave = UserSettings.save
-    UserSettings.save = function (...args) {
-      return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
-        () => originalSave.apply(this, args))
-    }
-  }
-  exportAtPenpaSize()
-
   // Surface's colours as [style, name], in the order of Penpa+'s palette; `secondcolor` takes the same values.
   const SURFACE_COLOURS = Object.freeze(TOOL_TABLE.styles.surface.map((pair) => Object.freeze([...pair])))
 
   // The Penpa+ settings the solve UI shows. The numbers listed are the values of Penpa+'s own controls.
   const BOOLEAN = 'boolean'
-  const CONFLICT_ON = 1
-  const CONFLICT_OFF_THIS_PUZZLE = 2
-  const CONFLICT_OFF_ALL = 3
   const SETTINGS = {
     sudoku_centre_size: [1, 2, 3],
     sudoku_normal_size: [1, 2],
@@ -123,10 +69,8 @@
     starbattle_dots: () => untagged() || pu.user_tags.includes('starbattle')
   }
 
-  // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. Penpa+ writes the option into the
-  // saved progress text, which boot() loads in place of the link, so boot() puts the link's value back after the load and
-  // every save writes that value, not the flipped one.
-  let linkDrawEdges = null
+  // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. The saved progress text holds the
+  // option and boot() loads it in place of the link, so boot() puts the link's value back after the load.
   // The lines of a link's puzzle data `p`, decoded as general.js's load() does.
   function linkLines (p) {
     let text = decrypt_data(p)
@@ -144,12 +88,6 @@
     const field = linkLines(p)[0].split(',')[19]
     return field === 'ON' || field === '1'
   }
-  const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
-  Puzzle.prototype.maketext_duplicate = function () {
-    return withFields(UserSettings, linkDrawEdges === null ? {} : { _draw_edges: linkDrawEdges },
-      () => penpaMakeTextDuplicate.apply(this, arguments))
-  }
-
   // Penpa+ keeps conflict_detection 2 (off for this puzzle) in memory and turns it back on for each puzzle it loads, so a flag per
   // puzzle is stored and boot() puts the setting back. The key's prefix must not change: flags saved before still read.
   const CONFLICT_OFF_FLAG = '1'
@@ -196,31 +134,18 @@
 
   // ---- Line widths: Penpa+'s `set_line_style` gives most styles a fixed pixel width, right at its normal 38 px a cell and
   // hair-thin on a zoomed board, so on the board's own context the width grows with the cell past that size (the bridge's
-  // swatch reads and Penpa+'s panel draw at sizes of their own). The grid and the outer frame grow half as much, so a zoomed
+  // swatch reads draw at sizes of their own). The grid and the outer frame grow half as much, so a zoomed
   // board's solving marks stand out from them (Chris, 2026-11-18).
   const PENPA_NORMAL_CELL_SIZE = 38
   // The styles whose width set_line_style already takes from `pu.size`: 13 (bold dash) and 17 (a wall's bold dash).
   const CELL_SIZED_LINE_STYLES = new Set([13, 17])
   const FRAME_GROWTH_SHARE = 0.5
-  // True while Penpa+ draws the grid and the outer frame: its draw_frame and draw_frameBold, which no grid class overrides.
-  let drawingFrame = false
-  for (const name of ['draw_frame', 'draw_frameBold']) {
-    const penpaDraw = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      drawingFrame = true
-      try {
-        return penpaDraw.apply(this, arguments)
-      } finally {
-        drawingFrame = false
-      }
-    }
-  }
   const penpaSetLineStyle = window.set_line_style
   window.set_line_style = function (ctx, type) {
     penpaSetLineStyle.apply(this, arguments)
     if (ctx === pu.ctx && !CELL_SIZED_LINE_STYLES.has(type)) {
       const growth = Math.max(1, pu.size / PENPA_NORMAL_CELL_SIZE) - 1
-      ctx.lineWidth *= 1 + growth * (drawingFrame ? FRAME_GROWTH_SHARE : 1)
+      ctx.lineWidth *= 1 + growth * (pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
     }
   }
 
@@ -241,10 +166,6 @@
     }
     return pu.canvas
   }
-
-  // The point a press last landed on (as the tool snapped it) and its puzzle, which the labels mark while the tool selects no
-  // cells; null after a press in a selecting tool, a press off the board, or a new puzzle.
-  let lastPress = null
 
   // MVP gap: the tools that keep cells in `pu.selection`. `number_multi_enabled` is Penpa+'s test for Number's multi-cell
   // sub-modes; its corner and side marks ("3" and "9") also set it (`mouse_numberS`); Cage fills it only while a drag draws, so is left out.
@@ -303,7 +224,7 @@
   const { THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
 
-  // Penpa+'s theme setter swaps its stylesheet and redraws the board; the choice itself is the store's `theme`.
+  // Penpa+'s theme setter redraws the board; the choice itself is the store's `theme`.
   function applyTheme (theme) {
     UserSettings.color_theme = THEMES[theme]
   }
@@ -352,34 +273,12 @@
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
-  // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
-  function dropFailedLink (error) {
-    console.warn('engine: the link did not load', error)
-    const popup = Swal.getPopup()
-    if (popup) {
-      // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
-      popup.style.animation = 'none'
-      Swal.close()
-    }
-    document.body.classList.add('engine-no-puzzle')
-  }
-  // MVP gap: main.js hands boot()'s error to this global, which shows it in a popup and then makes the blank board
-  // Penpa+'s own handlers need.
-  const penpaBootFailed = window.bootFailed
-  window.bootFailed = function (error) {
-    try {
-      penpaBootFailed(error)
-    } finally {
-      dropFailedLink(error)
-    }
-  }
-  const penpaBoot = window.boot
-  const bootPage = function () {
+  window.aroundBoot = function (boot) {
     if (!hasPuzzleData()) {
       document.body.classList.add('engine-no-puzzle')
       // Penpa+'s own handlers (a click anywhere, saving on unload) need its blank board, so boot() makes it as usual
       // and the CSS keeps it hidden. Nothing here waits on it: `ready` never settles.
-      return penpaBoot.apply(this, arguments)
+      return boot()
     }
     if (!setterPage) {
       holdClockWhenSolved()
@@ -392,7 +291,7 @@
     }
     // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
     applyTheme(shownTheme())
-    const booting = penpaBoot.apply(this, arguments)
+    const booting = boot()
     // From here `ready` settles; solve.html's own check at `pageshow` reads this.
     window.solvePage.bootStarted = true
     booting.then(() => {
@@ -400,9 +299,9 @@
         return openOnSetterPage()
       }
       applyTheme(shownTheme())
-      linkDrawEdges = drawEdgesOfLink()
-      if (UserSettings.draw_edges !== linkDrawEdges) {
-        UserSettings.draw_edges = linkDrawEdges
+      pu.link_draw_edges = drawEdgesOfLink()
+      if (UserSettings.draw_edges !== pu.link_draw_edges) {
+        UserSettings.draw_edges = pu.link_draw_edges
       }
       bootDone = true
       if (setterPage) {
@@ -437,23 +336,10 @@
     })
     return booting
   }
-  window.boot = bootPage
-  // The Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled before
-  // main.js's onload runs boot(). The page counts as booting from the start of onload, as solve.html's check at `pageshow` asks.
-  if (setterPage) {
-    const penpaOnload = window.onload
-    window.onload = async function () {
-      window.solvePage.bootStarted = true
-      await SavedPuzzles.beforeBoot()
-      return penpaOnload.apply(this, arguments)
-    }
-  }
-
   // ---- The solved state. Penpa+'s solve pauses the clock, which Pause and Resume would restart, so once latched
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
   // already solved (a reload) is latched at the end of boot, with no event.
   // MVP gap: the timer's start on the page.
-  let latched = false
   let startOnShow = false
   // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
   let clockResumed = false
@@ -474,13 +360,13 @@
   const solvedKey = () => solvedMarkKey(engine.getOriginalPuzzleId())
 
   function latchSolved () {
-    latched = true
+    pageClock.solved = true
     localStorage.setItem(solvedKey(), '1')
     wakeTimerHandlers()
   }
 
   function unlatchSolved () {
-    latched = false
+    pageClock.solved = false
     localStorage.removeItem(solvedKey())
     wakeTimerHandlers()
   }
@@ -489,7 +375,7 @@
   // for the rest of a replay, whose paused clock never reaches the timer.
   Puzzle.prototype.solved_notice = function (verdict) {
     if (bootDone) {
-      const announce = !latched
+      const announce = !pageClock.solved
       latchSolved()
       if (announce) {
         const detail = { title: verdict.title, message: textOfHtml(verdict.message) }
@@ -502,25 +388,12 @@
 
   const textOfHtml = (html) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() : '')
 
-  // Penpa+ covers the board whenever it redraws the grid with a paused clock (general.js redraw_grid, which the desk's fit and
-  // zoom call), and a solved clock is paused, so a solved board would be covered by its first resize: the patch never covers one.
-  // main.js's own listener pauses a hidden tab and on return restarts the clock only while no cover shows, so a redraw while
-  // hidden raises no cover: only the solver's pause (`engine.pauseTimer`) does.
-  const penpaShowPauseLayer = Puzzle.prototype.show_pause_layer
-  let solverPausing = false
-  Puzzle.prototype.show_pause_layer = function () {
-    const redrawWhileHidden = document.hidden && !solverPausing && !coverShows()
-    if (!latched && !redrawWhileHidden) {
-      return penpaShowPauseLayer.apply(this, arguments)
-    }
-  }
-
   // A page that loads hidden gets no visibilitychange before it is first shown, so main.js's listener never pauses its clock:
   // the bridge pauses it at the end of boot and starts it on the first show.
   document.addEventListener('visibilitychange', () => {
     if (startOnShow && !document.hidden) {
       startOnShow = false
-      if (!latched && !coverShows()) {
+      if (!pageClock.solved && !coverShows()) {
         startClock()
       }
     }
@@ -532,7 +405,7 @@
       if (!bootDone && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
         clockResumed = true
       }
-      return latched ? undefined : penpaStart.apply(this, arguments)
+      return pageClock.solved ? undefined : penpaStart.apply(this, arguments)
     }
   }
 
@@ -571,11 +444,8 @@
     }
   })
 
-  // MVP gap: main.js adds its key handlers on `document` inside its onload, as closure-local functions that cannot be removed.
-  // This file runs first, so it wraps `document.addEventListener` until both are added and gates them. Nothing stops
-  // propagation, so other listeners (Web Awesome's) see every key.
-  const PENPA_KEY_HANDLERS = { keydown: 'onKeyDown', keyup: 'onKeyUp' }
-  const gatedKeyTypes = new Set()
+  // What the UI asks for a key before Penpa+'s handler (main.js onKeyDown, onKeyUp) gets it. Nothing stops propagation, so other
+  // listeners (Web Awesome's) see every key.
   let keyHandler = null
   // A hold ends on its key's key-up wherever focus is: the UI may answer for that key-up, and Penpa+ ignores one aimed
   // at a text field.
@@ -606,24 +476,21 @@
     }
     return penpaListener.call(self, e)
   }
-  document.addEventListener = function (type, listener, options) {
-    if (type in PENPA_KEY_HANDLERS && PENPA_KEY_HANDLERS[type] === listener?.name && !gatedKeyTypes.has(type)) {
-      const penpaListener = listener
-      gatedKeyTypes.add(type)
-      listener = function (e) {
-        const caught = keyHandler !== null && keyHandler(e)
-        if (endsHold(e)) {
-          endHolds()
-        } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
-          // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
-          return passToPenpa(penpaListener, this, e)
-        }
-      }
-      if (gatedKeyTypes.size === Object.keys(PENPA_KEY_HANDLERS).length) {
-        delete document.addEventListener
-      }
+  // main.js asks for one for keydown and one for keyup.
+  const GATED_HANDLERS = 2
+  let gatedHandlers = 0
+  window.gateKeyHandler = (penpaListener) => {
+    gatedHandlers++
+    return gate(penpaListener)
+  }
+  const gate = (penpaListener) => function (e) {
+    const caught = keyHandler !== null && keyHandler(e)
+    if (endsHold(e)) {
+      endHolds()
+    } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
+      // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
+      return passToPenpa(penpaListener, this, e)
     }
-    return EventTarget.prototype.addEventListener.call(this, type, listener, options)
   }
 
   // The PuzzleCalls hook (tool_calls.js) reports each call that redrew the board or changed the tool, replay included. It patches
@@ -644,50 +511,88 @@
       changeHandlers.forEach((handler) => handler())
     })
   }
-  PuzzleCalls.subscribe({ after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() }, replay: true })
-
-  // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
-  // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.
-  const penpaMouseevent = Puzzle.prototype.mouseevent
-  Puzzle.prototype.mouseevent = function (x, y, num) {
-    if ((this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right') && !isSelectingTool()) {
-      lastPress = { puzzle: this, id: num }
+  // `mouseevent` gets the point the tool snapped a press to. A press is marked while the tool selects no cells; every press clears
+  // the mark first (the canvas's pointerdown comes before Penpa+'s mousedown), so one Penpa+ ignores, off every cell, leaves none.
+  function markPress ({ name, args: [, , point], puzzle }) {
+    if (name === 'mouseevent' && (puzzle.mouse_mode === 'down_left' || puzzle.mouse_mode === 'down_right') && !isSelectingTool()) {
+      puzzle.last_press = point
       queueChange()
     }
-    return penpaMouseevent.apply(this, arguments)
+  }
+  PuzzleCalls.subscribe({
+    before: markPress,
+    after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() },
+    replay: true
+  })
+
+  // ---- A Shape's versions, each drawn by the engine's own symbol drawing.
+
+  const PICTURE_CELL = 36
+  // Room round the cell for the shapes that draw on its edges.
+  const PICTURE_SIDE = PICTURE_CELL * 1.2
+  const FAR_SIDE = PICTURE_CELL * 14
+  const FAINT_ABOVE = 235
+  const versionLists = new Map()
+
+  // The colour a digit would be entered in, as `key_number` picks it: none for the shape's own.
+  function shapeColour (submode) {
+    const colour = UserSettings.custom_colors_on && pu.get_customcolor()
+    return colour && !tinycolor.equals(colour, CustomColor.default_symbol_color(submode)) ? colour : undefined
   }
 
-  // MVP gap: a resize rebuilds `pu.point` for the new size and translates the cursor and selection with it; the press is moved the same way.
-  const penpaTranslate = Puzzle.prototype.translate_puzzle_elements
-  Puzzle.prototype.translate_puzzle_elements = function (translate) {
-    if (lastPress?.puzzle === this) {
-      lastPress.id = translate(lastPress.id)
-    }
-    return penpaTranslate.apply(this, arguments)
-  }
-
-  // MVP gap: Penpa+'s first landing on Shape mode switches `UserSettings.panel_shown` on, and the solve page has no control
-  // for it, so that landing is marked as made: switching the setting on draws the board. A touch press's tool switch
-  // changes the setting too, so picking a tool restores it as it was.
-  const penpaModeSet = Puzzle.prototype.mode_set
-  Puzzle.prototype.mode_set = function () {
-    this.panelflag = true
-    const panelShown = UserSettings.panel_shown
-    try {
-      return penpaModeSet.apply(this, arguments)
-    } finally {
-      if (UserSettings.panel_shown !== panelShown) {
-        UserSettings.panel_shown = panelShown
+  // The shape drawn alone, its cell `size` px, in the middle of a canvas `side` px square: `reach` is how far from the middle
+  // it draws, in canvas px (-1: nothing), and `faint` says it is all white or nearly.
+  function drawAlone (side, size, submode, value, colour) {
+    const canvas = document.createElement('canvas')
+    const width = canvas.width = canvas.height = Math.round(side * pu.resol)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.scale(pu.resol, pu.resol)
+    // `size` sets the drawing's scale.
+    withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, 'panel', colour))
+    const { data } = ctx.getImageData(0, 0, width, width)
+    let reach = -1
+    let faint = true
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3]) {
+        const x = (i / 4) % width
+        const y = Math.floor(i / 4 / width)
+        reach = Math.max(reach, Math.abs(x + 0.5 - width / 2), Math.abs(y + 0.5 - width / 2))
+        faint &&= data[i] > FAINT_ABOVE && data[i + 1] > FAINT_ABOVE && data[i + 2] > FAINT_ABOVE
       }
     }
+    return { canvas, reach, faint }
   }
 
-  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as these pages have
-  // no panel to click) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
-  // setter, so no panel or toggle on the page changes.
-  const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
-  Puzzle.prototype.mouse_symbol = function () {
-    return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
+  // `{ picture, faint }`, the picture a data URL, or null where the version draws nothing. A drawing that reaches past the
+  // picture (Darts' rings) is drawn at a smaller size, which keeps its lines as thick.
+  function versionPicture (submode, value, colour) {
+    const half = PICTURE_SIDE * pu.resol / 2
+    let drawn = drawAlone(PICTURE_SIDE, PICTURE_CELL, submode, value, colour)
+    // Nothing inside the picture, or ink on its edge: measured again on a wide canvas.
+    if (drawn.reach < 0 || drawn.reach >= drawn.canvas.width / 2 - 1) {
+      const { reach } = drawAlone(FAR_SIDE, PICTURE_CELL, submode, value, colour)
+      if (reach > half) {
+        drawn = drawAlone(PICTURE_SIDE, PICTURE_CELL * half / reach, submode, value, colour)
+      }
+    }
+    return drawn.reach < 0 ? null : { picture: drawn.canvas.toDataURL(), faint: drawn.faint }
+  }
+
+  // The same array until something a picture shows changes, so a caller can tell by identity.
+  function versionsOf (submode) {
+    const colour = shapeColour(submode)
+    const key = [pu.gridtype, submode, colour, pu.theta, pu.reflect, pu.resol].join('/')
+    if (!versionLists.has(key)) {
+      const parts = pu.onoff_symbolmode_list[submode]
+      const digits = Array.from({ length: parts || 10 }, (_, i) => (i + 1) % 10)
+      const list = digits.flatMap((digit) => {
+        const value = parts ? Array.from({ length: parts }, (_, i) => Number(i === digit - 1)) : digit
+        const drawn = versionPicture(submode, value, colour)
+        return drawn ? [Object.freeze({ digit, ...drawn })] : []
+      })
+      versionLists.set(key, Object.freeze(list))
+    }
+    return versionLists.get(key)
   }
 
   const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
@@ -722,8 +627,7 @@
 
   const SAMPLE_FONT_PX = 10
 
-  // MVP gap: reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas. A legacy label's background is no
-  // source: its colour is a theme-stylesheet variable, undefined while a theme switch reloads it, and a checked label has a grey ground.
+  // MVP gap: reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas.
   function colourOf (box, style) {
     const scratch = document.createElement('canvas').getContext('2d')
     if (PEN_BOXES.has(box)) {
@@ -1113,11 +1017,7 @@
   function takePenpaError () {
     const container = Swal.getHtmlContainer()
     const text = container?.textContent
-    const popup = Swal.getPopup()
-    if (popup) {
-      popup.style.animation = 'none'
-      Swal.close()
-    }
+    closePopupNow()
     return text
   }
 
@@ -1817,7 +1717,7 @@
       return {
         seconds: sw_timer.getTotalTimeValues().secondTenths / 10,
         paused: sw_timer.isPaused(),
-        solved: latched,
+        solved: pageClock.solved,
         // MVP gap: read from Penpa+'s pause layer, which pausing and starting show and hide.
         covered: coverShows()
       }
@@ -1826,12 +1726,12 @@
     // Covers the board with Penpa+'s pause layer; does nothing while it is up or the puzzle is solved.
     pauseTimer () {
       boardCanvas()
-      if (!latched && !engine.getTimer().covered) {
-        solverPausing = true
+      if (!pageClock.solved && !engine.getTimer().covered) {
+        pageClock.solverPausing = true
         try {
           pauseSolveTimer()
         } finally {
-          solverPausing = false
+          pageClock.solverPausing = false
         }
       }
     },
@@ -1847,7 +1747,7 @@
     // already spent, is solved or is paused by the solver is left alone.
     holdClock () {
       boardCanvas()
-      if (clockResumed || latched || coverShows()) {
+      if (clockResumed || pageClock.solved || coverShows()) {
         return () => {}
       }
       // Penpa+ restarts the clock it paused for a hidden tab as the tab shows again.
@@ -1878,7 +1778,7 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.onKey: handler must be a function')
       }
-      if (gatedKeyTypes.size !== Object.keys(PENPA_KEY_HANDLERS).length) {
+      if (gatedHandlers !== GATED_HANDLERS) {
         throw new Error('engine.onKey: the gate missed main.js\'s key handlers, so it would do nothing')
       }
       if (keyHandler) {
@@ -1908,6 +1808,68 @@
       // A key or a script can put Penpa+ in a mode the catalogue leaves out; it is still the tool in use.
       const current = listed?.styles.find((s) => s.style === Number(style))
       return { mode, submode: rememberedSubmode(submode), style: current ? current.style : null }
+    },
+
+    // What each digit draws with Shape `submode`, in the style and colour a digit would use: `{ digit, picture, faint }`,
+    // the picture a data URL, `faint` where it is too near white to read on white. A digit that draws nothing is left out. On a shape built from parts, a digit's picture is its part.
+    listVersions (submode) {
+      boardCanvas()
+      requireTool('symbol', submode)
+      return versionsOf(submode)
+    },
+
+    // The digit a board click places with the tool in use; null where a click places none.
+    getVersion () {
+      const { mode, submode } = engine.getTool()
+      return mode !== 'symbol' || pu.onoff_symbolmode_list[submode] ? null : Puzzle.chosenVersion(submode)
+    },
+
+    // With a Shape tool: chooses the version a click places, or, on a shape built from parts, switches that part at the
+    // cursor as its digit does. Returns false, changing nothing, while the solver's pause covers the board.
+    pickVersion (digit) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      const { mode, submode } = engine.getTool()
+      if (mode !== 'symbol') {
+        throw new Error(`engine.pickVersion: the tool is ${mode}, not symbol`)
+      }
+      if (!versionsOf(submode).some((version) => version.digit === digit)) {
+        throw new RangeError(`engine.pickVersion: ${submode} has no version ${JSON.stringify(digit)}`)
+      }
+      if (pu.onoff_symbolmode_list[submode]) {
+        pu.key_number(String(digit))
+      } else {
+        pu.choose_version(submode, digit)
+        queueChange()
+      }
+      return true
+    },
+
+    // With the Number tool: enters `text` as the sub-mode enters a typed letter, at the cursor or in every selected cell.
+    // Returns false, changing nothing, while the solver's pause covers the board, or where the sub-mode takes none of `text`.
+    enterText (text) {
+      boardCanvas()
+      if (typeof text !== 'string' || text === '') {
+        throw new TypeError('engine.enterText: text must be a non-empty string')
+      }
+      if (engine.getTimer().covered) {
+        return false
+      }
+      const { mode, submode } = engine.getTool()
+      if (mode !== 'number') {
+        throw new Error(`engine.enterText: the tool is ${mode}, not number`)
+      }
+      // Normal and Arrow replace what a cell holds, so they take the text whole; the others add to it, a character at a time
+      // as typing does, which keeps their length limits.
+      const letters = ['1', '2'].includes(submode) ? [text] : [...text]
+      // Candidates holds the digits 1 to 9 alone.
+      if (submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
+        return false
+      }
+      letters.forEach((letter) => pu.key_number(letter))
+      return true
     },
 
     // The directions Number mode writes in that the grid offers: `R` is the usual left to right, and the rest turn the text (`U` up,
@@ -1989,11 +1951,10 @@
     },
 
     // Removes the Penpa+ settings this browser saved, as Penpa+'s "Saved Settings: Clear cookies" does. The open page keeps its values; the next load starts from the defaults.
-    // MVP gap: `clearSettings` reports with Penpa+'s popup, which is left out here.
     clearSavedSettings () {
       boardCanvas()
       requireSetterPage('clearSavedSettings')
-      withFields(window, { infoMsg: () => {} }, () => UserSettings.clearSettings())
+      UserSettings.clearSettings(true)
     },
 
     // The link's Tab set, in the order the link gives it, as tools of `listTools()` without a style. Penpa+ names a mode
@@ -2168,8 +2129,8 @@
       container.appendChild(pu.obj)
       canvas.addEventListener('pointerdown', (event) => {
         // Penpa+ ignores the middle button, so it is no press.
-        if (event.button !== 1 && lastPress) {
-          lastPress = null
+        if (event.button !== 1 && pu.last_press !== null) {
+          pu.last_press = null
           queueChange()
         }
       })
@@ -2199,7 +2160,7 @@
         throw new RangeError(`engine.setCellSize: px must be a whole number from ${CELL_SIZE_RANGE.min} to ${CELL_SIZE_RANGE.max}, got ${String(px)}`)
       }
       boardCanvas()
-      if (px <= PENPA_CELL_SIZE_MAX) {
+      if (px <= CELL_SIZE_MAX) {
         UserSettings.displaysize = px
       } else {
         // MVP gap: the setter clamps with a message, so a larger size is stored in its `_displaysize` and the grid redrawn as
@@ -2311,7 +2272,7 @@
         return null
       }
       const origin = canvas.getBoundingClientRect()
-      const ids = isSelectingTool() ? pu.selection : lastPress?.puzzle === pu ? [lastPress.id] : []
+      const ids = isSelectingTool() ? pu.selection : pu.last_press !== null ? [pu.last_press] : []
       const cells = ids.flatMap(cellsTouching)
       const marked = (at, from) => [...new Set(cells.map(([column, row]) => at(pu.point[row * pu.nx0 + column])))].sort((a, b) => a - b).map((v) => from + v)
       const own = [...new Map(cells.map(([column, row]) => [`${column},${row}`, { column: origin.left + pu.point[row * pu.nx0 + column].x, row: origin.top + pu.point[row * pu.nx0 + column].y }])).values()]

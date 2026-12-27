@@ -1,18 +1,4 @@
-/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText */
-
-// index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
-// still ask, through hasPenpaControls() and setControlDisplay().
-// eslint-disable-next-line no-unused-vars -- read by upstream's files
-function hasPenpaControls () {
-  return document.getElementById('tool-holder') !== null
-}
-// eslint-disable-next-line no-unused-vars -- read by upstream's files
-function setControlDisplay (id, display) {
-  const control = document.getElementById(id)
-  if (control) {
-    control.style.display = display
-  }
-}
+/* global infoMsg, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
 /* eslint-disable no-unused-vars */
 const THEME_LIGHT = 1
@@ -24,6 +10,10 @@ const STAR_DOTS_HIGH = 1
 const STAR_DOTS_LOW = 2
 const STAR_DOTS_DISABLED = 3
 /* eslint-enable no-unused-vars */
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_ON = 1
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_OFF_THIS_PUZZLE = 2
 const CONFLICT_OFF_ALL = 3
 
 /**
@@ -46,39 +36,6 @@ function parseBooleanish (value) {
 }
 
 const UserSettings = {
-  // Do responsive layout for wider screens
-  _responsive_mode: 1,
-  set responsive_mode (newMode) {
-    const modeInt = newMode ? parseInt(newMode, 10) : 1
-    this._responsive_mode = modeInt
-
-    const verb = (modeInt === 2 || modeInt === 3) ? 'add' : 'remove'
-    const flipVerb = (modeInt === 3) ? 'add' : 'remove'
-    const streamVerb = (modeInt === 4) ? 'add' : 'remove'
-    const appContainer = document.getElementById('app-container')
-    appContainer?.classList[verb]('responsive')
-    appContainer?.classList[flipVerb]('responsive-flip')
-    appContainer?.classList[streamVerb]('streaming-mode')
-
-    this.attemptSave('responsive_mode')
-  },
-  get responsive_mode () {
-    return this._responsive_mode
-  },
-
-  // Toggle timer bar visibility
-  _timerbar_status: 1,
-  set timerbar_status (newValue) {
-    const valueInt = newValue ? parseInt(newValue, 10) : 1
-    this._timerbar_status = valueInt
-
-    document.getElementById('stop_watch').style.display = (valueInt === 2) ? 'none' : 'block'
-    this.attemptSave('timerbar_status')
-  },
-  get timerbar_status () {
-    return this._timerbar_status
-  },
-
   _auto_save_history: false,
   set auto_save_history (newValue) {
     this._auto_save_history = newValue === '1' || newValue === 'true' || newValue === true
@@ -298,24 +255,11 @@ const UserSettings = {
   },
 
   _color_theme: THEME_LIGHT,
-  _theme_urls: {
-    1: './css/light_theme.css',
-    2: './css/dark_theme.css'
-  },
   set color_theme (newValue) {
     const valueInt = newValue ? parseInt(newValue, 10) : THEME_LIGHT
-    if (this._color_theme === valueInt) { return } // avoid loading the theme css repeatedly
+    if (this._color_theme === valueInt) { return }
 
     this._color_theme = valueInt
-
-    let themeStylesheet = this._theme_urls[valueInt]
-    if (!themeStylesheet) { themeStylesheet = this._theme_urls[THEME_LIGHT] }
-
-    if (style_tag_cache.color_theme) {
-      style_tag_cache.color_theme.href = themeStylesheet
-    } else {
-      console.error('Could not find color theme stylesheet to change.')
-    }
 
     if (window.pu) {
       pu.redraw()
@@ -329,8 +273,8 @@ const UserSettings = {
   set displaysize (newValue) {
     let valueInt = newValue ? parseInt(newValue, 10) : 38
 
-    if (valueInt > 90) {
-      valueInt = 90
+    if (valueInt > CELL_SIZE_MAX) {
+      valueInt = CELL_SIZE_MAX
       infoMsg(PenpaText.get('display_size_max'))
     }
     if (valueInt < 12) {
@@ -383,53 +327,6 @@ const UserSettings = {
     return this._shorten_links
   },
 
-  /** @private Stored value for warn_long_links setting. */
-  _warn_long_links: true,
-  /**
-     * When enabled, warn the user that the generated link may be too long and cause "URI too long"
-     * error when attempting to visit as normal. Infrequent/new Penpa users may not know that this
-     * issue can happen and requires working around via the "Load" button.
-     *
-     * @param {boolean} newValue New value to set.
-     */
-  set warn_long_links (newValue) {
-    this._warn_long_links = parseBooleanish(newValue)
-    this.attemptSave('warn_long_links')
-  },
-  get warn_long_links () {
-    return this._warn_long_links
-  },
-
-  _panel_shown: false,
-  set panel_shown (newValue) {
-    if (newValue === undefined) { newValue = false }
-    this._panel_shown = newValue
-
-    pu.redraw()
-  },
-  get panel_shown () {
-    return this._panel_shown
-  },
-
-  _quick_panel_btn: true,
-  set quick_panel_button (newValue) {
-    if (newValue === undefined) { newValue = false }
-    this._quick_panel_btn = newValue
-
-    this.attemptSave('quick_panel_button')
-  },
-  get quick_panel_button () {
-    return this._quick_panel_btn
-  },
-
-  _resize_whitespace: false,
-  set resize_whitespace (newValue) {
-    this._resize_whitespace = newValue
-  },
-  get resize_whitespace () {
-    return this._resize_whitespace
-  },
-
   can_save: [
     'auto_save_history',
     'check_pencil_marks',
@@ -440,29 +337,28 @@ const UserSettings = {
     'local_storage',
     'mousemiddle_button',
     'outline_text',
-    'quick_panel_button',
     'reload_button',
-    'responsive_mode',
     'secondcolor',
     'shorten_links',
     'starbattle_dots',
     'sudoku_centre_size',
-    'sudoku_normal_size',
-    'timerbar_status',
-    'warn_long_links'
+    'sudoku_normal_size'
   ],
   gridtype_size: [
     'gridtype',
     'displaysize'
   ],
 
-  clearSettings: function () {
+  // caneff: `quiet` leaves out the popup; the solve UI says it itself
+  clearSettings: function (quiet) {
     const store = settingsStore.read();
     [...this.can_save, ...this.gridtype_size, 'tab_settings', 'shortcuts_enabled'].forEach(function (setting) {
       delete store.settings[setting]
     })
     settingsStore.write(store)
-    infoMsg(PenpaText.get('clear_settings_message'))
+    if (!quiet) {
+      infoMsg(PenpaText.get('clear_settings_message'))
+    }
   },
 
   _settingsLoaded: false,
@@ -484,7 +380,8 @@ const UserSettings = {
     // As Penpa+ does, the open puzzle's grid type and cell size go with every save.
     if (this._settingsLoaded) {
       this.gridtype_size.forEach((setting) => {
-        store.settings[setting] = this[setting]
+        // caneff: with no Bridge, a larger stored size is clamped with a max-size message
+        store.settings[setting] = setting === 'displaysize' ? Math.min(this[setting], CELL_SIZE_MAX) : this[setting]
       })
       // caneff: the set chosen here, not the open link's
       store.settings.tab_settings = this.chosen_tab_set
@@ -524,7 +421,6 @@ const ENGINE_SETTINGS = Object.freeze({
   _displaysize: 'displaysize',
   _draw_edges: 'draw_edges',
   _ignore_line_style: 'ignore_line_style',
-  _panel_shown: 'panel_shown',
   _secondcolor: 'secondcolor',
   _shortcuts_enabled: 'shortcuts_enabled',
   _shorten_links: 'shorten_links',
@@ -550,6 +446,10 @@ function pickColour (colour) {
   colourPicked = tinycolor(colour)
 }
 
+// The solve page's clock, as the pause cover reads it: a solved puzzle's clock stays paused, and `solverPausing` is true
+// while the solver's own pause runs.
+const pageClock = { solved: false, solverPausing: false }
+
 // The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
 // eslint-disable-next-line no-unused-vars
 const pauseCover = {
@@ -562,6 +462,13 @@ const pauseCover = {
     cover.height = this.resol * this.canvasy
   },
   show_pause_layer () {
+    // general.js covers the board whenever it redraws the grid with a paused clock, as the desk's fit and zoom do. A solved
+    // clock is paused, so a solved board would be covered by its first resize. main.js pauses a hidden tab and on return
+    // restarts the clock only while no cover shows, so a redraw while hidden raises none: only the solver's pause does.
+    const redrawWhileHidden = document.hidden && !pageClock.solverPausing && !this.is_covered()
+    if (pageClock.solved || redrawWhileHidden) {
+      return
+    }
     const cover = document.getElementById('pause_canvas')
     const ctx = cover.getContext('2d')
     this.reset_pause_layer()
@@ -601,12 +508,13 @@ const puzzleHost = {
     puzzle.ctx = puzzle.canvas.getContext('2d')
     puzzle.obj = document.getElementById('dvique')
     this.handSettings(puzzle)
+    // With no solve page the board is drawn at the size the user picks, so its links state that one; the built pages fit the board to the window.
+    puzzle.writes_drawn_size = !window.solvePage
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))
   },
   newCanvas: () => document.createElement('canvas'),
-  showPanel: (shown) => { UserSettings.panel_shown = shown },
   pickColour: (colour) => pickColour(colour),
   pickedColour: () => colourPicked
 }

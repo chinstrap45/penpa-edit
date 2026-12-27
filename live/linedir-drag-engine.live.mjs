@@ -8,7 +8,7 @@ const browser = useBrowser()
 
 const useLinedir = (page) => page.evaluate(() => { pu.mode_set('combi'); pu.subcombimode('linedir') })
 
-linedirDragCases('index.html', browser, {
+linedirDragCases('the engine page', browser, {
   open: (query) => openPenpa(browser(), query),
   useLinedir,
   useLinex: (page) => page.evaluate(() => { pu.mode_set('combi'); pu.subcombimode('linex') }),
@@ -16,7 +16,7 @@ linedirDragCases('index.html', browser, {
   solved: (page) => page.evaluate(() => pu.sol_flag === 1)
 })
 
-linedirAngledCases('index.html', browser, {
+linedirAngledCases('the engine page', browser, {
   open: (query) => openPenpa(browser(), query),
   useLinedir,
   undo: (page) => page.evaluate(() => pu.undo())
@@ -24,7 +24,7 @@ linedirAngledCases('index.html', browser, {
 
 // Upstream reverted zwegner's change for breaking mobile (swaroopg92/penpa-edit#184), so a touch drag must still draw a plain line. The user
 // agent only makes Penpa+ take its touch path (ondown_key); nothing here checks the page at a phone's size.
-describe('Line + direction marks under a touch drag on index.html', () => {
+describe('Line + direction marks under a touch drag on the engine page', () => {
   const TOUCH_PATH = {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
     hasTouch: true

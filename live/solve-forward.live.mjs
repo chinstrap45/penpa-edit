@@ -238,6 +238,7 @@ describe('a page the phone forward leaves alone', () => {
     it(`is ${name} opened from disk on a phone, marked link or not`, async (t) => {
       const link = await makeNumberSolveLink(browser())
       const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: PHONE, ready: () => true }
+      if (name === 'index.html') options.url = new URL('../docs/index.html', import.meta.url).href
       for (const query of [link, `${link}&${PENPA_MARK}`]) {
         const { context, page } = await openPenpa(browser(), query, options)
         t.after(() => context.close())

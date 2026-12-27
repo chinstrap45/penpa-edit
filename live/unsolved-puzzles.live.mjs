@@ -216,7 +216,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.match(await page.getByRole('alert').filter({ hasText: 'Could not read' }).textContent(), /damaged/)
   })
 
-  it('never lists progress saved on index.html', async (t) => {
+  it('never lists progress saved on the engine page', async (t) => {
     const link = await titledLink(TITLE, AUTHOR)
     const { context, page } = await openPenpa(browser(), link)
     t.after(() => context.close())
