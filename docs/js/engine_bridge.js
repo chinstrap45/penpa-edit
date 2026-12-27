@@ -276,13 +276,12 @@
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
-  const penpaBoot = window.boot
-  const bootPage = function () {
+  window.aroundBoot = function (boot) {
     if (!hasPuzzleData()) {
       document.body.classList.add('engine-no-puzzle')
       // Penpa+'s own handlers (a click anywhere, saving on unload) need its blank board, so boot() makes it as usual
       // and the CSS keeps it hidden. Nothing here waits on it: `ready` never settles.
-      return penpaBoot.apply(this, arguments)
+      return boot()
     }
     if (!setterPage) {
       holdClockWhenSolved()
@@ -295,7 +294,7 @@
     }
     // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
     applyTheme(shownTheme())
-    const booting = penpaBoot.apply(this, arguments)
+    const booting = boot()
     // From here `ready` settles; solve.html's own check at `pageshow` reads this.
     window.solvePage.bootStarted = true
     booting.then(() => {
@@ -340,7 +339,6 @@
     })
     return booting
   }
-  window.boot = bootPage
   // The Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled before
   // main.js's onload runs boot(). The page counts as booting from the start of onload, as solve.html's check at `pageshow` asks.
   if (setterPage) {

@@ -55,7 +55,8 @@ onload = function() {
     }
     this.ondown_key = ondown_key;
 
-    boot().catch(bootFailed);
+    // caneff: engine_bridge.js defines `aroundBoot`, the solve UI's work round boot(); index.html has none
+    (window.aroundBoot ?? ((run) => run()))(boot).catch(bootFailed);
 
     document.addEventListener("beforeunload", function(eve) {
         eve.returnValue = "Move page.";
