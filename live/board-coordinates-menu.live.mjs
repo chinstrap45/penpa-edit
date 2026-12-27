@@ -4,7 +4,6 @@ import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolve
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
-import { inFirefox } from './firefox.mjs'
 
 const browser = useBrowser()
 
@@ -301,7 +300,7 @@ describe('the Board coordinates button', () => {
     assert.deepEqual(await states(), ['true', 'false'])
   })
 
-  it('Tab walks every control with the menu open, and a Tab past the last closes it (#939, #1054)', inFirefox('coordinates-menu-shift-tab'), async () => {
+  it('Tab walks every control with the menu open, and a Tab past the last closes it (#939, #1054)', async () => {
     opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()

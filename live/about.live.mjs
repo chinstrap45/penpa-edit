@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LAPTOP, AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
-import { inFirefox } from './firefox.mjs'
 
 const browser = useBrowser()
 
@@ -75,7 +74,7 @@ describe('the About section in Settings', () => {
     assert.doesNotMatch(shown, /\bdesk\b/i)
   })
 
-  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', inFirefox('about-shift-tab'), async (t) => {
+  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)
@@ -89,5 +88,19 @@ describe('the About section in Settings', () => {
       reached.push(await page.evaluate(() => document.activeElement?.textContent.slice(0, 40)))
     }
     assert.equal(reached.includes(FORK_LINK_TEXT), true, `Shift+Tab reached ${JSON.stringify(reached)}`)
+  })
+
+  it('leaves the focus where it is on Ctrl+Tab', async (t) => {
+    const { context, page } = await open('light')
+    t.after(() => context.close())
+    await openSettings(page)
+    await showSection(page, 'About')
+    const link = page.getByRole('link', { name: 'CREDITS.md' })
+    await link.focus()
+    for (const chord of ['Control+Tab', 'Control+Shift+Tab']) {
+      await page.keyboard.press(chord)
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), 'CREDITS.md', chord)
+    }
   })
 })
