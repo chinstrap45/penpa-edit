@@ -9,11 +9,8 @@
 
   const TITLE = 'Open a puzzle link'
 
+  // The engine sends an edit link on to the Setter page's address.
   function goTo (data) {
-    if (window.penpaLink.isEditLink(data)) {
-      location.assign(window.penpaLink.addressOfLink(data))
-      return
-    }
     // A broken query would be read before the new `#` data, so the query goes.
     history.pushState(null, '', location.pathname + data)
     location.reload()
