@@ -32,7 +32,7 @@ const listRead = (page) => page.locator('.ui-unsolved[data-listed]').waitFor({ s
 
 // The same page with no puzzle in its link: the Paste page.
 async function toPastePage (page) {
-  await page.goto(page.url().split('#')[0])
+  await page.goto(page.url().split(/[?#]/)[0])
   await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
   await listRead(page)
 }
@@ -95,6 +95,19 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual((await board(page)).entered, marks)
     const history = await page.evaluate(() => ({ canUndo: engine.getState().canUndo, canRedo: engine.getState().canRedo }))
     assert.deepEqual(history, { canUndo: true, canRedo: true })
+  })
+
+  it('opens a puzzle that came from a link with a `?` query', async (t) => {
+    const link = await titledLink(TITLE, AUTHOR)
+    const { context, page } = await openSolvePage(browser(), `?${link.slice(1)}`)
+    t.after(() => context.close())
+    await setTool(page, { mode: 'number', submode: '1' })
+    await typeDigit(page, DIGIT_CELL, '7')
+    await saveNow(page)
+    await toPastePage(page)
+    await rows(page).first().click()
+    await waitForDesk(page)
+    await settleTo(() => typedDigits(page), ['7'])
   })
 
   it('drops a puzzle once it is solved', async (t) => {

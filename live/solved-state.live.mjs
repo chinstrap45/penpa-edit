@@ -207,6 +207,30 @@ describe('a solved puzzle that was undone and reloaded', () => {
   })
 })
 
+describe('a solved puzzle that was restarted and reloaded', () => {
+  it('runs its clock, and after a digit is in Unsolved puzzles', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await solve(page)
+    await chooseAction(page, 'Restart')
+    await button(page, 'Restart puzzle').click()
+    await settleTo(() => typedDigits(page), [])
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress is saved')
+    await page.reload()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    await settleTo(async () => (await timer(page)).paused, false, 'the clock runs')
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, DIGIT_CELL)
+    await page.keyboard.press('7')
+    await settleTo(() => typedDigits(page), ['7'])
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress is saved')
+    await page.goto(page.url().split('#')[0])
+    await page.locator('.ui-unsolved[data-listed]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('.ui-unsolved .ui-puzzle-row').count(), 1)
+  })
+})
+
 describe('a shared link to a solved board', () => {
   it('opens in a fresh browser with the board uncovered, the clock stopped, no popup and the timer solved', async (t) => {
     const solver = await openSolve()

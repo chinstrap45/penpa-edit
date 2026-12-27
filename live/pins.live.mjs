@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf, pressInView } from './page.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf, pressInView, refuseStorageInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
@@ -11,11 +11,14 @@ const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 const CELL = 12
+const PINS_REFUSED = { prefix: 'chinstrap.pins' }
 
 const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolveLink(browser(), tabSet))
 
 const pinnedChips = (page) => cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ })
 const chipNames = async (page) => (await pinnedChips(page).allInnerTexts()).map(chipName)
+
+const styleButton = (page, name) => page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' }).getByRole('button', { name })
 
 const frameColour = (page) => page.getByRole('region', { name: 'Board' }).evaluate((card) => getComputedStyle(card).outlineColor)
 
@@ -473,16 +476,14 @@ describe('what a pin remembers', () => {
   before(async () => { opened = await openSolve(['Line Normal', 'Line Diagonal', 'Number Normal']) })
   after(async () => { await opened?.context.close() })
 
-  const styleButton = (name) => opened.page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' }).getByRole('button', { name })
-
   it('returns a pin with the last style used on it, though another pin of the mode used another', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
-    await styleButton('red').click()
+    await styleButton(page, 'red').click()
     await settleTo(async () => (await currentTool(page)).style, 8)
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '2' })
-    await styleButton('blue').click()
+    await styleButton(page, 'blue').click()
     await settleTo(async () => (await currentTool(page)).style, 9)
     await page.keyboard.press('Shift+Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
@@ -514,6 +515,23 @@ describe('what a pin remembers', () => {
     await waitForTool(page, { mode: 'line', submode: '4' })
     assert.deepEqual(await chipNames(page), chipsBefore)
     assert.equal(await storedEntries(page), before, 'nothing of the pins was saved again')
+  })
+})
+
+describe('a pin\'s new style', () => {
+  it('is still the pin\'s after another tool is picked and the page reloaded', async (t) => {
+    // Surface first, so the reload does not open on the pin's tool, which would hand the pin the style Penpa+ remembers.
+    const { context, page } = await openSolve(['Surface', 'Line Normal'])
+    t.after(() => context.close())
+    const lineStyle = () => page.evaluate(() => window.pinList.list.snapshot().find((pin) => pin.mode === 'line').style)
+    await setTool(page, { mode: 'line', submode: '1' })
+    await styleButton(page, 'red').click()
+    await settleTo(lineStyle, 8)
+    await setTool(page, { mode: 'surface', submode: null })
+    await waitForTool(page, { mode: 'surface', submode: null })
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await lineStyle(), 8)
   })
 })
 
@@ -810,17 +828,6 @@ describe('pins with the puzzle open in two tabs', () => {
   })
 })
 
-// In a page or before its scripts: localStorage takes no pins.
-function refusePinsInPage () {
-  const setItem = Storage.prototype.setItem
-  Storage.prototype.setItem = function (name, value) {
-    if (name.startsWith('chinstrap.pins')) {
-      throw new DOMException('the storage is full', 'QuotaExceededError')
-    }
-    return setItem.call(this, name, value)
-  }
-}
-
 describe('pins when the storage refuses them', () => {
   const saidTimes = (page) => page.getByRole('alert').filter({ hasText: 'pins cannot be saved' }).count()
 
@@ -838,12 +845,12 @@ describe('pins when the storage refuses them', () => {
     assert.equal(await saidTimes(page), 0)
   }
 
-  for (const [when, setup] of [['as the page opens', (context) => context.addInitScript(refusePinsInPage)], ['only after it has opened', undefined]]) {
+  for (const [when, setup] of [['as the page opens', (context) => context.addInitScript(refuseStorageInPage, PINS_REFUSED)], ['only after it has opened', undefined]]) {
     it(`still pins, uses and removes tools and says so once, refused ${when}`, async (t) => {
       const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner', 'Surface']), { setup })
       t.after(() => opened.context.close())
       if (!setup) {
-        await opened.page.evaluate(refusePinsInPage)
+        await opened.page.evaluate(refuseStorageInPage, PINS_REFUSED)
       }
       await pinAndUse(opened.page)
       assert.deepEqual(opened.errors, [])

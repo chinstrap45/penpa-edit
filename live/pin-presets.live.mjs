@@ -526,6 +526,20 @@ describe('saving a preset', () => {
   })
 })
 
+describe('saving a preset in each of two tabs', () => {
+  it('lists both', async (t) => {
+    const { context, page: first } = await openSolvePage(browser(), await link(PIN_TAB_SET), { served: true })
+    t.after(() => context.close())
+    const second = await context.newPage()
+    await second.goto(first.url())
+    await waitForDesk(second)
+    await savePreset(first, 'From the first tab')
+    await savePreset(second, 'From the second tab')
+    await openList(second)
+    assert.deepEqual(await optionsOfGroup(second, 'Your presets'), ['From the first tab', 'From the second tab'])
+  })
+})
+
 describe('a saved preset value this page did not write', () => {
   let opened
   before(async () => { opened = await openSolve(await link(['Line Normal'])) })

@@ -957,6 +957,22 @@ export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ versi
 export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
 
+// In a page or before its scripts: localStorage refuses every write of a key that starts with `prefix`, as when it is full. With `until`
+// 'once' it refuses the first write alone; with 'reload', the writes made before the tab's first reload.
+export function refuseStorageInPage ({ prefix, until }) {
+  const DONE = 'test-refusal-over'
+  if (until && sessionStorage.getItem(DONE) !== null) return
+  if (until === 'reload') addEventListener('pagehide', () => sessionStorage.setItem(DONE, '1'))
+  const setItem = Storage.prototype.setItem
+  Storage.prototype.setItem = function (name, value) {
+    if (name.startsWith(prefix) && !(until === 'once' && sessionStorage.getItem(DONE) !== null)) {
+      if (until === 'once') setItem.call(sessionStorage, DONE, '1')
+      throw new DOMException('the storage is full', 'QuotaExceededError')
+    }
+    return setItem.call(this, name, value)
+  }
+}
+
 export const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
 
 // In a page: `count` shadings on the answer (the question on the Setter page), one undo step each.
