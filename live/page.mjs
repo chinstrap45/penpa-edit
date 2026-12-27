@@ -1,4 +1,4 @@
-/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS, THUMBNAIL_PAUSE_MS -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS, THUMBNAIL_PAUSE_MS, keepThumbnailNow -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -971,6 +971,12 @@ export function shadeManyInPage (count) {
 
 // Stops the page's timers, which then run only as far as `page.clock.runFor` takes them.
 export async function holdClock (page) {
+  // A timer set before the hold runs on in real time and can no longer be cleared, so the thumbnail waiting since the page opened is made
+  // now. The save that asks for it waits one task itself.
+  await page.evaluate(async () => {
+    await new Promise((resolve) => setTimeout(resolve))
+    await keepThumbnailNow()
+  })
   await page.clock.install()
   // `pauseAt` takes only a time the clock has not reached yet.
   await page.clock.pauseAt(Date.now() + 1000)
