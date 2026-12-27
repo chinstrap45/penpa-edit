@@ -5,16 +5,13 @@
 
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
+  const { openPins } = window.pinList
+  const { createKeypad } = window.keypad
+  const { createModeColumn } = window.modeColumn
   const { boardTouch, boardView, phoneSheet } = window
 
   const BOARD_MARGIN_PX = 6
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
-  // Stand in for the keypad and the pinned modes until #1135. Line is the one with two marks: a tap gives ○, the next ×.
-  const TOOLS = [
-    ['Digits', { mode: 'sudoku', submode: '1' }],
-    ['Shade', { mode: 'surface', style: 1 }],
-    ['Line', { mode: 'combi', submode: 'lineox' }]
-  ]
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
 
@@ -64,18 +61,24 @@
     place('redo').disabled = !canRedo
   }
 
-  function toolRow () {
-    const offered = engine.listTools()
-    const isTool = (tool, { mode, submode = null }) => tool.mode === mode && tool.submode === submode
-    const buttons = TOOLS.filter(([, tool]) => offered.some((other) => isTool(other, tool))).map(([name, tool]) => {
-      const button = el('button', { type: 'button' }, [name])
-      button.addEventListener('click', () => engine.setTool(tool))
-      const show = () => button.setAttribute('aria-pressed', String(isTool(engine.getTool(), tool)))
-      engine.on('change', show)
-      show()
-      return button
+  function sayNotSaved (what) {
+    if (part('note') === null) {
+      part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, [`${what} being saved in this browser. Keep the page open until you finish.`]))
+    }
+  }
+
+  function mountKeys () {
+    const tools = engine.listTools()
+    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    const keypad = createKeypad(tools, () => modes.draw())
+    const modes = createModeColumn(tools, pins, keypad)
+    part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
+    engine.on('change', () => {
+      keypad.draw()
+      modes.draw()
     })
-    return el('div', { class: 'ph-tools', role: 'group', 'aria-label': 'Tool' }, buttons)
+    keypad.draw()
+    modes.draw()
   }
 
   function mountTouch (board) {
@@ -107,18 +110,14 @@
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
     mountTouch(board)
-    part('keys').append(toolRow())
+    mountKeys()
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', openMenu)
     place('menu').disabled = false
     engine.on('change', renderBar)
     renderBar()
-    engine.on('saveFailed', () => {
-      if (part('note') === null) {
-        part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, ['Your progress is not being saved in this browser. Keep the page open until you finish.']))
-      }
-    })
+    engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
     // Under a sheet a key is the browser's: Penpa+ would edit the board behind it.
     engine.onKey(() => phoneSheet.isOpen() ? 'browser' : undefined)
     openRulesOnce()

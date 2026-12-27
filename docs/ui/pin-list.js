@@ -1,8 +1,8 @@
-// The pins, their order, colours and storage. Draws nothing and needs no desk; only `openPins` reads `engine` and `uiKit`.
+// The pins, their order, colours and storage. Draws nothing and needs no desk; only `openPins` and `createFollower` read `engine` or `uiKit`.
 (function () {
   'use strict'
 
-  const { toolKey, findTool, toolRef } = window.toolGuide
+  const { toolKey, findTool, toolRef, toolCall } = window.toolGuide
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
@@ -313,5 +313,31 @@
     return list
   }
 
-  window.pinList = { openPins, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  // Returns a function to run on each change, and before a pin is picked. A tool that was just landed on, by a pin or by a pick that
+  // matches one, comes back with that pin's style; while it stays current a style change is the pin's new one. It returns the pin just
+  // landed on, null for none.
+  function createFollower (list) {
+    let lastKey = null
+    return () => {
+      if (engine.getState().held) {
+        return null
+      }
+      const current = engine.getTool()
+      const index = list.land(current)
+      const landed = lastKey !== null && toolKey(current) !== lastKey
+      lastKey = toolKey(current)
+      if (index < 0) {
+        return null
+      }
+      const pin = list.at(index)
+      if (landed && pin.style !== null && pin.style !== current.style) {
+        engine.setTool(toolCall(pin))
+      } else if (pin.style !== current.style) {
+        list.setStyle(current, current.style)
+      }
+      return landed ? pin : null
+    }
+  }
+
+  window.pinList = { openPins, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

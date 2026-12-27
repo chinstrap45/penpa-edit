@@ -1,5 +1,5 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
-import { afterChange, linkFromNewBoard, openPhonePage, puzzleSolveLinkInPage } from './page.mjs'
+import { afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, puzzleSolveLinkInPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 export const RULES = 'Shade some cells.\nNo two shaded cells touch.'
@@ -12,6 +12,22 @@ export function phoneLink (browser, fields = {}) {
   }
   return links.get(key)
 }
+
+// A 9x9 grid with a clue above every column and left of every row.
+const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8].flatMap((clue, i) => [[0, i + 1, String(clue)], [i + 1, 0, String(clue)]])
+// The boards a phone's layout is measured on: `size` columns, and `rows` where there are not as many.
+export const BOARDS = [
+  ['6x6', { size: 6 }],
+  ['9x9', { size: 9 }],
+  ['10x14', { size: 10, rows: 14 }],
+  ['15x15', { size: 15 }],
+  ['10x20', { size: 10, rows: 20 }],
+  ['9x9 with clues outside', { size: 10, clues: CLUES }]
+]
+// A link of one of them, with no rules, so no sheet opens.
+export const boardLink = (browser, { clues, ...fields }) => clues
+  ? linkFromNewBoard(browser, insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues })
+  : phoneLink(browser, { ...fields, rules: '' })
 
 export const place = (page, name) => page.getByRole('button', { name, exact: true })
 export const sheet = (page, name) => page.getByRole('dialog', { name })
