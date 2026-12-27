@@ -567,18 +567,19 @@
       changeHandlers.forEach((handler) => handler())
     })
   }
-  PuzzleCalls.subscribe({ after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() }, replay: true })
-
-  // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
-  // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.
-  const penpaMouseevent = Puzzle.prototype.mouseevent
-  Puzzle.prototype.mouseevent = function (x, y, num) {
-    if ((this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right') && !isSelectingTool()) {
-      this.last_press = num
+  // `mouseevent` gets the point the tool snapped a press to. A press is marked while the tool selects no cells; every press clears
+  // the mark first (the canvas's pointerdown comes before Penpa+'s mousedown), so one Penpa+ ignores, off every cell, leaves none.
+  function markPress ({ name, args: [, , point], puzzle }) {
+    if (name === 'mouseevent' && (puzzle.mouse_mode === 'down_left' || puzzle.mouse_mode === 'down_right') && !isSelectingTool()) {
+      puzzle.last_press = point
       queueChange()
     }
-    return penpaMouseevent.apply(this, arguments)
   }
+  PuzzleCalls.subscribe({
+    before: markPress,
+    after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() },
+    replay: true
+  })
 
   // ---- A Shape's versions, each drawn by the engine's own symbol drawing.
 
