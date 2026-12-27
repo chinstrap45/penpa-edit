@@ -99,6 +99,8 @@ describe('the Sudoku tool\'s keys', () => {
       { 'numberS 2,2/0': ['1', 1], 'numberS 2,2/1': ['3', 2] }],
     ['moves an old save\'s marks to the top left, keeping what stays put', sudoku('2', '3', { style: 2, before: [mark(1, '1'), mark(2, '2')] }),
       { 'numberS 2,2/0': ['1', 2], 'numberS 2,2/1': ['2', 2], 'numberS 2,2/2': ['3', 2] }],
+    ['leaves the marks of a cell that already has the digit, when another lacks it', sudoku('2', '3', { style: 2, at: [[2, 2], [3, 2]], before: [mark(0, '3')] }),
+      { 'numberS 2,2/0': ['3', 1], 'numberS 3,2/0': ['3', 2] }],
     ['adds beside a two-digit mark', sudoku('2', '3', { before: [mark(0, '15')] }), { 'numberS 2,2/0': ['15', 1], 'numberS 2,2/2': ['3', 1] }],
     ['leaves the marks of a cell the puzzle gives one candidate, when others are selected', sudoku('2', '3', { at: [[2, 2], [3, 2]], before: [oneCandidate] }),
       { 'numberS 3,2/0': ['3', 1] }],

@@ -3072,6 +3072,15 @@ class Puzzle {
     this.redraw()
   }
 
+  // The digits switched on in a Candidates entry, as characters.
+  candidateDigits (entry) {
+    const digits = []
+    for (let j = 0; j < 10; j++) {
+      if (entry[0][j] === 1) { digits.push((j + 1).toString()) }
+    }
+    return digits
+  }
+
   keySudoku (key, force_no_shortcut = false) {
     let number
     var con
@@ -3094,17 +3103,7 @@ class Puzzle {
               var single_digit = true
             } else if ((this.mode.qa === 'pu_a') && this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
               // This is for single digit obtained from candidate submode
-              var sum = 0
-              for (var j = 0; j < 10; j++) {
-                if (this.pu_q.number[k][0][j] === 1) {
-                  sum += 1
-                }
-              }
-              if (sum === 1) {
-                var single_digit = true
-              } else {
-                var single_digit = false
-              }
+              var single_digit = this.candidateDigits(this.pu_q.number[k]).length === 1
             } else {
               var single_digit = false
             }
@@ -3169,22 +3168,10 @@ class Puzzle {
                 continue
               } else if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7' && this.selection.length > 1) {
                 // This is for single digit obtained from candidate submode in Problem
-                var sum = 0
-                for (var j = 0; j < 10; j++) {
-                  if (this.pu_q.number[k][0][j] === 1) {
-                    sum += 1
-                  }
-                }
-                if (sum === 1) { continue }
+                if (this.candidateDigits(this.pu_q.number[k]).length === 1) { continue }
               } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
                 // This is for digits obtained from candidate submode in Solution
-                var sum = 0
-                for (var j = 0; j < 10; j++) {
-                  if (this.pu_a.number[k][0][j] === 1) {
-                    sum += 1
-                  }
-                }
-                if (sum === 1) { continue }
+                if (this.candidateDigits(this.pu_a.number[k]).length === 1) { continue }
               }
 
               // Collect all digits on the corners/sides of this cell
@@ -3296,26 +3283,16 @@ class Puzzle {
 
             if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
               // This is for single digit obtained from candidate submode
-              var sum = 0
-              for (var j = 0; j < 10; j++) {
-                if (this.pu_q.number[k][0][j] === 1) {
-                  sum += 1
-                  con += (j + 1).toString()
-                }
-              }
+              const digits = this.candidateDigits(this.pu_q.number[k])
               // Single candidate: skip
-              if (sum === 1) { continue }
+              if (digits.length === 1) { continue }
+              con = digits.join('')
             } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
               // This is for digits obtained from candidate submode
-              var sum = 0
-              for (var j = 0; j < 10; j++) {
-                if (this.pu_a.number[k][0][j] === 1) {
-                  sum += 1
-                  con += (j + 1).toString()
-                }
-              }
+              const digits = this.candidateDigits(this.pu_a.number[k])
               // Single candidate: skip
-              if (sum === 1) { continue }
+              if (digits.length === 1) { continue }
+              con = digits.join('')
             } else {
               if (this.pu_q.number[k]) { con = this.pu_q.number[k][0] } else if (this.pu_a.number[k]) { con = this.pu_a.number[k][0] }
             }
