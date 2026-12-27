@@ -88,6 +88,12 @@ describe('Sudoku text', () => {
     await settleTo(() => rows(page), ['......', '.1234.', '...12.', '.3....', '....4.', '......'])
     await press(page, 'Export')
     assert.equal(await textBox(page).inputValue(), '1234001230000004')
+    // A field left empty starts inside the border too.
+    await field('First row').fill('')
+    await field('First column').fill('')
+    await importText(page, '9999')
+    await settleTo(() => rows(page).then((r) => r.slice(0, 3)), ['......', '.9934.', '.9912.'])
+    await page.evaluate(() => engine.undo())
     await field('First row').fill('1')
     await field('First column').fill('1')
     await importText(page, '5678')
