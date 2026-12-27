@@ -1,7 +1,8 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock -- progress_autosave.js, class_p.js and settings.js define them */
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, closePopupNow, dropFailedLink -- progress_autosave.js, class_p.js, settings.js
+   and general.js define them */
 (function () {
   'use strict'
 
@@ -275,27 +276,6 @@
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
-  // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
-  function dropFailedLink (error) {
-    console.warn('engine: the link did not load', error)
-    const popup = Swal.getPopup()
-    if (popup) {
-      // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
-      popup.style.animation = 'none'
-      Swal.close()
-    }
-    document.body.classList.add('engine-no-puzzle')
-  }
-  // MVP gap: main.js hands boot()'s error to this global, which shows it in a popup and then makes the blank board
-  // Penpa+'s own handlers need.
-  const penpaBootFailed = window.bootFailed
-  window.bootFailed = function (error) {
-    try {
-      penpaBootFailed(error)
-    } finally {
-      dropFailedLink(error)
-    }
-  }
   const penpaBoot = window.boot
   const bootPage = function () {
     if (!hasPuzzleData()) {
@@ -1060,11 +1040,7 @@
   function takePenpaError () {
     const container = Swal.getHtmlContainer()
     const text = container?.textContent
-    const popup = Swal.getPopup()
-    if (popup) {
-      popup.style.animation = 'none'
-      Swal.close()
-    }
+    closePopupNow()
     return text
   }
 
