@@ -2862,7 +2862,6 @@ class Puzzle {
   key_number (key, force_no_shortcut = false) {
     let number
     var con
-    const str_num = '1234567890'
     const edit_mode = this.mode[this.mode.qa].edit_mode
     const submode = this.mode[this.mode.qa][edit_mode]
 
@@ -2878,36 +2877,8 @@ class Puzzle {
       this.keyNumber(key)
       return
     } else if (edit_mode === 'symbol') {
-      if (str_num.indexOf(key) != -1) {
-        const symbolname = this.mode[this.mode.qa].symbol[0]
-        if (this[this.mode.qa].symbol[this.cursol]) {
-          if (this[this.mode.qa].symbol[this.cursol][0] === parseInt(key, 10) && this[this.mode.qa].symbol[this.cursol][1] === symbolname) {
-            this.key_space() // Delete if the contents are the same
-            return
-          } else {
-            con = this[this.mode.qa].symbol[this.cursol][0]
-          }
-        } else {
-          con = ''
-        }
-
-        if (this.onoff_symbolmode_list[symbolname]) { // List in ON-OFF mode
-          number = this.onofftext(this.onoff_symbolmode_list[symbolname], key, con)
-        } else {
-          number = parseInt(key, 10)
-        }
-        this.editEntry('symbol', this.cursol, 0, () => {
-          this[this.mode.qa].symbol[this.cursol] = [number, symbolname, submode[1]]
-          if (this.custom_colors_on) {
-            const cc = this.get_customcolor()
-            if (!cc || tinycolor.equals(cc, CustomColor.default_symbol_color(symbolname))) {
-              delete this[this.mode.qa + '_col'].symbol[this.cursol]
-            } else {
-              this[this.mode.qa + '_col'].symbol[this.cursol] = cc
-            }
-          }
-        })
-      }
+      this.keyShape(key)
+      return
     } else if (edit_mode === 'sudoku') {
       switch (submode[0]) {
         case '1': // Normal mode
@@ -3429,6 +3400,43 @@ class Puzzle {
           this.set_value('numberS', corner_cursor, [number, submode[1], ...orientation])
           break
       }
+    }
+    this.redraw()
+  }
+
+  keyShape (key) {
+    const str_num = '1234567890'
+    const submode = this.mode[this.mode.qa].symbol
+    if (str_num.indexOf(key) != -1) {
+      let con, number
+      const symbolname = this.mode[this.mode.qa].symbol[0]
+      if (this[this.mode.qa].symbol[this.cursol]) {
+        if (this[this.mode.qa].symbol[this.cursol][0] === parseInt(key, 10) && this[this.mode.qa].symbol[this.cursol][1] === symbolname) {
+          this.key_space() // Delete if the contents are the same
+          return
+        } else {
+          con = this[this.mode.qa].symbol[this.cursol][0]
+        }
+      } else {
+        con = ''
+      }
+
+      if (this.onoff_symbolmode_list[symbolname]) { // List in ON-OFF mode
+        number = this.onofftext(this.onoff_symbolmode_list[symbolname], key, con)
+      } else {
+        number = parseInt(key, 10)
+      }
+      this.editEntry('symbol', this.cursol, 0, () => {
+        this[this.mode.qa].symbol[this.cursol] = [number, symbolname, submode[1]]
+        if (this.custom_colors_on) {
+          const cc = this.get_customcolor()
+          if (!cc || tinycolor.equals(cc, CustomColor.default_symbol_color(symbolname))) {
+            delete this[this.mode.qa + '_col'].symbol[this.cursol]
+          } else {
+            this[this.mode.qa + '_col'].symbol[this.cursol] = cc
+          }
+        }
+      })
     }
     this.redraw()
   }
