@@ -758,6 +758,10 @@
     return tool
   }
 
+  // The modes whose typed keys write what was typed.
+  const TEXT_MODES = ['number', 'sudoku']
+  const DELETE_KEY_CODE = 46
+
   const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme', 'saveFailed']
   const systemThemeHandlers = new Set()
   systemDark.addEventListener('change', () => {
@@ -2281,7 +2285,9 @@
       return true
     },
 
-    // With the Number tool: enters `text` as the sub-mode enters a typed letter, at the cursor or in every selected cell.
+    toolTakesText: ({ mode }) => TEXT_MODES.includes(mode),
+
+    // Enters `text` as the tool in use enters a typed letter, at the cursor or in every selected cell.
     // Returns false, changing nothing, while the solver's pause covers the board, or where the sub-mode takes none of `text`.
     enterText (text) {
       boardCanvas()
@@ -2292,17 +2298,29 @@
         return false
       }
       const { mode, submode } = engine.getTool()
-      if (mode !== 'number') {
-        throw new Error(`engine.enterText: the tool is ${mode}, not number`)
+      if (!TEXT_MODES.includes(mode)) {
+        throw new Error(`engine.enterText: the tool is ${mode}, not ${TEXT_MODES.join(' or ')}`)
       }
       // Normal and Arrow replace what a cell holds, so they take the text whole; the others add to it, a character at a time
       // as typing does, which keeps their length limits.
-      const letters = ['1', '2'].includes(submode) ? [text] : [...text]
+      const letters = mode === 'number' && ['1', '2'].includes(submode) ? [text] : [...text]
       // Candidates holds the digits 1 to 9 alone.
-      if (submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
+      if (mode === 'number' && submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
         return false
       }
-      letters.forEach((letter) => pu.key_number(letter))
+      // `true`: Sudoku takes z, x, c and v as text, though typed they are shortcuts.
+      letters.forEach((letter) => pu.key_number(letter, true))
+      return true
+    },
+
+    // What the Delete key does: clears the selected cells, or a Shape at the cursor. Returns false, changing nothing, while the
+    // solver's pause covers the board.
+    clearCells () {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      pu.key_space(DELETE_KEY_CODE)
       return true
     },
 

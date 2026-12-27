@@ -3,7 +3,7 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { openPins, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { openPins, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
   const { el, iconButton, onDeskReady, toolNameNodes, clamp } = window.uiKit
 
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
@@ -412,35 +412,17 @@
     })
     window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused or highlighted in the Mode picker, pin or unpin it' }])
 
-    let lastKey = null
+    const followPins = createFollower(list)
     let drawn = ''
 
-    // A tool that was just landed on, by a pin or by a pick that matches one, comes back with that pin's style; while it
-    // stays current a style change is the pin's new one.
     function followTool () {
       // A cue never outlives the tool it names, a held tool's change included.
       if (cue && toolKey(engine.getTool()) !== cueKey) {
         dismissCue()
       }
-      if (engine.getState().held) {
-        return
-      }
-      const current = engine.getTool()
-      const index = list.land(current)
-      const landed = lastKey !== null && toolKey(current) !== lastKey
-      lastKey = toolKey(current)
-      if (index < 0) {
-        return
-      }
-      const pin = list.at(index)
-      if (landed && cueKey !== lastKey) {
-        showCue(pin)
-      }
-      // Straight to the engine: `applyPin` would first take the style just landed with as the pin's own.
-      if (landed && pin.style !== null && pin.style !== current.style) {
-        setPinTool(pin)
-      } else if (pin.style !== current.style) {
-        list.setStyle(current, current.style)
+      const landed = followPins()
+      if (landed && cueKey !== toolKey(landed)) {
+        showCue(landed)
       }
     }
 

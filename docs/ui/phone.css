@@ -3,16 +3,16 @@
 :root {
     --ph-font: system-ui, -apple-system, "Segoe UI", sans-serif;
     --ph-ground: oklch(0.985 0.004 90); --ph-ink: oklch(0.27 0.012 264); --ph-quiet: oklch(0.47 0.024 95); --ph-line: oklch(0.84 0.019 89);
-    --ph-board-ground: oklch(1 0 0); --ph-accent: oklch(0.5 0.13 255); --ph-on-accent: oklch(1 0 0); --ph-tint: oklch(0.93 0.03 255);
+    --ph-board-ground: oklch(1 0 0); --ph-accent: oklch(0.5 0.13 255); --ph-on-accent: oklch(1 0 0); --ph-tint: oklch(0.93 0.03 255); --ph-key-ground: oklch(0.925 0.01 264);
     --ph-bar-ground: oklch(0.3 0.017 264); --ph-bar-ink: oklch(0.955 0.006 264);
     --ph-bar: 56px;
     /* Four rows of the smallest key, 45px, 6px apart, under 8px and over the 10px that keep a thumb off the bar. */
-    --ph-keys-min: 216px;
+    --ph-keys-min: 216px; --ph-note: 0px;
 }
 :root.boot-dark {
     color-scheme: dark;
     --ph-ground: oklch(0.21 0.012 264); --ph-ink: oklch(0.955 0.006 264); --ph-quiet: oklch(0.76 0.02 263); --ph-line: oklch(0.4 0.02 264);
-    --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255);
+    --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255); --ph-key-ground: oklch(0.32 0.016 264);
 }
 
 html { background: var(--ph-ground); }
@@ -21,7 +21,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
     position: fixed; inset: 0; container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
     background: var(--ph-ground); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
     --ph-bar-room: calc(var(--ph-bar) + env(safe-area-inset-bottom, 0px));
-    --ph-board-max: calc(100cqh - var(--ph-bar-room) - var(--ph-keys-min));
+    --ph-board-max: calc(100cqh - var(--ph-bar-room) - var(--ph-keys-min) - var(--ph-note));
 }
 /* The most room the board may take. The board is fitted to this box, which no board changes; its own box then closes round it. */
 .ph-stage { position: absolute; inset: 0 0 auto; height: var(--ph-board-max); visibility: hidden; pointer-events: none; }
@@ -43,12 +43,61 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* Room to scroll the last row out from under Fit. */
 .ph-page:has(.ph-fit:not([hidden])) .ph-board > * { margin-bottom: 60px; }
 
-.ph-tools { display: flex; justify-content: center; gap: 8px; padding: 12px 16px; }
-.ph-tools button { min-width: 88px; height: 48px; padding: 0 14px; border: 1px solid var(--ph-line); border-radius: 10px; background: transparent; color: inherit; font: 16px/1 var(--ph-font); }
-.ph-tools button[aria-pressed="true"] { border-color: var(--ph-accent); background: var(--ph-tint); font-weight: 600; }
+.ph-keys { min-height: 0; overflow: hidden; container-type: size; }
+.ph-note { box-sizing: border-box; height: calc(var(--ph-note) - 8px); margin: 8px 16px 0; overflow: hidden; color: var(--ph-quiet); line-height: 1.25; }
+/* The board gives the note its room, so the keys keep theirs. */
+.ph-page:has(.ph-note) { --ph-note: 72px; }
 
-.ph-keys { min-height: 0; overflow: hidden; }
-.ph-note { margin: 12px 16px; color: var(--ph-quiet); }
+/* Every key is the largest square that four rows and the columns leave: three of keys and none, one or two of modes. */
+.ph-play {
+    --ph-gap: 6px; --ph-side: 8px; --ph-over-bar: 10px; --ph-parting: 12px; --ph-mode-columns: 1;
+    --ph-tall: calc((100cqh - var(--ph-note) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
+    --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-parting) - (1 + var(--ph-mode-columns)) * var(--ph-gap)) / (3 + var(--ph-mode-columns))), 1px);
+    box-sizing: border-box; height: calc(100cqh - var(--ph-note)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
+    display: flex; align-items: center; justify-content: space-evenly; gap: var(--ph-parting);
+}
+.ph-play:has(.ph-modes[data-columns="2"]) { --ph-mode-columns: 2; }
+.ph-pad, .ph-choice-keys, .ph-modes { display: grid; grid-auto-rows: var(--ph-key); gap: var(--ph-gap); }
+.ph-pad, .ph-choice-keys { grid-template-columns: repeat(3, var(--ph-key)); }
+.ph-pad { box-sizing: border-box; height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
+.ph-pad.is-choices { grid-template-columns: none; grid-auto-rows: max-content; width: calc(3 * var(--ph-key) + 2 * var(--ph-gap)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ph-play:has(.is-letters) { --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - 6 * var(--ph-gap)) / 7), 1px); }
+.ph-pad.is-letters { grid-template-columns: repeat(7, var(--ph-key)); }
+.is-letters + .ph-modes, .ph-modes[data-columns="0"] { display: none; }
+.ph-modes { grid-template-columns: repeat(var(--ph-mode-columns), var(--ph-key)); height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
+.ph-choice-heading { margin: 0 0 4px; color: var(--ph-quiet); font-size: 14px; line-height: 18px; }
+
+.ph-key, .ph-mode, .ph-modes .ui-undo-btn {
+    box-sizing: border-box; width: var(--ph-key); height: var(--ph-key); margin: 0; padding: 0; border: 1px solid transparent; border-radius: 10px; overflow: hidden;
+    color: inherit; touch-action: manipulation;
+}
+.ph-key { display: grid; place-items: center; background: var(--ph-key-ground); font: 500 clamp(22px, calc(var(--ph-key) * .46), 34px)/1 var(--ph-font); }
+.ph-key.is-soft { background: transparent; border-color: var(--ph-line); font-size: clamp(14px, calc(var(--ph-key) * .28), 18px); }
+.ph-key :is(svg, img) { width: 62%; height: 62%; }
+.ph-key.is-soft svg { width: 26px; height: 26px; }
+/* Penpa+ draws a version and a number's style for the white board. */
+.ph-key.is-on-white, .ph-strip.is-on-white { background: oklch(1 0 0); color: oklch(0.27 0.012 264); }
+.ph-key.is-on-white { border-color: var(--ph-line); }
+.ph-key.is-on-white[aria-pressed="true"] { border-color: var(--ph-accent); }
+.ph-key img { width: 80%; height: 80%; object-fit: contain; }
+.ph-key img.is-faint { background: oklch(0.8 0 0); border-radius: 4px; }
+.ph-key.is-swatch { border-color: var(--ph-line); -webkit-appearance: none; appearance: none; }
+.ph-key.is-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.ph-key.is-swatch::-webkit-color-swatch { border: 0; }
+.ph-key[aria-pressed="true"] { border: 3px solid var(--ph-accent); }
+.ph-key.is-swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ph-ground); }
+.ph-key:active, .ph-mode:active { filter: brightness(.88); }
+
+.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 max(10px, min(14px, var(--ph-key) * .21, (var(--ph-key) - 6px) / (var(--ph-longest-word) * .66)))/1.12 var(--ph-font); -webkit-touch-callout: none; }
+.ph-mode-name { flex: 1; min-height: 0; width: 100%; display: grid; place-content: center; padding: 1px; box-sizing: border-box; hyphens: auto; overflow-wrap: anywhere; text-align: center; }
+.ph-mode[aria-pressed="true"] { border: 2px solid var(--ph-accent); background: var(--ph-tint); font-weight: 600; }
+.ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
+.ph-strip svg { width: auto; height: 100%; }
+.ph-strip .ph-arrow { stroke-width: 2.2; }
+.ph-strip.is-open .ph-arrow { transform: rotate(180deg); }
+.ph-modes .ui-undo-bar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ph-modes .ui-undo-btn { border: 2px dashed var(--ph-accent); background: transparent; font: 600 clamp(13px, calc(var(--ph-key) * .24), 17px)/1 var(--ph-font); }
+
 .ph-message { padding: 24px 20px; }
 .ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
 .ph-message p { margin: 0; }
