@@ -16,7 +16,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
   where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
-  § Upstream files. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
+  § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
   stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.

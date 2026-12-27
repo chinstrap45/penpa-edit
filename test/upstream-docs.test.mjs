@@ -1,5 +1,5 @@
 // `unpackUpstreamDocs` (live/upstream-docs.mjs) names a missing `upstream/master` ref as that, and lets any other git failure
-// through as itself, so a directory that is no repository is never told to run `git fetch upstream master`. Run in a child, since it reads the cwd.
+// through as itself, so a directory that is no repository is never told to run the fetch script. Run in a child, since it reads the cwd.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
@@ -25,7 +25,7 @@ describe('unpackUpstreamDocs', () => {
   it('says the ref is missing in a repository without it', () => {
     const repo = join(ROOT, 'repo')
     execFileSync('git', ['init', '-q', repo])
-    assert.match(failureIn(repo), /upstream\/master is missing: run `git fetch upstream master`/)
+    assert.match(failureIn(repo), /upstream\/master is missing: run `bash \.github\/scripts\/fetch-upstream\.sh`/)
   })
 
   it('does not call a directory that is no repository a missing ref', () => {
