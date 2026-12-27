@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { moveCard } from './desk-layout.mjs'
 import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, refuseStorageInPage, SETTINGS_KEY, savedSetting, takePageErrors, useBrowser, waitForDesk } from './page.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -174,7 +175,10 @@ describe('the settings store (#826)', () => {
     await second.goto(first.url())
     await waitForDesk(second)
     await first.evaluate(() => engine.setTheme('dark'))
+    // Chromium hands one tab's localStorage write to the other a moment later, so each tab sets only once it reads the last change.
+    await settleTo(() => savedSetting(second, 'theme'), 'dark', 'the second tab reads the theme')
     await second.evaluate(() => window.boardView.setWanted('coordinates', true))
+    await settleTo(() => savedSetting(first, 'coordinates'), true, 'the first tab reads the coordinates')
     await first.evaluate(() => window.boardView.setWanted('crop', false))
     const { theme, coordinates, crop } = (await store(first)).settings
     assert.deepEqual({ theme, coordinates, crop }, { theme: 'dark', coordinates: true, crop: false })
