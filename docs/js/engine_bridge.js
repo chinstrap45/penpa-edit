@@ -837,17 +837,18 @@
 
   const penpaSideOf = (side) => PENPA_SIDES[SIZE_SIDES[side].penpa[pu.get_orientation(side[0])]]
 
+  const atPosition = (px) => Math.round(px * POSITION_STEPS_PER_PX) / POSITION_STEPS_PER_PX
+
   // The centres of the drawn cells' columns (`xs`) and rows (`ys`), in canvas px, ascending; blank rows and columns included.
   // MVP gap: Penpa+ draws the cells `i + j * nx0` inside PENPA_MARGIN_CELLS on each side, turned and flipped in place.
   function drawnLines () {
-    const at = (px) => Math.round(px * POSITION_STEPS_PER_PX) / POSITION_STEPS_PER_PX
     const xs = new Set()
     const ys = new Set()
     for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
       for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
         const cell = pu.point[i + j * pu.nx0]
-        xs.add(at(cell.x))
-        ys.add(at(cell.y))
+        xs.add(atPosition(cell.x))
+        ys.add(atPosition(cell.y))
       }
     }
     const ascending = (set) => [...set].sort((a, b) => a - b)
@@ -1478,6 +1479,99 @@
     } catch (error) {
       throw error.name === 'SecurityError' ? new Error(TAINTED, { cause: error }) : error
     }
+  }
+
+  // ---- Sudoku text (#1084): a grid as a line of digits, or a block of rows, on the layer being edited.
+  const SUDOKU_GRIDS = Object.freeze(['square', 'sudoku'])
+  // The largest Sudoku an export writes.
+  const SUDOKU_MAX_SIDE = 9
+  // Submodes of a `number` entry that draw small marks, not the cell's digit.
+  const SMALL_MARK_SUBMODES = new Set(['2', '4', '5', '6', '7', '10'])
+  // Penpa+'s number colours for a given and a solver's digit.
+  const SUDOKU_TEXT_COLOURS = Object.freeze({ pu_q: 1, pu_a: 9 })
+  const EMPTY_CHARACTERS = new Set(['0', '.'])
+
+  // The rows of characters `text` holds, '.' or '0' for an empty cell. A line with tabs is a spreadsheet's row, where an empty
+  // field is an empty cell; a line with nothing on it is left out.
+  function textRows (text) {
+    return text.split(/\r\n?|\n/).flatMap((line) => {
+      if (line.includes('\t')) {
+        return [line.split('\t').flatMap((field) => [...field.replace(/\s/g, '') || '.'])]
+      }
+      const cells = [...line.replace(/\s/g, '')]
+      return cells.length ? [cells] : []
+    })
+  }
+
+  // `{ rows }` to import, or `{ message }` when `text` is not a Sudoku.
+  function parseSudokuText (text) {
+    const rows = textRows(text)
+    const cells = rows.flat()
+    if (!cells.length) {
+      return { message: 'There is nothing to import.' }
+    }
+    const wrong = cells.find((c) => !/^[A-Za-z0-9.]$/.test(c))
+    if (wrong !== undefined) {
+      return { message: `"${wrong}" is not a digit or a letter.` }
+    }
+    if (rows.length > 1) {
+      return { rows }
+    }
+    const side = Math.sqrt(cells.length)
+    if (!Number.isInteger(side)) {
+      return { message: `${cells.length} characters do not make a square. A single line needs 16, 36, 81 or another square number.` }
+    }
+    return { rows: Array.from({ length: side }, (_, i) => cells.slice(i * side, (i + 1) * side)) }
+  }
+
+  // The cell ids of the board as drawn, turned and flipped, as rows from the top, each from the left.
+  function drawnCells () {
+    const { xs, ys } = drawnLines()
+    const cells = ys.map(() => Array(xs.length))
+    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
+      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
+        const id = i + j * pu.nx0
+        cells[ys.indexOf(atPosition(pu.point[id].y))][xs.indexOf(atPosition(pu.point[id].x))] = id
+      }
+    }
+    return cells
+  }
+
+  const blankBorder = (side) => pu.space[penpaSideOf(side).space]
+
+  // The cells inside the blank border from `row` and `column` (counted from 1, the first inside the border when left out), or
+  // `{ message }` when there is no such cell.
+  function sudokuArea ({ row = blankBorder('top') + 1, column = blankBorder('left') + 1 } = {}) {
+    const cells = drawnCells()
+    const inside = cells.slice(0, cells.length - blankBorder('bottom')).map((line) => line.slice(0, line.length - blankBorder('right')))
+    if (!Number.isInteger(row) || !Number.isInteger(column) || row < 1 || column < 1 || row > inside.length || column > inside[0].length) {
+      return { message: `The first row is a number from 1 to ${inside.length}, the first column from 1 to ${inside[0].length}.` }
+    }
+    return { row, column, cells: inside.slice(row - 1).map((line) => line.slice(column - 1)) }
+  }
+
+  function requireSudokuGrid (call) {
+    boardCanvas()
+    requireSetterPage(call)
+    if (!SUDOKU_GRIDS.includes(pu.gridtype)) {
+      throw new Error(`engine.${call}: only a Square or Sudoku grid reads as text`)
+    }
+  }
+
+  // MVP gap: writes `pu.pu_q.number` or `pu.pu_a.number` as `[digit, colour, submode]` entries of one undo group.
+  function writeSudoku (rows, cells) {
+    const layer = pu.mode.qa
+    const group = ++pu.undoredo_counter
+    rows.forEach((line, r) => line.forEach((digit, c) => {
+      const id = cells[r][c]
+      // A solver's digit never goes over a given.
+      if (EMPTY_CHARACTERS.has(digit) || (layer === 'pu_a' && pu.pu_q.number[id])) {
+        return
+      }
+      pu.record('number', id, group)
+      delete pu[layer + '_col'].number[id]
+      pu[layer].number[id] = [digit, SUDOKU_TEXT_COLOURS[layer], '1']
+    }))
   }
 
   const engine = {
@@ -2671,6 +2765,61 @@
     hasBackgroundImage () {
       boardCanvas()
       return Boolean(pu.bg_image_data.url)
+    },
+
+    // Whether the grid reads as Sudoku text: a Square or Sudoku one.
+    hasSudokuText () {
+      boardCanvas()
+      requireSetterPage('hasSudokuText')
+      return SUDOKU_GRIDS.includes(pu.gridtype)
+    },
+
+    // The first row and column inside the blank border, counted from 1 as the board is drawn.
+    getSudokuStart () {
+      requireSudokuGrid('getSudokuStart')
+      return { row: blankBorder('top') + 1, column: blankBorder('left') + 1 }
+    },
+
+    // Puts the digits of `text` on the layer being edited, from `start` (`getSudokuStart`'s when left out), as one undo step.
+    // Returns `{ imported: true }`, or `{ imported: false, message }` and changes nothing.
+    importSudokuText (text, start) {
+      requireSudokuGrid('importSudokuText')
+      const { rows, message } = parseSudokuText(text)
+      if (message) {
+        return { imported: false, message }
+      }
+      const area = sudokuArea(start)
+      if (area.message) {
+        return { imported: false, message: area.message }
+      }
+      const width = Math.max(...rows.map((line) => line.length))
+      if (rows.length > area.cells.length || width > area.cells[0].length) {
+        return { imported: false, message: `The grid is too small: the text needs ${rows.length} rows and ${width} columns from row ${area.row}, column ${area.column}.` }
+      }
+      writeSudoku(rows, area.cells)
+      pu.redraw()
+      SavedPuzzles.keep()
+      return { imported: true }
+    },
+
+    // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`. Returns
+    // `{ text, side, row, column }`, or `{ message }`.
+    exportSudokuText (start) {
+      requireSudokuGrid('exportSudokuText')
+      const area = sudokuArea(start)
+      if (area.message) {
+        return { message: area.message }
+      }
+      const side = Math.min(SUDOKU_MAX_SIDE, area.cells.length, area.cells[0].length)
+      const layer = pu[pu.mode.qa]
+      const digits = area.cells.slice(0, side).flatMap((line) => line.slice(0, side)).map((id) => {
+        const entry = layer.number[id]
+        return !entry || SMALL_MARK_SUBMODES.has(entry[2]) ? '0' : String(entry[0])
+      })
+      if (digits.some((digit) => digit.length !== 1)) {
+        return { message: 'A cell holds more than one character, so the grid does not fit a line.' }
+      }
+      return { text: digits.join(''), side, row: area.row, column: area.column }
     }
   }
 

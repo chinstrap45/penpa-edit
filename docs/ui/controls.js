@@ -44,8 +44,10 @@
   // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it.
   const sizeItem = () => (engine.getSizeChanges().unavailable === null ? [CHANGE_SIZE_TITLE] : [])
 
+  const sudokuTextItem = () => (engine.hasSudokuText() ? ['Sudoku text'] : [])
+
   // The Setter page's menus and their items, in order.
-  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set', SAVE_IMAGE]], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
+  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set', ...sudokuTextItem(), SAVE_IMAGE]], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
 
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {

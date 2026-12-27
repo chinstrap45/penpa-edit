@@ -893,3 +893,10 @@ wa-dialog.ui-save-image { --width: 420px; }
 .ui-picture-formats > label { display: flex; align-items: center; gap: 4px; }
 .ui-picture-switches { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .ui-save-image .ui-form-problem { margin-top: 8px; }
+
+wa-dialog.ui-sudoku-text { --width: 440px; }
+.ui-sudoku-text textarea { box-sizing: border-box; width: 100%; font: var(--ui-text-m) ui-monospace, monospace; padding: 8px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); resize: vertical; }
+.ui-sudoku-starts { display: flex; gap: 16px; margin-top: 8px; }
+.ui-sudoku-starts > label { display: flex; align-items: center; gap: 6px; }
+.ui-sudoku-start { width: 4.5em; padding: 4px 6px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-s); background: var(--ui-card-fill); color: var(--ui-ink); font: inherit; }
+.ui-sudoku-text .ui-form-problem { margin-top: 8px; }
