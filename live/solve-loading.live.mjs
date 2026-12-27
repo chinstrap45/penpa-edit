@@ -165,8 +165,8 @@ describe('solve.html while it loads', () => {
       assert.equal(look.ground, ground)
       assert.deepEqual(look.corners, [['right', [1106, 6, 280, 29], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
-        ['rules', [14, 6, 260, 44], 'none'],
-        ['mouse', [14, 60, 260, 834], band],
+        ['rules', [14, 6, 260, 70], `linear-gradient(${head} 43px, ${card} 43px)`],
+        ['mouse', [14, 86, 260, 808], band],
         ['board', [288, 6, 804, 888], boardBand],
         ['pins', [1106, 40, 280, 160], band],
         ['mode', [1106, 210, 280, 684], band]
