@@ -28,7 +28,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 :root, .wa-light { --wa-tooltip-background-color: oklch(1 0 0); --wa-tooltip-content-color: oklch(0.3 0.015 90); --wa-tooltip-border-color: oklch(0.85 0.018 90); --wa-tooltip-shadow: oklch(0.2 0.02 90 / .22); }
 .wa-dark { --wa-tooltip-background-color: oklch(0.32 0.016 264); --wa-tooltip-content-color: oklch(0.93 0.008 264); --wa-tooltip-border-color: oklch(0.46 0.02 264); --wa-tooltip-shadow: oklch(0 0 0 / .45); }
 :root, .wa-light, .wa-dark { --wa-tooltip-border-width: 1px; --wa-tooltip-border-style: solid; --wa-tooltip-border-radius: var(--ui-radius-m); --wa-tooltip-font-size: var(--ui-text-s); }
-wa-tooltip { --max-width: 260px; font-family: var(--ui-font); }
+/* No pointer events: a tooltip would take the click meant for what it lies over, such as Undo under the tooltip of the Mode card's ×. */
+wa-tooltip { --max-width: 260px; font-family: var(--ui-font); pointer-events: none; }
 wa-tooltip::part(body) { box-sizing: border-box; padding: 4px 8px; overflow-wrap: anywhere; box-shadow: 0 4px 12px var(--wa-tooltip-shadow); }
 wa-tooltip kbd { margin-left: 4px; }
 .ui-key-join { font-size: 0; }
@@ -94,7 +95,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Share is the corners' one filled button. */
 .ui-corner wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
 .ui-corner wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
-.ui-sr-only, .ui-view-inline .ui-coordinates-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-sr-only, .ui-view-inline .ui-row-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
     position: absolute;
@@ -817,8 +818,6 @@ wa-dialog.ui-share { --width: 560px; }
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
-.ui-show-solution { display: flex; align-items: center; gap: 10px; padding: 6px 10px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
-.ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 wa-dialog.ui-tab-set { --width: 520px; }
 wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-tab-set-list { margin-top: 8px; }
@@ -856,8 +855,8 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 
 .ui-coordinates-split { display: flex; align-items: center; }
 .ui-coordinates-toggle { flex: 1; }
-.ui-coordinates-toggle::part(base) { justify-content: flex-start; }
-.ui-coordinates-toggle::part(label) { display: flex; align-items: center; gap: 10px; }
+.ui-row-toggle::part(base) { justify-content: flex-start; }
+.ui-row-toggle::part(label) { display: flex; align-items: center; gap: 10px; }
 /* The look Web Awesome gives its own menus, so this one matches the Cards menu. */
 .ui-coordinates-menu { line-height: inherit; }
 .ui-coordinates-menu::part(body) { color: var(--wa-color-text-normal); padding: .25em; border-radius: var(--wa-border-radius-m); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-m); }

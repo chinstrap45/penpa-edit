@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, closePopupNow, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -1019,14 +1019,6 @@
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
-  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place.
-  function takePenpaError () {
-    const container = Swal.getHtmlContainer()
-    const text = container?.textContent
-    closePopupNow()
-    return text
-  }
-
   // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
   // in the data only shows when the page boots on it, and stays owed.
   function penpaLinkRefusal (data) {
@@ -1054,11 +1046,15 @@
   // A failed import's message, for a page with no board to keep.
   const withoutBoardNote = (message) => message.replace(/\s*The board is unchanged\./, '')
 
-  // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
+  // Imports a puzz.link-style link into the open board: null when it did, else the message Penpa+ would show in its popup. The popup itself is
+  // never opened: even closed at once, it takes the focus and gives it back 100 ms later, from the box the next link is being pasted into.
   function puzzlinkImportFailure (link) {
+    let message = null
+    const errorMsg = (html) => { message = new DOMParser().parseFromString(html, 'text/html').body.textContent }
     // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
-    const imported = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => import_puzzlink(link))
-    return imported ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+    const imported = withFields(window, { errorMsg }, () =>
+      withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => import_puzzlink(link)))
+    return imported ? null : message || 'Penpa+ could not import this puzz.link link.'
   }
 
   async function loadLinkOf (text) {

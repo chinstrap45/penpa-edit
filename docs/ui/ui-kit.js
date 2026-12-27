@@ -115,7 +115,16 @@
       tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
     }
     show(icon, label)
-    return { node, show }
+    return { node, show, tooltip }
+  }
+
+  // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads. Returns that button.
+  async function showPressed (node, on) {
+    await customElements.whenDefined('wa-button')
+    await node.updateComplete
+    const button = node.shadowRoot.querySelector('button')
+    button.setAttribute('aria-pressed', String(on))
+    return button
   }
 
   // A menu of actions, each `{ label, run, icon }`. `items` holds the menu items in the same order.
@@ -437,5 +446,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

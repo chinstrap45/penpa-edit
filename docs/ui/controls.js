@@ -2,13 +2,15 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, showPressed } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
   const SECONDS_PER_MINUTE = 60
   const SECONDS_PER_HOUR = 3600
+
+  const EYE = '<path d="M1.5 8S3.9 3.8 8 3.8 14.5 8 14.5 8 12.1 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'
 
   const ICONS = {
     undo: '<path d="M3.5 6.5h6.5a3.5 3.5 0 0 1 0 7H7"/><path d="M6.5 3.5l-3 3 3 3"/>',
@@ -20,6 +22,8 @@
     openOut: '<path d="M7 3.2H3.9A1.4 1.4 0 0 0 2.5 4.6v7.5a1.4 1.4 0 0 0 1.4 1.4h7.5a1.4 1.4 0 0 0 1.4-1.4V9M9.6 2.5h3.9v3.9M13.2 2.8L7.6 8.4"/>',
     pencil: '<path d="M2.6 13.4l.8-3.2 7.4-7.4a1.3 1.3 0 0 1 1.9 0l.5.5a1.3 1.3 0 0 1 0 1.9l-7.4 7.4zM9.3 4.3l2.4 2.4"/>',
     more: '<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/>',
+    eye: EYE,
+    eyeStruck: `${EYE}<path class="ui-eye-strike" d="M2.5 13.5l11-11"/>`,
     // A grid with a plus beside it, so it does not read as a zoom control.
     size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>',
     image: '<path stroke-width="1.5" d="M2.5 3h11v10h-11zM2.5 11l3.5-3.5 3 3 2-2 2.5 2.5"/><path d="M10.5 5.9h.01" stroke-width="2.2"/>'
@@ -65,19 +69,33 @@
     })
   }
 
-  // On the Solution layer the answer always shows, so the box is off limits there.
-  function showSolutionBox () {
-    const box = el('input', { type: 'checkbox' })
-    const label = el('label', { class: 'ui-show-solution' }, [box, 'Show Solution'])
-    box.addEventListener('change', () => engine.setSolutionShown(box.checked))
-    engine.ignoreChangesIn(label)
-    const render = () => {
-      const onSolution = engine.getLayer() === 'solution'
-      box.checked = engine.getSolutionShown()
-      box.disabled = onSolution
-      label.title = onSolution ? 'The Solution layer always shows while you draw it' : 'Hide the Solution layer while you draw the Problem'
+  // On the Solution layer the answer always shows, so the button is off limits there.
+  function showSolutionButton () {
+    const name = 'Show Solution'
+    const why = 'The Solution layer always shows while you draw it'
+    const { node, show, tooltip } = iconButton(ICONS.eye, name, () => {
+      engine.setSolutionShown(!engine.getSolutionShown())
+    })
+    node.classList.add('ui-row-toggle', 'ui-solution-toggle')
+    // The View menu shows the name as the row's text.
+    node.querySelector('.ui-sr-only').classList.remove('ui-sr-only')
+    engine.ignoreChangesIn(node)
+    async function showState () {
+      const button = await showPressed(node, engine.getSolutionShown())
+      if (engine.getLayer() === 'solution') {
+        button.setAttribute('aria-description', why)
+      } else {
+        button.removeAttribute('aria-description')
+      }
     }
-    return { node: label, render }
+    function render () {
+      const onSolution = engine.getLayer() === 'solution'
+      show(engine.getSolutionShown() ? ICONS.eye : ICONS.eyeStruck, name)
+      node.toggleAttribute('disabled', onSolution)
+      tooltip.replaceChildren(onSolution ? why : name)
+      showState()
+    }
+    return { node, render }
   }
 
   // Undo and Redo follow the layer shown.
@@ -103,9 +121,7 @@
         event.preventDefault()
       }
     })
-    const solutionBox = showSolutionBox()
     const render = () => {
-      solutionBox.render()
       const { canUndo, canRedo } = engine.getState()
       undo.node.toggleAttribute('disabled', !canUndo)
       redo.node.toggleAttribute('disabled', !canRedo)
@@ -118,7 +134,14 @@
       })
     }
     boardHead.left.append(undo.node, redo.node, divider(), group)
-    view.add(solutionBox.node, { stays: true })
+    // Made once every file's own desk callback has run, so it follows the Board coordinates button. Made and added in one go, since
+    // its tooltip finds it only on the page.
+    onDeskReady(() => {
+      const solutionButton = showSolutionButton()
+      view.add(solutionButton.node)
+      engine.on('change', solutionButton.render)
+      solutionButton.render()
+    })
     corners.left.append(...setterMenus())
     engine.on('change', render)
     render()

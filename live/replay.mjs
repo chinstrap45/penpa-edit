@@ -27,6 +27,7 @@
 // and the seed of a generated solve) in place of `recorder`.
 // Beside it, `<name>.expected.json` holds the canonical state at each checkpoint, written from a replay by
 // `npm run recordings:approve`, `live/generate-recordings.mjs` or `live/generate-tier-c.mjs`, never by hand. A fuzz recording has none until its bug is fixed, and its replay test fails until then.
+/* global DRAG_CORNER_LIMIT */
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
@@ -242,7 +243,9 @@ export function pointAtSize ({ x, y }, size) {
 // element is passed over for one inside it: a point on the board's edge, scaled, can round to a pixel just beyond it,
 // where the canvas's `mousemove` and `mouseup` never fire. When no such pixel keeps `num`, the nearest inside the canvas
 // is taken anyway, and the comparison reports the board it reaches.
-function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
+// On a square grid main.js ignores a selecting drag's move in a cell's corner (`DRAG_CORNER_LIMIT`), so with `leftDrag` such a step
+// is aimed at the nearest pixel of cell `num` it takes. A whole cell is searched: a recorded corner is far outside the limit.
+function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag, leftDrag }) {
   const canvas = document.getElementById('canvas')
   const left = canvas.offsetLeft - window.scrollX
   const top = canvas.offsetTop - window.scrollY
@@ -284,7 +287,18 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
     const want = asRecorded.coord_p_edgex(recorded.x, recorded.y, edgeDrag.hit)
     keepsPick = keepsNum.filter((c) => pu.coord_p_edgex(c.x - left, c.y - top, edgeDrag.hit) === want)
   }
-  return keepsPick.find(inside) ?? keepsPick[0] ?? keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
+  const aim = keepsPick.find(inside) ?? keepsPick[0] ?? keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
+  const selects = mode.edit_mode === 'sudoku' || (mode.edit_mode === 'number' && pu.number_multi_enabled())
+  if (!leftDrag || !selects || !pu.grid_is_square()) return aim
+  const cell = { x: left + pu.point[num].x, y: top + pu.point[num].y }
+  const off = (c) => [Math.abs(c.x - cell.x), Math.abs(c.y - cell.y)]
+  const isIgnored = (c) => off(c)[0] + off(c)[1] > DRAG_CORNER_LIMIT * pu.size
+  if (!isIgnored(aim)) return aim
+  const across = (v) => Array.from({ length: Math.ceil(pu.size) }, (_, i) => Math.ceil(v - pu.size / 2) + i)
+  // A pixel on the cell's edge is as near the next cell.
+  const taken = across(cell.x).flatMap((x) => across(cell.y).map((y) => ({ x, y })))
+    .filter((c) => Math.max(...off(c)) < pu.size / 2 && !isIgnored(c) && inside(c))
+  return taken.reduce((a, b) => (distanceToAt(b) < distanceToAt(a) ? b : a))
 }
 
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a
@@ -514,10 +528,10 @@ function silentPress (steps, i) {
 }
 
 function startUiDriver (page, steps, choices) {
-  const pixelOf = async ({ x, y, num }) => {
+  const pixelOf = async ({ action, x, y, num }) => {
     const point = pointAtSize({ x, y }, await page.evaluate(() => pu.size))
-    const pixel = await page.evaluate(pagePixelInPage, { point, recorded: { x, y }, recordedSize: RECORDED_CELL_PX, num, edgeDrag: EDGE_DRAG })
-    return pixel
+    const leftDrag = action === 'move' && pressed?.button === 'left'
+    return page.evaluate(pagePixelInPage, { point, recorded: { x, y }, recordedSize: RECORDED_CELL_PX, num, edgeDrag: EDGE_DRAG, leftDrag })
   }
   let mousePixel = null
   let pressed = null

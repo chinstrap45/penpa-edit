@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, addTooltip, managePopover, onDeskReady, stepFocus } = window.uiKit
+  const { el, addTooltip, managePopover, onDeskReady, showPressed, stepFocus } = window.uiKit
   const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
@@ -21,7 +21,7 @@
   const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
 
   onDeskReady(({ view }) => {
-    const toggle = el('wa-button', { class: 'ui-icon-button ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
+    const toggle = el('wa-button', { class: 'ui-icon-button ui-row-toggle ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
     toggle.insertAdjacentHTML('afterbegin', ICON)
     addTooltip(toggle, 'Board coordinates')
     toggle.addEventListener('click', () => setWanted('coordinates', !isWanted('coordinates')))
@@ -90,13 +90,10 @@
       showMenu()
     })
 
-    // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
-    async function showPressed () {
-      await customElements.whenDefined('wa-button')
-      await toggle.updateComplete
+    function showState () {
       const on = isWanted('coordinates')
-      toggle.shadowRoot.querySelector('button').setAttribute('aria-pressed', String(on))
       toggle.classList.toggle('is-on', on)
+      showPressed(toggle, on)
     }
 
     // A hold's release still ends in a click, on the button or on what holds both it and the place of release. It must neither
@@ -227,8 +224,8 @@
       }
     })
 
-    window.addEventListener(OPTION_EVENT, showPressed)
+    window.addEventListener(OPTION_EVENT, showState)
     view.add(split)
-    showPressed()
+    showState()
   })
 })()

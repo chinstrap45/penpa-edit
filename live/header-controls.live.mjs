@@ -18,6 +18,7 @@ const RULES = LONG_RULES_PUZZLE.rules
 const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, tabs: ['Surface', 'Line Normal'], size: 9 }
 const DIALOG_NAME = 'Add or remove rows and columns'
 const VIEW_CONTROLS = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
+const SETTER_VIEW_CONTROLS = [...VIEW_CONTROLS, 'Show Solution']
 const ACTIONS = ['Restart', 'Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
 const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
@@ -48,7 +49,7 @@ describe('the page\'s controls', () => {
 
   const divider = (page) => page.locator('.ui-board-left > .ui-head-divider')
 
-  const menuControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
+  const menuControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-solution-toggle, .ui-coordinates-toggle')]
     .map((node) => node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+/, '')))
 
   it('are where they belong on the solve page, with no View', async () => {
@@ -181,11 +182,11 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await placesOf(page), {
       topLeft: ['Puzzle', 'Grid'],
       boardLeft: ['Undo', 'Redo', 'ProblemSolution'],
-      boardRight: ['Surface', ...VIEW_CONTROLS, 'View'],
+      boardRight: ['Surface', ...SETTER_VIEW_CONTROLS],
       topRight: ['Test solve', 'Share', 'Cards', 'Help', 'Settings']
     })
     assert.equal(await divider(page).isVisible(), true)
-    assert.deepEqual(await menuControls(page), ['Show Solution'])
+    assert.deepEqual(await menuControls(page), [])
     await chooseSetterItem(page, 'Add or remove rows and columns')
     await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
   })
@@ -265,6 +266,30 @@ describe('the page\'s controls', () => {
     })
   }
 
+  for (const viewport of [LAPTOP, WIDE, LARGEST]) {
+    it(`hold − + Fit, Board coordinates and Show Solution in the Setter page's header, with no View, at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await openSetter({ viewport })
+      await assertHeaderFits(page, 'the first tool')
+      assert.deepEqual((await placesOf(page)).boardRight.slice(1), SETTER_VIEW_CONTROLS)
+      assertNear((await page.locator('.ui-solution-toggle > span').boundingBox()).width, 1, 'the width of the eye\'s name, clipped away')
+      assert.equal(await isToolNameWhole(page), true)
+    })
+  }
+
+  it('keep the focus on Show Solution as it moves into View and out, or put it on View', async () => {
+    const page = await openSetter({ viewport: WIDE })
+    const eye = page.getByRole('button', { name: 'Show Solution', exact: true })
+    await eye.focus()
+    await narrowBoard(page)
+    await settleTo(() => focusedName(page), 'View', 'the closed View took Show Solution')
+    await openView(page)
+    assert.ok((await page.locator('.ui-solution-toggle > span').boundingBox()).width > 20, 'the menu row reads its name')
+    await eye.focus()
+    await narrowBoard(page, null)
+    await settleTo(() => isInHeader(page), true)
+    assert.equal(await focusedName(page), 'Show Solution', 'the open View gave up the control that had the focus')
+  })
+
   it('overlap nothing in the Setter page\'s header at 1366x768, on the Problem or the Solution', async () => {
     const page = await openSetter()
     await page.evaluate(fillHeaderInPage)
@@ -275,7 +300,7 @@ describe('the page\'s controls', () => {
     }
   })
 
-  for (const [name, open, kept] of [['solve page', openSolve, []], ['Setter page', openSetter, ['Show Solution']]]) {
+  for (const [name, open, controls] of [['solve page', openSolve, VIEW_CONTROLS], ['Setter page', openSetter, SETTER_VIEW_CONTROLS]]) {
     it(`go into View together as the Board narrows and come out as it widens, on the ${name}`, async () => {
       const page = await open({ viewport: WIDE })
       await page.evaluate(fillHeaderInPage)
@@ -285,7 +310,7 @@ describe('the page\'s controls', () => {
         await assertHeaderFits(page, `a ${width}px Board`)
         const inHeader = await isInHeader(page)
         if (seen.at(-1) !== inHeader) seen.push(inHeader)
-        assert.deepEqual(await menuControls(page), inHeader ? kept : ['Zoom out', 'Zoom in', 'Fit', ...kept, 'Board coordinates'], `a ${width}px Board`)
+        assert.deepEqual(await menuControls(page), inHeader ? [] : controls, `a ${width}px Board`)
         if (inHeader) assert.equal(await isToolNameWhole(page), true, `a ${width}px Board cuts the name before the controls leave`)
       }
       assert.deepEqual(seen, [true, false, true])
@@ -390,8 +415,9 @@ describe('the page\'s controls', () => {
     await page.keyboard.press('Enter')
     await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor()
     await narrowBoard(page, null)
-    await settleTo(() => focusedName(page), 'Board coordinates options', 'the options menu closed to its arrow')
+    // The menu's own close moves the focus once it has finished hiding.
     await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor({ state: 'hidden' })
+    await settleTo(() => focusedName(page), 'Board coordinates options', 'the options menu closed to its arrow')
   })
 
   it('close an open View left with nothing in it, the focus on no control of it', async () => {
@@ -478,7 +504,7 @@ describe('the page\'s controls', () => {
       return icon ? icon.getBoundingClientRect() : textBox(node)
     }
     const head = document.querySelector('.ui-card-board > .ui-head')
-    const nodes = [...head.querySelectorAll('.ui-board-left > *, .ui-tool-name, .ui-view-inline > .ui-head-divider, .ui-view-inline .ui-zoom wa-button, .ui-view-inline :is(.ui-coordinates-toggle, .ui-coordinates-arrow), .ui-view > wa-button')].filter((node) => node.getBoundingClientRect().width > 0 && !node.matches('wa-tooltip'))
+    const nodes = [...head.querySelectorAll('.ui-board-left > *, .ui-tool-name, .ui-view-inline > .ui-head-divider, .ui-view-inline .ui-zoom wa-button, .ui-view-inline :is(.ui-coordinates-toggle, .ui-coordinates-arrow, .ui-solution-toggle), .ui-view > wa-button')].filter((node) => node.getBoundingClientRect().width > 0 && !node.matches('wa-tooltip'))
     const boxes = nodes.map((node) => ({ isLeft: node.closest('.ui-board-left') !== null, ...drawn(node).toJSON() }))
     const gaps = boxes.slice(1).map((box, i) => ({ gap: box.x - (boxes[i].x + boxes[i].width), between: boxes[i].isLeft && !box.isLeft }))
     const dividers = nodes.flatMap((node, i) => node.matches('.ui-head-divider') ? [[gaps[i - 1].gap, gaps[i].gap]] : [])
@@ -540,7 +566,7 @@ describe('the page\'s controls', () => {
     return page
   }
 
-  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', ...VIEW_CONTROLS, 'Board coordinates options']], ['Setter page', openSetter, ['Redo', 'Problem', ...VIEW_CONTROLS, 'Board coordinates options', 'View']]]) {
+  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', ...VIEW_CONTROLS, 'Board coordinates options']], ['Setter page', openSetter, ['Redo', 'Problem', ...VIEW_CONTROLS, 'Board coordinates options', 'Show Solution']]]) {
     it(`take the focus by Tab in the order drawn on the ${name}`, async () => {
       const page = await open()
       // Undo and Redo both enabled, so both take the focus.
