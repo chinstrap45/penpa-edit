@@ -249,7 +249,7 @@
     window.floatList(input, list)
     const characters = window.characterPicker.create(body)
     const erase = eraseButtons()
-    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, erase.row, characters.node)
+    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, characters.node, erase.row)
 
     let open = false
     const modeHeights = new Map()
@@ -448,7 +448,7 @@
           const options = el('div', { class: 'ui-toolopts' })
           const characters = el('div', { class: 'ui-characters-row' }, [window.characterPicker.toggleButton()])
           const probeErase = eraseButtons()
-          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, probeErase.row, characters)
+          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, characters, probeErase.row)
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
