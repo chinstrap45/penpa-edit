@@ -6,7 +6,7 @@
 /* global Conflicts, HEADER_TEXT, STAR_DOTS_DISABLED, STAR_DOTS_LOW, SUDOKU_CENTRE_AUTO, SUDOKU_CENTRE_SMALL,
    infoMsg, isAltKeyHeld, isShiftKeyHeld, penpa_modes_map */
 
-// caneff: the largest cell size a link or the stored setting states; index.html clamps a larger one with its max-size message.
+// caneff: the largest cell size a link or the stored setting states; with no Bridge a larger one is clamped with a max-size message.
 // The solve page draws past it, so a small board can fill a large Board card.
 const CELL_SIZE_MAX = 90
 
@@ -1514,7 +1514,7 @@ class Puzzle {
   __export_text_shared (multisolution, drawEdges = this.draw_edges) {
     // caneff: the size the puzzle came with, never a fitted one
     const size = Math.min(this.writes_drawn_size ? this.size : this.link_size, CELL_SIZE_MAX)
-    // Scaled through the cell count, `canvasx / this.size`: index.html reads the canvas size with parseInt, and scaling by
+    // Scaled through the cell count, `canvasx / this.size`: Penpa+ reads the canvas size with parseInt, and scaling by
     // `size / this.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
     const canvasx = this.canvasx / this.size * size
     const canvasy = this.canvasy / this.size * size

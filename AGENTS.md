@@ -22,7 +22,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
   `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html` and `docs/edit.html` are built
-  (`node live/build-solve.mjs`, whose header says how), never edited by hand. Every fork setting goes through the settings store,
+  from `live/solve.template.html` (`node live/build-solve.mjs`, whose header says how), never edited by hand. `docs/index.html`
+  only forwards; `docs/engine-test.html` is the live tests' default page, the engine alone, which the site builder leaves out. Every fork setting goes through the settings store,
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
   deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; `pages.yml` runs it (§ Workflows).
@@ -70,9 +71,9 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Paths**: relative to the including file
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and
-  `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html`,
-  `docs/solve.html` and `docs/edit.html` (the build makes `edit.html` from `solve.html`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `index.html` and
-  `solve.html` only for a script that already exists.
+  `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `live/solve.template.html`,
+  `docs/engine-test.html`, `docs/solve.html` and `docs/edit.html` (the build makes `edit.html` from `solve.html`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `live/solve.template.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `solve.template.html`,
+  `engine-test.html` and `solve.html` only for a script that already exists.
 
 ## Coding standards
 

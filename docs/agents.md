@@ -23,16 +23,14 @@ The codebase is predominantly written in vanilla JavaScript (ES6+), utilizing th
 The main codebase resides within the `docs` directory. Here is a breakdown of the key directories and files:
 
 ### Root Level (`docs/`)
-*   `index.html`: The main entry point. It sets up the UI shell, loads scripts, and initializes the canvas.
+*   `index.html`: Only forwards a link to `solve.html` or `edit.html`, which are built from `live/solve.template.html`. <!-- caneff: Penpa+'s page is deleted (#1076) -->
 *   `_config.yml`: GitHub Pages configuration (likely setting up themes or Jekyll).
 *   `identity.js`: Contains configuration variables related to the application's identity. This includes Google Analytics tags, the application owner's name (used for personalized messages in the tool like "Swaroop says"), text for dismissal buttons, and customized messages for solving puzzles. It also handles the dynamic insertion of the Google tag script into the document head.
 
 ### Styles (`docs/css/`)
 Contains custom styles and styles for external libraries.
 *   `style.css`: Primary application styling.
-*   `light_theme.css`, `dark_theme.css`: Theming files.
-*   `base-structure.css`: Foundational layout styles.
-*   Other library CSS: `font-awesome.min.css`, `vanillaSelectBox.css`, `spectrum.css`, `select2.css`.
+*   `images/`: The logo and other pictures. <!-- caneff: Penpa+'s page's stylesheets are deleted (#1076) -->
 
 ### Scripts (`docs/js/`)
 The core logic resides here.
@@ -66,13 +64,9 @@ Third-party dependencies:
 *   `jquery-3.7.0.min.js`: DOM manipulation.
 *   `sweetalert2@11.js`: Modal dialogs.
 *   `spectrum.js`: Color picker.
-*   `select2.full.js`: Advanced dropdowns.
-*   `zlib.js`, `encoding.js`: For data compression/encoding in URLs.
-*   `canvas2svg.js`: For exporting canvas contents to SVG.
-*   `gif.js`, `gif.worker.js`: For generating animated GIFs of puzzle solutions.
+*   `zlib.js`: For data compression in URLs. <!-- caneff: the libraries only Penpa+'s page loaded are deleted (#1076) -->
 *   `md5.min.js`: Cryptography utility.
 *   `purify.min.js`: DOMPurify for XSS sanitization.
-*   `vanillaSelectBox.js`: Dropdown utility.
 *   `CanvasRenderingContext2D.ext.js`: Extensions for standard Canvas context.
 
 ## Coding Style
@@ -82,7 +76,7 @@ Third-party dependencies:
 *   **Event Handling:** Centralized event listeners in `main.js` delegate to specific handlers based on application state.
 
 ## Entry Point & Execution Flow
-1.  `index.html` loads. It defines the meta tags, loads styles, and synchronously loads scripts (this might be a performance bottleneck, though `async=false` guarantees execution order).
+1.  `solve.html` loads. <!-- caneff: was index.html (#1076) --> It defines the meta tags, loads styles, and synchronously loads scripts (this might be a performance bottleneck, though `async=false` guarantees execution order).
 2.  `main.js` executes on `onload`. It initializes UI elements.
 3.  The `boot()` function (likely defined in `general.js` or `interface.js`) is called to initialize the specific puzzle instance (e.g., `Puzzle_square`).
 4.  Event listeners for `mousedown`, `mousemove`, `mouseup` etc., are bound to the canvas. When triggered, they interact with the active puzzle instance (`pu` or similar variable) to modify state and trigger redraws.

@@ -3,7 +3,7 @@
 //
 /////////////////////////////
 
-// Colors: should be the same as in light_theme.css/dark_theme.css
+// caneff: Penpa+'s colours; its stylesheets are deleted (#1076)
 const Color = {
     BLACK: "#000000",
     BLACK_LIGHT: "#232323",

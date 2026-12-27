@@ -1,8 +1,7 @@
 // The outline is read as white pixels around a black digit on a black cell, where nothing else on the board is white.
 import assert from 'node:assert/strict'
-import { after, before, describe, it } from 'node:test'
-import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch, PENPA_ORIGIN } from './page.mjs'
-import { settleTo } from './settle.mjs'
+import { before, describe, it } from 'node:test'
+import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch, PENPA_ORIGIN } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -156,19 +155,5 @@ describe('the outline on board text of solve.html', () => {
     const { context, page } = await openSolvePage(browser(), link, { served: true, cookies })
     t.after(() => context.close())
     assert.equal(await outlineSetting(page), true)
-  })
-})
-
-describe('the outline on board text of index.html', () => {
-  let opened
-  before(async () => { opened = await openPenpa(browser(), await makeNumberSolveLink(browser()), { served: true }) })
-  after(async () => { await opened?.context.close() })
-
-  it('is off by default and draws no white around a digit on a shaded cell', async () => {
-    const { page } = opened
-    await settleTo(() => page.evaluate((index) => Boolean(pu.pu_q.number[pu.centerlist[index]]), GIVEN_CELL), true, 'the given digit is loaded (the premise)')
-    assert.equal(await page.evaluate(() => UserSettings.outline_text), false)
-    await shadeGiven(page)
-    assert.equal(await whitePixels(page), 0)
   })
 })

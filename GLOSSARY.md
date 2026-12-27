@@ -7,6 +7,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`, where Chris runs changes before a promotion gives them to everyone.
 - **Promotion**: moving prod to exactly what dev holds, on Chris's word.
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
+- **Page template**: `live/solve.template.html`, the solve page as it ships with a `{{js/<file>}}` mark where each inlined script goes. `solve.html` is built from it and `edit.html` from that. `docs/index.html` is no page: it forwards a link to one.
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
   Problem is `pu.pu_q` (what the solver is given), Solution is `pu.pu_a` (the answer); both are `pu.mode.qa`. The page is tinted amber, the board aside, while the Solution layer is drawn (#783).
@@ -66,7 +67,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   On a square-cell grid the labels of every row and column the selection spans (each once) get a **selection band** with square corners (not a reference band) behind them on every side drawn; it follows the selection, never the mouse. In a tool that selects no cells the band marks the last press instead: a press on a cell marks its row and column, a press the tool snaps to an edge or a corner marks every row and column that touches it, a press off every cell clears it, and a new puzzle starts with none. Its own sub-option, "Highlight the selected row and column" (on by default), turns it off.
 - **Draw on edges**: Penpa+'s option that lets a click land on a cell's edges and corners as well as its centre; a link carries
   its value. The solve page opens every load with the link's value, whatever either page saved, and a change lasts the visit (#487, #490);
-  Penpa+'s page keeps its own change in its own saved progress. Not "edge mode" or "border button".
+  Penpa+'s own saved progress keeps its own change. Not "edge mode" or "border button".
 - **Reference band**: one of the equal strips, about 1.5 cells wide, that the board coordinates cut a non-square grid's bounding box into: letters
   A, B, C... across the top, and, on a grid not built of horizontal rows (#350), numbers 1, 2, 3... down the left. Independent of the puzzle's geometry, so "the cell at C4" is a place, not a cell id.
 - **Tab set family**: one of the seven headings the Setter page's Tab set dialog lists tools under (Shading, Lines,
@@ -181,10 +182,10 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Header**: the first lines of a link's saved text, holding the grid settings, Title, Author, Source and Rules as comma separated fields; `docs/js/header_text.js` escapes the text in them.
 - **Safety net**: the recordings, the tests and the CI checks the migration runs under. Its live files (`SAFETY_NET_FILES` in
   `live/run-live.mjs`) are the recordings' replays, the fuzz, Tier C, the plants and the upstream links; a PR whose change
-  cannot reach them skips them (#268), and one that cannot reach `docs/index.html` skips all but the UI driver's replays
+  cannot reach them skips them (#268), and one that cannot reach `docs/engine-test.html` skips all but the UI driver's replays
   (#315).
 - **Engine side**: the safety net's live files but the UI driver's replays (`ENGINE_FILES` in `live/run-live.mjs`): the
-  engine driver's replays, the fuzz, Tier C, the plants and the upstream links, which open only `docs/index.html`. Its
+  engine driver's replays, the fuzz, Tier C, the plants and the upstream links, which open only `docs/engine-test.html`. Its
   inputs are what that page loads and what those files import or read; a PR that changes none of them skips it (#315).
 - **Plant**: a one-line bug served in place of a file while a test runs, to measure whether the safety net catches it
   (`live/plants.mjs`). A plant in `docs/js/` is served while recordings replay, and is caught when a replay with it differs

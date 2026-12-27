@@ -1,4 +1,4 @@
-// The page is served over one origin so index.html and solve.html share the progress store.
+// The page is served over one origin so the engine page and solve.html share the progress store.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, DIGIT_CELL, makeNumberSolveLink, openPenpa, SHADED_CELL, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
@@ -7,7 +7,7 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-describe('index.html progress', () => {
+describe('the progress Penpa+\'s own entry keeps', () => {
   it('writes each edit, undo and redo to the progress store without the page being left', async () => {
     const link = await makeNumberSolveLink(browser())
     const { context, page } = await openPenpa(browser(), link, { served: true })
@@ -37,8 +37,8 @@ describe('index.html progress', () => {
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
     await page.evaluate(shadeInPage, SHADED_CELL)
     const { number, surface } = (await board(page)).entered
-    assert.equal(Object.keys(number).length, 1, 'a digit is on index.html')
-    assert.equal(Object.keys(surface).length, 1, 'a cell is shaded on index.html')
+    assert.equal(Object.keys(number).length, 1, 'a digit is on the engine page')
+    assert.equal(Object.keys(surface).length, 1, 'a cell is shaded on the engine page')
 
     await page.goto(new URL(`/solve.html${link}`, page.url()).href)
     await waitForDesk(page)
@@ -46,7 +46,7 @@ describe('index.html progress', () => {
       const { number: shownNumber, surface: shownSurface } = (await board(page)).entered
       return { number: shownNumber, surface: shownSurface }
     }
-    await settleTo(shown, { number, surface }, 'solve.html shows what index.html had')
+    await settleTo(shown, { number, surface }, 'solve.html shows what the engine page had')
     await context.close()
   })
 })

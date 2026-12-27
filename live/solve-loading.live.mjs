@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
+import { fileURLToPath } from 'node:url'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -370,6 +371,9 @@ const SOLVE_SCRIPTS = readFileSync(new URL('../docs/solve.html', import.meta.url
 const UI_SCRIPTS = SOLVE_SCRIPTS.filter((name) => name.startsWith('ui/'))
 
 const scriptRoute = (file) => new RegExp(`/${RegExp.escape(file)}(\\?|$)`)
+// `serveDocs` cuts each page's forward; this serves index.html with its own.
+const keepForward = (context) => context.route(/\/index\.html/, (route) => route.fulfill({ path: fileURLToPath(new URL('../docs/index.html', import.meta.url)), contentType: 'text/html' }))
+
 const block = (file) => (context) => context.route(scriptRoute(file), (route) => route.abort())
 
 // Serves `ui/board-view.js` with one of its calls replaced by a throw, which the desk build then makes.
@@ -531,16 +535,15 @@ describe('solve.html when the desk cannot be built', () => {
   })
 
   for (const [where, query] of [['the #', AKARI_SOLVE], ['the query', `?${AKARI_SOLVE.slice(1)}`]]) {
-    it(`opens the puzzle on index.html from a link with its puzzle in ${where}, and stays there`, async (t) => {
-      const { page, errors } = await openBroken(t, query, block('ui/desk.js'))
+    it(`leaves for upstream's page, by way of index.html, from a link with its puzzle in ${where}`, async (t) => {
+      const { page, errors } = await openBroken(t, query, async (context) => {
+        await block('ui/desk.js')(context)
+        await keepForward(context)
+      })
       await failureShown(page)
       errors.length = 0
       await toPenpa(page).click()
-      await page.waitForFunction(() => typeof pu !== 'undefined')
-      await settleTo(async () => (await board(page)).mode.submode, 'akari', 'the puzzle is open: a blank page is on Surface')
-      const url = new URL(page.url())
-      assert.equal(url.pathname, '/index.html')
-      assert.equal(url.search + url.hash, `${query}&${PENPA_MARK}`)
+      await settleTo(() => page.url(), `${UPSTREAM_SITE}${query}&${PENPA_MARK}`, 'upstream\'s page has the link')
       assert.deepEqual(errors, [])
     })
   }
@@ -579,7 +582,7 @@ describe('solve.html when the desk cannot be built', () => {
     })
   }
 
-  it('keeps the saved progress through the failure and a visit to index.html, which does not show it', async (t) => {
+  it('keeps the saved progress through the failure', async (t) => {
     let broken = false
     const link = await makeNumberSolveLink(browser())
     const { page } = await openBroken(t, link, (context) =>
@@ -594,13 +597,8 @@ describe('solve.html when the desk cannot be built', () => {
     broken = true
     await page.reload()
     await failureShown(page)
-    await toPenpa(page).click()
-    await page.waitForFunction(() => typeof pu !== 'undefined')
-    // The blank page is the setter's, whose state holds the problem layer; a solve's does not.
-    await settleTo(() => page.evaluate(() => 'pu_q' in readEngineState()), false, 'the solve is open on index.html')
-    assert.deepEqual((await board(page)).entered.number, {}, 'index.html keeps its own progress')
     broken = false
-    await page.goBack()
+    await page.reload()
     await page.getByRole('region', { name: 'Board' }).waitFor()
     await page.evaluate(() => engine.ready)
     assert.deepEqual((await board(page)).entered, made)

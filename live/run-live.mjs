@@ -51,7 +51,7 @@ export const SAFETY_NET_FILES = [
 // skip list's rule (controller's ruling, 2026-11-18).
 export const ENGINE_FILES = SAFETY_NET_FILES.filter((file) => !/^live\/ui-replay-\d+\.live\.mjs$/.test(file))
 
-export const ENGINE_PAGE = 'docs/index.html'
+export const ENGINE_PAGE = 'docs/engine-test.html'
 
 export const FUZZ_FILE = 'live/fuzz.live.mjs'
 

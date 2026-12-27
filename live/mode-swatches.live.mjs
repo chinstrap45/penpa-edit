@@ -56,22 +56,6 @@ describe('the Mode card swatches', () => {
   })
 })
 
-describe('the Solve and Setter pages\' stylesheets (#1075)', () => {
-  for (const [name, options] of [['solve.html', {}], ['edit.html', { solve: false, edit: true }]]) {
-    it(`${name} requests none of Penpa+'s, through a switch of theme`, async (t) => {
-      const asked = []
-      const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']), {
-        served: true, ...options, setup: (context) => context.on('request', (request) => asked.push(new URL(request.url()).pathname))
-      })
-      t.after(() => opened.context.close())
-      await setTheme(opened.page, 'dark')
-      await opened.page.waitForLoadState('networkidle')
-      assert.ok(asked.includes('/ui/desk.css'), 'the page\'s own stylesheet was requested (the premise)')
-      assert.deepEqual(asked.filter((path) => path.startsWith('/css/') && path.endsWith('.css')), [])
-    })
-  }
-})
-
 describe('swatches', () => {
   const swatchGroup = (page) => modeCard(page).getByRole('group', { name: 'Style' }).getByRole('button')
 

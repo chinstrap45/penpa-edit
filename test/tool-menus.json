@@ -1,0 +1,952 @@
+{
+  "modes": {
+    "surface": "Surface",
+    "multicolor": "Multicolor",
+    "line": "Line",
+    "lineE": "Edge",
+    "wall": "Wall",
+    "cage": "Cage",
+    "board": "Box",
+    "move": "Move",
+    "number": "Number",
+    "sudoku": "Sudoku",
+    "symbol": "Shape",
+    "special": "Special",
+    "combi": "Composite"
+  },
+  "subs": {
+    "line": [
+      [
+        "1",
+        "Normal"
+      ],
+      [
+        "2",
+        "Diagonal"
+      ],
+      [
+        "3",
+        "Free"
+      ],
+      [
+        "5",
+        "Middle"
+      ],
+      [
+        "4",
+        "Helper (x)"
+      ]
+    ],
+    "lineE": [
+      [
+        "1",
+        "Normal"
+      ],
+      [
+        "2",
+        "Diagonal"
+      ],
+      [
+        "3",
+        "Free"
+      ],
+      [
+        "6",
+        "Middle"
+      ],
+      [
+        "4",
+        "Helper (x)"
+      ],
+      [
+        "5",
+        "Erase"
+      ]
+    ],
+    "number": [
+      [
+        "1",
+        "Normal"
+      ],
+      [
+        "10",
+        "L"
+      ],
+      [
+        "6",
+        "M"
+      ],
+      [
+        "5",
+        "S"
+      ],
+      [
+        "7",
+        "Candidates"
+      ],
+      [
+        "3",
+        ""
+      ],
+      [
+        "9",
+        ""
+      ],
+      [
+        "4",
+        "Tapa"
+      ],
+      [
+        "2",
+        "Arrow"
+      ],
+      [
+        "8",
+        "Long"
+      ],
+      [
+        "11",
+        "Killer"
+      ]
+    ],
+    "special": [
+      [
+        "thermo",
+        "Thermo"
+      ],
+      [
+        "nobulbthermo",
+        "No Bulb Thermo"
+      ],
+      [
+        "arrows",
+        "Sudoku Arrow"
+      ],
+      [
+        "direction",
+        "Arrow"
+      ],
+      [
+        "squareframe",
+        "Rectangle frame"
+      ],
+      [
+        "polygon",
+        "Polygon"
+      ]
+    ],
+    "cage": [
+      [
+        "1",
+        "Killer"
+      ],
+      [
+        "2",
+        "Free"
+      ]
+    ],
+    "move": [
+      [
+        "1",
+        "All"
+      ],
+      [
+        "2",
+        "Numbers"
+      ],
+      [
+        "3",
+        "Shapes"
+      ]
+    ],
+    "sudoku": [
+      [
+        "1",
+        "Normal"
+      ],
+      [
+        "2",
+        "Corner"
+      ],
+      [
+        "3",
+        "Centre"
+      ]
+    ]
+  },
+  "styles": {
+    "surface": [
+      1,
+      8,
+      3,
+      4,
+      2,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "line": [
+      3,
+      2,
+      5,
+      8,
+      9,
+      80,
+      12,
+      13,
+      40,
+      30
+    ],
+    "lineE": [
+      3,
+      2,
+      5,
+      8,
+      9,
+      21,
+      80,
+      12,
+      13,
+      30
+    ],
+    "wall": [
+      3,
+      2,
+      5,
+      8,
+      9,
+      1,
+      12,
+      17,
+      14
+    ],
+    "number": [
+      1,
+      2,
+      8,
+      3,
+      9,
+      10,
+      4,
+      0,
+      6,
+      7,
+      11,
+      5
+    ],
+    "symbol": [
+      1,
+      2
+    ],
+    "cage": [
+      10,
+      7,
+      15,
+      16
+    ],
+    "sudoku": [
+      1,
+      2,
+      8,
+      3,
+      9,
+      10
+    ]
+  },
+  "composites": [
+    {
+      "submode": "blpo",
+      "label": "Black / dot"
+    },
+    {
+      "submode": "blwh",
+      "label": "Yin-Yang"
+    },
+    {
+      "submode": "shaka",
+      "label": "Shakashaka"
+    },
+    {
+      "submode": "linex",
+      "label": "Line x"
+    },
+    {
+      "submode": "lineox",
+      "label": "Line OX"
+    },
+    {
+      "submode": "linedir",
+      "label": "Line x<>"
+    },
+    {
+      "submode": "edgex",
+      "label": "Edge x"
+    },
+    {
+      "submode": "edgexoi",
+      "label": "Edge IO"
+    },
+    {
+      "submode": "yajilin",
+      "label": "Yajilin"
+    },
+    {
+      "submode": "hashi",
+      "label": "Hashi"
+    },
+    {
+      "submode": "rassisillai",
+      "label": "RassiSillai"
+    },
+    {
+      "submode": "edgesub",
+      "label": "Edge/Aux line"
+    },
+    {
+      "submode": "battleship",
+      "label": "Battleship"
+    },
+    {
+      "submode": "star",
+      "label": "Star Battle"
+    },
+    {
+      "submode": "tents",
+      "label": "Tent"
+    },
+    {
+      "submode": "magnets",
+      "label": "Magnets"
+    },
+    {
+      "submode": "mines",
+      "label": "Minesweeper"
+    },
+    {
+      "submode": "akari",
+      "label": "Akari"
+    },
+    {
+      "submode": "arrowS",
+      "label": "Arrows"
+    },
+    {
+      "submode": "doublemines",
+      "label": "DoubleMines"
+    },
+    {
+      "submode": "numfl",
+      "label": "Number flick"
+    },
+    {
+      "submode": "alfl",
+      "label": "Alphabet flick"
+    }
+  ],
+  "shapes": [
+    {
+      "submode": "circle_L",
+      "label": "L",
+      "group": "circle",
+      "heading": ""
+    },
+    {
+      "submode": "circle_M",
+      "label": "M",
+      "group": "circle",
+      "heading": ""
+    },
+    {
+      "submode": "circle_S",
+      "label": "S",
+      "group": "circle",
+      "heading": ""
+    },
+    {
+      "submode": "circle_SS",
+      "label": "XS",
+      "group": "circle",
+      "heading": ""
+    },
+    {
+      "submode": "square_LL",
+      "label": "XL",
+      "group": "square",
+      "heading": ""
+    },
+    {
+      "submode": "square_L",
+      "label": "L",
+      "group": "square",
+      "heading": ""
+    },
+    {
+      "submode": "square_M",
+      "label": "M",
+      "group": "square",
+      "heading": ""
+    },
+    {
+      "submode": "square_S",
+      "label": "S",
+      "group": "square",
+      "heading": ""
+    },
+    {
+      "submode": "square_SS",
+      "label": "XS",
+      "group": "square",
+      "heading": ""
+    },
+    {
+      "submode": "triup_L",
+      "label": "L",
+      "group": "triup",
+      "heading": ""
+    },
+    {
+      "submode": "triup_M",
+      "label": "M",
+      "group": "triup",
+      "heading": ""
+    },
+    {
+      "submode": "triup_S",
+      "label": "S",
+      "group": "triup",
+      "heading": ""
+    },
+    {
+      "submode": "triup_SS",
+      "label": "XS",
+      "group": "triup",
+      "heading": ""
+    },
+    {
+      "submode": "tridown_L",
+      "label": "L",
+      "group": "tridown",
+      "heading": ""
+    },
+    {
+      "submode": "tridown_M",
+      "label": "M",
+      "group": "tridown",
+      "heading": ""
+    },
+    {
+      "submode": "tridown_S",
+      "label": "S",
+      "group": "tridown",
+      "heading": ""
+    },
+    {
+      "submode": "tridown_SS",
+      "label": "XS",
+      "group": "tridown",
+      "heading": ""
+    },
+    {
+      "submode": "triright_L",
+      "label": "L",
+      "group": "triright",
+      "heading": ""
+    },
+    {
+      "submode": "triright_M",
+      "label": "M",
+      "group": "triright",
+      "heading": ""
+    },
+    {
+      "submode": "triright_S",
+      "label": "S",
+      "group": "triright",
+      "heading": ""
+    },
+    {
+      "submode": "triright_SS",
+      "label": "XS",
+      "group": "triright",
+      "heading": ""
+    },
+    {
+      "submode": "trileft_L",
+      "label": "L",
+      "group": "trileft",
+      "heading": ""
+    },
+    {
+      "submode": "trileft_M",
+      "label": "M",
+      "group": "trileft",
+      "heading": ""
+    },
+    {
+      "submode": "trileft_S",
+      "label": "S",
+      "group": "trileft",
+      "heading": ""
+    },
+    {
+      "submode": "trileft_SS",
+      "label": "XS",
+      "group": "trileft",
+      "heading": ""
+    },
+    {
+      "submode": "diamond_L",
+      "label": "L",
+      "group": "diamond",
+      "heading": ""
+    },
+    {
+      "submode": "diamond_M",
+      "label": "M",
+      "group": "diamond",
+      "heading": ""
+    },
+    {
+      "submode": "diamond_S",
+      "label": "S",
+      "group": "diamond",
+      "heading": ""
+    },
+    {
+      "submode": "diamond_SS",
+      "label": "XS",
+      "group": "diamond",
+      "heading": ""
+    },
+    {
+      "submode": "hexpoint_LL",
+      "label": "XL",
+      "group": "hexpoint",
+      "heading": "Hexagon point"
+    },
+    {
+      "submode": "hexpoint_L",
+      "label": "L",
+      "group": "hexpoint",
+      "heading": "Hexagon point"
+    },
+    {
+      "submode": "hexpoint_M",
+      "label": "M",
+      "group": "hexpoint",
+      "heading": "Hexagon point"
+    },
+    {
+      "submode": "hexpoint_S",
+      "label": "S",
+      "group": "hexpoint",
+      "heading": "Hexagon point"
+    },
+    {
+      "submode": "hexpoint_SS",
+      "label": "XS",
+      "group": "hexpoint",
+      "heading": "Hexagon point"
+    },
+    {
+      "submode": "hexflat_LL",
+      "label": "XL",
+      "group": "hexflat",
+      "heading": "Hexagon flat"
+    },
+    {
+      "submode": "hexflat_L",
+      "label": "L",
+      "group": "hexflat",
+      "heading": "Hexagon flat"
+    },
+    {
+      "submode": "hexflat_M",
+      "label": "M",
+      "group": "hexflat",
+      "heading": "Hexagon flat"
+    },
+    {
+      "submode": "hexflat_S",
+      "label": "S",
+      "group": "hexflat",
+      "heading": "Hexagon flat"
+    },
+    {
+      "submode": "hexflat_SS",
+      "label": "XS",
+      "group": "hexflat",
+      "heading": "Hexagon flat"
+    },
+    {
+      "submode": "ox_B",
+      "label": "Black",
+      "group": "ox",
+      "heading": ""
+    },
+    {
+      "submode": "ox_E",
+      "label": "Green",
+      "group": "ox",
+      "heading": ""
+    },
+    {
+      "submode": "ox_G",
+      "label": "Gray",
+      "group": "ox",
+      "heading": ""
+    },
+    {
+      "submode": "cross",
+      "label": "Cross",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "line",
+      "label": "Lines",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "frameline",
+      "label": "Cage Lines",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "bars_B",
+      "label": "Black",
+      "group": "bars",
+      "heading": "Bars"
+    },
+    {
+      "submode": "bars_G",
+      "label": "Gray",
+      "group": "bars",
+      "heading": "Bars"
+    },
+    {
+      "submode": "bars_W",
+      "label": "White",
+      "group": "bars",
+      "heading": "Bars"
+    },
+    {
+      "submode": "tri",
+      "label": "◢ ◣ ◤ ◥",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "math",
+      "label": "Black",
+      "group": "math",
+      "heading": "Math"
+    },
+    {
+      "submode": "math_G",
+      "label": "Green",
+      "group": "math",
+      "heading": "Math"
+    },
+    {
+      "submode": "inequality",
+      "label": "＜ ＞ ^ v",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "degital_B",
+      "label": "Black",
+      "group": "degital",
+      "heading": ""
+    },
+    {
+      "submode": "degital_E",
+      "label": "Green",
+      "group": "degital",
+      "heading": ""
+    },
+    {
+      "submode": "degital_G",
+      "label": "Gray",
+      "group": "degital",
+      "heading": ""
+    },
+    {
+      "submode": "degital_f",
+      "label": "Digital Frame",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "dice",
+      "label": "⚀ ⚂ ⚅",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "pills",
+      "label": "Pills",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arrow_B_B",
+      "label": "Black",
+      "group": "arrow_B",
+      "heading": "Fat"
+    },
+    {
+      "submode": "arrow_B_G",
+      "label": "Grey",
+      "group": "arrow_B",
+      "heading": "Fat"
+    },
+    {
+      "submode": "arrow_B_W",
+      "label": "White",
+      "group": "arrow_B",
+      "heading": "Fat"
+    },
+    {
+      "submode": "arrow_N_B",
+      "label": "Black",
+      "group": "arrow_N",
+      "heading": "Thin"
+    },
+    {
+      "submode": "arrow_N_G",
+      "label": "Grey",
+      "group": "arrow_N",
+      "heading": "Thin"
+    },
+    {
+      "submode": "arrow_N_W",
+      "label": "White",
+      "group": "arrow_N",
+      "heading": "Thin"
+    },
+    {
+      "submode": "arrow_tri_B",
+      "label": "Black",
+      "group": "arrow_tri",
+      "heading": "Triangular"
+    },
+    {
+      "submode": "arrow_tri_G",
+      "label": "Grey",
+      "group": "arrow_tri",
+      "heading": "Triangular"
+    },
+    {
+      "submode": "arrow_tri_W",
+      "label": "White",
+      "group": "arrow_tri",
+      "heading": "Triangular"
+    },
+    {
+      "submode": "arrow_fouredge_B",
+      "label": "Black",
+      "group": "arrow_fouredge",
+      "heading": "Four edge"
+    },
+    {
+      "submode": "arrow_fouredge_G",
+      "label": "Grey",
+      "group": "arrow_fouredge",
+      "heading": "Four edge"
+    },
+    {
+      "submode": "arrow_fouredge_E",
+      "label": "Green",
+      "group": "arrow_fouredge",
+      "heading": "Four edge"
+    },
+    {
+      "submode": "arrow_GP",
+      "label": "Normal",
+      "group": "arrow_GP",
+      "heading": "GP"
+    },
+    {
+      "submode": "arrow_GP_C",
+      "label": "With circle",
+      "group": "arrow_GP",
+      "heading": "GP"
+    },
+    {
+      "submode": "arrow_Short",
+      "label": "Short and fat",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arrow_S",
+      "label": "Small",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arrow_cross",
+      "label": "Cross",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arrow_eight",
+      "label": "8-way",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arrow_fourtip",
+      "label": "Arrow tips",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "battleship_B",
+      "label": "Black",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "battleship_G",
+      "label": "Grey",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "battleship_W",
+      "label": "White",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "battleship_B+",
+      "label": "Curvy Black",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "battleship_G+",
+      "label": "Curvy Grey",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "battleship_W+",
+      "label": "Curvy White",
+      "group": "battleship",
+      "heading": "Battleship"
+    },
+    {
+      "submode": "kakuro",
+      "label": "Kakuro",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "tents",
+      "label": "🌲 ▲ ≋ 🐟",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "star",
+      "label": "✦ ☆ ★",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "compass",
+      "label": "Compass",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "sudokuetc",
+      "label": "Sudoku",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "sudokumore",
+      "label": "ArrowSums",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "polyomino",
+      "label": "Polyomino",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "polyhex",
+      "label": "Polyhex",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "angleloop",
+      "label": "Angle Loop",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "firefly",
+      "label": "Firefly",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "sun_moon",
+      "label": "☼ 🌙 💡 💣",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "pencils",
+      "label": "Pencils",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "slovak",
+      "label": "Slovak Sums",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "arc",
+      "label": "Arc",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "darts",
+      "label": "Darts",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "spans",
+      "label": "Spans",
+      "group": null,
+      "heading": ""
+    },
+    {
+      "submode": "neighbors",
+      "label": "Neighbors",
+      "group": null,
+      "heading": ""
+    }
+  ]
+}

@@ -55,9 +55,7 @@ describe('chooseLiveFiles', () => {
     })
   }
 
-  for (const path of ['docs/index.html', 'docs/js/progress_autosave.js',
-    'docs/css/base-structure.css', 'docs/css/images/corners.png',
-    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
+  for (const path of ['docs/engine-test.html', 'docs/js/progress_autosave.js', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
     'live/engine-replay-0.live.mjs']) {
     it(`runs every live file but the fuzz for a change to ${path}, and says why`, () => {
       const { files, reason } = choose([path])
@@ -375,7 +373,7 @@ describe('node live/run-live.mjs', () => {
   it('reads the page as the change leaves it: a script added to it reaches the engine side', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/engine_bridge.js'), 'void 2\n')
-    writeFileSync(join(dir, 'docs/index.html'), '<script>load(["./js/class_p.js", "./js/engine_bridge.js"])</script>\n')
+    writeFileSync(join(dir, 'docs/engine-test.html'), '<script>load(["./js/class_p.js", "./js/engine_bridge.js"])</script>\n')
     assert.match(list(dir, '--base', 'dev').said, /is an input of the engine side/)
   })
 
@@ -428,11 +426,11 @@ describe('node live/run-live.mjs', () => {
 
   it('runs the full set when the page cannot be read, and says why', () => {
     const { dir } = scratchRepo()
-    rmSync(join(dir, 'docs/index.html'))
+    rmSync(join(dir, 'docs/engine-test.html'))
     writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
-    assert.match(said, /change detection failed .*docs\/index\.html.*: the full set/)
+    assert.match(said, /change detection failed .*docs\/engine-test\.html.*: the full set/)
   })
 
   it('fails when no live file is found, rather than passing having run none', () => {
