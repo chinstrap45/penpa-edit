@@ -53,7 +53,7 @@ const ids = await listRecordings()
 
 describe('the setter recordings', () => {
   it('hold, for each of Penpa+\'s grid types, a setting session on both layers with Box', async () => {
-    const recordings = await Promise.all(ids.map(readRecording))
+    const recordings = await Promise.all(ids.map((id) => readRecording(id)))
     const covered = recordings.filter(isSetterRecording).filter(({ steps }) => {
       const modes = steps.filter((s) => s.kind === 'mode')
       return ['pu_q', 'pu_a'].every((layer) => modes.some((s) => s.layer === layer)) && modes.some((s) => s.mode === 'board')
