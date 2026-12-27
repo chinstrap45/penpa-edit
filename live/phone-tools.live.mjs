@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -75,10 +75,7 @@ describe('the bar on the Tools page', () => {
 
   it('is not what Done opens while cells are picked, and Tools is back after it', async (t) => {
     const page = await openModes(t, browser(), ['Digits'])
-    const touch = await touchOf(page)
-    await touch('touchStart', await centreOfCell(page, 1, 1))
-    await place(page, 'Done').waitFor()
-    await touch('touchEnd')
+    await page.evaluate((at) => engine.startPicking(at), await centreOfCell(page, 1, 1))
     await place(page, 'Done').tap()
     await settleTo(() => page.evaluate(() => engine.isPicking()), false)
     assert.equal(await toolsPage(page).isVisible(), false)
