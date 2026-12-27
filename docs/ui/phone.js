@@ -10,11 +10,10 @@
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneMenu, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
   const BOARD_MARGIN_PX = 6
   const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
-  const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
 
@@ -37,39 +36,6 @@
       localStorage.setItem(rulesSeenKey(), '1')
       openRules()
     }
-  }
-
-  function choiceRow (label, choices, chosen, choose) {
-    const inputs = choices.map(([value, name]) => {
-      const input = el('input', { type: 'radio', name: label, value })
-      input.checked = value === chosen
-      input.addEventListener('change', () => choose(value))
-      return el('label', { class: 'ph-choice' }, [input, name])
-    })
-    return el('fieldset', { class: 'ph-row', 'aria-label': label }, [el('span', { class: 'ph-row-name' }, [label]), el('div', { class: 'ph-choices' }, inputs)])
-  }
-
-  function pickTheme (theme) {
-    engine.setTheme(theme)
-    document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
-  }
-
-  function numbersRow () {
-    const input = el('input', { type: 'checkbox', role: 'switch' })
-    input.checked = boardView.isWanted('coordinates')
-    input.addEventListener('change', () => boardView.setWanted('coordinates', input.checked))
-    return el('label', { class: 'ph-row' }, [el('span', { class: 'ph-row-name' }, ['Row and column numbers']), input])
-  }
-
-  function openMenu () {
-    const rules = el('button', { type: 'button', class: 'ph-row' }, ['Rules'])
-    rules.addEventListener('click', openRules)
-    phoneSheet.open('Menu', [
-      rules,
-      choiceRow('Theme', THEMES, engine.getThemeChoice(), pickTheme),
-      ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : []),
-      numbersRow()
-    ])
   }
 
   let tryPlace = null
@@ -167,6 +133,8 @@
       showFit()
     })
     showFit()
+    // Add or remove rows and columns fits the board again.
+    engine.on('change', showFit)
     board.after(fit)
     boardTouch.mount(board, (from) => {
       const moveTo = boardView.pinchFrom(from)
@@ -175,6 +143,27 @@
         showFit()
       }
     }, shownCells, () => vibration.tick('hold'))
+  }
+
+  // Over the board and the keys while the solver's own pause is on.
+  function mountPause () {
+    const resume = el('button', { type: 'button', class: 'ph-resume' }, ['Resume'])
+    resume.addEventListener('click', () => engine.startTimer())
+    const cover = el('section', { class: 'ph-paused', 'aria-label': 'Paused' }, [el('h2', {}, ['Paused']), resume])
+    part('bar').before(cover)
+    function draw () {
+      const { covered } = engine.getTimer()
+      cover.hidden = !covered
+      part('page').classList.toggle('is-paused', covered)
+    }
+    engine.on('timer', draw)
+    draw()
+  }
+
+  function restart () {
+    // The history is empty then, so a Try begun with nothing entered would still be on.
+    tryPlace.clear()
+    engine.restart()
   }
 
   function build () {
@@ -194,10 +183,11 @@
     tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     phoneSolved.mount(place('try'))
     mountKeys(tools, pins)
+    mountPause()
     mountTools(tools, pins)
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
-    place('menu').addEventListener('click', openMenu)
+    place('menu').addEventListener('click', phoneMenu.create({ openRules, restart }))
     place('menu').disabled = false
     engine.on('change', renderBar)
     engine.on('timer', renderBar)

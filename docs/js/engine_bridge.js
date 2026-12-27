@@ -2155,6 +2155,7 @@
     // Clears the solver's entries (never the givens) and the undo history; the clock restarts from zero, running, and a paused board is uncovered.
     restart () {
       boardCanvas()
+      pu.stop_picking()
       pu.reset_board()
       pu.selection = []
       pu.redraw()

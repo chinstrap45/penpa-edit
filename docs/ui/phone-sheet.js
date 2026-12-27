@@ -1,5 +1,5 @@
-// The phone page's sheets, one open at a time. A modal `<dialog>` is its own close watcher, so Android's Back closes it, and it keeps
-// every tap and key off the page under it.
+// The phone page's sheets. One opened from another hides it until it closes. A modal `<dialog>` is its own close watcher, so Android's Back
+// closes the one on top, and it keeps every tap and key off the page under it.
 (function () {
   'use strict'
 
@@ -12,14 +12,17 @@
     return x < left || x > right || y < top || y > bottom
   }
 
-  function close () {
-    const sheet = document.querySelector('.ph-sheet')
-    sheet?.close()
-    sheet?.remove()
+  const openSheets = () => [...document.querySelectorAll('.ph-sheet[open]')]
+
+  function closeOne (sheet) {
+    sheet.close()
+    sheet.remove()
   }
 
+  const close = () => openSheets().slice(-1).forEach(closeOne)
+  const closeAll = () => openSheets().reverse().forEach(closeOne)
+
   function open (title, children) {
-    close()
     const button = el('button', { type: 'button', class: 'ph-close', 'aria-label': 'Close' })
     button.innerHTML = CLOSE_ICON
     button.addEventListener('click', close)
@@ -41,5 +44,18 @@
     sheet.focus()
   }
 
-  window.phoneSheet = { open, close, isOpen: () => document.querySelector('.ph-sheet[open]') !== null }
+  // Takes what ui-kit.js's `confirmDialog` takes.
+  function ask ({ label, text, cancel, confirm, onConfirm }) {
+    const { buttonRow } = window.phoneRows
+    open(label, [
+      el('p', { class: 'ph-question' }, [text]),
+      buttonRow(confirm, () => {
+        close()
+        onConfirm()
+      }, { isDanger: true }),
+      buttonRow(cancel, close)
+    ])
+  }
+
+  window.phoneSheet = { open, close, closeAll, ask, isOpen: () => openSheets().length > 0 }
 })()
