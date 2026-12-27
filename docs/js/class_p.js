@@ -2860,72 +2860,22 @@ class Puzzle {
   /// //////////////////////////
 
   key_number (key, force_no_shortcut = false) {
-    const edit_mode = this.mode[this.mode.qa].edit_mode
-    if (edit_mode === 'number') {
-      this.keyNumber(key)
-      return
-    } else if (edit_mode === 'symbol') {
-      this.keyShape(key)
-      return
-    } else if (edit_mode === 'sudoku') {
-      this.keySudoku(key, force_no_shortcut)
-      return
-    } else if (edit_mode === 'multicolor') {
-      key = parseInt(key)
-      if (key === 0) { key = 10 }
-      if (isNaN(key) || key < 1 || key > 12) { return }
-
-      this.undoredo_counter++
-
-      this.mode[this.mode.qa].multicolor[1] = key
-
-      const cc = this.get_surface_color(key)
-
-      // Read all current colors for selected cells
-      const pu = this[this.mode.qa]
-      const pu_col = this[this.mode.qa + '_col']
-      const colors = {}
-      const ccs = {}
-      for (var k of this.selection) {
-        if (Array.isArray(pu.surface[k])) {
-          colors[k] = pu.surface[k]
-          ccs[k] = pu_col.surface[k]
-        } else if (pu.surface[k]) {
-          colors[k] = [pu.surface[k]]
-          ccs[k] = [pu_col.surface[k]]
-        } else {
-          colors[k] = []
-          ccs[k] = []
-        }
-      }
-
-      // First check if all selected cells have the given color
-      let remove = true
-      for (var k of this.selection) {
-        if (!colors[k].includes(key)) {
-          remove = false
-          break
-        }
-      }
-
-      // Add or remove, and write the new value to either surface or multicolor
-      for (var k of this.selection) {
-        if (!ccs[k]) { ccs[k] = [] }
-        // Transform list of surface numbers/custom colors into lists of [number, color]
-        // pairs for easier handling
-        let c = colors[k].map((a, i) => [a, ccs[k][i]])
-
-        // Add or remove the given color
-        c = c.filter(x => x[0] != key)
-        if (!remove) { c.push([key, cc]) }
-        c.sort((a, b) => a[0] - b[0])
-
-        const a = c.map(ab => ab[0])
-        const b = c.map(ab => ab[1])
-        this.set_surface(k, a, b)
-      }
+    switch (this.mode[this.mode.qa].edit_mode) {
+      case 'number':
+        this.keyNumber(key)
+        break
+      case 'symbol':
+        this.keyShape(key)
+        break
+      case 'sudoku':
+        this.keySudoku(key, force_no_shortcut)
+        break
+      case 'multicolor':
+        this.keyMulticolor(key)
+        break
+      default:
+        this.redraw()
     }
-    this.redraw()
   }
 
   keyNumber (key) {
@@ -3402,6 +3352,63 @@ class Puzzle {
           }
         }
         break
+    }
+    this.redraw()
+  }
+
+  keyMulticolor (key) {
+    key = parseInt(key)
+    if (key === 0) { key = 10 }
+    if (isNaN(key) || key < 1 || key > 12) { return }
+
+    this.undoredo_counter++
+
+    this.mode[this.mode.qa].multicolor[1] = key
+
+    const cc = this.get_surface_color(key)
+
+    // Read all current colors for selected cells
+    const pu = this[this.mode.qa]
+    const pu_col = this[this.mode.qa + '_col']
+    const colors = {}
+    const ccs = {}
+    for (var k of this.selection) {
+      if (Array.isArray(pu.surface[k])) {
+        colors[k] = pu.surface[k]
+        ccs[k] = pu_col.surface[k]
+      } else if (pu.surface[k]) {
+        colors[k] = [pu.surface[k]]
+        ccs[k] = [pu_col.surface[k]]
+      } else {
+        colors[k] = []
+        ccs[k] = []
+      }
+    }
+
+    // First check if all selected cells have the given color
+    let remove = true
+    for (var k of this.selection) {
+      if (!colors[k].includes(key)) {
+        remove = false
+        break
+      }
+    }
+
+    // Add or remove, and write the new value to either surface or multicolor
+    for (var k of this.selection) {
+      if (!ccs[k]) { ccs[k] = [] }
+      // Transform list of surface numbers/custom colors into lists of [number, color]
+      // pairs for easier handling
+      let c = colors[k].map((a, i) => [a, ccs[k][i]])
+
+      // Add or remove the given color
+      c = c.filter(x => x[0] != key)
+      if (!remove) { c.push([key, cc]) }
+      c.sort((a, b) => a[0] - b[0])
+
+      const a = c.map(ab => ab[0])
+      const b = c.map(ab => ab[1])
+      this.set_surface(k, a, b)
     }
     this.redraw()
   }
