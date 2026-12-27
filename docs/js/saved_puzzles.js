@@ -94,16 +94,23 @@ const SavedPuzzles = (function () {
   onLeave(keepThumbnailNow)
 
   // The link and history go under one head, so they never differ.
+  // The error of the open puzzle's last save, or null once one succeeds.
+  let saveFailure = null
+
   async function saveNow () {
     thumbnailLater()
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
     await HistoryStore.write(SAVED_PUZZLE_KEY(entry.id), SAVED_HISTORY_STACKS, () => hashOfLink(pu.maketext()))
     await list.put(entry)
     currentSaved = true
+    saveFailure = null
   }
 
   // A failed write is reported and the next change tries again.
-  const save = () => list.queue(saveNow).catch((err) => noticeFailure('save this puzzle', err))
+  const save = () => list.queue(saveNow).catch((err) => {
+    saveFailure = err
+    noticeFailure('save this puzzle', err)
+  })
 
   let queuedSave = null
   PuzzleCalls.subscribe({
@@ -128,6 +135,15 @@ const SavedPuzzles = (function () {
   async function whenWritten () {
     await (queuedSave ?? list.settled())
     await keepThumbnailNow()
+  }
+
+  // Why the open puzzle has a change that is not kept, after one more try to keep it, or null.
+  async function unsavedReason () {
+    await whenWritten()
+    if (saveFailure !== null) {
+      await save()
+    }
+    return saveFailure === null ? null : saveFailure.message ?? String(saveFailure)
   }
 
   return {
@@ -211,10 +227,18 @@ const SavedPuzzles = (function () {
       return true
     },
 
-    async open (id) {
+    unsavedReason,
+
+    // Reloads the page on puzzle `id`. Resolves null, or why it did not: the open puzzle has an unsaved change, which `discard` gives up.
+    async open (id, { discard = false } = {}) {
+      const reason = discard ? null : await unsavedReason()
+      if (reason !== null) {
+        return reason
+      }
       await whenWritten()
       sessionStorage.setItem(SAVED_OPEN_KEY, id)
       location.assign(location.pathname)
+      return null
     },
 
     // Removes the puzzle and resolves to the function that puts it back, or to null when it was not listed or the delete failed (told). Data that
@@ -245,6 +269,7 @@ const SavedPuzzles = (function () {
               freshId = newId()
               currentId = freshId
               currentSaved = false
+              saveFailure = null
               await hold(currentId)
             }
           },

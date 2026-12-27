@@ -722,3 +722,83 @@ describe('the Setter page\'s save of a long history', () => {
     assert.deepEqual(await stored(page, id), await inPage(page))
   })
 })
+
+// In a page: the storage refuses every write of the page's own lists and puzzles.
+function refuseWritesInPage () {
+  localforage.setItem = async () => { throw new DOMException('the storage is full', 'QuotaExceededError') }
+}
+
+describe('leaving a puzzle whose last change could not be saved', () => {
+  const unsavedDialog = (page) => page.getByRole('dialog', { name: 'This puzzle has an unsaved change' })
+  const currentId = (page) => page.evaluate(() => engine.savedPuzzles.currentId())
+
+  async function openWithAnotherSaved (t) {
+    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    const base = page.url().split('#')[0]
+    await reopen(page, base + await editLink())
+    await settleTo(async () => (await indexOf(page))?.length, 2)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(refuseWritesInPage)
+    await typeGivens(page, 1)
+    return { page, id: await currentId(page) }
+  }
+
+  const startNewGrid = async (page) => {
+    await chooseSetterItem(page, 'New grid')
+    await page.getByRole('button', { name: 'Create', exact: true }).click()
+  }
+  const openOther = async (page) => {
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).nth(1).locator('.ui-puzzle-open').click()
+  }
+
+  for (const [name, leave, anyway] of [['opening another Saved puzzle', openOther, 'Open anyway'], ['New grid', startNewGrid, 'Make it anyway']]) {
+    it(`stops ${name}, says why, and goes ahead when asked to`, async (t) => {
+      const { page, id } = await openWithAnotherSaved(t)
+      await leave(page)
+      await unsavedDialog(page).waitFor()
+      assert.equal(await page.getByText(/could not be saved.*the storage is full/).isVisible(), true)
+      assert.equal(await currentId(page), id)
+      assert.deepEqual(await page.evaluate(numbersByLayerInPage), { problem: [[7, '1']], solution: [] })
+      await page.getByRole('button', { name: anyway, exact: true }).click()
+      // Another puzzle reloads the page; a new grid the storage refuses stays on this one, its given gone.
+      await settleTo(async () => page.evaluate(numbersByLayerInPage).catch(() => null), { problem: [], solution: [] })
+      assert.notEqual(await currentId(page), id)
+    })
+  }
+})
+
+describe('two tabs writing the list at once', () => {
+  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
+  const slowReadsInPage = () => {
+    const getItem = localforage.getItem.bind(localforage)
+    localforage.getItem = async (key) => {
+      const value = await getItem(key)
+      if (key === SAVED_INDEX_KEY) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      return value
+    }
+  }
+
+  it('lists every puzzle', async (t) => {
+    const { context, page: first } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(first)
+    await settleTo(async () => (await indexOf(first))?.length, 1)
+    const second = await context.newPage()
+    await second.goto(first.url().split('#')[0])
+    await waitForDesk(second)
+    await settleTo(async () => (await indexOf(second))?.length, 2)
+    const tabs = [first, second]
+    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage)))
+    for (let round = 0; round < 5; round++) {
+      await first.evaluate(() => localforage.removeItem(SAVED_INDEX_KEY))
+      await Promise.all(tabs.map((page) => page.evaluate(() => engine.savedPuzzles.keep())))
+      assert.equal((await indexOf(first)).length, 2, `round ${round}`)
+    }
+  })
+})

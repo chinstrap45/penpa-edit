@@ -389,6 +389,15 @@
     return dialog
   }
 
+  // Asks before the open puzzle is left with a change that `reason` kept from being saved.
+  function askToLoseUnsaved (root, { reason, confirm, onConfirm }) {
+    const text = el('p', {}, [`Its last change could not be saved: ${reason}. Going ahead loses that change.`])
+    const dialog = confirmDialog({ label: 'This puzzle has an unsaved change', text, cancel: 'Stay here', confirm, onConfirm })
+    dialog.addEventListener('wa-after-hide', (e) => { if (e.target === dialog) dialog.remove() })
+    root.append(dialog)
+    dialog.open = true
+  }
+
   function setDark (root, dark) {
     document.documentElement.classList.toggle('wa-dark', dark)
     root.classList.toggle('ui-dark', dark)
@@ -446,5 +455,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

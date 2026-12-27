@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -194,6 +194,49 @@ describe('Penpa+\'s close-time save', () => {
       await PenpaProgress.save()
     })
     assert.deepEqual([await ownEntry(page), await penpaEntry(page)], [null, null])
+  })
+})
+
+describe('an older tab of one solve', () => {
+  const savedEntries = async (page) => (await ownEntry(page)).history.pu_a.command_undo.length
+
+  async function openBehind (t) {
+    const older = await open(t)
+    await typeDigit(older, CELL, '7')
+    await saveNow(older)
+    const newer = await openSecond(older)
+    await typeDigit(newer, OTHER_CELL, '8')
+    await typeDigit(newer, OTHER_CELL + 1, '9')
+    await saveNow(newer)
+    assert.equal(await savedEntries(newer), 3)
+    return { older, newer }
+  }
+
+  for (const [name, leave] of [
+    ['hidden', (page) => setPageHidden(page, true)],
+    ['left', (page) => page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))]
+  ]) {
+    it(`writes nothing over the newer save when it is ${name}`, async (t) => {
+      const { older, newer } = await openBehind(t)
+      await leave(older)
+      // The leaving save asks for its write before this read, and IndexedDB runs them in order.
+      assert.equal(await savedEntries(older), 3)
+      assert.equal(await savedEntries(newer), 3)
+    })
+  }
+
+  it('writes nothing over the newer save when only its tool changes', async (t) => {
+    const { older } = await openBehind(t)
+    await setTool(older, { mode: 'surface' })
+    await saveNow(older)
+    assert.equal(await savedEntries(older), 3)
+  })
+
+  it('saves its board once that changes, the later save winning', async (t) => {
+    const { older } = await openBehind(t)
+    await typeDigit(older, OTHER_CELL, '5')
+    await saveNow(older)
+    assert.equal(await savedEntries(older), 2)
   })
 })
 

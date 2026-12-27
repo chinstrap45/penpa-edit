@@ -403,7 +403,13 @@
       return kept
     }
     // The desk's width is recorded so a later desk is compared with the one the layout was last set in.
-    const save = () => {
+    // Folds are the part of the layout a tab changes a card at a time, so the stored ones, another tab's too, are taken before each
+    // save, and `change` is made to those.
+    const save = (change) => {
+      if (settingsStore.get('layout') !== undefined) {
+        folded = readLayout().folded
+      }
+      change?.()
       deskWidth = desk.clientWidth
       settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, folded: [...folded], deskWidth, byHand: [...byHand], measureVersion: MEASURE_VERSION })
     }
@@ -663,10 +669,8 @@
         if (cards[id].isBare) {
           return
         }
-        if (!folded.delete(id)) {
-          folded.add(id)
-        }
-        save()
+        const folding = !folded.has(id)
+        save(() => (folding ? folded.add(id) : folded.delete(id)))
         layout()
       }
       moveBarBy(cards[id].bar, () => grabCardBar(id))

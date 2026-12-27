@@ -49,7 +49,8 @@ function openPage (store, { openId } = {}) {
     addEventListener: () => {},
     location: { search: '', hash: '#m=solve&p=x', pathname: '/edit.html', assign: () => {} },
     history: { replaceState: () => {} },
-    navigator: { locks: { request: async (name, options, held) => { held({}) } } },
+    // The list's lock is asked for with no options and waits for its job; a saved puzzle's is taken and not waited for.
+    navigator: { locks: { request: async (name, options, held) => { if (!held) return options({}); held({}) } } },
     document: {
       cookie: '',
       addEventListener: () => {},

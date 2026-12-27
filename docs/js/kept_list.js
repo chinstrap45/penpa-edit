@@ -38,9 +38,13 @@ function keptList ({ key, idOf, onDamaged, onDrop, onStored = () => {} }) {
 
   const others = async (id) => (await read()).filter((entry) => idOf(entry) !== id)
 
+  // Around each read that is written back, so no other tab's write comes between and loses its entry. The lock is the list's alone,
+  // held for no longer: a save made as a page closes has its own data to write first.
+  const locked = (job) => navigator.locks.request(key, job)
+
   // `put`, `drop` and `read` take no turn of their own: a job calls them.
-  const put = async (entry) => store([entry, ...await others(idOf(entry))])
-  const drop = async (id) => store(await others(id))
+  const put = (entry) => locked(async () => store([entry, ...await others(idOf(entry))]))
+  const drop = (id) => locked(async () => store(await others(id)))
 
   return {
     queue,
@@ -62,7 +66,7 @@ function keptList ({ key, idOf, onDamaged, onDrop, onStored = () => {} }) {
       const putBack = () => queue(async () => {
         await restore(held)
         if (entry) {
-          await store([entry, ...await others(id)].sort((a, b) => b.changed - a.changed))
+          await locked(async () => store([entry, ...await others(id)].sort((a, b) => b.changed - a.changed)))
         }
       })
       return { entry, putBack }

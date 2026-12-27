@@ -5,7 +5,7 @@ import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
-import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset } from './pin-card.mjs'
+import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset, toolKeyOf } from './pin-card.mjs'
 
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
@@ -763,4 +763,88 @@ describe('a pin chip\'s tooltip', () => {
     const seventh = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[6])).title)
     assert.equal((await titles(page))[6], seventh)
   }))
+})
+
+// The tools `tabSet` leaves unpinned.
+const FIRST_EXTRA = { mode: 'number', submode: '1' }
+const SECOND_EXTRA = { mode: 'sudoku', submode: '1' }
+const pinPicked = async (page, tool) => {
+  await setTool(page, tool)
+  await modeCard(page).locator('.ui-picker-row > .ui-pin-toggle').click()
+}
+const storedPins = (page, key) => page.evaluate((name) => JSON.parse(localStorage.getItem(name)).pins.map(({ mode, submode }) => `${mode}/${submode ?? ''}`), key)
+
+describe('pins with the puzzle open in two tabs', () => {
+  async function inTwoTabs (t, options) {
+    const opened = options.setter
+      ? await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 4 }), { edit: true, contextOptions: DESK_SIZE })
+      : await openSolve(['Line Normal', 'Sudoku Corner', 'Surface'])
+    t.after(() => opened.context.close())
+    const first = opened.page
+    await waitForDesk(first)
+    const second = await opened.context.newPage()
+    await second.goto(options.setter ? first.url().split('#')[0] : first.url())
+    await waitForDesk(second)
+    const key = options.setter ? 'chinstrap.pins:setter' : `chinstrap.pins:${await first.evaluate(() => engine.getOriginalPuzzleId())}`
+    return { first, second, key }
+  }
+
+  for (const setter of [false, true]) {
+    it(`keeps a pin added in the other tab, on the ${setter ? 'Setter' : 'solve'} page`, async (t) => {
+      const { first, second, key } = await inTwoTabs(t, { setter })
+      const before = await storedPins(first, key)
+      await pinPicked(first, FIRST_EXTRA)
+      await pinPicked(second, SECOND_EXTRA)
+      assert.deepEqual((await storedPins(first, key)).sort(), [...before, toolKeyOf(FIRST_EXTRA), toolKeyOf(SECOND_EXTRA)].sort())
+    })
+  }
+
+  it('removes and moves a pin in the stored list, keeping the other tab\'s', async (t) => {
+    const { first, second, key } = await inTwoTabs(t, {})
+    const [line, corner, surface] = await storedPins(first, key)
+    await pinPicked(first, FIRST_EXTRA)
+    await second.evaluate(() => window.pinList.list.remove(window.pinList.list.snapshot()[0]))
+    assert.deepEqual(await storedPins(first, key), [corner, surface, toolKeyOf(FIRST_EXTRA)])
+    await first.evaluate(() => window.pinList.list.move(window.pinList.list.at(2), window.pinList.list.at(1), true))
+    assert.deepEqual(await storedPins(first, key), [surface, corner, toolKeyOf(FIRST_EXTRA)])
+    assert.equal((await storedPins(first, key)).includes(line), false)
+  })
+})
+
+// In a page or before its scripts: localStorage takes no pins.
+function refusePinsInPage () {
+  const setItem = Storage.prototype.setItem
+  Storage.prototype.setItem = function (name, value) {
+    if (name.startsWith('chinstrap.pins')) {
+      throw new DOMException('the storage is full', 'QuotaExceededError')
+    }
+    return setItem.call(this, name, value)
+  }
+}
+
+describe('pins when the storage refuses them', () => {
+  const saidTimes = (page) => page.getByRole('alert').filter({ hasText: 'pins cannot be saved' }).count()
+
+  async function pinAndUse (page) {
+    await pinPicked(page, FIRST_EXTRA)
+    await pinPicked(page, SECOND_EXTRA)
+    await settleTo(async () => (await pinChips(page).count()), 5)
+    await pinChips(page).nth(3).locator('.ui-chip-main').click()
+    await waitForTool(page, FIRST_EXTRA)
+    await pinChips(page).nth(3).locator('.ui-chip-unpin').click()
+    await settleTo(async () => (await pinChips(page).count()), 4)
+    assert.equal(await saidTimes(page), 1)
+  }
+
+  for (const [when, setup] of [['as the page opens', (context) => context.addInitScript(refusePinsInPage)], ['only after it has opened', undefined]]) {
+    it(`still pins, uses and removes tools and says so once, refused ${when}`, async (t) => {
+      const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner', 'Surface']), { setup })
+      t.after(() => opened.context.close())
+      if (!setup) {
+        await opened.page.evaluate(refusePinsInPage)
+      }
+      await pinAndUse(opened.page)
+      assert.deepEqual(opened.errors, [])
+    })
+  }
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, tabTo, readDesk } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk } from './page.mjs'
+import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -236,5 +236,25 @@ describe('the bars between the cards of a column', () => {
       await page.getByRole('button', { name: `Unfold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), true)
     }
+  })
+})
+
+describe('folds with the page open in two tabs', () => {
+  const fold = (page, name) => page.getByRole('button', { name: `Fold the ${name} card`, exact: true }).click()
+
+  it('keeps the card the other tab folded, through a fold and a resize', async (t) => {
+    const { context, page: first } = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: { viewport: DESKTOP } })
+    t.after(() => context.close())
+    const second = await context.newPage()
+    await second.goto(first.url())
+    await waitForDesk(second)
+    await fold(first, 'Mode')
+    await fold(second, 'Pinned')
+    const folded = async () => (await savedSetting(first, 'layout')).folded.sort()
+    assert.deepEqual(await folded(), ['mode', 'pins'])
+    // A smaller window saves the layout again.
+    await first.setViewportSize(LAPTOP)
+    await settleTo(async () => (await savedSetting(first, 'layout')).deskWidth < DESKTOP.width - 100, true)
+    assert.deepEqual(await folded(), ['mode', 'pins'])
   })
 })

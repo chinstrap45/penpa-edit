@@ -38,6 +38,8 @@ const HistoryStore = (function () {
   const PAGE = crypto.randomUUID()
   let heads = 0
   const known = new Map()
+  // Per key, what localStorage named as the last writer when this page last read or wrote it.
+  const lastSeen = new Map()
   // Holds the puzzle's key, so what removes a puzzle by its hash (Penpa+'s Clear all) removes its blocks and writer's name too.
   const prefixOf = (key) => `${HISTORY_CHUNK_PREFIX}${key}:`
   const writerKey = (key) => `${prefixOf(key)}writer`
@@ -99,6 +101,7 @@ const HistoryStore = (function () {
         localStorage.removeItem(writerKey(key))
         console.warn('the history writer could not be kept:', err)
       }
+      lastSeen.set(key, localStorage.getItem(writerKey(key)))
       // The head is asked for in this task, for a page that is closing.
       try {
         await localforage.setItem(key, next)
@@ -141,6 +144,8 @@ const HistoryStore = (function () {
     // What is stored under `key`, its blocks put back as `{ link, history }`. Anything else comes back as it is: null, a link, or a
     // `{ link, history }` stored whole.
     async read (key) {
+      // Before the head, so a save made in between is taken for a newer one.
+      lastSeen.set(key, localStorage.getItem(writerKey(key)))
       // Another page may sweep a block between the head's read and the block's, so a gap is read once more.
       for (let again = true; ; again = false) {
         const head = await localforage.getItem(key)
@@ -172,8 +177,12 @@ const HistoryStore = (function () {
       }
     },
 
+    // Whether another page has saved or removed `key` since this one last read or wrote it.
+    superseded: (key) => localStorage.getItem(writerKey(key)) !== (lastSeen.get(key) ?? null),
+
     async remove (key) {
       known.delete(key)
+      lastSeen.delete(key)
       await localforage.removeItem(key)
       localStorage.removeItem(writerKey(key))
       await removeBlocks(() => storedBlocks(key))
@@ -184,6 +193,19 @@ const HistoryStore = (function () {
 // The text Penpa+'s own save stores.
 const savedSolveLink = () => pu.maketext_duplicate() + '&l=solvedup'
 
+// Storage that refuses writes may still read, so a read is tried whatever the write test found. `none` is for storage that does neither.
+async function readStoredProgress (read, none) {
+  try {
+    return await read()
+  } catch (err) {
+    if (await PenpaProgress.canSaveProgress()) {
+      throw err
+    }
+    console.warn('the saved progress could not be read:', err)
+    return none
+  }
+}
+
 // The solve page's progress, `{ link, history }` (HistoryStore) under a key of ours: Penpa+'s own entry, the link alone, drops redo, and a link that
 // carries the history costs several ms per 1,000 entries to make. `hash` is PenpaProgress.getHash's, whose "penpa" lets Penpa+'s
 // Clear all remove ours too.
@@ -191,7 +213,7 @@ const SolveProgress = {
   stacks: ['command_undo', 'command_redo', 'command_replay'],
   key: (hash) => `chinstrap-solve-progress-v1:${hash}`,
   async read (hash) {
-    return (await PenpaProgress.canSaveProgress()) ? HistoryStore.read(this.key(hash)) : null
+    return readStoredProgress(() => HistoryStore.read(this.key(hash)), null)
   },
   async remove (hash) {
     if (await PenpaProgress.canSaveProgress()) {
@@ -328,7 +350,7 @@ const UnsolvedPuzzles = (function () {
     // None for a puzzle seen solved by the time it is made: a closing page never gets to the save that would remove it.
     thumbnailLater (hash) {
       const puzzleId = engine.getOriginalPuzzleId()
-      keepThumbnailLater(UNSOLVED_THUMB_KEY(hash), () => !isSolved(puzzleId))
+      keepThumbnailLater(UNSOLVED_THUMB_KEY(hash), () => !isSolved(puzzleId) && !newerSaveStands(hash))
     },
 
     keep (hash) {
@@ -343,13 +365,10 @@ const UnsolvedPuzzles = (function () {
     },
 
     // Penpa+'s Clear all removes the progress, not our index, so entries without stored progress are left out.
-    async list () {
-      if (!(await PenpaProgress.canSaveProgress())) {
-        return []
-      }
+    list: () => readStoredProgress(async () => {
       const keys = new Set(await localforage.keys())
       return (await list.read({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
-    },
+    }, []),
 
     thumbnail: (hash) => readThumbnailAt(UNSOLVED_THUMB_KEY(hash)),
 
@@ -391,7 +410,15 @@ const UnsolvedPuzzles = (function () {
 // Whether this page keeps progress at all.
 const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
 
-// Resolves false, saving no progress, when Penpa+ would not save it. The Setter page keeps Penpa+'s entry.
+// The changes made to the board on this page, and how many of them its last save held.
+let boardChanges = 0
+let savedChanges = 0
+
+// Whether another page's save of this solve is the newer one: this board has nothing new to write over it.
+const newerSaveStands = (hash) => boardChanges === savedChanges && HistoryStore.superseded(SolveProgress.key(hash))
+
+// Resolves false, saving no progress, when Penpa+ would not save it, and true with nothing written where a newer save stands. The Setter
+// page keeps Penpa+'s entry.
 // MVP gap: PenpaProgress.save does not wait for its write, so this is a second copy of its conditions and stored text that
 // awaits the write, until the engine API owns saving.
 async function saveProgressNow () {
@@ -400,6 +427,10 @@ async function saveProgressNow () {
   }
   const hash = PenpaProgress.getHash(pu.url)
   const solving = window.solvePage && !window.solvePage.setterPage
+  if (solving && newerSaveStands(hash)) {
+    return true
+  }
+  const changes = boardChanges
   // Asked for before the first wait, so a page that is closing has it to make.
   if (solving) {
     UnsolvedPuzzles.thumbnailLater(hash)
@@ -409,6 +440,7 @@ async function saveProgressNow () {
   }
   if (solving) {
     await SolveProgress.write(hash)
+    savedChanges = changes
     await UnsolvedPuzzles.keep(hash)
   } else {
     await localforage.setItem(hash, savedSolveLink())
@@ -434,6 +466,8 @@ async function saveProgressAndReport () {
 // The clock runs on after the last change, so leaving the page saves too, at the moments Penpa+'s own close-time save runs.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js calls
 function saveProgressOnLeave () {
+  // The board as it was opened is no change.
+  savedChanges = boardChanges
   onLeave(() => {
     saveProgressAndReport()
     keepThumbnailNow()
@@ -452,7 +486,8 @@ function onLeave (act) {
 // A restart (`reset_board`) clears the log without calling `record`, so it is its own kind. A tool change saves too: the tool
 // and its orientation are part of the saved text. The save waits one task, so the change's own call has finished and several
 // changes make one save.
-const AUTOSAVE_KINDS = ['edit', 'undo', 'restart', 'tool']
+const BOARD_KINDS = ['edit', 'undo', 'restart']
+const AUTOSAVE_KINDS = [...BOARD_KINDS, 'tool']
 function startProgressAutosave () {
   let saveQueued = false
   const saveSoon = () => {
@@ -467,6 +502,9 @@ function startProgressAutosave () {
   }
   PuzzleCalls.subscribe({
     after: (call) => {
+      if (BOARD_KINDS.some((kind) => call.kinds.has(kind))) {
+        boardChanges++
+      }
       if (AUTOSAVE_KINDS.some((kind) => call.kinds.has(kind))) {
         saveSoon()
       }

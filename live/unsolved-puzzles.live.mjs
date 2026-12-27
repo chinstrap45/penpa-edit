@@ -289,3 +289,54 @@ describe('a solve\'s thumbnail', () => {
     assert.equal(await storedThumb(page), null)
   })
 })
+
+describe('storage that refuses writes as the page opens', () => {
+  // Before the page's scripts, so the page's own write test meets it too.
+  const refuseWritesInPage = () => {
+    IDBObjectStore.prototype.put = function () { throw new DOMException('the storage is full', 'QuotaExceededError') }
+  }
+
+  it('still opens saved progress and lists the puzzle', async (t) => {
+    const page = await openTitled(t)
+    await typeDigit(page, DIGIT_CELL, '7')
+    await saveNow(page)
+    const marks = (await board(page)).entered
+    await page.addInitScript(refuseWritesInPage)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await board(page)).entered, marks)
+    await toPastePage(page)
+    assert.deepEqual(await rowNames(page), [TITLE])
+  })
+})
+
+describe('two tabs writing the list at once', () => {
+  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
+  const slowReadsInPage = () => {
+    const getItem = localforage.getItem.bind(localforage)
+    localforage.getItem = async (key) => {
+      const value = await getItem(key)
+      if (key === UNSOLVED_INDEX_KEY) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      return value
+    }
+  }
+
+  it('lists every puzzle', async (t) => {
+    const first = await openTitled(t, 'First one')
+    await saveNow(first)
+    const second = await first.context().newPage()
+    await second.goto(first.url().split('#')[0] + await titledLink('Second one', AUTHOR))
+    await waitForDesk(second)
+    await saveNow(second)
+    const tabs = [first, second]
+    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage)))
+    const hashes = await Promise.all(tabs.map(async (page) => [page, await progressHash(page)]))
+    for (let round = 0; round < 5; round++) {
+      await first.evaluate(() => localforage.removeItem(UNSOLVED_INDEX_KEY))
+      await Promise.all(hashes.map(([page, hash]) => page.evaluate((own) => UnsolvedPuzzles.keep(own), hash)))
+      assert.equal((await index(first)).length, 2, `round ${round}`)
+    }
+  })
+})
