@@ -2861,12 +2861,10 @@ class Puzzle {
 
   key_number (key, force_no_shortcut = false) {
     let number
-    var con, conA
-    let arrow, mode
+    var con
     const str_num = '1234567890'
     const edit_mode = this.mode[this.mode.qa].edit_mode
     const submode = this.mode[this.mode.qa][edit_mode]
-    const orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : []
 
     // If ZXCV is disabled
     if (!this.shortcuts_enabled || force_no_shortcut) {
@@ -2874,155 +2872,11 @@ class Puzzle {
     } else {
       var str_all = '1234567890qwertyuiopasdfghjklbnmQWERTYUIOPASDFGHJKLZXCVBNM'
     }
-    const str_num_no0 = '123456789'
     // var str_replace = ["+-=*", "＋－＝＊"];
     // if (str_replace[0].indexOf(key) != -1) { key = str_replace[1][str_replace[0].indexOf(key)]; }
     if (edit_mode === 'number') {
-      // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
-      this.undoredo_counter = this.undoredo_counter + 1
-      let cells = null
-      if (this.number_multi_enabled()) { cells = this.selection } else {
-        if (submode[0] === '3' || submode[0] === '9') {
-          cells = [this.cursolS]
-        } else {
-          cells = [this.cursol]
-        }
-      }
-      for (var k of cells) {
-        switch (submode[0]) {
-          case '1':
-            // If there are corner or sides present then get rid of them
-            // Only in Answer mode
-            if (this.mode.qa === 'pu_a') {
-              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[corner_cursor + j]) { this.remove_value('numberS', corner_cursor + j) }
-              }
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[side_cursor + j]) { this.remove_value('numberS', side_cursor + j) }
-              }
-            }
-
-            if (str_num.indexOf(key) != -1 && this[this.mode.qa].number[k]) {
-              con = parseInt(this[this.mode.qa].number[k][0], 10) // Convert to number
-              if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != '7') { // If already 1-9 exist, go to 2nd digit
-                number = con.toString() + key
-              } else {
-                // It enters here when the cell already contains 2 digits.
-                number = key
-              }
-            } else {
-              // It enters for first entry in a cell and then for alphabets or special characters i.e. non numbers
-              number = key
-            }
-
-            this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
-            break
-          case '2': // Arrow
-            if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] != '7') {
-              con = this[this.mode.qa].number[k][0]
-            } else {
-              con = ''
-            }
-            if (con.slice(-2, -1) === '_') {
-              conA = parseInt(con.slice(0, -2), 10)
-              arrow = con.slice(-2)
-            } else {
-              conA = parseInt(con, 10)
-              arrow = ''
-            }
-            if (str_num.indexOf(key) != -1) {
-              if (conA >= 1 && conA <= 9) { // If 1 to 9 got to the second digit
-                number = conA.toString() + key
-              } else {
-                number = key
-              }
-            } else {
-              number = key
-            }
-            this.set_value('number', k, [number + arrow, submode[1], submode[0], ...orientation])
-            break
-          case '3': // 1/4, corner
-          case '9': // Sides
-            if (this[this.mode.qa].numberS[k]) {
-              con = this[this.mode.qa].numberS[k][0]
-            } else {
-              con = ''
-            }
-            number = con + key
-            this.set_value('numberS', k, [number, submode[1], ...orientation])
-            break
-          case '4': { // tapa
-            if (key === '.') {
-              key = ' '
-            }
-            if (this[this.mode.qa].number[k]) {
-              con = this[this.mode.qa].number[k][0]
-              mode = this[this.mode.qa].number[k][2]
-            } else {
-              con = ''
-              mode = ''
-            }
-            const con_expand = [...con]
-            if (mode != 2 && mode != 7) { // If not arrow mode
-              if (con_expand.length >= 0 && con_expand.length <= 3) { // Max 4 values
-                number = con + key
-              } else {
-                number = con // Don't update if more than 4 values
-              }
-            } else { // Overwrite if arrow
-              number = key
-            }
-            this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
-            break
-          }
-          case '5': // Small
-          case '6': // Medium
-          case '10': // big
-          case '8': { // Long
-            if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] != '2' && this[this.mode.qa].number[k][2] != '7') {
-              con = this[this.mode.qa].number[k][0]
-            } else {
-              con = ''
-            }
-            // Length limit of 10 except for Long submode which has 1000
-            const limit = (submode[0] === '8') ? 1000 : 10
-            if (con.length < limit) {
-              number = con + key
-              this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
-            }
-            break
-          }
-          case '7': // Candidates
-            if (str_num_no0.indexOf(key) != -1) {
-              const prop = 'number'
-              this.editEntry(prop, k, this.undoredo_counter, () => {
-                if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === '7') {
-                  con = this[this.mode.qa].number[k][0]
-                } else {
-                  con = ''
-                }
-                number = this.onofftext(9, key, con)
-                const value = [number, submode[1], submode[0], ...orientation]
-                this[this.mode.qa][prop][k] = value
-              })
-            }
-            break
-          case '11': // Killer Sum
-            var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-            if (this[this.mode.qa].numberS[corner_cursor]) {
-              con = ' ' + this[this.mode.qa].numberS[corner_cursor][0]
-            } else {
-              con = ''
-            }
-            number = con + key
-            this.set_value('numberS', corner_cursor, [number, submode[1], ...orientation])
-            break
-        }
-      }
+      this.keyNumber(key)
+      return
     } else if (edit_mode === 'symbol') {
       if (str_num.indexOf(key) != -1) {
         const symbolname = this.mode[this.mode.qa].symbol[0]
@@ -3417,6 +3271,163 @@ class Puzzle {
         const a = c.map(ab => ab[0])
         const b = c.map(ab => ab[1])
         this.set_surface(k, a, b)
+      }
+    }
+    this.redraw()
+  }
+
+  keyNumber (key) {
+    let number
+    let con, conA
+    let arrow, mode
+    const str_num = '1234567890'
+    const str_num_no0 = '123456789'
+    const submode = this.mode[this.mode.qa].number
+    const orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : []
+
+    // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
+    this.undoredo_counter = this.undoredo_counter + 1
+    let cells = null
+    if (this.number_multi_enabled()) { cells = this.selection } else {
+      if (submode[0] === '3' || submode[0] === '9') {
+        cells = [this.cursolS]
+      } else {
+        cells = [this.cursol]
+      }
+    }
+    for (var k of cells) {
+      switch (submode[0]) {
+        case '1':
+          // If there are corner or sides present then get rid of them
+          // Only in Answer mode
+          if (this.mode.qa === 'pu_a') {
+            var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+            var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+
+            for (var j = 0; j < 4; j++) {
+              if (this[this.mode.qa].numberS[corner_cursor + j]) { this.remove_value('numberS', corner_cursor + j) }
+            }
+
+            for (var j = 0; j < 4; j++) {
+              if (this[this.mode.qa].numberS[side_cursor + j]) { this.remove_value('numberS', side_cursor + j) }
+            }
+          }
+
+          if (str_num.indexOf(key) != -1 && this[this.mode.qa].number[k]) {
+            con = parseInt(this[this.mode.qa].number[k][0], 10) // Convert to number
+            if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != '7') { // If already 1-9 exist, go to 2nd digit
+              number = con.toString() + key
+            } else {
+              // It enters here when the cell already contains 2 digits.
+              number = key
+            }
+          } else {
+            // It enters for first entry in a cell and then for alphabets or special characters i.e. non numbers
+            number = key
+          }
+
+          this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
+          break
+        case '2': // Arrow
+          if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] != '7') {
+            con = this[this.mode.qa].number[k][0]
+          } else {
+            con = ''
+          }
+          if (con.slice(-2, -1) === '_') {
+            conA = parseInt(con.slice(0, -2), 10)
+            arrow = con.slice(-2)
+          } else {
+            conA = parseInt(con, 10)
+            arrow = ''
+          }
+          if (str_num.indexOf(key) != -1) {
+            if (conA >= 1 && conA <= 9) { // If 1 to 9 got to the second digit
+              number = conA.toString() + key
+            } else {
+              number = key
+            }
+          } else {
+            number = key
+          }
+          this.set_value('number', k, [number + arrow, submode[1], submode[0], ...orientation])
+          break
+        case '3': // 1/4, corner
+        case '9': // Sides
+          if (this[this.mode.qa].numberS[k]) {
+            con = this[this.mode.qa].numberS[k][0]
+          } else {
+            con = ''
+          }
+          number = con + key
+          this.set_value('numberS', k, [number, submode[1], ...orientation])
+          break
+        case '4': { // tapa
+          if (key === '.') {
+            key = ' '
+          }
+          if (this[this.mode.qa].number[k]) {
+            con = this[this.mode.qa].number[k][0]
+            mode = this[this.mode.qa].number[k][2]
+          } else {
+            con = ''
+            mode = ''
+          }
+          const con_expand = [...con]
+          if (mode != 2 && mode != 7) { // If not arrow mode
+            if (con_expand.length >= 0 && con_expand.length <= 3) { // Max 4 values
+              number = con + key
+            } else {
+              number = con // Don't update if more than 4 values
+            }
+          } else { // Overwrite if arrow
+            number = key
+          }
+          this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
+          break
+        }
+        case '5': // Small
+        case '6': // Medium
+        case '10': // big
+        case '8': { // Long
+          if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] != '2' && this[this.mode.qa].number[k][2] != '7') {
+            con = this[this.mode.qa].number[k][0]
+          } else {
+            con = ''
+          }
+          // Length limit of 10 except for Long submode which has 1000
+          const limit = (submode[0] === '8') ? 1000 : 10
+          if (con.length < limit) {
+            number = con + key
+            this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
+          }
+          break
+        }
+        case '7': // Candidates
+          if (str_num_no0.indexOf(key) != -1) {
+            const prop = 'number'
+            this.editEntry(prop, k, this.undoredo_counter, () => {
+              if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === '7') {
+                con = this[this.mode.qa].number[k][0]
+              } else {
+                con = ''
+              }
+              number = this.onofftext(9, key, con)
+              const value = [number, submode[1], submode[0], ...orientation]
+              this[this.mode.qa][prop][k] = value
+            })
+          }
+          break
+        case '11': // Killer Sum
+          var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+          if (this[this.mode.qa].numberS[corner_cursor]) {
+            con = ' ' + this[this.mode.qa].numberS[corner_cursor][0]
+          } else {
+            con = ''
+          }
+          number = con + key
+          this.set_value('numberS', corner_cursor, [number, submode[1], ...orientation])
+          break
       }
     }
     this.redraw()
