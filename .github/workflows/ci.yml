@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 2
-      # The live tests that open Penpa+ as upstream ships it read the upstream/master ref.
+      # The live tests that open upstream's own Penpa+ read the upstream/master ref, at the commit we last merged.
       - run: bash .github/scripts/fetch-upstream.sh
       - uses: ./.github/actions/setup-tests
       - shell: bash

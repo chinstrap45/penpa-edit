@@ -4,4 +4,9 @@
 set -euo pipefail
 
 commit=34e3fe97804e518288870b70d919e7e76ee18b4d
-git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git "$commit:refs/remotes/upstream/master"
+# A clone that has the commit only moves the ref back: a fetch at depth 1 would cut the clone's history there.
+if git cat-file -e "$commit^{commit}" 2>/dev/null; then
+  git update-ref refs/remotes/upstream/master "$commit"
+else
+  git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git "+$commit:refs/remotes/upstream/master"
+fi
