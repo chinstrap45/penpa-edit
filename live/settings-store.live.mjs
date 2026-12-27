@@ -142,7 +142,7 @@ describe('the settings store (#826)', () => {
     })
   }
 
-  it('leaves a store from a newer version, and a Penpa+ cookie, as they are on both pages (#1004)', async () => {
+  it('leaves a store from a newer version, an old key and a Penpa+ cookie as they are on both pages (#1004)', async () => {
     const newer = '{"version":2,"settings":{"theme":"dark"}}'
     const { context, page, errors } = await openSolvePage(browser(), AKARI_SOLVE, {
       served: true, look: 'new', storage: { [SETTINGS_KEY]: newer, 'chinstrap-solve-theme-v1': 'dark' }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
@@ -206,18 +206,6 @@ describe('the settings store (#826)', () => {
       await context.close()
     })
   }
-
-  it('lets a value the store already holds win over an old key left behind, and takes the rest', async () => {
-    const { context, page } = await open({
-      [SETTINGS_KEY]: '{"version":1,"settings":{"theme":"light"}}',
-      'chinstrap-solve-theme-v1': 'dark',
-      'chinstrap.pinPresets': JSON.stringify(PRESETS)
-    })
-    const { theme, pinPresets } = (await store(page)).settings
-    assert.deepEqual({ theme, pinPresets }, { theme: 'light', pinPresets: PRESETS })
-    assert.deepEqual(Object.keys(await entries(page)).filter((key) => key in OLD_SETTINGS), [])
-    await context.close()
-  })
 
   it('is one store for the Solve page and the Setter page', async () => {
     const { context, page } = await open({})

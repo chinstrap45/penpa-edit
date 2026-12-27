@@ -45,12 +45,12 @@ const scripts = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).f
 })
 
 describe('the cookies Penpa+ kept its settings in', () => {
-  function run (setItem) {
+  function run (setItem, held = {}) {
     const expired = []
     const sandbox = {
       window: {},
       console,
-      localStorage: { getItem: () => null, removeItem: () => {}, setItem },
+      localStorage: { getItem: (key) => held[key] ?? null, removeItem: () => {}, setItem },
       document: {
         get cookie () { return 'secondcolor=3' },
         set cookie (text) { expired.push(text.split('=')[0]) }
@@ -67,11 +67,31 @@ describe('the cookies Penpa+ kept its settings in', () => {
   })
 
   it('stay when the store cannot be written', () => {
-    let writes = 0
-    // The first write is the store's own, of the old fork keys.
-    const { expired, script } = run(() => { if (++writes > 1) throw new Error('quota') })
+    const { expired, script } = run(() => { throw new Error('quota') })
     assert.throws(script, /quota/)
     assert.deepEqual(expired, [])
+  })
+
+  it('are moved in when the larger move of the old keys is refused', () => {
+    let writes = 0
+    // The first write is the move of the old keys.
+    const { expired, script } = run(() => { if (++writes === 1) throw new Error('quota') }, { 'chinstrap-solve-theme-v1': 'dark' })
+    assert.throws(script, /quota/)
+    assert.deepEqual(expired, ['secondcolor'])
+  })
+})
+
+describe('an old key left beside a store', () => {
+  it('gives the store what it lacks, loses to what it holds, and goes', () => {
+    const storage = memoryStorage({
+      'chinstrap-settings': '{"version":1,"settings":{"theme":"light"}}',
+      'chinstrap-solve-theme-v1': 'dark',
+      'chinstrap-solve-tour-v1': 'seen'
+    })
+    loadScripts(['js/settings_store.js'], { localStorage: storage, document: { cookie: '' } })
+    assert.deepEqual(JSON.parse(storage.getItem('chinstrap-settings')).settings, { theme: 'light', welcomeSeen: true })
+    assert.equal(storage.getItem('chinstrap-solve-theme-v1'), null)
+    assert.equal(storage.getItem('chinstrap-solve-tour-v1'), null)
   })
 })
 
