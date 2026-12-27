@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
-import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
+import { SWITCH, MAX_CLEARANCE_PX, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -66,15 +66,16 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
-  it('draw at 19 px and keep clear of the board by the gutter, not by Penpa+\'s canvas margin', async () => {
+  it('draw at 19 px, clear of the grid but close to it, whatever Penpa+\'s canvas margin (#1200)', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => getComputedStyle(n).fontSize))
     assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 19 px at text scale 1')
-    const { canvas } = await readCells(page)
+    const cells = Object.values((await readCells(page)).cells)
+    const [gridTop, gridLeft] = [Math.min(...cells.map((c) => c.top)), Math.min(...cells.map((c) => c.left))]
     for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
-      const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
-      assert.ok(clearance >= MIN_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
+      const clearance = l.axis === 'column' ? gridTop - l.bottom : gridLeft - l.right
+      assert.ok(clearance >= MIN_CLEARANCE_PX && clearance <= MAX_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the grid, wanted ${MIN_CLEARANCE_PX} to ${MAX_CLEARANCE_PX}`)
     }
     await context.close()
   })
@@ -146,7 +147,7 @@ describe('board coordinates on a grid that is not square', () => {
   }
 })
 
-// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a 19 px label centred
+// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the grid: a 19 px label centred
 // in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
 const LABEL_PX = 19
 const MIN_CLEARANCE_PX = 5
