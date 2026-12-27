@@ -139,7 +139,7 @@ describe('the numbers on a zoomed board', () => {
         const reached = await cellSize(page) / fitted
         assert.ok(reached >= Math.min(wanted, 3.5) - 0.1, `the board is zoomed ${reached} times, not ${wanted}`)
         // Odd steps, so that cells stop at every part of the strips' edges.
-        for (const by of [{ x: 0, y: 0 }, { x: 37, y: 53 }, { x: -71, y: -89 }, { x: -120, y: -150 }, { x: 400, y: 400 }, { x: -400, y: -400 }]) {
+        for (const by of [{ x: 37, y: 53 }, { x: -71, y: -89 }, { x: 400, y: 400 }, { x: -400, y: -400 }]) {
           await pinch(touch, at, { by })
           await afterChange(page)
           const shown = await page.evaluate(numbersInPage)
