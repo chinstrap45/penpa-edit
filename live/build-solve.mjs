@@ -229,13 +229,14 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
     replace: `            "./js/general.js",
             "./js/tool_calls.js", // caneff: the one list of the Puzzle calls that change the tool (#422)
             "./js/engine_bridge.js",
+            "./js/kept_list.js", // caneff: the list store Saved and Unsolved puzzles share (#1077)
             "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change
             "./js/penpa_layer.js",
 `
   },
   {
     name: 'solve UI scripts',
-    find: '            "./js/progress_autosave.js" // caneff: saves progress after each change (#162)\n',
+    find: '            "./js/kept_list.js", // caneff: the list store Saved and Unsolved puzzles share (#1077)\n            "./js/progress_autosave.js" // caneff: saves progress after each change (#162)\n',
     replace: `            "./ui/vendor/webawesome/webawesome.iife.js",
             "./ui/ui-kit.js",
             "./ui/board-view.js",

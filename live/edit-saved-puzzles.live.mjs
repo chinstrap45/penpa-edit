@@ -635,7 +635,10 @@ describe('the Setter page\'s thumbnail', () => {
     const setItem = localforage.setItem.bind(localforage)
     window.release = Promise.withResolvers()
     localforage.setItem = async (name, value) => {
-      if (name === key) await window.release.promise
+      if (name === key) {
+        window.held = true
+        await window.release.promise
+      }
       return setItem(name, value)
     }
   }
@@ -644,10 +647,11 @@ describe('the Setter page\'s thumbnail', () => {
     const { page, id } = await openHeld(t)
     await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
     await page.evaluate(() => { window.removed = engine.savedPuzzles.remove(engine.savedPuzzles.currentId()) })
-    // The list without the puzzle is still being written, so it is the open one, and its thumbnail is gone already.
-    await settleTo(() => savedDataOf(page, id), null)
+    // The list without the puzzle is still being written, so it is the open one, and it gets no thumbnail.
+    await settleTo(() => page.evaluate(() => window.held), true)
     await page.evaluate(shadeInPage, 12)
     await page.clock.runFor(await pause(page))
+    assert.equal(await made(page), 0)
     await page.evaluate(() => { window.release.resolve(); return window.removed })
     const fresh = await page.evaluate(() => engine.savedPuzzles.currentId())
     assert.notEqual(fresh, id)
