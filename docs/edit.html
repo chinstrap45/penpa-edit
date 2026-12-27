@@ -499,9 +499,13 @@
 
           window.settingsStore = { read, write, upgrade, get, set, isNewer, hasNewerStore, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
-          // Once: written before the old keys go, so a write that fails loses nothing.
-          if (localStorage.getItem(KEY) === null) {
-            write({ version: VERSION, settings: fromOldKeys() })
+          // For as long as an old key is left: a refused write keeps them all, and a later one can make the store without them.
+          // The store's own value wins. It is written before the old keys go, so a write that fails loses nothing.
+          // A newer version's store takes no value, so the old keys stay.
+          if (!hasNewerStore() && (localStorage.getItem(KEY) === null || OLD_KEYS.some((key) => localStorage.getItem(key) !== null))) {
+            const store = read()
+            store.settings = { ...fromOldKeys(), ...store.settings }
+            write(store)
             OLD_KEYS.forEach((key) => localStorage.removeItem(key))
           }
           readCookiesIn()

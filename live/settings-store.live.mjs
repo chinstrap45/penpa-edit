@@ -144,7 +144,7 @@ describe('the settings store (#826)', () => {
   it('leaves a store from a newer version, and a Penpa+ cookie, as they are on both pages (#1004)', async () => {
     const newer = '{"version":2,"settings":{"theme":"dark"}}'
     const { context, page, errors } = await openSolvePage(browser(), AKARI_SOLVE, {
-      served: true, look: 'new', storage: { [SETTINGS_KEY]: newer }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
+      served: true, look: 'new', storage: { [SETTINGS_KEY]: newer, 'chinstrap-solve-theme-v1': 'dark' }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
     })
     const warnings = []
     page.on('console', (message) => { if (message.type() === 'warning' && message.text().startsWith(SETTINGS_KEY)) warnings.push(message.text()) })
@@ -160,6 +160,7 @@ describe('the settings store (#826)', () => {
       assert.equal(await isDark(page), true, `${address}: the choice holds on the page`)
       assert.notEqual(await savedSetting(page, 'layout'), null, `${address}: the moved card is held`)
       assert.equal((await entries(page))[SETTINGS_KEY], newer, address)
+      assert.equal((await entries(page))['chinstrap-solve-theme-v1'], 'dark', `${address}: the old key is left`)
       assert.equal(warnings.length, 1, `${address}: ${warnings.join('\n')}`)
     }
     assert.deepEqual((await context.cookies()).map(({ name, value }) => [name, value]), [['secondcolor', '3']])
@@ -181,12 +182,12 @@ describe('the settings store (#826)', () => {
   })
 
   const REFUSALS = [
-    ['the storage is full on the first', 'reload', {}],
-    // The desk's next, smaller write makes the store without the old settings, and the move from them never runs again.
-    ['the storage refuses only the first write', 'once', { todo: '#1185' }]
+    ['the storage is full on the first', 'reload'],
+    // The desk's next, smaller write makes the store without the old settings.
+    ['the storage refuses only the first write', 'once']
   ]
-  for (const [when, until, options] of REFUSALS) {
-    it(`carries the old settings over on the next visit when ${when}`, options, async () => {
+  for (const [when, until] of REFUSALS) {
+    it(`carries the old settings over on the next visit when ${when}`, async () => {
       const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, {
         served: true,
         look: 'new',
@@ -201,6 +202,18 @@ describe('the settings store (#826)', () => {
       await context.close()
     })
   }
+
+  it('lets a value the store already holds win over an old key left behind, and takes the rest', async () => {
+    const { context, page } = await open({
+      [SETTINGS_KEY]: '{"version":1,"settings":{"theme":"light"}}',
+      'chinstrap-solve-theme-v1': 'dark',
+      'chinstrap.pinPresets': JSON.stringify(PRESETS)
+    })
+    const { theme, pinPresets } = (await store(page)).settings
+    assert.deepEqual({ theme, pinPresets }, { theme: 'light', pinPresets: PRESETS })
+    assert.deepEqual(Object.keys(await entries(page)).filter((key) => key in OLD_SETTINGS), [])
+    await context.close()
+  })
 
   it('is one store for the Solve page and the Setter page', async () => {
     const { context, page } = await open({})
