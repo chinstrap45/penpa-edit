@@ -109,7 +109,7 @@ describe('a solve link with `o`', () => {
     assert.doesNotMatch(await copiedReplay(opened), /&o=/)
   })
 
-  it('opens on the plain Penpa+ page as the same puzzle as without it', async (t) => {
+  it('opens on the engine page as the same puzzle as without it', async (t) => {
     const link = await solveLink()
     const boardOf = async (data) => {
       const { context, page } = await openPenpa(browser(), `${data}&${PENPA_MARK}`)

@@ -3,7 +3,7 @@
 // from it. Each line the copy changes must occur exactly once in the script, so the copy can never update from prod or send links there.
 // Usage: node live/build-site.mjs <main checkout> <dev checkout> <out>   (`out` must not exist)
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 const USERSCRIPT = 'userscript/penpa-redirect.user.js'
 const NOINDEX = '<meta name="robots" content="noindex">'
@@ -37,10 +37,13 @@ if (!out) throw new Error('usage: node live/build-site.mjs <main checkout> <dev 
 // Made before anything is written, so a refusal leaves no folder to deploy.
 const script = devScript(await readFile(join(devCheckout, USERSCRIPT), 'utf8'))
 
+// The live tests' engine page is no page of either site.
+const isDeployed = (path) => basename(path) !== 'engine-test.html'
+
 await mkdir(out)
-await cp(join(main, 'docs'), out, { recursive: true })
+await cp(join(main, 'docs'), out, { recursive: true, filter: isDeployed })
 const devDocs = join(out, 'dev')
-await cp(join(devCheckout, 'docs'), devDocs, { recursive: true })
+await cp(join(devCheckout, 'docs'), devDocs, { recursive: true, filter: isDeployed })
 for (const name of await readdir(devDocs, { recursive: true })) {
   if (!name.endsWith('.html')) continue
   const path = join(devDocs, name)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -22,7 +22,7 @@ after(() => rmSync(scratch, { recursive: true, force: true }))
 function build (main, dev) {
   const out = join(mkdtempSync(join(scratch, 'out-')), 'site')
   const run = spawnSync(process.execPath, [BUILDER, main, dev, out], { encoding: 'utf8' })
-  return { ...run, read: (path) => readFileSync(join(out, path), 'utf8') }
+  return { ...run, read: (path) => readFileSync(join(out, path), 'utf8'), has: (path) => existsSync(join(out, path)) }
 }
 
 const page = (name) => `<!DOCTYPE html>\n<html>\n  <head>\n    <title>${name}</title>\n  </head>\n  <body><header>${name}</header></body>\n</html>\n`
@@ -30,6 +30,7 @@ const sample = (name, userscript = USERSCRIPT) => tree({
   'docs/index.html': page(name),
   'docs/ui/inner.html': page(name),
   'docs/js/a.js': `// ${name}\n`,
+  'docs/engine-test.html': page(name),
   'userscript/penpa-redirect.user.js': userscript
 })
 
@@ -44,6 +45,10 @@ describe('the site builder', () => {
     assert.equal(built.read('ui/inner.html'), page('prod'))
     assert.equal(built.read('js/a.js'), '// prod\n')
     assert.equal(built.read('dev/js/a.js'), '// dev\n')
+  })
+
+  it('leaves the live tests\' engine page out of both sites', () => {
+    assert.deepEqual(['engine-test.html', 'dev/engine-test.html'].filter(built.has), [])
   })
 
   it('marks every dev page noindex, and no prod page', () => {
