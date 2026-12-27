@@ -270,8 +270,7 @@ describe('the page\'s controls', () => {
       const page = await openSetter({ viewport })
       await assertHeaderFits(page, 'the first tool')
       assert.deepEqual((await placesOf(page)).boardRight.slice(1), SETTER_VIEW_CONTROLS)
-      const widthOf = async (name) => (await controlButton(page, name).boundingBox()).width
-      assertNear(await widthOf('Show Solution'), await widthOf('Zoom in'), 'the eye is an icon alone, its name not drawn')
+      assertNear((await page.locator('.ui-solution-toggle > span').boundingBox()).width, 1, 'the width of the eye\'s name, clipped away')
       assert.equal(await isToolNameWhole(page), true)
     })
   }
