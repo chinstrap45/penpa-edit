@@ -8059,6 +8059,10 @@ class Puzzle {
   }
 
   draw_cursol () {
+    this.outline_strokes(() => this.stroke_cursol())
+  }
+
+  stroke_cursol () {
     const edit_mode = this.mode[this.mode.qa].edit_mode
     /* cursol */
     if (((edit_mode === 'number' && !this.number_multi_enabled()) || edit_mode === 'symbol') && this.point[this.cursol]) {

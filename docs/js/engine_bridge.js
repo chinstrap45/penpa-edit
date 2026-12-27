@@ -35,27 +35,6 @@
     }
   }
 
-  // ---- The selection and cursor outlines: blue over a white hairline, with no glow, since red means a cell that breaks a rule.
-  const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
-  const HAIRLINE_COLOUR = 'oklch(1 0 0)'
-  const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
-  // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red.
-  for (const name of ['draw_cursol']) {
-    const penpaDraw = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      const penpaStroke = this.ctx.stroke
-      function strokeSelection (...path) {
-        for (const pass of [
-          { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH },
-          { strokeStyle: SELECTION_COLOUR }
-        ]) {
-          withFields(this, { ...pass, shadowColor: Color.TRANSPARENTBLACK }, () => penpaStroke.apply(this, path))
-        }
-      }
-      return withFields(this.ctx, { stroke: strokeSelection }, () => penpaDraw.apply(this, arguments))
-    }
-  }
-
   // A link is written at the cell size the puzzle came with (`link_size`), never the fitted size; the stored `displaysize` at the
   // fitted size, at most PENPA_CELL_SIZE_MAX, since index.html clamps a larger one with its max-size message.
   // MVP gap: this assumes every link and the stored progress text leave through Puzzle.__export_text_shared and the setting
