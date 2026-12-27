@@ -125,7 +125,7 @@ describe('the Setter page\'s Share dialog', () => {
       await waitForDesk(again.page)
       assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo()),
         { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE })
-      await barButton(again.page, 'Share').click()
+      await controlButton(again.page, 'Share').click()
       assert.equal(await shareDialog(again.page).getByLabel('Message when solved').inputValue(), MESSAGE)
       const shown = await again.page.evaluate(puzzleInPage)
       assert.deepEqual({ answers: shown.answers, solveMode: shown.solveMode }, { answers: 1, solveMode: false })
