@@ -203,7 +203,8 @@
     const toolOptions = el('div', { class: 'ui-toolopts' })
     const picker = el('div', { class: 'ui-picker' }, [input, list])
     window.floatList(input, list)
-    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions)
+    const characters = window.characterPicker.create(body)
+    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, characters.node)
 
     let open = false
     const modeHeights = new Map()
@@ -376,6 +377,7 @@
           showCurrent()
         }
         renderToolOptions(toolOptions, tool, shown)
+        characters.show(tool.mode === 'number')
       },
       // In place: a redraw would close a colour picker that is open.
       showPictures (versions) {
@@ -388,12 +390,14 @@
         return tallestOf(modeHeights, sized, `${width}/${getComputedStyle(body).fontSize}`, (unseen) => {
           const probe = probeOf(body, width)
           const options = el('div', { class: 'ui-toolopts' })
-          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options)
+          const characters = el('div', { class: 'ui-characters-row' }, [window.characterPicker.toggleButton()])
+          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, characters)
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
             const versions = tool.mode === 'symbol' ? engine.listVersions(tool.submode) : null
             renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null, versions, version: null })
+            characters.hidden = tool.mode !== 'number'
             return probe.offsetHeight
           })
           probe.remove()

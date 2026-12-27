@@ -84,6 +84,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   (`docs/ui/tool-cards.js`, from the Engine API's `listVersions`). A click chooses the version a board click places, the first
   until one is picked, each Shape keeping its own until the page closes (`Puzzle.chosenVersions`); on a shape built from parts
   a click switches that part at the cursor.
+- **Character picker**: the Mode card's way to enter any character with the Number tool (`docs/ui/character-picker.js`,
+  through the Engine API's `enterText`): sets to click, the characters used lately and a box to type or paste text. It is
+  folded until its button is pressed.
 - **Symbol entry**: a symbol of the Mode card's tree that comes in several sizes or colours; its sizes or colours are its variants,
   one level below it, each a tool.
 - **Desk**: the solve page's work area, the whole window, holding the cards in three docked columns that fill it: a side
