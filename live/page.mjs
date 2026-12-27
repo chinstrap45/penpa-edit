@@ -242,7 +242,7 @@ export const controlButton = (page, name) => {
   const buttons = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button')
   const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
   // An icon with text in it adds that text to the button's own, so an icon button is also found by its name span.
-  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
+  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('span:not([slot])', { hasText }) }))
 }
 
 const itemText = (item) => ({ hasText: new RegExp(`^\\s*${item}\\s*$`) })

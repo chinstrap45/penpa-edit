@@ -630,14 +630,15 @@ describe('the header and corner buttons', () => {
       await setTheme(page, theme)
       await addContrastHelpers(page)
       for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
-        await controlButton(page, name).focus()
+        // The options arrow is a plain button, with no shadow tree.
+        await controlButton(page, name).or(page.getByRole('button', { name: 'Board coordinates options', exact: true }).and(page.getByRole('button', { name, exact: true }))).focus()
         await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
         await page.keyboard.press('Tab')
         await animationsDone(page)
         const ring = await page.evaluate(() => {
           const { parse, over, ratio } = window.__helpers()
           const host = document.activeElement
-          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
           const ground = window.__groundOf(host.parentElement, parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
         })
