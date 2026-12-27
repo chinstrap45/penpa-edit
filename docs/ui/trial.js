@@ -42,5 +42,37 @@
     }
   }
 
-  window.trial = { createTrial }
+  // What a page's trial buttons do. `undoTo` takes the history back to a length; `onChange` hears each act end.
+  function createTrialRun ({ historyLength, undoTo, onChange }) {
+    const trial = createTrial()
+    function keep (count) {
+      trial.keep(count)
+      onChange()
+    }
+    // Undoes through the engine's own undo, so what it takes back goes to the redo stack as a plain undo's would.
+    function discard (count) {
+      const start = trial.discard(count)
+      if (start !== null) {
+        undoTo(start)
+      }
+      onChange()
+    }
+    return {
+      get depth () {
+        return trial.depth
+      },
+      try () {
+        trial.try(historyLength())
+        onChange()
+      },
+      keep: () => keep(1),
+      discard: () => discard(1),
+      keepAll: () => keep(trial.depth),
+      discardAll: () => discard(trial.depth),
+      sync: () => trial.sync(historyLength()),
+      clear: trial.clear
+    }
+  }
+
+  window.trial = { createTrial, createTrialRun }
 })()

@@ -9,7 +9,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
 - **Page template**: `live/solve.template.html`, the solve page as it ships with a `{{js/<file>}}` mark where each inlined script goes. `solve.html` is built from it, and `edit.html` and `phone.html` from that. `docs/index.html` is no page: it forwards a link to one.
 - **Phone page**: `docs/phone.html`, the solve page for a phone (spec #1131), with a layout of its own and no **Desk** or **Card**: the board, the **Key area** under it and the **Bar** at the bottom. It shares the engine, the **Settings store** and **Solve progress** with `solve.html`. It is opened by its own address: a phone that opens any other page goes to upstream's site.
-- **Bar**: the phone page's five places, Undo, Redo, Try, Tools and Menu, always in that order at the bottom of the screen. One that does nothing now is dimmed.
+- **Bar**: the phone page's five places, Undo, Redo, Try, Tools and Menu, always in that order at the bottom of the screen. One that does nothing now, or would change a hidden board, is dimmed. After a solve Try's place shows the time.
 - **Key area**: the part of the phone page between the board and the **Bar**, at least 216 px high whatever the board.
 - **Keypad**: the twelve squares, three across, in the phone page's **Key area**: the digits in a phone's order with Letters and erase, a Shape's versions, or a tool's colours and styles (`docs/ui/keypad.js`). A tool with digits or versions has its colours and styles behind a second tap on its **Pinned mode**; choosing one brings the keys back, unless the tool has two kinds of choice ("On edges" is not one).
 - **Pinned modes**: the first eight **pins**, beside the **Keypad** in one column for four or fewer and two for more (`docs/ui/mode-column.js`). The one in use has a strip along its bottom in its current colour or style, with an arrow, only where a second tap opens its choices. Holding one opens a **Sheet** with its full name and Unpin, whose Undo stands in the place it had.
@@ -158,7 +158,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the
   history length, depth); Discard takes the history back with the Bridge's `undoTo`.
 - **Stage**: one Try's mark in a trial, ended by Keep, Discard, Restart, or an undo by hand to before it; the trial strip at the top of the
-  Board card shows how many are on as "Trial <n>". The Trial model holds each Stage as the history length its Try was pressed at:
+  Board card shows how many are on as "Trial <n>". On the **Phone page** the strip is under the board where the keys leave it room; elsewhere the
+  **Bar** takes the Try colour and Try opens Keep and Discard in a **Sheet**. A solve there ends every Stage and keeps what was entered. The Trial model holds each Stage as the history length its Try was pressed at:
   Discard undoes to that length with `undoTo`, and an undo by hand to below it ends the Stage.
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up; the solve page always
   ends it (key-up, a lost window, a hidden tab, a dialog, Tab or a tool picked).
