@@ -2,7 +2,7 @@
 // fail there. Every other live file runs in it, a new one too.
 
 export function inFirefoxRun (name = process.env.PENPA_BROWSER) {
-  if (name && name !== 'firefox') throw new Error(`PENPA_BROWSER is firefox or unset, not ${name}`)
+  if (name && !['firefox', 'webkit'].includes(name)) throw new Error(`PENPA_BROWSER is firefox, webkit or unset, not ${name}`)
   return name === 'firefox'
 }
 

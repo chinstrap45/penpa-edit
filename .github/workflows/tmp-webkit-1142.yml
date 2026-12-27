@@ -1,0 +1,18 @@
+name: tmp WebKit 1142
+on:
+  push:
+    branches: [implement-1142]
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git master:refs/remotes/upstream/master
+      - uses: ./.github/actions/setup-tests
+        with:
+          browser: webkit
+      - env:
+          PENPA_BROWSER: webkit
+        run: node live/run-live.mjs
