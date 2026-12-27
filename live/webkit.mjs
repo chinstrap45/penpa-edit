@@ -14,7 +14,7 @@ export const webKitFiles = (files) => files.filter((file) => PHONE_FILE.test(fil
 
 // Each a test, by the key its file passes to `inWebKit`: `skip` for one that cannot run there, `todo` for a known failure.
 export const TESTS = {
-  installability: { skip: "asks Chromium whether the page can be installed, through newCDPSession" },
+  installability: { skip: 'asks Chromium whether the page can be installed, through newCDPSession' },
   vibration: { skip: 'WebKit has no navigator.vibrate, so the menu offers no choice: the other tests see it gone' },
   'clipboard-read': { skip: 'headless WebKit reads back an empty clipboard after a copy that succeeded' }
 }
