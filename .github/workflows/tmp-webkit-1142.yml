@@ -16,3 +16,20 @@ jobs:
       - env:
           PENPA_BROWSER: webkit
         run: node live/run-live.mjs
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: sudo safaridriver --enable
+      - run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory docs >/dev/null 2>&1 &
+          node live/ios-simulator.mjs http://127.0.0.1:8000 "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-simulator
+          path: ${{ runner.temp }}/shots
