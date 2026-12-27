@@ -295,6 +295,17 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     assert.match(await bare.error.textContent(), /^That is not a puzzle link/)
   })
 
+  it('leaves the focus in the box a solver goes back to after a refused link', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteAndOpen(bare, 'https://puzz.link/p?nurikabe')
+    await bare.error.waitFor()
+    await bare.box.focus()
+    // A "nothing happened" check: a SweetAlert popup gives the focus back 100 ms after it closes.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    assert.equal(await bare.box.evaluate((node) => node.getRootNode().activeElement === node), true)
+  })
+
   it('offers no link to open when the pasted address is not http or https', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())

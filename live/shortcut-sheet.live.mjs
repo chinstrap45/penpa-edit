@@ -225,6 +225,28 @@ describe('the Help sheet and its keyboard shortcuts', () => {
       await settleTo(() => board(page), blank)
     })
 
+    // Pressed in the page, in the task the sheet closes in: a key from outside rarely lands that soon.
+    it('Page: Ctrl+Z undoes the last entry at the moment the sheet closes', async (t) => {
+      const { context, page } = await openSolve()
+      t.after(() => context.close())
+      await page.evaluate(() => pu.mode_set('number'))
+      await clickCell(page, CELL)
+      await page.keyboard.press('3')
+      await settleTo(() => typedDigits(page), ['3'])
+      await openWithQuestionMark(page)
+      // The sheet takes the focus a frame after it opens.
+      await settleTo(() => sheetOf(page).evaluate((sheet) => sheet === document.activeElement), true)
+      await sheetOf(page).evaluate((sheet) => {
+        new MutationObserver(() => {
+          let focused = document.activeElement
+          while (focused.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement
+          focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, composed: true, cancelable: true }))
+        }).observe(sheet, { attributeFilter: ['open'] })
+      })
+      await closeSheet(page)
+      await settleTo(() => typedDigits(page), [])
+    })
+
     it('Page: F4 pauses', async (t) => {
       const { context, page } = await openSolve()
       t.after(() => context.close())
