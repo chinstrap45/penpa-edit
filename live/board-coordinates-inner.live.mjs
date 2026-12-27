@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -560,6 +560,31 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     assert.equal(await inPickMode(), false, 'a press with the secondary button')
     assert.deepEqual(await texts(page, 'column'), range(1, 5), 'nothing was picked')
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('pick'))), false, 'nothing saved')
+    await context.close()
+  })
+
+  it('keeps a pick while a held Shift lends another tool', async () => {
+    const { context, page } = await open()
+    await useTool(page, SELECT_TOOL)
+    await startRange(page)
+    await page.keyboard.down('Shift')
+    await settleTo(() => page.evaluate(() => engine.getState().held), true, 'the tool is lent')
+    await afterChange(page)
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('ui-picking')), true)
+    await page.keyboard.up('Shift')
+    await context.close()
+  })
+
+  it('ends a half-made range completely on a tool change, and the next one starts over', async () => {
+    const { context, page } = await open()
+    const picking = () => page.evaluate(() => [document.documentElement.classList.contains('ui-picking'), document.querySelector('.ui-pick-line').textContent, document.querySelectorAll('.ui-pick-shade').length])
+    await startRange(page)
+    await press(page, 2, 2)
+    assert.deepEqual(await picking(), [true, 'Click the last labelled cell · Escape', 1], 'half made')
+    await useTool(page, { mode: 'number', submode: '1' })
+    await settleTo(picking, [false, '', 0], 'the tool change')
+    await startRange(page)
+    assert.deepEqual(await picking(), [true, 'Click the first labelled cell · Escape', 0], 'the next range')
     await context.close()
   })
 

@@ -13,7 +13,7 @@ jobs:
   seam:
     uses: ./.github/workflows/ci.yml
     with:
-      full-round-trips: true
+      full-replays: true
     # A called workflow's jobs may ask for no more than this grants; CI's `expected-files` job, skipped off a PR, asks
     # for these.
     permissions:
@@ -64,15 +64,3 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/nightly-seam-issue.sh "$RUNNER_TEMP/logs" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${{ needs.seam.result }}" "${{ needs.firefox.result }}"
-
-  ui-corpus-ran:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v6
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/ui-corpus-ran.sh "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

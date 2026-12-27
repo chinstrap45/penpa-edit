@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, readDeskInPage, slotPoint, steady } from './desk-layout.mjs'
+import { DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, slotPoint, readDesk } from './desk-layout.mjs'
 import { addContrastHelpers, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 
 const browser = useBrowser()
@@ -11,8 +11,6 @@ const MOUSE_RIGHT = { left: ['Rules'], right: ['Pinned', 'Mode', 'Mouse', 'Recen
 const ALL_RIGHT = { left: [], right: ['Pinned', 'Mode', 'Recent', 'Rules', 'Mouse'] }
 
 let link
-
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 const dropLine = (page) => page.locator('.ui-drop-line')
 

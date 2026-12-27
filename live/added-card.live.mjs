@@ -11,7 +11,7 @@ const NAMES = [...CARDS, ADDED.title]
 
 let link
 
-const readDesk = (page) => steady(page, readDeskInPage, NAMES)
+const readWithAdded = (page) => steady(page, readDeskInPage, NAMES)
 const storedLayout = (page) => savedSetting(page, 'layout')
 
 const addFilledCard = (page, options = ADDED) => page.evaluate((options) => window.deskReady.then((desk) => {
@@ -39,7 +39,7 @@ describe('a card added by another script', () => {
     const card = page.getByRole('region', { name: ADDED.title, exact: true })
     assert.equal(await card.getByRole('heading', { name: ADDED.title }).count(), 1)
     assert.equal(await card.getByText('A line the script wrote.').count(), 1)
-    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+    assert.deepEqual(dockedFaults(await readWithAdded(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
     assert.deepEqual((await readCardsMenu(page)).find((item) => item.name === ADDED.title), { name: ADDED.title, type: 'checkbox', disabled: false, checked: true })
   })
 
@@ -47,25 +47,25 @@ describe('a card added by another script', () => {
     const page = await open()
     await addFilledCard(page)
     await page.getByRole('button', { name: `Close the ${ADDED.title} card` }).click()
-    assert.equal((await readDesk(page)).cards[ADDED.title], null)
+    assert.equal((await readWithAdded(page)).cards[ADDED.title], null)
     await reload(page)
     await addFilledCard(page)
-    assert.equal((await readDesk(page)).cards[ADDED.title], null)
+    assert.equal((await readWithAdded(page)).cards[ADDED.title], null)
     await toggleInCardsMenu(page, ADDED.title)
-    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+    assert.deepEqual(dockedFaults(await readWithAdded(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
   })
 
   it('keeps the slot it was dragged to, its height and its fold through a reload', async () => {
     const page = await open()
     await addFilledCard(page)
     await moveCard(page, ADDED.title, 'above', 'Mouse')
-    const height = (await readDesk(page)).cards[ADDED.title].h
+    const height = (await readWithAdded(page)).cards[ADDED.title].h
     await dragCardBar(page, ADDED.title, 40)
-    assert.notEqual((await readDesk(page)).cards[ADDED.title].h, height, 'the bar drag changed the height')
+    assert.notEqual((await readWithAdded(page)).cards[ADDED.title].h, height, 'the bar drag changed the height')
     await page.getByRole('button', { name: `Fold the ${ADDED.title} card`, exact: true }).click()
     await pointerAway(page)
     await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).click()
-    const moved = await readDesk(page)
+    const moved = await readWithAdded(page)
     assert.deepEqual(dockedFaults(moved, { left: ['Rules', ADDED.title, 'Mouse'] }), [])
     await page.getByRole('button', { name: `Fold the ${ADDED.title} card`, exact: true }).click()
     // Left where it is, the pointer would hover the Mouse card's fold button as the reloaded page draws it here, before the card is added.
@@ -74,7 +74,7 @@ describe('a card added by another script', () => {
     await addFilledCard(page)
     assert.equal(await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).count(), 1)
     await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).click()
-    assert.deepEqual(await readDesk(page), moved)
+    assert.deepEqual(await readWithAdded(page), moved)
   })
 
   it('leaves a saved layout naming it whole when the script does not add it, and keeps its entries for a later add', async () => {
@@ -92,7 +92,7 @@ describe('a card added by another script', () => {
     const kept = await storedLayout(page)
     assert.deepEqual({ ...kept, deskWidth: saved.deskWidth }, saved)
     await addFilledCard(page)
-    assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules', ADDED.title, 'Mouse'] }), [])
+    assert.deepEqual(dockedFaults(await readWithAdded(page), { left: ['Rules', ADDED.title, 'Mouse'] }), [])
     assert.equal(await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).count(), 1)
   })
 
@@ -101,7 +101,7 @@ describe('a card added by another script', () => {
     await addFilledCard(page)
     await moveCard(page, ADDED.title, 'above', 'Mouse')
     await resetLayoutInSettings(page)
-    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+    assert.deepEqual(dockedFaults(await readWithAdded(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
   })
 
   it('forgets the saved slot of a card no script has added yet on Reset layout', async () => {
@@ -115,7 +115,7 @@ describe('a card added by another script', () => {
     await page.getByRole('button', { name: 'Unfold the Pinned card', exact: true }).click()
     await reload(page)
     await addFilledCard(page)
-    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+    assert.deepEqual(dockedFaults(await readWithAdded(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
   })
 
   it('scrolls inside, down to its least height, in a column short of room', async () => {

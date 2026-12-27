@@ -30,6 +30,8 @@
       "PenpaIO",
       "PenpaProgress",
       "PenpaText",
+      "KEPT_LIMIT",
+      "keptList",
       "PatchRedraw",
       "Puzzle",
       "Puzzle_square",
@@ -100,7 +102,6 @@
     "axe-core": "^4.14.1",
     "fast-check": "^4.10.2",
     "playwright": "^1.64.1",
-    "pngjs": "^7.0.0",
     "standard": "^17.1.2"
   }
 }
