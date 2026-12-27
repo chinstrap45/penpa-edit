@@ -403,6 +403,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 .ui-stylebtn.ui-versionbtn { display: flex; flex-direction: column; align-items: center; height: auto; width: calc(36px * var(--ui-text-scale)); padding: 2px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.1; }
 .ui-versionbtn img { display: block; width: 100%; aspect-ratio: 1; }
+.ui-erase { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.ui-erase[hidden] { display: none; }
+.ui-erase-btn { min-height: calc(24px * var(--ui-text-scale)); padding: 0 8px; font: inherit; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-erase-btn:hover:not(:disabled) { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-erase-btn:disabled { opacity: .45; cursor: default; }
+.ui-erase-btn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 .ui-characters-row { margin-top: 8px; }
 .ui-characters { display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: hidden; max-height: min(360px, var(--ui-list-room, 360px)); }
 .ui-characters > * { flex: none; }
@@ -568,6 +574,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* White in both themes, as the board is: the engine draws its shapes in black. */
 .ui-dark .ui-stylebtn.ui-versionbtn { background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); }
 .ui-dark .ui-stylebtn.ui-versionbtn[aria-pressed="true"] { background: oklch(0.9633 0.0144 264.50); }
+.ui-dark .ui-erase-btn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
 .ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
 .ui-dark .ui-edgebtn[aria-pressed="true"] { background: oklch(0.42 0.02 264); color: oklch(0.96 0.006 264); box-shadow: none; }

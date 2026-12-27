@@ -177,6 +177,51 @@
     R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
   }
 
+  // What the Mode card's erase button says goes, null for a tool with no marks of its own.
+  const ERASED_BY_MODE = {
+    surface: () => 'shading',
+    multicolor: () => 'shading',
+    line: (submode) => (submode === '4' ? 'helper lines' : 'lines'),
+    lineE: (submode) => ({ 4: 'helper edges', 5: 'erased edges' })[submode] ?? 'edge lines',
+    wall: () => 'walls',
+    number: (submode) => (submode === '3' || submode === '9' ? 'corner and side numbers' : 'numbers'),
+    sudoku: (submode) => ({ 2: 'corner marks', 3: 'centre marks' })[submode] ?? 'numbers and centre marks',
+    symbol: () => 'shapes',
+    cage: () => 'cages',
+    special: (submode) => ({ thermo: 'thermos', nobulbthermo: 'thermos without bulbs', arrows: 'sudoku arrows', direction: 'arrows', squareframe: 'rectangle frames', polygon: 'polygons' })[submode]
+  }
+
+  // The Setter page erases a whole layer from its Grid menu.
+  function eraseButtons () {
+    const button = () => el('button', { type: 'button', class: 'ui-erase-btn' })
+    const mode = button()
+    const layer = engine.isSetterPage ? null : button()
+    layer?.append('Erase all my marks')
+    const row = el('div', { class: 'ui-erase' }, [mode, ...(layer ? [layer] : [])])
+    for (const [node, scope] of [[mode, 'mode'], [layer, 'layer']]) {
+      node?.addEventListener('click', () => {
+        engine.erase(scope)
+        node.blur()
+      })
+    }
+    return {
+      row,
+      name (tool) {
+        const what = ERASED_BY_MODE[tool.mode]?.(tool.submode)
+        mode.hidden = !what
+        mode.textContent = what ? `Erase all ${what}` : ''
+        row.hidden = !what && !layer
+      },
+      enable () {
+        for (const [node, scope] of [[mode, 'mode'], [layer, 'layer']]) {
+          if (node) {
+            node.disabled = !engine.canErase(scope)
+          }
+        }
+      }
+    }
+  }
+
   function buildModeCard (body, tools) {
     const input = el('input', {
       type: 'text',
@@ -204,7 +249,8 @@
     const picker = el('div', { class: 'ui-picker' }, [input, list])
     window.floatList(input, list)
     const characters = window.characterPicker.create(body)
-    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, characters.node)
+    const erase = eraseButtons()
+    body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, erase.row, characters.node)
 
     let open = false
     const modeHeights = new Map()
@@ -377,8 +423,10 @@
           showCurrent()
         }
         renderToolOptions(toolOptions, tool, shown)
+        erase.name(tool)
         characters.show(tool.mode === 'number')
       },
+      enableErase: erase.enable,
       // In place: a redraw would close a colour picker that is open.
       showPictures (versions) {
         toolOptions.querySelectorAll('.ui-versionbtn img').forEach((img, i) => {
@@ -391,12 +439,14 @@
           const probe = probeOf(body, width)
           const options = el('div', { class: 'ui-toolopts' })
           const characters = el('div', { class: 'ui-characters-row' }, [window.characterPicker.toggleButton()])
-          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, characters)
+          const probeErase = eraseButtons()
+          probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, probeErase.row, characters)
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
             const versions = tool.mode === 'symbol' ? engine.listVersions(tool.submode) : null
             renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null, versions, version: null })
+            probeErase.name(tool)
             characters.hidden = tool.mode !== 'number'
             return probe.offsetHeight
           })
@@ -454,6 +504,8 @@
       if (picker && toolColour !== null && picker.value !== toolColour) {
         picker.value = toolColour
       }
+      // Before the return below: what there is to erase changes with every edit.
+      mode.enableErase()
       if (now === drawn) {
         if (versions !== drawnVersions) {
           drawnVersions = versions

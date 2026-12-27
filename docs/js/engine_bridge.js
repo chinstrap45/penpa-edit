@@ -1595,6 +1595,42 @@
     return skipped
   }
 
+  // The erased grid lines the link came with, which the solve page keeps the solver's own among, in `pu.pu_q`. The link's text says
+  // them while the board keeps the link's cell ids; after a resize, or for a link with no puzzle text, the undo history says which
+  // the solver added. Null on the Setter page, whose Solution layer takes none.
+  let linkErasures = { p: null, keys: null }
+  function givenErasures () {
+    if (setterPage || pu.mode.qa === 'pu_q') {
+      return null
+    }
+    const erased = Object.keys(pu.pu_q.deletelineE)
+    if (erased.length === 0) {
+      return []
+    }
+    const p = window.penpaLink.param(location.search + location.hash, 'p')
+    if (p !== undefined && !p.startsWith('http') && engine.getOriginalPuzzleId() === engine.getPuzzleId()) {
+      if (linkErasures.p !== p) {
+        const layer = linkLines(p)[3]
+        linkErasures = { p, keys: layer?.startsWith('{') ? Object.keys(JSON.parse(layer).deletelineE ?? {}) : null }
+      }
+      if (linkErasures.keys) {
+        return linkErasures.keys
+      }
+    }
+    const added = new Set(pu.pu_a.command_undo.__a.filter(([list, , value]) => list === 'deletelineE' && value === null).map(([, key]) => String(key)))
+    return erased.filter((key) => !added.has(key))
+  }
+
+  // `scope` is 'mode', what the tool in use draws, or 'layer', every mark on the layer being edited.
+  function marksToErase (scope) {
+    if (scope !== 'mode' && scope !== 'layer') {
+      throw new RangeError(`engine: no erase scope "${String(scope)}"`)
+    }
+    boardCanvas()
+    // MVP gap: `mode_marks` and `layer_marks` read Penpa+'s layer stores.
+    return scope === 'mode' ? pu.mode_marks(givenErasures()) : pu.layer_marks(givenErasures())
+  }
+
   const engine = {
     ready,
 
@@ -2039,6 +2075,20 @@
       }
       pu.redo()
       return true
+    },
+
+    canErase (scope) {
+      return marksToErase(scope).length > 0
+    },
+
+    // Erases `scope`'s marks and their colours, never a given on the solve page, as one undo step. Returns false, changing
+    // nothing, where there is nothing to erase or the solver's pause covers the board.
+    erase (scope) {
+      const marks = marksToErase(scope)
+      if (engine.getTimer().covered) {
+        return false
+      }
+      return pu.erase_marks(marks)
     },
 
     // Clears the solver's entries (never the givens) and the undo history; the clock restarts from zero, running, and a paused board is uncovered.

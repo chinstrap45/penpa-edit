@@ -165,6 +165,8 @@ const MENUS = {
   Puzzle: [['New grid', 'New grid'], ['Load', 'Load a puzzle'], ['Saved puzzles', 'Saved puzzles'], ['Tab set', 'Tab set'], ['Sudoku text', 'Sudoku text'], ['Save image', 'Save image']],
   Grid: [['Transform', 'Transform'], ['Background', 'Background image'], ['Add or remove rows and columns', 'Add or remove rows and columns']]
 }
+// Listed last under its menu, and opens no dialog (live/erase.live.mjs).
+const NO_DIALOG = { Grid: ['Erase Problem layer'] }
 
 describe('the Setter page\'s controls', () => {
   let opened
@@ -185,7 +187,7 @@ describe('the Setter page\'s controls', () => {
   for (const [menu, items] of Object.entries(MENUS)) {
     it(`lists ${items.map(([item]) => item).join(', ')} under ${menu}, each opening its dialog`, async () => {
       await controlButton(page, menu).click()
-      assert.deepEqual(await page.locator('.ui-corner-left wa-dropdown[open] wa-dropdown-item').allTextContents(), items.map(([item]) => item))
+      assert.deepEqual(await page.locator('.ui-corner-left wa-dropdown[open] wa-dropdown-item').allTextContents(), [...items.map(([item]) => item), ...(NO_DIALOG[menu] ?? [])])
       await page.keyboard.press('Escape')
       await setterMenuItem(page, items[0][0]).waitFor({ state: 'hidden' })
       for (const [item, label] of items) {
