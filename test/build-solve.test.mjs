@@ -86,8 +86,9 @@ describe('the phone page build', () => {
   it('loads nothing of the desktop and forwards nobody', () => {
     const loaded = [...read('phone.html').matchAll(/"\.\/(ui\/[^"]+)"/g)].map((match) => match[1])
     assert.deepEqual(loaded, [
-      'ui/phone.css', 'ui/ui-kit.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
-      'ui/board-touch.js', 'ui/rules-card.js', 'ui/phone-sheet.js', 'ui/keypad.js', 'ui/mode-column.js', 'ui/phone.js'
+      'ui/phone.css', 'ui/ui-kit.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/preset-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
+      'ui/board-touch.js', 'ui/rules-card.js', 'ui/phone-sheet.js', 'ui/keypad.js', 'ui/mode-column.js',
+      'ui/preset-sheet.js', 'ui/tools-page.js', 'ui/phone.js'
     ])
     assert.doesNotMatch(read('phone.html'), /forwardPhone\(\);/)
   })

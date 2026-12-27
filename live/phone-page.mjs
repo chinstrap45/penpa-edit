@@ -59,3 +59,40 @@ export async function tapCell (page, row, column) {
   await page.touchscreen.tap(x, y)
   await afterChange(page)
 }
+
+export const MODES = {
+  Digits: 'sudoku/1',
+  'Corner marks': 'sudoku/2',
+  'Shade cells': 'surface/',
+  'Line + edge ×': 'combi/linex',
+  Number: 'number/1',
+  Stars: 'symbol/star',
+  Thermometer: 'special/thermo',
+  Wall: 'wall/',
+  'Colour selected cells': 'multicolor/'
+}
+export const toolOf = (name) => {
+  const [mode, submode] = MODES[name].split('/')
+  return { mode, submode: submode || null, style: null }
+}
+export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))
+const LAST_PINS_KEY = 'chinstrap.pins-last'
+
+export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
+export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
+export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
+// A mode's button is named by the mode, and what a tap on it opens after a comma.
+export const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has: page.getByText(name, { exact: true }) })
+export const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
+
+// The page on a 9x9 board unless told, with the modes named as its pins and the first in use.
+export async function openWithPins (t, browser, names, { board = { size: 9 }, ...options } = {}) {
+  const stored = JSON.stringify({ pins: names.map(toolOf), colours: {} })
+  const page = await openPhone(t, browser, await boardLink(browser, board), {
+    setup: (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) }, [LAST_PINS_KEY, stored]),
+    ...options
+  })
+  await useTool(page, names[0])
+  await settleTo(() => modeNames(page), names.slice(0, 8))
+  return page
+}

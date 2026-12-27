@@ -1,11 +1,11 @@
-// The first pins beside the keypad, in one column or two. A tap picks one, a tap on the one in use opens or closes its choices in the
-// keypad, and a hold shows its full name and Unpin.
+// The first pins beside the keypad, in one column or two, and the tool in use where it is none of them. A tap picks one, a tap on the
+// one in use opens or closes its choices in the keypad, and a hold shows its full name and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, undoBar } = window.uiKit
-  const { findTool, toolKey, toolCall, chipTooltip } = window.toolGuide
+  const { findTool, toolKey, toolCall, toolRef, chipTooltip, placeTool } = window.toolGuide
   const { createFollower } = window.pinList
   const { inkOn, styleSample } = window.stylePictures
 
@@ -24,7 +24,7 @@
     let removed = null
     let drawn = ''
 
-    const nameOf = (pin) => chipTooltip(findTool(tools, pin), false)
+    const nameOf = (pin) => placeTool(findTool(tools, pin)).plainName
     const fullNameOf = (pin) => chipTooltip(findTool(tools, pin), true)
 
     function unpin (pin) {
@@ -36,10 +36,15 @@
     }
 
     function openHeld (pin) {
-      const button = el('button', { type: 'button', class: 'ph-row' }, ['Unpin'])
+      const isPinned = pins.has(pin)
+      const button = el('button', { type: 'button', class: 'ph-row' }, [isPinned ? 'Unpin' : 'Pin'])
       button.addEventListener('click', () => {
         window.phoneSheet.close()
-        unpin(pin)
+        if (isPinned) {
+          unpin(pin)
+        } else {
+          pins.toggle(pin)
+        }
       })
       window.phoneSheet.open(fullNameOf(pin), [button])
     }
@@ -125,6 +130,9 @@
         places.splice(removed.at, 0, removed.pin)
       }
       const shown = places.slice(0, PLACES)
+      if (findTool(tools, current) && !shown.some((place) => toolKey(place) === toolKey(current))) {
+        shown[Math.min(shown.length, PLACES - 1)] = toolRef(current)
+      }
       const removedKey = removed && toolKey(removed.pin)
       const signature = JSON.stringify([shown.map(toolKey), removedKey, toolKey(current), current.style, keypad.choicesBehind(), keypad.isChoosing()])
       if (signature === drawn) {
@@ -139,5 +147,5 @@
     return { node, draw }
   }
 
-  window.modeColumn = { createModeColumn }
+  window.modeColumn = { createModeColumn, PLACES }
 })()

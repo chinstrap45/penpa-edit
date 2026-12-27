@@ -553,6 +553,56 @@
     return roots.filter((root) => root.children.length)
   }
 
+  // The groups with Sudoku's own tools in one of their own, first, on a grid that has them.
+  function toolTreeSudokuFirst (tools) {
+    const roots = toolTree(tools)
+    const holder = roots.find((root) => root.children.some(isSudoku))
+    if (!holder) {
+      return roots
+    }
+    const sudoku = holder.children.find(isSudoku)
+    holder.children = holder.children.filter((child) => child !== sudoku)
+    return [sudoku, ...roots.filter((root) => root.children.length)]
+  }
+  const isSudoku = ({ children }) => children.length > 0 && children.every(({ tool }) => tool?.mode === 'sudoku')
+
+  const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
+
+  // The `leaves` a search finds, as a map to `{ score, oldName }`: the lowest score is the best match, and `oldName` is the Penpa+ name
+  // that explains a match the tool's own label does not hold, null where it does. Null for a search with no word in it.
+  function searchTools (leaves, text) {
+    const words = searchWords(text)
+    if (!words.length) {
+      return null
+    }
+    const exact = matchesOf(leaves, words, false)
+    return exact.size ? exact : matchesOf(leaves, looseWords(text), true)
+  }
+
+  function matchesOf (leaves, words, isLoose) {
+    const asText = (names) => (isLoose ? looseText(names) : names.join(' ').toLowerCase())
+    const holds = (names) => matchesSearch(asText(names), words)
+    const typed = words.join(isLoose ? '' : ' ')
+    const starts = (names) => names.some((name) => asText([name]).startsWith(typed))
+    // A name the row shows beats one it hides, so "cage" picks Cage Killer before Frame lines (Penpa+'s "Cage Lines").
+    function scoreOf ({ shownNames, hiddenNames, subgroupNames, groupName }) {
+      const own = [...shownNames, ...hiddenNames]
+      const tiers = [
+        () => starts(shownNames),
+        () => starts(hiddenNames),
+        () => holds(shownNames),
+        () => holds(own),
+        () => holds([...own, ...subgroupNames]),
+        () => holds([...own, ...subgroupNames, groupName])
+      ]
+      const tier = tiers.findIndex((isIn) => isIn())
+      return tier < 0 ? tiers.length : tier
+    }
+    const oldNameOf = ({ label, oldNames }) => (holds([label]) ? null : oldNames.find((name) => holds([name])) ?? null)
+    return new Map(leaves.filter((leaf) => matchesSearch(isLoose ? leaf.looseText : leaf.text, words))
+      .map((leaf) => [leaf, { score: scoreOf(leaf), oldName: oldNameOf(leaf) }]))
+  }
+
   const ORIENTATION_NAMES = {
     R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
   }
@@ -573,5 +623,5 @@
     ]
   }
 
-  window.toolGuide = { toolTree, optionGroups, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, searchTools, optionGroups, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

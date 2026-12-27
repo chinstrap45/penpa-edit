@@ -6,11 +6,14 @@
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
   const { openPins } = window.pinList
+  const { toolTreeSudokuFirst } = window.toolGuide
+  const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
   const { boardTouch, boardView, phoneSheet } = window
 
   const BOARD_MARGIN_PX = 6
+  const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
@@ -55,10 +58,13 @@
     phoneSheet.open('Menu', [rules, themeRow()])
   }
 
+  const isOnTools = () => part('page').classList.contains('is-on-tools')
+
+  // On the Tools page a change of the board would go unseen.
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    place('undo').disabled = !canUndo
-    place('redo').disabled = !canRedo
+    place('undo').disabled = isOnTools() || !canUndo
+    place('redo').disabled = isOnTools() || !canRedo
   }
 
   function sayNotSaved (what) {
@@ -67,9 +73,44 @@
     }
   }
 
-  function mountKeys () {
-    const tools = engine.listTools()
-    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+  function mountTools (tools, pins) {
+    const spot = place('tools')
+    const toolsFace = spot.innerHTML
+    const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
+      engine.setTool({ mode, submode })
+      showBoard()
+    })
+    // Android's Back. Not every browser has one.
+    let back = null
+
+    function show (isTools) {
+      part('page').classList.toggle('is-on-tools', isTools)
+      spot.innerHTML = isTools ? BOARD_FACE : toolsFace
+      renderBar()
+    }
+
+    function showBoard () {
+      back?.destroy()
+      back = null
+      page.close()
+      show(false)
+    }
+
+    function showTools () {
+      if (window.CloseWatcher) {
+        back = new window.CloseWatcher()
+        back.addEventListener('close', showBoard)
+      }
+      page.open()
+      show(true)
+    }
+
+    part('bar').before(page.node)
+    spot.addEventListener('click', () => (isOnTools() ? showBoard() : showTools()))
+    spot.disabled = false
+  }
+
+  function mountKeys (tools, pins) {
     const keypad = createKeypad(tools, () => modes.draw())
     const modes = createModeColumn(tools, pins, keypad)
     part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
@@ -110,7 +151,10 @@
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
     mountTouch(board)
-    mountKeys()
+    const tools = engine.listTools()
+    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    mountKeys(tools, pins)
+    mountTools(tools, pins)
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', openMenu)
@@ -118,8 +162,8 @@
     engine.on('change', renderBar)
     renderBar()
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
-    // Under a sheet a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey(() => phoneSheet.isOpen() ? 'browser' : undefined)
+    // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
+    engine.onKey(() => phoneSheet.isOpen() || isOnTools() ? 'browser' : undefined)
     openRulesOnce()
   }
 

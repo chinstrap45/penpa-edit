@@ -1,0 +1,300 @@
+// The phone page's Tools page and its presets, by touch. Live, since Node lays out no page, sends no Back and opens no desktop page on
+// what the phone saved.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { readEngineState } from './canonical-state.mjs'
+import { addContrastHelpers, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLink, key, mode, modeNames, MODES, openWithPins, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
+import { settleTo } from './settle.mjs'
+
+/* global engine */
+
+const browser = useBrowser()
+
+const toolsPage = (page) => page.getByRole('region', { name: 'Tools', exact: true })
+const button = (page, name) => toolsPage(page).getByRole('button', { name, exact: true })
+const group = (page, name) => toolsPage(page).getByRole('group', { name, exact: true })
+const foldRow = (page, name) => group(page, name).getByRole('button', { name, exact: true })
+const isOpen = (page, name) => foldRow(page, name).getAttribute('aria-expanded')
+const search = (page) => toolsPage(page).getByRole('textbox', { name: 'Search tools' })
+const pinnedSection = (page) => toolsPage(page).getByRole('region', { name: 'Pinned' })
+const pinnedNames = (page) => pinnedSection(page).locator('.ph-tool-name').allInnerTexts()
+const found = (page) => toolsPage(page).getByRole('region', { name: 'Found' }).getByRole('button')
+const toolNow = (page) => page.evaluate(() => { const { mode, submode } = engine.getTool(); return `${mode}/${submode ?? ''}` })
+
+async function openTools (t, names, options) {
+  const page = await openWithPins(t, browser(), names, options)
+  await place(page, 'Tools').tap()
+  await toolsPage(page).waitFor()
+  return page
+}
+
+// The desktop page on the same puzzle, in the same browser.
+async function openDesktop (page) {
+  const desktop = await page.context().newPage()
+  await desktop.setViewportSize({ width: 1400, height: 900 })
+  await desktop.goto(`${PENPA_ORIGIN}/solve.html${await boardLink(browser(), { size: 9 })}`)
+  await desktop.evaluate(() => window.deskReady)
+  return desktop
+}
+
+describe('the bar on the Tools page', () => {
+  it('keeps its five places, reads Board, dims Undo, Redo and Try, and Board goes back', async (t) => {
+    const page = await openWithPins(t, browser(), ['Shade cells', 'Digits'])
+    await tapCell(page, 0, 0)
+    await tapCell(page, 1, 1)
+    await place(page, 'Undo').tap()
+    const bar = () => page.locator('.ph-bar button').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.disabled, node.getBoundingClientRect().left]))
+    await settleTo(() => place(page, 'Redo').isEnabled(), true)
+    const onBoard = await bar()
+    assert.deepEqual(onBoard.map(([name, isDim]) => [name, isDim]).filter(([name]) => name !== 'Try'), [['Undo', false], ['Redo', false], ['Tools', false], ['Menu', false]])
+    await place(page, 'Tools').tap()
+    const onTools = onBoard.map(([name, , left]) => name === 'Tools' ? ['Board', false, left] : [name, name !== 'Menu', left])
+    await settleTo(bar, onTools)
+    assert.equal(await page.getByRole('region', { name: 'Board', exact: true }).isVisible(), false, 'the board is hidden')
+    await place(page, 'Board').tap()
+    await settleTo(bar, onBoard)
+    assert.equal(await toolsPage(page).isVisible(), false)
+  })
+
+  it('goes back on Back too, a sheet over the page first, and again after a way back by Board', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await place(page, 'Board').tap()
+    await place(page, 'Tools').tap()
+    await button(page, 'Presets').tap()
+    await sheet(page, 'Presets').waitFor()
+    // The browser's close request, which Android's Back sends too.
+    await page.keyboard.press('Escape')
+    await settleTo(() => sheetCount(page), 0)
+    assert.equal(await toolsPage(page).isVisible(), true)
+    await page.keyboard.press('Escape')
+    await settleTo(() => toolsPage(page).isVisible(), false)
+    await place(page, 'Tools').waitFor()
+  })
+})
+
+describe('a tool on the Tools page', () => {
+  it('is there for each tool of the engine\'s list, which the Mode card shows, and a tap chooses it', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    const { listed, chosen } = await page.evaluate(() => {
+      const keyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
+      return {
+        listed: engine.listTools().map(keyOf),
+        chosen: [...document.querySelectorAll('.ph-folds .ph-tool')].map((node) => {
+          node.click()
+          return keyOf(engine.getTool())
+        })
+      }
+    })
+    assert.ok(listed.length > 100, `${listed.length} tools`)
+    assert.deepEqual(chosen.sort(), listed.sort())
+  })
+
+  it('is in use on the board after a tap, beside the keys though not pinned, and marks a cell', async (t) => {
+    const page = await openTools(t, ['Digits', 'Shade cells'])
+    await foldRow(page, 'Symbols and marks').tap()
+    await foldRow(page, 'Shapes').tap()
+    await button(page, 'Circle M').tap()
+    await settleTo(() => toolsPage(page).isVisible(), false)
+    await settleTo(() => modeNames(page), ['Digits', 'Shade cells', 'Circle M'])
+    assert.equal(await mode(page, 'Circle M').getAttribute('aria-pressed'), 'true')
+    await key(page, 'Version 2').tap()
+    await tapCell(page, 1, 1)
+    await settleTo(async () => Object.values((await page.evaluate(readEngineState)).pu_a.symbol).map(([version, name]) => [version, name]), [[2, 'circle_M']])
+    await place(page, 'Tools').tap()
+    assert.equal(await button(page, 'Circle M').getAttribute('aria-pressed'), 'true')
+  })
+
+  it('is chosen from the pins with the style it had', async (t) => {
+    const page = await openTools(t, ['Shade cells', 'Digits'])
+    await place(page, 'Board').tap()
+    await key(page, 'blue').tap()
+    await place(page, 'Tools').tap()
+    await pinnedSection(page).getByRole('button', { name: 'Digits' }).tap()
+    await settleTo(() => mode(page, 'Digits').getAttribute('aria-pressed'), 'true')
+    await place(page, 'Tools').tap()
+    await pinnedSection(page).getByRole('button', { name: 'Shade cells' }).tap()
+    await settleTo(() => key(page, 'blue').getAttribute('aria-pressed'), 'true')
+  })
+})
+
+describe('the groups', () => {
+  it('are folded, Sudoku first, and each opens and folds by itself, also through a search and a visit to the board', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    const rows = () => toolsPage(page).locator('.ph-fold-row:visible').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.ariaExpanded]))
+    const folded = [
+      'Sudoku', 'Shading and colour', 'Lines through cells', 'Edges and walls', 'Numbers and letters', 'Symbols and marks', 'Objects and cages', 'Moving things'
+    ].map((name) => [name, 'false'])
+    assert.deepEqual(await rows(), folded)
+    await foldRow(page, 'Sudoku').tap()
+    await foldRow(page, 'Moving things').tap()
+    const open = folded.map(([name]) => [name, String(['Sudoku', 'Moving things'].includes(name))])
+    assert.deepEqual(await rows(), open)
+    assert.deepEqual(await group(page, 'Sudoku').locator('.ph-tool-name').allInnerTexts(), ['Digits', 'Corner marks', 'Centre marks'])
+    await search(page).fill('cage')
+    await settleTo(rows, [])
+    await button(page, 'Clear the search').tap()
+    await settleTo(rows, open)
+    await place(page, 'Board').tap()
+    await place(page, 'Tools').tap()
+    assert.deepEqual(await rows(), open)
+    await foldRow(page, 'Sudoku').tap()
+    assert.deepEqual([await isOpen(page, 'Sudoku'), await isOpen(page, 'Moving things')], ['false', 'true'])
+  })
+})
+
+describe('the search', () => {
+  it('finds a tool by our name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    const first = { 'corner marks': 'Corner marks', Surface: 'Shade cells', cage: 'Cage', yajilin: 'Shade + line', center: 'Centre marks', linex: 'Line + edge ×', 'genre kakuro': 'Kakuro clue box' }
+    for (const [words, name] of Object.entries(first)) {
+      await search(page).fill(words)
+      await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
+    }
+    await search(page).fill('zzzz')
+    await toolsPage(page).getByText('No tool matches.').waitFor()
+    assert.equal(await found(page).count(), 0)
+  })
+
+  it('writes nothing on the board, and a tool found is chosen by a tap', async (t) => {
+    const page = await openWithPins(t, browser(), ['Digits'])
+    await tapCell(page, 0, 0)
+    await place(page, 'Tools').tap()
+    await search(page).tap()
+    await page.keyboard.type('5 yajilin')
+    await search(page).fill('yajilin')
+    await page.keyboard.press('Enter')
+    await found(page).first().tap()
+    await settleTo(() => toolNow(page), 'combi/yajilin')
+    assert.deepEqual((await page.evaluate(readEngineState)).pu_a.number, {})
+    await place(page, 'Tools').tap()
+    assert.equal(await search(page).inputValue(), '', 'the next visit starts with no search')
+  })
+})
+
+describe('Edit', () => {
+  it('pins, unpins with an Undo and reorders, and the desktop page has the same', async (t) => {
+    const page = await openTools(t, ['Digits', 'Corner marks', 'Wall'])
+    await button(page, 'Edit').tap()
+    await foldRow(page, 'Shading and colour').tap()
+    await button(page, 'Pin Shade cells').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Wall', 'Shade cells'])
+    assert.equal(await button(page, 'Pin Shade cells').getAttribute('aria-pressed'), 'true')
+    await button(page, 'Unpin Corner marks').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Wall', 'Shade cells'])
+    await button(page, 'Undo unpin of Corner marks').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Wall', 'Shade cells'])
+    await button(page, 'Unpin Digits').tap()
+    await button(page, 'Move Shade cells up').tap()
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Shade cells up', 'the same button moves it again')
+    await button(page, 'Move Shade cells up').tap()
+    await button(page, 'Move Corner marks down').tap()
+    await settleTo(() => pinnedNames(page), ['Shade cells', 'Wall', 'Corner marks'])
+    assert.deepEqual([await button(page, 'Move Shade cells up').isDisabled(), await button(page, 'Move Corner marks down').isDisabled()], [true, true])
+    assert.equal(await toolNow(page), 'sudoku/1', 'a tap while editing chooses no tool')
+    await button(page, 'Done').tap()
+    assert.deepEqual(await pinnedNames(page), ['Shade cells', 'Wall', 'Corner marks'])
+    const desktop = await openDesktop(page)
+    await settleTo(() => pinLabels(desktop), ['Surface', 'Wall', 'Sudoku Corner'])
+  })
+
+  it('says which pins have no place beside the keys', async (t) => {
+    const page = await openTools(t, Object.keys(MODES))
+    await button(page, 'Edit').tap()
+    const texts = await toolsPage(page).getByRole('list', { name: 'Pinned, in order' }).locator('.ph-tool-name, .ph-tools-note').allInnerTexts()
+    assert.deepEqual(texts, Object.keys(MODES).toSpliced(8, 0, 'Not beside the keys:'))
+  })
+})
+
+describe('Presets', () => {
+  const inSheet = (page, name) => sheet(page, 'Presets').getByRole('button', { name, exact: true })
+
+  it('loads one, and Undo brings the pins back', async (t) => {
+    const page = await openTools(t, ['Digits', 'Wall'])
+    await button(page, 'Presets').tap()
+    await inSheet(page, 'Sudoku with lines and marks').tap()
+    await settleTo(() => sheetCount(page), 0)
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Centre marks', 'Shade cells', 'Line + edge ×'])
+    await button(page, 'Undo load of Sudoku with lines and marks').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Wall'])
+  })
+
+  it('saves the pins as one, which the desktop page lists and loads, and stars and deletes it with an Undo', async (t) => {
+    const page = await openTools(t, ['Digits', 'Wall'])
+    await button(page, 'Presets').tap()
+    const name = sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' })
+    assert.equal(await inSheet(page, 'Save').isDisabled(), true, 'with no name')
+    await name.fill('Mine')
+    await inSheet(page, 'Save').tap()
+    const inGroup = (title) => sheet(page, 'Presets').getByRole('region', { name: title }).locator('.ph-preset').allInnerTexts()
+    await settleTo(() => inGroup('Your presets'), ['Mine'])
+    await inSheet(page, 'Favourite Mine').tap()
+    await settleTo(() => inGroup('Favourites'), ['Mine'])
+    await inSheet(page, 'Delete preset Mine').tap()
+    await settleTo(() => inSheet(page, 'Mine').count(), 0)
+    await inSheet(page, 'Undo delete of Mine').tap()
+    await settleTo(() => inGroup('Favourites'), ['Mine'])
+    await sheet(page, 'Presets').getByRole('button', { name: 'Close' }).tap()
+
+    const desktop = await openDesktop(page)
+    assert.deepEqual((await readPresets(desktop)).filter((preset) => preset.name === 'Mine').length, 1)
+    await choosePreset(desktop, 'Akari')
+    await settleTo(() => pinLabels(desktop), ['Akari', 'Surface'])
+    await choosePreset(desktop, 'Mine')
+    await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Wall'])
+  })
+
+  it('undoes a save over one of the same name', async (t) => {
+    const page = await openTools(t, ['Digits', 'Wall'])
+    await button(page, 'Presets').tap()
+    const saveAs = async () => {
+      await sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' }).fill('Mine')
+      await inSheet(page, 'Save').tap()
+    }
+    const saved = () => page.evaluate(() => window.presetList.presetGroups().flatMap(({ presets }) => presets).filter((preset) => preset.saved).map(({ tools }) => tools.length))
+    await saveAs()
+    await settleTo(saved, [2])
+    await page.evaluate(() => window.pinList.list.remove(window.pinList.list.at(1)))
+    await saveAs()
+    await settleTo(saved, [1])
+    await inSheet(page, 'Undo save of Mine').tap()
+    await settleTo(saved, [2])
+  })
+})
+
+const LEAST_TARGET_PX = 45
+function targetsInPage (least) {
+  const shown = [...document.querySelectorAll('.ph-tools button, .ph-tools input')].filter((node) => node.checkVisibility())
+  return {
+    small: shown.map((node) => [node.ariaLabel ?? node.textContent, node.getBoundingClientRect()]).filter(([, { width, height }]) => Math.min(width, height) < least).map(([name]) => name),
+    cut: [...document.querySelectorAll('.ph-tool')].filter((node) => node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight).map((node) => node.textContent),
+    wide: [...document.querySelectorAll('.ph-tools, .ph-tools-body')].filter((node) => node.scrollWidth > node.clientWidth).map((node) => node.className),
+    gap: document.querySelector('.ph-bar').getBoundingClientRect().top - document.querySelector('.ph-tools').getBoundingClientRect().bottom
+  }
+}
+
+describe('the Tools page\'s look', () => {
+  it(`has targets of ${LEAST_TARGET_PX} px or more, no name cut and text that reads, in both themes`, async (t) => {
+    const page = await openTools(t, Object.keys(MODES))
+    await addContrastHelpers(page)
+    await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      for (const press of ['Edit', 'Done']) {
+        await button(page, press).tap()
+        assert.deepEqual(await page.evaluate(targetsInPage, LEAST_TARGET_PX), { small: [], cut: [], wide: [], gap: 0 }, `412x${height}, after ${press}`)
+      }
+    }
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      const texts = ['Edit', 'Digits', 'Wall'].map((name) => pinnedSection(page).getByRole('button', { name, exact: true }))
+      const ratios = await Promise.all([...texts, foldRow(page, 'Sudoku')].map(textRatio))
+      await search(page).fill('line')
+      ratios.push(await textRatio(toolsPage(page).locator('.ph-tool-more').first()))
+      await button(page, 'Clear the search').tap()
+      assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
+    }
+  })
+})
