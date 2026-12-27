@@ -89,4 +89,18 @@ describe('the About section in Settings', () => {
     }
     assert.equal(reached.includes(FORK_LINK_TEXT), true, `Shift+Tab reached ${JSON.stringify(reached)}`)
   })
+
+  it('leaves the focus where it is on Ctrl+Tab', async (t) => {
+    const { context, page } = await open('light')
+    t.after(() => context.close())
+    await openSettings(page)
+    await showSection(page, 'About')
+    const link = page.getByRole('link', { name: 'CREDITS.md' })
+    await link.focus()
+    for (const chord of ['Control+Tab', 'Control+Shift+Tab']) {
+      await page.keyboard.press(chord)
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), 'CREDITS.md', chord)
+    }
+  })
 })

@@ -87,10 +87,9 @@
     setTimeout(focusBoard)
   }
 
-  // `before` is what had the focus as Tab was pressed. A Tab with nowhere to go inside the dialog moves it to the body in
-  // Chromium and leaves it where it was in Firefox.
-  function keepFocusIn (dialog, fromEnd, before) {
-    if (dialog.contains(document.activeElement) && focusedElement() !== before) {
+  // A Tab with nowhere to go inside the dialog moves the focus to the body in Chromium and leaves it where it was in Firefox.
+  function keepFocusIn (dialog, fromEnd, focusedAtKeydown) {
+    if (dialog.contains(document.activeElement) && focusedElement() !== focusedAtKeydown) {
       return
     }
     const controls = [...dialog.querySelectorAll(DIALOG_CONTROL)].filter((control) => !control.disabled && control.getAttribute('tabindex') !== '-1' && control.checkVisibility());
@@ -164,12 +163,12 @@
       return answerOfHandlers(e)
     })
 
-    // Tab may leave an open dialog (headless Chromium lets it reach the body). The timeout runs after the browser has moved focus.
+    // The timeout runs after the browser has moved focus. With Ctrl, Alt or Meta, Tab is the browser's or the system's and moves none.
     document.addEventListener('keydown', (e) => {
       const dialog = document.querySelector(OPEN_DIALOG)
-      if (e.key === 'Tab' && dialog) {
-        const before = focusedElement()
-        setTimeout(() => keepFocusIn(dialog, e.shiftKey, before))
+      if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && dialog) {
+        const focused = focusedElement()
+        setTimeout(() => keepFocusIn(dialog, e.shiftKey, focused))
       }
     }, true)
 
