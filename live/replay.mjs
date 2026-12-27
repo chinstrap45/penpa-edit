@@ -81,16 +81,18 @@ export function linkHash (url) {
   return url.slice(url.indexOf('#'))
 }
 
+// The viewport pixel of each place, all in one trip to the page. A place is a `cell` of `pu.centerlist` or a board `point`, and how far
+// from it, `dx` and `dy` in cells. `cellSize` is the board's, in pixels.
+export const placePixels = (page, places) => page.evaluate(placePixelsInPage, places)
+
 export async function pointPixel (page, num) {
-  const board = await page.evaluate((num) => {
-    const { x, y } = pu.point[num]
-    return { x, y }
-  }, num)
-  return page.evaluate(boardPixelInPage, board)
+  const [{ x, y }] = await placePixels(page, [{ point: num }])
+  return { x, y }
 }
 
 export async function cellPixel (page, index) {
-  return pointPixel(page, await page.evaluate((index) => pu.centerlist[index], index))
+  const [{ x, y }] = await placePixels(page, [{ cell: index }])
+  return { x, y }
 }
 
 // `edge` stands for an edge or a corner.
@@ -220,9 +222,12 @@ function isCheckpoint (driver, steps, n) {
 }
 
 // Runs in the page, for a generator or a test aiming at a point; the UI driver aims through `pagePixelInPage`.
-function boardPixelInPage ({ x, y }) {
-  const box = document.getElementById('canvas').getBoundingClientRect()
-  return { x: box.left + x, y: box.top + y }
+function placePixelsInPage (places) {
+  const { left, top } = document.getElementById('canvas').getBoundingClientRect()
+  return places.map(({ cell, point = pu.centerlist[cell], dx = 0, dy = 0 }) => {
+    const { x, y } = pu.point[point]
+    return { x: left + x + dx * pu.size, y: top + y + dy * pu.size, cellSize: pu.size }
+  })
 }
 
 // Where board point `x, y` of a recording, made at RECORDED_CELL_PX px a cell, lies on a board drawn at `size` px a cell.
