@@ -12,6 +12,9 @@
   // The dialog's heading and the menu item that opens it.
   const CHANGE_SIZE_TITLE = 'Add or remove rows and columns'
   const NOTICE_VISIBLE_MS = 8000
+  // Each names its Setter page menu item and the dialog it opens.
+  const SAVE_IMAGE_TITLE = 'Save image'
+  const SUDOKU_TEXT_TITLE = 'Sudoku text'
 
   function el (tag, attrs = {}, children = []) {
     const node = document.createElement(tag)
@@ -443,5 +446,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

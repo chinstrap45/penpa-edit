@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, showPressed } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, showPressed } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
@@ -25,7 +25,8 @@
     eye: EYE,
     eyeStruck: `${EYE}<path class="ui-eye-strike" d="M2.5 13.5l11-11"/>`,
     // A grid with a plus beside it, so it does not read as a zoom control.
-    size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>'
+    size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>',
+    image: '<path stroke-width="1.5" d="M2.5 3h11v10h-11zM2.5 11l3.5-3.5 3 3 2-2 2.5 2.5"/><path d="M10.5 5.9h.01" stroke-width="2.2"/>'
   }
 
   const twoDigits = (n) => String(n).padStart(2, '0')
@@ -45,12 +46,14 @@
   // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it.
   const sizeItem = () => (engine.getSizeChanges().unavailable === null ? [CHANGE_SIZE_TITLE] : [])
 
+  const sudokuTextItem = () => (engine.hasSudokuText() ? [SUDOKU_TEXT_TITLE] : [])
+
   // The Setter page's menus and their items, in order.
-  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set']], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
+  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set', ...sudokuTextItem(), SAVE_IMAGE_TITLE]], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
 
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {
-    const chosen = new Map([[CHANGE_SIZE_TITLE, () => window.changeSize.open()]])
+    const chosen = new Map([[CHANGE_SIZE_TITLE, () => window.changeSize.open()], [SAVE_IMAGE_TITLE, () => window.saveImage.open()]])
     const menus = setterMenuItems()
     window.setterBar = {
       onChoose: (item, open) => {
@@ -386,7 +389,8 @@
     const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
     const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
     const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: openInPenpa }
-    const disableAction = cornerActions(corners.right, [restart, copy, setOwn, ...size, penpa], [penpa, setOwn, ...size, copy, restart])
+    const image = { label: SAVE_IMAGE_TITLE, icon: ICONS.image, run: () => window.saveImage.open() }
+    const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
     root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
@@ -410,8 +414,8 @@
       clock.classList.toggle('is-paused', covered)
       if (cover.hidden === covered) {
         cover.hidden = !covered
-        // A paused board takes no change.
-        ;[restart, ...size].forEach((action) => disableAction(action, covered))
+        // A paused board takes no change, and a picture of it would show what the pause covers.
+        ;[restart, image, ...size].forEach((action) => disableAction(action, covered))
         pausedOff.forEach((body) => body.toggleAttribute('inert', covered))
         renderHistory()
       }

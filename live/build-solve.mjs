@@ -47,6 +47,7 @@ export const EDIT_EDITS = [
             "./ui/transform.js",
             "./ui/background.js",
             "./ui/tab-set.js",
+            "./ui/sudoku-text.js",
 `
   },
   {

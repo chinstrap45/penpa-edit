@@ -162,7 +162,7 @@ const NARROW = { viewport: { width: 1024, height: 768 } }
 
 // Each menu item with the name of the dialog it opens.
 const MENUS = {
-  Puzzle: [['New grid', 'New grid'], ['Load', 'Load a puzzle'], ['Saved puzzles', 'Saved puzzles'], ['Tab set', 'Tab set']],
+  Puzzle: [['New grid', 'New grid'], ['Load', 'Load a puzzle'], ['Saved puzzles', 'Saved puzzles'], ['Tab set', 'Tab set'], ['Sudoku text', 'Sudoku text'], ['Save image', 'Save image']],
   Grid: [['Transform', 'Transform'], ['Background', 'Background image'], ['Add or remove rows and columns', 'Add or remove rows and columns']]
 }
 
@@ -219,6 +219,8 @@ describe('the Setter page\'s dialog footers', () => {
     [item('Background'), 'ui-background', ['Close', 'Remove image']],
     [item('Tab set'), 'ui-tab-set', ['Close', 'Untick all']],
     [item('Transform'), 'ui-transform', ['Close']],
+    [item('Sudoku text'), 'ui-sudoku-text', ['Close', 'Copy', 'Export', 'Import']],
+    [item('Save image'), 'ui-save-image', ['Close', 'Copy image', 'Download']],
     [(p) => controlButton(p, 'Share').click(), 'ui-share', ['Close', 'Test solve']]
   ]
   for (const [open, name, order] of DIALOGS) {

@@ -2,7 +2,7 @@
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
 /* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
-   CONFLICT_OFF_ALL -- progress_autosave.js, class_p.js, settings.js and general.js define them */
+   CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
 
@@ -837,18 +837,24 @@
 
   const penpaSideOf = (side) => PENPA_SIDES[SIZE_SIDES[side].penpa[pu.get_orientation(side[0])]]
 
+  const atPosition = (px) => Math.round(px * POSITION_STEPS_PER_PX) / POSITION_STEPS_PER_PX
+
+  function * drawnCellIds () {
+    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
+      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
+        yield i + j * pu.nx0
+      }
+    }
+  }
+
   // The centres of the drawn cells' columns (`xs`) and rows (`ys`), in canvas px, ascending; blank rows and columns included.
   // MVP gap: Penpa+ draws the cells `i + j * nx0` inside PENPA_MARGIN_CELLS on each side, turned and flipped in place.
   function drawnLines () {
-    const at = (px) => Math.round(px * POSITION_STEPS_PER_PX) / POSITION_STEPS_PER_PX
     const xs = new Set()
     const ys = new Set()
-    for (let j = PENPA_MARGIN_CELLS; j < pu.ny0 - PENPA_MARGIN_CELLS; j++) {
-      for (let i = PENPA_MARGIN_CELLS; i < pu.nx0 - PENPA_MARGIN_CELLS; i++) {
-        const cell = pu.point[i + j * pu.nx0]
-        xs.add(at(cell.x))
-        ys.add(at(cell.y))
-      }
+    for (const id of drawnCellIds()) {
+      xs.add(atPosition(pu.point[id].x))
+      ys.add(atPosition(pu.point[id].y))
     }
     const ascending = (set) => [...set].sort((a, b) => a - b)
     return { xs: ascending(xs), ys: ascending(ys) }
@@ -1247,6 +1253,346 @@
     boardCanvas()
     TRANSFORMS[action].run()
     SavedPuzzles.keep()
+  }
+
+  // ---- The saved picture (#1082): the board drawn again into a canvas or SVG of its own, so the page's board is never touched.
+  // All lengths in CSS px.
+  const PICTURE_STYLE = Object.freeze({ cropPadding: 4, margin: 12, minTextWidth: 360, titlePx: 20, textPx: 14, lineHeight: 1.35 })
+  const PICTURE_FONT_FAMILY = 'sans-serif'
+  // A pixel with a channel under this holds ink on the white picture.
+  const WHITE_LEVEL = 250
+  const SVG_NS = 'http://www.w3.org/2000/svg'
+  const SVG_LIBRARY = 'js/libs/canvas2svg.js'
+  const BLANK = 'The board is blank, so there is nothing to save.'
+
+  let svgLibrary = null
+  function loadSvgLibrary () {
+    svgLibrary ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = SVG_LIBRARY
+      script.onload = () => resolve()
+      script.onerror = () => {
+        svgLibrary = null
+        script.remove()
+        reject(new Error('The part of the page that writes SVG did not load. Check your connection and try again.'))
+      }
+      document.head.append(script)
+    })
+    return svgLibrary
+  }
+
+  // What the page shows of the solver's place on the board, which no picture holds.
+  const NOT_PICTURED = ['draw_selection', 'draw_cursol', 'draw_freecircle']
+
+  // The whole board, drawn into `ctx` in place of the board's own context.
+  // MVP gap: swaps `pu.ctx` and no-ops Penpa+'s selection and cursor draws for one `PatchRedraw.paint`.
+  function paintBoard (ctx, svg) {
+    for (const name of NOT_PICTURED) {
+      pu[name] = () => {}
+    }
+    try {
+      withFields(pu, { ctx }, () => PatchRedraw.paint(pu, svg))
+    } finally {
+      for (const name of NOT_PICTURED) {
+        delete pu[name]
+      }
+    }
+  }
+
+  // The box, in `canvas`'s pixels, round everything on it that is not white, or null when there is nothing.
+  function inkBox (canvas) {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+    let left = canvas.width
+    let top = canvas.height
+    let right = -1
+    let bottom = -1
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] >= WHITE_LEVEL && data[i + 1] >= WHITE_LEVEL && data[i + 2] >= WHITE_LEVEL) {
+        continue
+      }
+      const x = (i / 4) % canvas.width
+      const y = Math.floor(i / 4 / canvas.width)
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    return right < 0 ? null : { left, top, right: right + 1, bottom: bottom + 1 }
+  }
+
+  function rasterBoard () {
+    const canvas = document.createElement('canvas')
+    canvas.width = pu.canvas.width
+    canvas.height = pu.canvas.height
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.scale(pu.resol, pu.resol)
+    paintBoard(ctx, false)
+    return canvas
+  }
+
+  // The lines `text` takes at `width` in `ctx`'s font: its own line breaks kept, a word longer than a line broken.
+  function wrapText (ctx, text, width) {
+    const fits = (line) => ctx.measureText(line).width <= width
+    return text.split('\n').flatMap((paragraph) => {
+      const lines = []
+      let line = ''
+      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+        const longer = line ? `${line} ${word}` : word
+        if (fits(longer)) {
+          line = longer
+          continue
+        }
+        if (line) {
+          lines.push(line)
+        }
+        line = ''
+        for (const char of word) {
+          if (line && !fits(line + char)) {
+            lines.push(line)
+            line = ''
+          }
+          line += char
+        }
+      }
+      lines.push(line)
+      return lines
+    })
+  }
+
+  // Where each part of the picture goes: `board` is `region` (of the drawn board) placed, `lines` the text round it.
+  function pictureLayout (region, { heading, rules }) {
+    const { margin, minTextWidth, titlePx, textPx, lineHeight } = PICTURE_STYLE
+    const info = engine.getInfo()
+    const hasText = (heading && Boolean(info.title || info.author)) || (rules && Boolean(info.rules))
+    const width = hasText ? Math.max(region.width, minTextWidth) : region.width
+    const measure = document.createElement('canvas').getContext('2d')
+    const lines = []
+    let height = 0
+    const addText = (text, size, { bold = false, centred = false } = {}) => {
+      const font = { size, bold, centred }
+      measure.font = canvasFont(font)
+      for (const line of wrapText(measure, text, width - 2 * margin)) {
+        height += size * lineHeight
+        // The baseline, with the line's spare space split over and under the text.
+        lines.push({ ...font, text: line, x: centred ? width / 2 : margin, y: height - size * (lineHeight - 1) })
+      }
+    }
+    if (heading && (info.title || info.author)) {
+      height += margin
+      if (info.title) {
+        addText(info.title, titlePx, { bold: true, centred: true })
+      }
+      if (info.author) {
+        addText(`by ${info.author}`, textPx, { centred: true })
+      }
+      height += margin
+    }
+    const board = { x: (width - region.width) / 2, y: height }
+    height += region.height
+    if (rules && info.rules) {
+      height += margin
+      addText(info.rules.trim(), textPx)
+      height += margin
+    }
+    return { width, height, board, lines }
+  }
+
+  const canvasFont = ({ size, bold }) => `${bold ? 'bold ' : ''}${size}px ${PICTURE_FONT_FAMILY}`
+
+  function pngPicture (raster, region, layout) {
+    const scale = pu.resol
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(layout.width * scale)
+    canvas.height = Math.ceil(layout.height * scale)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = Color.WHITE
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const source = [region.x, region.y, region.width, region.height].map((v) => Math.round(v * scale))
+    ctx.drawImage(raster, ...source, Math.round(layout.board.x * scale), Math.round(layout.board.y * scale), source[2], source[3])
+    ctx.scale(scale, scale)
+    ctx.fillStyle = Color.BLACK
+    for (const line of layout.lines) {
+      ctx.font = canvasFont(line)
+      ctx.textAlign = line.centred ? 'center' : 'left'
+      ctx.fillText(line.text, line.x, line.y)
+    }
+    return new Promise((resolve, reject) => canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error('This browser could not make a picture this large.')), 'image/png'))
+  }
+
+  function svgPicture (region, layout) {
+    const context = new C2S(pu.canvasx, pu.canvasy)
+    // The two drawing calls Penpa+ adds to a canvas context (libs/CanvasRenderingContext2D.ext.js).
+    context.text = CanvasRenderingContext2D.prototype.text
+    context.arrow = CanvasRenderingContext2D.prototype.arrow
+    paintBoard(context, true)
+    const node = (name, attributes) => {
+      const made = document.createElementNS(SVG_NS, name)
+      Object.entries(attributes).forEach(([key, value]) => made.setAttribute(key, value))
+      return made
+    }
+    const { width, height } = layout
+    const svg = node('svg', { width, height, viewBox: `0 0 ${width} ${height}` })
+    const board = document.importNode(new DOMParser().parseFromString(context.getSerializedSvg(true), 'image/svg+xml').documentElement, true)
+    const placed = { x: layout.board.x, y: layout.board.y, width: region.width, height: region.height, viewBox: `${region.x} ${region.y} ${region.width} ${region.height}` }
+    Object.entries(placed).forEach(([key, value]) => board.setAttribute(key, value))
+    svg.append(node('rect', { width, height, fill: Color.WHITE }), board)
+    for (const line of layout.lines) {
+      const text = node('text', {
+        x: line.x,
+        y: line.y,
+        fill: Color.BLACK,
+        'font-family': PICTURE_FONT_FAMILY,
+        'font-size': line.size,
+        'font-weight': line.bold ? 'bold' : 'normal',
+        'text-anchor': line.centred ? 'middle' : 'start'
+      })
+      text.textContent = line.text
+      svg.append(text)
+    }
+    return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
+  }
+
+  async function boardPicture ({ format = 'png', crop = true, heading = false, rules = false } = {}) {
+    boardCanvas()
+    if (format !== 'png' && format !== 'svg') {
+      throw new RangeError(`engine.getPicture: the format is 'png' or 'svg', got ${String(format)}`)
+    }
+    // Penpa+ draws no image it could not load, as when its site refuses the page a copy, so the picture would lack it.
+    // MVP gap: reads `pu.bg_image_data` and `pu.bg_image_canvas`.
+    if (pu.bg_image_data.url && !pu.bg_image_canvas) {
+      throw new Error(`${imageNotLoadedMessage(pu.bg_image_data.url)} The picture would lack it: remove the background image and try again.`)
+    }
+    if (format === 'svg') {
+      await loadSvgLibrary()
+    }
+    // Drawn and read first for either format: it finds the grid, and a blank board is refused here.
+    const raster = rasterBoard()
+    const ink = inkBox(raster)
+    if (!ink) {
+      throw new Error(BLANK)
+    }
+    const scale = pu.resol
+    const padding = Math.round(PICTURE_STYLE.cropPadding * scale)
+    const box = crop
+      ? { left: Math.max(0, ink.left - padding), top: Math.max(0, ink.top - padding), right: Math.min(raster.width, ink.right + padding), bottom: Math.min(raster.height, ink.bottom + padding) }
+      : { left: 0, top: 0, right: raster.width, bottom: raster.height }
+    const region = { x: box.left / scale, y: box.top / scale, width: (box.right - box.left) / scale, height: (box.bottom - box.top) / scale }
+    const layout = pictureLayout(region, { heading, rules })
+    return format === 'svg' ? svgPicture(region, layout) : pngPicture(raster, region, layout)
+  }
+
+  // ---- Sudoku text (#1084): a grid as a line of digits, or a block of rows, on the layer being edited.
+  const SUDOKU_GRIDS = Object.freeze(['square', 'sudoku'])
+  // The largest Sudoku an export writes.
+  const SUDOKU_MAX_SIDE = 9
+  // Submodes of a `number` entry that draw small marks, not the cell's digit.
+  const SMALL_MARK_SUBMODES = new Set(['2', '4', '5', '6', '7', '10'])
+  // Penpa+'s number colours for a given and a solver's digit.
+  const SUDOKU_TEXT_COLOURS = Object.freeze({ pu_q: 1, pu_a: 9 })
+  const EMPTY_CHARACTERS = new Set(['0', '.'])
+
+  // The rows of cells `text` holds, '.' or '0' for an empty one. A line with tabs is a spreadsheet's row, where each field is
+  // one cell and an empty one is empty. Lines of one character each are a spreadsheet's column, where an empty line is an empty
+  // cell; any other line with nothing on it is left out.
+  function textRows (lines) {
+    const bare = lines.map((line) => line.replace(/\s/g, ''))
+    if (lines.length > 1 && bare.every((line, i) => line.length <= 1 && !lines[i].includes('\t'))) {
+      return bare.map((line) => [line || '.'])
+    }
+    return lines.flatMap((line, i) => {
+      if (line.includes('\t')) {
+        return [line.split('\t').map((field) => field.replace(/\s/g, '') || '.')]
+      }
+      return bare[i] ? [[...bare[i]]] : []
+    })
+  }
+
+  function parseSudokuText (text) {
+    const lines = text.split(/\r\n?|\n/)
+    // The line break a copy ends with.
+    while (lines.length && !lines.at(-1).trim() && !lines.at(-1).includes('\t')) {
+      lines.pop()
+    }
+    const rows = textRows(lines)
+    const cells = rows.flat()
+    if (!cells.length) {
+      return { message: 'There is nothing to import.' }
+    }
+    const wrong = [...cells.join('')].find((c) => !/^[A-Za-z0-9.]$/.test(c))
+    if (wrong !== undefined) {
+      return { message: `"${wrong}" is not a digit or a letter.` }
+    }
+    const long = cells.find((c) => c.length > 1)
+    if (long !== undefined) {
+      return { message: `A spreadsheet cell holds "${long}", more than one character.` }
+    }
+    // One tabbed line is a spreadsheet's row, not a grid written on one line.
+    if (rows.length > 1 || lines.some((line) => line.includes('\t'))) {
+      return { rows }
+    }
+    const side = Math.sqrt(cells.length)
+    if (!Number.isInteger(side)) {
+      return { message: `${cells.length} characters do not make a square. A single line needs 16, 36, 81 or another square number.` }
+    }
+    return { rows: Array.from({ length: side }, (_, i) => cells.slice(i * side, (i + 1) * side)) }
+  }
+
+  // The cell ids of the board as drawn, turned and flipped, as rows from the top, each from the left.
+  // MVP gap: places each cell by its `pu.point` position.
+  function drawnCells () {
+    const { xs, ys } = drawnLines()
+    const cells = ys.map(() => Array(xs.length))
+    for (const id of drawnCellIds()) {
+      cells[ys.indexOf(atPosition(pu.point[id].y))][xs.indexOf(atPosition(pu.point[id].x))] = id
+    }
+    return cells
+  }
+
+  // MVP gap: reads `pu.space`, the white space of Penpa+'s unturned board.
+  const blankBorder = (side) => pu.space[penpaSideOf(side).space]
+
+  // The cells inside the blank border from `row` and `column` (counted from 1, the first inside the border when left out), or
+  // `{ message }` when there is no such cell.
+  function sudokuArea ({ row = blankBorder('top') + 1, column = blankBorder('left') + 1 } = {}) {
+    const cells = drawnCells()
+    const inside = cells.slice(0, cells.length - blankBorder('bottom')).map((line) => line.slice(0, line.length - blankBorder('right')))
+    if (!Number.isInteger(row) || !Number.isInteger(column) || row < 1 || column < 1 || row > inside.length || column > inside[0].length) {
+      return { message: `The first row is a number from 1 to ${inside.length}, the first column from 1 to ${inside[0].length}.` }
+    }
+    return { row, column, cells: inside.slice(row - 1).map((line) => line.slice(column - 1)) }
+  }
+
+  function requireSudokuGrid (call) {
+    boardCanvas()
+    requireSetterPage(call)
+    if (!SUDOKU_GRIDS.includes(pu.gridtype)) {
+      throw new Error(`engine.${call}: only a Square or Sudoku grid reads as text`)
+    }
+  }
+
+  // Returns how many digits were left out because their cell holds a given.
+  // MVP gap: writes `pu.pu_q.number` or `pu.pu_a.number` as `[digit, colour, submode]` entries of one undo group.
+  function writeSudoku (rows, cells) {
+    const layer = pu.mode.qa
+    const group = ++pu.undoredo_counter
+    let skipped = 0
+    rows.forEach((line, r) => line.forEach((digit, c) => {
+      const id = cells[r][c]
+      if (EMPTY_CHARACTERS.has(digit)) {
+        return
+      }
+      // A solver's digit never goes over a given; a given's small marks are no digit.
+      const given = pu.pu_q.number[id]
+      if (layer === 'pu_a' && given && !SMALL_MARK_SUBMODES.has(given[2])) {
+        skipped++
+        return
+      }
+      pu.record('number', id, group)
+      delete pu[layer + '_col'].number[id]
+      pu[layer].number[id] = [digit, SUDOKU_TEXT_COLOURS[layer], '1']
+    }))
+    return skipped
   }
 
   const engine = {
@@ -2429,6 +2775,74 @@
       boardCanvas()
       const { title, author, rules } = pu.share_info
       return { title, author, rules }
+    },
+
+    // The board as a picture, on white: a Blob of the `format`, 'png' or 'svg'. `crop` cuts it to what is drawn, and `heading`
+    // (the title and author) and `rules` add that text to it. Rejects, with a message for the page to show, when it cannot.
+    getPicture (options) {
+      return boardPicture(options)
+    },
+
+    hasBackgroundImage () {
+      boardCanvas()
+      return Boolean(pu.bg_image_data.url)
+    },
+
+    // Whether the grid reads as Sudoku text: a Square or Sudoku one.
+    hasSudokuText () {
+      boardCanvas()
+      requireSetterPage('hasSudokuText')
+      return SUDOKU_GRIDS.includes(pu.gridtype)
+    },
+
+    // The first row and column inside the blank border, counted from 1 as the board is drawn.
+    getSudokuStart () {
+      requireSudokuGrid('getSudokuStart')
+      return { row: blankBorder('top') + 1, column: blankBorder('left') + 1 }
+    },
+
+    // Puts the digits of `text` on the layer being edited, from `start` (`getSudokuStart`'s when left out), as one undo step.
+    // `skipped` counts the cells left for their given. A refused text changes nothing.
+    importSudokuText (text, start) {
+      requireSudokuGrid('importSudokuText')
+      const { rows, message } = parseSudokuText(text)
+      if (message) {
+        return { imported: false, message }
+      }
+      const area = sudokuArea(start)
+      if (area.message) {
+        return { imported: false, message: area.message }
+      }
+      const width = Math.max(...rows.map((line) => line.length))
+      if (rows.length > area.cells.length || width > area.cells[0].length) {
+        return { imported: false, message: `The grid is too small: the text needs ${rows.length} rows and ${width} columns from row ${area.row}, column ${area.column}.` }
+      }
+      const skipped = writeSudoku(rows, area.cells)
+      pu.redraw()
+      SavedPuzzles.keep()
+      return { imported: true, skipped }
+    },
+
+    // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`.
+    // MVP gap: reads `pu.pu_q.number` or `pu.pu_a.number`.
+    exportSudokuText (start) {
+      requireSudokuGrid('exportSudokuText')
+      const area = sudokuArea(start)
+      if (area.message) {
+        return { message: area.message }
+      }
+      const side = Math.min(SUDOKU_MAX_SIDE, area.cells.length, area.cells[0].length)
+      const layer = pu[pu.mode.qa]
+      const digits = area.cells.slice(0, side).flatMap((line) => line.slice(0, side)).map((id) => {
+        const entry = layer.number[id]
+        const value = !entry || SMALL_MARK_SUBMODES.has(entry[2]) ? '' : String(entry[0])
+        // Penpa+ writes 0 for a clue that is no digit or letter, such as "?".
+        return /^[A-Za-z0-9]+$/.test(value) ? value : '0'
+      })
+      if (digits.some((digit) => digit.length > 1)) {
+        return { message: 'A cell holds more than one character, so the grid does not fit a line.' }
+      }
+      return { text: digits.join(''), side, row: area.row, column: area.column }
     }
   }
 
