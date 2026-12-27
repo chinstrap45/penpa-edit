@@ -54,6 +54,10 @@ const SavedPuzzles = (function () {
 
   const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
+  // The id of the puzzle being deleted. The open one keeps its id until the delete is stored, and an edit made meanwhile must not give it a
+  // thumbnail again.
+  let removingId = null
+
   // A damaged list is told once and started again, so the next save can still keep the open puzzle.
   let damagedListTold = false
   const list = keptList({
@@ -67,7 +71,10 @@ const SavedPuzzles = (function () {
     },
     onStored: (entries) => {
       index = entries
-      notify(changeListeners)
+      // A delete redraws once it has finished, so the row does not go before there is an Undo to show for it.
+      if (removingId === null) {
+        notify(changeListeners)
+      }
     },
     onDrop: async (old) => {
       try {
@@ -80,9 +87,6 @@ const SavedPuzzles = (function () {
     }
   })
 
-  // The id of the puzzle being deleted. The open one keeps its id until the delete is stored, and an edit made meanwhile must not give it a
-  // thumbnail again.
-  let removingId = null
   function thumbnailLater () {
     const id = currentId
     keepThumbnailLater(SAVED_THUMB_KEY(id), () => currentId === id && removingId !== id)
@@ -258,6 +262,7 @@ const SavedPuzzles = (function () {
         return null
       } finally {
         removingId = null
+        notify(changeListeners)
       }
     },
 

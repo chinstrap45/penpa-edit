@@ -155,6 +155,8 @@ describe('Saved puzzles over the kept list', () => {
     await turn()
     assert.equal(store.items.has(savedData('s2')), true, 'the delete stopped before the data')
     assert.deepEqual(rows(store, SAVED_INDEX), ['Filler 1'])
+    // The page shows the row until it has the Undo line to put in its place.
+    assert.equal(page.changes(), 0)
   })
 
   it('tells of a delete that failed, and redraws the list without the row', async () => {
