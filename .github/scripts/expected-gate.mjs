@@ -17,7 +17,7 @@ import { expectedDiff } from '../../live/expected-diff.mjs'
 import { EXPECTED_SUFFIX, STEPS_SUFFIX, changedExpectedFiles } from '../../live/recordings.mjs'
 
 const HEADING = /^## Expected changes\s*$/
-// Lines of one recording's diff the comment shows, halved until the comment fits.
+// Lines of one recording's diff the comment shows, halved while the comment is too long.
 export const DIFF_LINES = 40
 // GitHub refuses a comment over 65536 characters.
 const COMMENT_CHARS = 65000
@@ -35,9 +35,10 @@ export function listedIds (body) {
   return ids
 }
 
-// The tickets a PR body closes, read as GitHub reads one: a keyword inside code or a comment closes nothing.
+// The tickets a PR body closes with a `#<n>` line, outside code and hidden comments. GitHub's other forms (`owner/repo#<n>`, an issue's
+// address) are not read, so a body that uses one closes nothing here.
 export function closingKeywords (body) {
-  const text = body.replace(/<!--[\s\S]*?-->|^(```|~~~)[\s\S]*?^\1|`[^`\n]*`/gm, '')
+  const text = body.replace(/<!--[\s\S]*?(?:-->|$(?![\s\S]))|^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1|$(?![\s\S]))|(`+)[^\n]*?\2/gm, '')
   return [...text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)\b/gi)].map(([, number]) => Number(number))
 }
 
@@ -53,20 +54,20 @@ export function gateVerdict (changes) {
       verdict.added.push(id)
       continue
     }
-    const listings = works.map((work) => listingOf(id, work))
-    const reasons = listings.flatMap(({ reason }) => reason ?? [])
+    const judged = works.map((work) => judgeWork(id, work))
+    const reasons = judged.flatMap(({ reason }) => reason ?? [])
     if (reasons.length) verdict.unlisted.push({ id, reason: reasons.join('; ') })
-    else verdict.approved.push({ id, tickets: [...new Set(listings.map(({ ticket }) => ticket))] })
+    else verdict.approved.push({ id, tickets: [...new Set(judged.map(({ ticket }) => ticket))] })
   }
   return verdict
 }
 
-function listingOf (id, { slice, fixStartedAt, tickets }) {
-  const listing = tickets.filter(({ versions }) => listedIds(versions.at(-1).body).has(id))
-  const inAdvance = listing.find(({ versions }) => versions.some(({ at, body }) => at <= fixStartedAt && listedIds(body).has(id)))
+function judgeWork (id, { slice, fixStartedAt, tickets }) {
+  const listingTickets = tickets.filter(({ versions }) => listedIds(versions.at(-1).body).has(id))
+  const inAdvance = listingTickets.find(({ versions }) => versions.some(({ at, body }) => at <= fixStartedAt && listedIds(body).has(id)))
   if (inAdvance) return { ticket: inAdvance.number }
-  if (!listing.length) return { reason: `no ticket ${slice ? `slice PR #${slice}` : 'this PR'} closes lists it` }
-  const { number, versions } = listing[0]
+  if (!listingTickets.length) return { reason: `no ticket ${slice ? `slice PR #${slice}` : 'this PR'} closes lists it` }
+  const { number, versions } = listingTickets[0]
   const at = versions.find(({ body }) => listedIds(body).has(id)).at
   return { reason: `#${number} listed it at ${at}, after the fix started at ${fixStartedAt}${slice ? ` in slice PR #${slice}` : ''}` }
 }
@@ -78,7 +79,7 @@ export function commentBody (gate) {
     shown = Math.floor(shown / 2)
     body = commentWith(gate, shown)
   }
-  return body
+  return body.slice(0, COMMENT_CHARS)
 }
 
 function commentWith ({ head, verdict, sections }, shown) {
@@ -110,36 +111,32 @@ function jsonAt (sha, path) {
 
 const earliest = (dates) => dates.map((d) => new Date(d).toISOString()).sort()[0]
 
-function fixStart (base, head) {
-  const dates = git('log', '--format=%aI', `${base}..${head}`).split('\n').filter(Boolean)
-  if (!dates.length) throw new Error(`no commit between ${base} and ${head}`)
-  return earliest(dates)
-}
-
-// { sha, paths } per commit of the PR. A merge's paths are those where it differs from git's own merge of its parents
+// { sha, authoredAt, paths } per commit of the PR. A merge's paths are those where it differs from git's own merge of its parents
 // (`--remerge-diff`), so a resolution that keeps one side whole shows too, which a diff against the parents hides.
-function pathsByCommit (base, head) {
-  const log = git('-c', 'core.quotePath=false', 'log', '--remerge-diff', '--no-renames', '--name-only', '--format=%x00%H', `${base}..${head}`)
+function commitsOf (base, head) {
+  const log = git('-c', 'core.quotePath=false', 'log', '--remerge-diff', '--no-renames', '--name-only', '--format=%x00%H%n%aI', `${base}..${head}`)
   return log.split('\0').slice(1).map((entry) => {
-    const [sha, ...paths] = entry.split('\n').filter(Boolean)
-    return { sha, paths: new Set(paths) }
+    const [sha, authoredAt, ...paths] = entry.split('\n').filter(Boolean)
+    return { sha, authoredAt, paths: new Set(paths) }
   })
 }
 
 // The most commits `gh pr view` returns.
 const GH_COMMITS = 100
+const GH_PRS = 1000
 
 const ISSUE_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) { issue(number: $number) {
-    body createdAt userContentEdits(first: 100) { totalCount nodes { editedAt diff } }
+  repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
+    ... on Issue { body createdAt userContentEdits(first: 100) { totalCount nodes { editedAt diff } } }
   } }
 }`
 
-// Oldest first: GitHub keeps each edit's whole body, the oldest being the original.
+// Null for a pull request's number, which closes no ticket. Oldest first: GitHub keeps each edit's whole body, the oldest being the original.
 function ticketVersions (repo, number) {
   const [owner, name] = repo.split('/')
   const { data } = JSON.parse(gh('api', 'graphql', '-f', `query=${ISSUE_QUERY}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number}`))
-  const { body, createdAt, userContentEdits: edits } = data.repository.issue
+  const { body, createdAt, userContentEdits: edits } = data.repository.issueOrPullRequest
+  if (body == null) return null
   if (edits.totalCount > edits.nodes.length) throw new Error(`#${number} has ${edits.totalCount} edits; the gate reads 100`)
   if (!edits.nodes.length) return [{ at: new Date(createdAt).toISOString(), body }]
   const versions = edits.nodes.map(({ editedAt, diff }) => {
@@ -155,11 +152,12 @@ function closedTickets (repo, pull, defaultBranch) {
     .filter((issue) => `${issue.repository.owner.login}/${issue.repository.name}` === repo)
     .map(({ number }) => number)
   const named = pull.baseRefName === defaultBranch ? [] : closingKeywords(pull.body)
-  return [...new Set([...linked, ...named])].map((number) => ({ number, versions: ticketVersions(repo, number) }))
+  return [...new Set([...linked, ...named])].map((number) => ({ number, versions: ticketVersions(repo, number) })).filter(({ versions }) => versions)
 }
 
 function mergedSlices (repo, branch, commits, defaultBranch) {
-  const merged = JSON.parse(gh('pr', 'list', '--repo', repo, '--base', branch, '--state', 'merged', '--limit', '1000', '--json', 'number,mergeCommit'))
+  const merged = JSON.parse(gh('pr', 'list', '--repo', repo, '--base', branch, '--state', 'merged', '--limit', String(GH_PRS), '--json', 'number,mergeCommit'))
+  if (merged.length >= GH_PRS) throw new Error(`${GH_PRS} PRs or more merged into ${branch}; the gate reads no more than that`)
   return merged.flatMap(({ number, mergeCommit }) => {
     const commit = commits.find(({ sha }) => sha === mergeCommit?.oid)
     if (!commit) return []
@@ -195,9 +193,9 @@ async function main ([pr, base, head, commentFile]) {
   }
   const defaultBranch = JSON.parse(gh('repo', 'view', repo, '--json', 'defaultBranchRef')).defaultBranchRef.name
   const pull = JSON.parse(gh('pr', 'view', pr, '--repo', repo, '--json', 'baseRefName,headRefName,body,closingIssuesReferences'))
-  const commits = pathsByCommit(base, head)
+  const commits = commitsOf(base, head)
   const slices = mergedSlices(repo, pull.headRefName, commits, defaultBranch)
-  const own = { fixStartedAt: fixStart(base, head), tickets: closedTickets(repo, pull, defaultBranch) }
+  const own = { fixStartedAt: earliest(commits.map(({ authoredAt }) => authoredAt)), tickets: closedTickets(repo, pull, defaultBranch) }
   const ownCommits = commits.filter((commit) => !slices.some((slice) => slice.commit === commit))
   const verdict = gateVerdict(changed.map((change) => {
     const works = slices.filter(({ commit }) => commit.paths.has(change.path))

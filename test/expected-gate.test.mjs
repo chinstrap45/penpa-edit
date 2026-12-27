@@ -1,7 +1,7 @@
 // The GitHub and git calls that feed the gate are proven only by the PR runs of `.github/workflows/ci.yml`.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,6 +75,7 @@ describe('closingKeywords', () => {
 
   it('reads none from other mentions, code or a hidden comment, as GitHub does', () => {
     assert.deepEqual(closingKeywords('Part of #1. Fixes the fault of #2.\n`Closes #3`\n```\nCloses #4\n```\n<!-- Closes #5 -->\nCloses #6\n'), [6])
+    assert.deepEqual(closingKeywords('``Closes #1`` and closes #2\n- item\n  ```\n  Closes #3\n  ```\ncloses #4\n~~~\nCloses #5\n'), [2, 4])
   })
 })
 
@@ -199,14 +200,14 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   const ticket = (body, editedAt) => {
     const nodes = editedAt ? [{ editedAt, diff: body }] : []
     const issue = { body, createdAt: EDIT_BEFORE, userContentEdits: { totalCount: nodes.length, nodes } }
-    return JSON.stringify({ data: { repository: { issue } } })
+    return JSON.stringify({ data: { repository: { issueOrPullRequest: issue } } })
   }
   // GitHub fills `closingIssuesReferences` only for a PR into the default branch, so a slice's is empty.
-  const pull = ({ base = 'dev', head = 'implement-40', closing = [], body = '', startedAt = COMMIT_DAY }) => JSON.stringify({
+  const pull = ({ base = 'dev', head = 'implement-40', closing = [], body = '', authored = [COMMIT_DAY] }) => JSON.stringify({
     baseRefName: base,
     headRefName: head,
     body,
-    commits: [{ oid: 'a slice commit', authoredDate: startedAt }],
+    commits: authored.map((authoredDate) => ({ authoredDate })),
     closingIssuesReferences: closing.map((number) => ({ number, repository: { owner: { login: 'owner' }, name: 'repo' } }))
   })
   const closes = (...closing) => pull({ closing })
@@ -221,7 +222,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
     const comment = join(dir, 'comment.md')
     writeFileSync(out, '')
     const run = spawnSync('node', [SCRIPT, '7', repo.base, repo.head, comment], { cwd: repo.root, env: { ...env, GITHUB_OUTPUT: out }, encoding: 'utf8' })
-    const gate = { status: run.status, stdout: run.stdout, stderr: run.stderr, output: readFileSync(out, 'utf8'), comment: run.status === null ? '' : readFileSync(comment, 'utf8') }
+    const gate = { status: run.status, stdout: run.stdout, stderr: run.stderr, output: readFileSync(out, 'utf8'), comment: existsSync(comment) ? readFileSync(comment, 'utf8') : '' }
     rmSync(dir, { recursive: true, force: true })
     return gate
   }
@@ -346,7 +347,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
     const MERGE_DAY = '2026-11-14T12:00:00Z'
     const spec = pull({ head: 'spec-39', closing: [39, 40, 41] })
     const first = (sha) => ({ number: 8, sha, view: pull({ base: 'spec-39', body: 'Closes #40\n' }) })
-    const second = (sha, { body = 'Closes #41\n', startedAt = LATER_DAY } = {}) => ({ number: 9, sha, view: pull({ base: 'spec-39', body, startedAt }) })
+    const second = (sha, { body = 'Closes #41\n', authored = [MERGE_DAY, LATER_DAY] } = {}) => ({ number: 9, sha, view: pull({ base: 'spec-39', body, authored }) })
     const tickets = (of40, of41 = ticket('no listing'), of39 = ticket('A spec.')) => ({ 39: of39, 40: of40, 41: of41 })
 
     function specRepo (firstChange, secondChange) {
@@ -365,7 +366,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
 
     it('fails a change its slice listed only after that slice started, though before it merged', () => {
       const { repo, firstSha, secondSha } = specRepo(record('genre/box', 2), record('genre/kept', 2))
-      const slices = [first(firstSha), second(secondSha, { startedAt: COMMIT_DAY })]
+      const slices = [first(firstSha), second(secondSha, { authored: [LATER_DAY, COMMIT_DAY, MERGE_DAY] })]
       const gate = runGate(repo, { pr: spec, slices, issueEdits: tickets(ticket(lists('genre/box')), ticket(lists('genre/kept'), EDIT_AFTER)) })
       assert.equal(gate.status, 1)
       assert.match(gate.stderr, /genre\/kept: .*#41 listed it at 2026-11-12T12:00:00\.000Z, after the fix started at 2026-11-11T12:00:00\.000Z in slice PR #9/)
@@ -413,12 +414,26 @@ describe('main, on a scratch repo with a stubbed gh', () => {
       assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
     })
 
+    it('refuses a slice PR of 100 commits, the most gh returns, since its earliest may be missing', () => {
+      const repo = scratchRepo(record('genre/box', 2))
+      const slices = [{ number: 9, sha: repo.head, view: pull({ base: 'spec-39', body: 'Closes #40\n', authored: Array(100).fill(COMMIT_DAY) }) }]
+      const gate = runGate(repo, { pr: spec, slices, issueEdits: tickets(ticket(lists('genre/box'))) })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /slice PR #9 has 100 commits or more/)
+    })
+
     it('leaves out a merged PR of the same branch name whose merge this PR does not hold', () => {
       const repo = scratchRepo(record('genre/box', 2))
       const gate = runGate(repo, { pr: spec, slices: [first(repo.base)], issueEdits: tickets(ticket('no listing'), ticket('no listing')) })
       assert.equal(gate.status, 1)
       assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
     })
+  })
+
+  it('leaves out a closing line that names a pull request, not a ticket', () => {
+    const pullRequest = JSON.stringify({ data: { repository: { issueOrPullRequest: {} } } })
+    const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: pull({ base: 'spec-39', body: 'Fixes #12\nCloses #40\n' }), issueEdits: { 12: pullRequest, 40: ticket(lists('genre/box')) } })
+    assert.equal(gate.status, 0, gate.stderr)
   })
 
   it('reads no closing line from the body of a PR into the default branch, only the tickets GitHub links', () => {
