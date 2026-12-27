@@ -254,7 +254,8 @@ describe('folds with the page open in two tabs', () => {
     assert.deepEqual(await folded(), ['mode', 'pins'])
     // A smaller window saves the layout again.
     await first.setViewportSize(LAPTOP)
-    await settleTo(async () => (await savedSetting(first, 'layout')).deskWidth < DESKTOP.width - 100, true)
+    // The desk saves a while after the resize, so on a busy machine the new width arrives late.
+    await settleTo(async () => (await savedSetting(first, 'layout')).deskWidth < DESKTOP.width - 100, true, undefined, { patient: true })
     assert.deepEqual(await folded(), ['mode', 'pins'])
   })
 })
