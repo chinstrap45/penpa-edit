@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME, openView, chooseAction } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME, openView, chooseAction, pointerAway } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -23,6 +23,8 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Pause', exact: true }).click()
       await page.getByRole('region', { name: 'Paused' }).waitFor()
       assert.equal(await page.getByRole('timer').evaluate((node) => node.classList.contains('is-paused')), true, 'the clock is dimmed')
+      await pointerAway(page)
+      await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })
 
@@ -67,7 +69,7 @@ for (const theme of ['light', 'dark']) {
       await openSettings(page)
       for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'About']) {
         await showSection(page, section)
-        await page.mouse.move(0, 0)
+        await pointerAway(page)
         await animationsDone(page)
         assert.deepEqual(await contrastViolations(page), [], section)
       }
@@ -78,7 +80,7 @@ for (const theme of ['light', 'dark']) {
       t.after(() => context.close())
       await page.keyboard.press('?')
       await page.getByRole('dialog', { name: 'Help' }).waitFor()
-      await page.mouse.move(0, 0)
+      await pointerAway(page)
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })
@@ -97,7 +99,7 @@ for (const theme of ['light', 'dark']) {
       t.after(() => context.close())
       await page.getByRole('radio', { name: 'Solution', exact: true }).click()
       await settleTo(() => page.evaluate(() => engine.getLayer()), 'solution')
-      await page.mouse.move(0, 0)
+      await pointerAway(page)
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })
