@@ -41,6 +41,15 @@ const sameOnBoard = (cases) => {
   for (const [name, given, expected] of cases) it(name, () => assert.deepEqual(left(given), expected))
 }
 
+describe('a text of several digits', () => {
+  for (const [name, sub] of [['Normal', '1'], ['Arrow', '2']]) {
+    it(`replaces the digit a cell holds in ${name}`, () => {
+      const left = inEngine(loadEngine(), press, { mode: 'number', sub, keys: ['5', '12'] })
+      assert.equal(left['number 2,2'][0], '12')
+    })
+  }
+})
+
 describe('the Number tool\'s keys', () => {
   const number = (sub, keys, more) => ({ mode: 'number', sub, keys: typed(keys), ...more })
   sameOnBoard([

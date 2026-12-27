@@ -2819,7 +2819,6 @@ class Puzzle {
     let number
     let con, conA
     let arrow, mode
-    const str_num = '1234567890'
     const str_num_no0 = '123456789'
     const submode = this.mode[this.mode.qa].number
     const orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : []
@@ -2834,6 +2833,7 @@ class Puzzle {
         cells = [this.cursol]
       }
     }
+    // caneff: only one typed digit joins the cell's digit; a longer text (engine.enterText) replaces it
     for (var k of cells) {
       switch (submode[0]) {
         case '1':
@@ -2852,7 +2852,7 @@ class Puzzle {
             }
           }
 
-          if (str_num.indexOf(key) != -1 && this[this.mode.qa].number[k]) {
+          if (/^\d$/.test(key) && this[this.mode.qa].number[k]) {
             con = parseInt(this[this.mode.qa].number[k][0], 10) // Convert to number
             if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != '7') { // If already 1-9 exist, go to 2nd digit
               number = con.toString() + key
@@ -2880,7 +2880,7 @@ class Puzzle {
             conA = parseInt(con, 10)
             arrow = ''
           }
-          if (str_num.indexOf(key) != -1) {
+          if (/^\d$/.test(key)) {
             if (conA >= 1 && conA <= 9) { // If 1 to 9 got to the second digit
               number = conA.toString() + key
             } else {
