@@ -1,0 +1,81 @@
+// The solve page through the mouse: one press, drag and release is one undo step and one redo step, for every tool that draws
+// by dragging (#1067).
+import assert from 'node:assert/strict'
+import { after, before, describe, it } from 'node:test'
+import { readEngineState } from './canonical-state.mjs'
+import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { cellPixel } from './replay.mjs'
+
+/* global engine */
+
+const browser = useBrowser()
+
+const FIRST = [7, 8, 9]
+const SECOND = [19, 20, 21]
+
+const TOOLS = [
+  { name: 'Surface', mode: 'surface' },
+  { name: 'Line', mode: 'line', submode: '1' },
+  { name: 'Diagonal line', mode: 'line', submode: '2' },
+  { name: 'Edge line', mode: 'lineE', submode: '1', along: 'corner' },
+  { name: 'Wall', mode: 'wall', along: 'edge' },
+  { name: 'Star', mode: 'combi', submode: 'star' },
+  { name: 'Mines', mode: 'combi', submode: 'mines' },
+  { name: 'Black and white', mode: 'combi', submode: 'blwh' },
+  { name: 'Black and dot', mode: 'combi', submode: 'blpo' },
+  { name: 'Loop and cross', mode: 'combi', submode: 'linex' },
+  { name: 'Loop and marks', mode: 'combi', submode: 'lineox' },
+  { name: 'Line and arrows', mode: 'combi', submode: 'linedir' }
+]
+
+const LAYERS = ['surface', 'line', 'lineE', 'wall', 'symbol']
+const board = async (page) => {
+  const { pu_a: answer } = await page.evaluate(readEngineState)
+  return JSON.stringify(LAYERS.map((layer) => answer[layer]))
+}
+
+// Where a drag goes through a cell, in cells from its centre: Edge line draws along corners and Wall across left edges.
+const OFFSET = { corner: { x: -0.5, y: -0.5 }, edge: { x: -0.5, y: 0 } }
+
+async function drag (page, cells, along) {
+  const centres = []
+  for (const cell of cells) centres.push(await cellPixel(page, cell))
+  const pitch = centres[1].x - centres[0].x
+  const { x: dx, y: dy } = OFFSET[along] ?? { x: 0, y: 0 }
+  const pixels = centres.map(({ x, y }) => ({ x: x + dx * pitch, y: y + dy * pitch }))
+  await page.mouse.move(pixels[0].x, pixels[0].y)
+  await page.mouse.down()
+  for (const { x, y } of pixels.slice(1)) await page.mouse.move(x, y, { steps: 4 })
+  await page.mouse.up()
+}
+
+describe('one undo takes back a whole drag', () => {
+  let page, context
+  before(async () => {
+    ({ page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser())))
+  })
+  after(() => context.close())
+
+  for (const { name, mode, submode, along } of TOOLS) {
+    it(`with ${name}: two drags take two undos, and two redos bring them back`, async () => {
+      await setTool(page, submode ? { mode, submode } : { mode })
+      const empty = await board(page)
+      await drag(page, FIRST, along)
+      const one = await board(page)
+      await drag(page, SECOND, along)
+      const two = await board(page)
+      assert.notEqual(one, empty)
+      assert.notEqual(two, one)
+      const step = async (call) => {
+        assert.equal(await page.evaluate((c) => engine[c](), call), true)
+        return board(page)
+      }
+      assert.equal(await step('undo'), one)
+      assert.equal(await step('undo'), empty)
+      assert.equal(await step('redo'), one)
+      assert.equal(await step('redo'), two)
+      await step('undo')
+      await step('undo')
+    })
+  }
+})

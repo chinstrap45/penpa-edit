@@ -2466,8 +2466,19 @@ class Puzzle {
         push(num, null, null, store)
       }
     }
+    if (this.pressed) this.joinPress(stacks.command_undo.__a.at(-1), stacks_col.command_undo.__a.at(-1))
     stacks.command_redo = new Stack()
     stacks_col.command_redo = new Stack()
+  }
+
+  // caneff: the undo entries of one press, drag and release share a group, so they are one undo step (#1067). A press's only
+  // entry is left as it was, and the replay entries keep their own groups, so a replay shows a drag cell by cell.
+  joinPress (...entry) {
+    const press = this.pressed
+    press.entries.push(entry)
+    if (press.entries.length === 1) return
+    press.group ??= ++this.undoredo_counter // here, not at a hover: replay entries carry the counter's ids
+    for (const a of press.entries.flat()) a[4] = press.group
   }
 
   record_replay (arr, num, groupcounter = 0) {
@@ -3758,11 +3769,16 @@ class Puzzle {
       }
 
       // Make sure to start a new undo step for places that use set_value()/remove_value()
-      if (this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right') { this.undoredo_counter++ }
+      // caneff: one press, drag and release is one undo step (#1067). A tool switched or a grid resized mid-drag starts another.
+      const pressed = this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right'
+      const tool = [this.mode.qa, edit_mode, submode, this.point.length].join()
+      if (pressed) this.press = { tool, group: ++this.undoredo_counter, entries: [] }
+      else if (this.press && this.press.tool !== tool) this.press = { tool, entries: [] }
 
       // Deal with starting a rectangular selection
       if (e !== null && (this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right')) { this.handle_rect_mousedown(e, ctrl_key, num, obj) }
 
+      this.pressed = this.press // only while a mouse handler runs, so a key typed mid-drag stays a step of its own
       switch (edit_mode) {
         case 'surface':
           this.mouse_surface(x, y, num)
@@ -3820,6 +3836,7 @@ class Puzzle {
           this.mouse_sudoku(x, y, num, ctrl_key)
           break
       }
+      delete this.pressed
     }
   }
 
