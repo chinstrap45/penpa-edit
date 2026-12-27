@@ -248,6 +248,7 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/float-list.js",
             "./ui/mode-tree.js",
             "./ui/combobox.js",
+            "./ui/character-picker.js",
             "./ui/tool-cards.js",
             "./ui/keys.js",
             "./ui/controls.js",
