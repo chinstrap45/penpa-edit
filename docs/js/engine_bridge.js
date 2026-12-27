@@ -617,11 +617,12 @@
   function marksOf (submode) {
     const key = ['marks', pu.gridtype, submode, pu.secondcolor, pu.theta, pu.reflect, pu.resol].join('/')
     if (!versionLists.has(key)) {
-      versionLists.set(key, Object.freeze(pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
+      const marks = pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
         const [version, shape] = [value].flat()
         const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
         return Object.freeze({ mark, ...drawn })
-      })))
+      })
+      versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO })] : marks))
     }
     return versionLists.get(key)
   }
@@ -2325,6 +2326,7 @@
 
     // The marks a finger chooses from with the tool, none for one with a single mark or no Composite: `{ mark, picture, faint }`, the
     // picture as in `listVersions`, or `{ mark, swatch }` for a shade; a mark that lies on an edge or a corner has neither.
+    // Last is `combo`, with which repeated taps go through the marks.
     listMarks ({ mode, submode }) {
       boardCanvas()
       requireTool(mode, submode)
@@ -2332,7 +2334,7 @@
     },
 
     // The mark a finger places with the tool in use; null where it has none to choose from.
-    getMark: () => pu.chosen_finger_mark()?.mark ?? null,
+    getMark: () => pu.chosen_finger_mark(),
 
     // Chooses the mark a finger places with the tool in use, which keeps it while the page is open.
     pickMark (mark) {

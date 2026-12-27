@@ -10,6 +10,8 @@
 
   const PHONE_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
   const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+  // The key after a tool's marks, as `engine.listMarks` names it.
+  const COMBO = 'combo'
   const ERASE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5h8v9h-8L1.5 8z"/><path d="M7.8 6.2l3.6 3.6M11.4 6.2L7.8 9.8"/></svg>'
 
   function squareKey (content, onPress, { label, isPressed, look } = {}) {
@@ -97,11 +99,23 @@
       }, gap())
     }
 
+    function markFace ({ mark, picture, faint, swatch }) {
+      if (picture) {
+        return pictureOf({ picture, faint })
+      }
+      const face = el('span', { class: 'ph-mark' })
+      face.style.background = swatch ?? ''
+      face.innerHTML = swatch ? '' : edgeMarkPicture(mark)
+      return face
+    }
+
     function markKeys (marks) {
       const chosen = engine.getMark()
-      return marks.map(({ mark, picture, faint, swatch }) => {
-        const content = swatch ? '' : picture ? pictureOf({ picture, faint }) : edgeMarkPicture(mark)
-        const key = squareKey(content, () => {
+      const single = marks.filter(({ mark }) => mark !== COMBO)
+      return marks.map((entry) => {
+        const { mark, swatch } = entry
+        const face = mark === COMBO ? el('span', { class: 'ph-combo' }, single.map(markFace)) : swatch ? '' : markFace(entry)
+        const key = squareKey(face, () => {
           engine.pickMark(mark)
           draw()
         }, { label: MARK_NAMES[mark], look: swatch ? 'is-swatch' : 'is-on-white', isPressed: String(mark === chosen) })

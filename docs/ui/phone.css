@@ -100,6 +100,13 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-key.is-on-white[aria-pressed="true"] { border-color: var(--ph-accent); }
 .ph-key img { width: 80%; height: 80%; object-fit: contain; }
 .ph-key img.is-faint { background: oklch(0.8 0 0); border-radius: 4px; }
+.ph-mark { display: grid; place-items: center; width: 100%; height: 100%; }
+/* The tool's marks two by two, each as large as that leaves. */
+.ph-combo { display: grid; grid-template-columns: repeat(2, 40%); grid-auto-rows: 40%; place-content: center; gap: 6%; width: 100%; height: 100%; }
+.ph-combo > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 46%; }
+.ph-key .ph-combo :is(img, svg) { width: 100%; height: 100%; }
+/* An engine's picture has a wide blank edge. */
+.ph-key .ph-combo img { scale: 1.4; }
 .ph-key.is-swatch { border-color: var(--ph-line); -webkit-appearance: none; appearance: none; }
 .ph-key.is-swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .ph-key.is-swatch::-webkit-color-swatch { border: 0; }

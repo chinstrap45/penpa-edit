@@ -122,7 +122,7 @@ describe('the marks of a combined tool', () => {
 
   it('stand in the squares of Stars + ×, and a tap places the one pressed where it belongs, clears it or replaces it', async (t) => {
     const page = await open(t, ['Stars + ×', 'Digits'])
-    assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot'])
+    assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot', 'Combo'])
     assert.equal(await spoken(page, 'Stars + ×'), 'Stars + ×', 'nothing is behind a second tap')
     const pressed = () => keypad(page).locator('[aria-pressed="true"]').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
     assert.deepEqual(await pressed(), ['Star'])
@@ -142,11 +142,14 @@ describe('the marks of a combined tool', () => {
     await settleTo(pressed, ['Dot'])
     await nearEdge(page)
     await settleTo(() => placed(page), [[2, 'star', 2]])
+    await key(page, 'Combo').tap()
+    await tapCell(page, 1, 1)
+    await settleTo(() => placed(page), [[0, 'star', 2]])
   })
 
   it('are laid by a dragged finger, or a ship end is made of the ship middle', async (t) => {
     const page = await open(t, ['Ship pieces + water'])
-    assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water'])
+    assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water', 'Combo'])
     const touch = await touchOf(page)
     const drag = async (row) => {
       await touch('touchStart', await centreOfCell(page, row, 1))
@@ -166,13 +169,13 @@ describe('the marks of a combined tool', () => {
 
   it('leave the line of Shade + line to a drag, with its colours behind a second tap', async (t) => {
     const page = await open(t, ['Shade + line', 'Digits'])
-    assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×'])
+    assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×', 'Combo'])
     await key(page, 'Edge ×').tap()
     await nearEdge(page)
     await settleTo(() => placed(page), [98])
     await mode(page, 'Shade + line').tap()
     await key(page, 'red').tap()
-    await settleTo(() => keyNames(page), ['Shade', 'Dot', 'Edge ×'])
+    await settleTo(() => keyNames(page), ['Shade', 'Dot', 'Edge ×', 'Combo'])
     const touch = await touchOf(page)
     await touch('touchStart', await centreOfCell(page, 3, 1))
     await touch('touchMove', await centreOfCell(page, 3, 3))

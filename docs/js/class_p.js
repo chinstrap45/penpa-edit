@@ -115,22 +115,23 @@ COMPRESS_SUB = [
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
 // caneff: the marks a finger chooses from in each Composite tool with more than one, the first until another is chosen (#1187). `at` is
-// where a tap lands: the `cell` under the finger, the nearest `edge`, or the nearest `corner or edge`.
+// where a tap lands: the `cell` under the finger, the nearest `edge`, or the nearest `corner or edge`. `spares` says which given symbols
+// keep a cell from being marked.
 const cellSymbol = (mark, ...value) => ({ mark, at: 'cell', feature: 'symbol', value })
 const cellShade = (mark, value) => ({ mark, at: 'cell', feature: 'surface', value })
 const HELPER_CROSS = 98
 const edgeCross = (feature) => ({ mark: 'edge-cross', at: 'edge', feature, value: HELPER_CROSS })
-const DOT_CROSS = cellSymbol('cross', 0, 'star', 2)
+const CELL_CROSS = cellSymbol('cross', 0, 'star', 2)
 const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value: [12, 'circle_SS', 2] }
 // Its version is the way it points, which the finger's place says.
 const ARROWHEAD = { mark: 'arrowhead', at: 'edge', feature: 'symbol', value: [null, 'inequality', 2] }
 const MINE = { ...cellSymbol('mine', 4, 'sun_moon', 2), clears_dots: true }
 const FINGER_TOOLS = {
-  star: { marks: [cellSymbol('star', 2, 'star', 2), DOT_CROSS, GREEN_DOT] },
+  star: { marks: [cellSymbol('star', 2, 'star', 2), CELL_CROSS, GREEN_DOT] },
   blwh: { marks: [cellSymbol('white-circle', 1, 'circle_M', 2), cellSymbol('black-circle', 2, 'circle_M', 2)], spares: () => true },
   tents: { draws_line: true, marks: [cellSymbol('tent', 2, 'tents', 2), cellSymbol('dot', 8, 'ox_B', 2), edgeCross('line')] },
-  mines: { marks: [MINE, DOT_CROSS, GREEN_DOT] },
-  doublemines: { marks: [MINE, { ...cellSymbol('two-mines', 5, 'sun_moon', 2), clears_dots: true }, DOT_CROSS, GREEN_DOT] },
+  mines: { marks: [MINE, CELL_CROSS, GREEN_DOT] },
+  doublemines: { marks: [MINE, { ...cellSymbol('two-mines', 5, 'sun_moon', 2), clears_dots: true }, CELL_CROSS, GREEN_DOT] },
   akari: { draws_line: true, marks: [cellSymbol('bulb', 3, 'sun_moon', 2), cellSymbol('dot', 8, 'ox_B', 1), edgeCross('line')] },
   battleship: {
     marks: [{ ...cellSymbol('ship-middle', 2, 'battleship_B', 2), drags_end: true }, cellSymbol('ship-circle', 1, 'battleship_B', 2),
@@ -3804,7 +3805,7 @@ class Puzzle {
   }
 
   // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Surface has the chosen
-  // colour alone, and a tool in FINGER_TOOLS its chosen mark. `num` is what `finger_point` gave. A `hold` is a press that turns
+  // colour alone, and a tool in FINGER_TOOLS its chosen mark or Combo. `num` is what `finger_point` gave. A `hold` is a press that turns
   // `picks_cells` on and keeps the cell it is on selected.
   fingerevent (mouse_mode, x, y, num) {
     const is_hold = mouse_mode === 'hold'
@@ -3836,6 +3837,9 @@ class Puzzle {
     }
   }
 
+  // Chosen in place of a mark: repeated taps go through the tool's marks, as Penpa+ does on touch.
+  static COMBO = 'combo'
+
   // Sub-mode -> the mark chosen in it. On the class, so it outlives a new board.
   static fingerMarks = new Map()
 
@@ -3848,16 +3852,22 @@ class Puzzle {
     Puzzle.fingerMarks.set(submode, mark)
   }
 
-  // Undefined in a tool with one mark or none.
+  // `COMBO` or a mark's name; null in a tool with one mark or none.
   chosen_finger_mark () {
     const { edit_mode, combi } = this.mode[this.mode.qa]
     const marks = edit_mode === 'combi' ? this.finger_marks(combi[0]) : []
-    return marks.find(({ mark }) => mark === Puzzle.fingerMarks.get(combi[0])) ?? marks[0]
+    return marks.length ? Puzzle.fingerMarks.get(combi[0]) ?? marks[0].mark : null
+  }
+
+  // Undefined with Combo, and in a tool with no marks to choose from.
+  finger_mark () {
+    const chosen = this.chosen_finger_mark()
+    return chosen === null ? undefined : this.finger_marks(this.mode[this.mode.qa].combi[0]).find(({ mark }) => mark === chosen)
   }
 
   // caneff: the point a finger at x, y acts on: `num`, the nearest the tool in use takes, unless a chosen mark lands elsewhere
   finger_point (mouse_mode, x, y, num) {
-    const mark = this.chosen_finger_mark()
+    const mark = this.finger_mark()
     if (!mark || (mouse_mode === 'move' && FINGER_TOOLS[this.mode[this.mode.qa].combi[0]].draws_line)) {
       return num
     }
@@ -3882,9 +3892,9 @@ class Puzzle {
     return nearest
   }
 
-  // caneff: a finger in a tool of FINGER_TOOLS. False where Penpa+'s own drag draws on: a line, or a ship end.
+  // caneff: a finger in a tool of FINGER_TOOLS. False where Penpa+'s own code goes on: a drag's line or ship end, and all of Combo.
   finger_combi (x, y, num) {
-    const chosen = this.chosen_finger_mark()
+    const chosen = this.finger_mark()
     if (!chosen) {
       return false
     }
@@ -5508,7 +5518,7 @@ class Puzzle {
   /// ///////////////////////
 
   mouse_combi (x, y, num) {
-    if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark, not the next one
+    if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark; with Combo, the tool's next one
     switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
       case 'linex':
       case 'edgex':

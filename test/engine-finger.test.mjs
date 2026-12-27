@@ -1,5 +1,5 @@
-// A finger's press on the engine (spec #1131): it has the chosen colour alone, places the chosen mark of a tool that has more than one, and
-// can be taken back whole.
+// A finger's press on the engine (spec #1131): it has the chosen colour alone, places the chosen mark of a tool that has more than one or goes
+// through them with Combo, and can be taken back whole.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
@@ -207,6 +207,27 @@ describe('a finger in a tool with more than one mark', () => {
     })
   }
 
+  for (const [submode, marks] of Object.entries(MARKS)) {
+    it(`${submode}: goes through its marks on repeated taps with Combo, and drags, as Penpa+ does on touch`, () => {
+      const cycle = (place, key, values) => {
+        const taps = marksAfter(submode, [choose('combo'), ...Array(values.length + 1).fill(at(place))]).slice(1)
+        assert.deepEqual(taps, [...values.map(([, feature, value]) => ({ [feature]: { [key]: value } })), {}], `taps at ${key}`)
+      }
+      const onEdge = submode === 'linedir'
+        ? [EDGE_CROSS, ['', 'symbol', [5, 'inequality', 2]], ['', 'symbol', [7, 'inequality', 2]]]
+        : marks.filter((mark) => landing(mark) === EDGE)
+      cycle([2, 2], CELL, marks.filter((mark) => landing(mark) !== EDGE))
+      if (onEdge.length) cycle([2.5, 2], EDGE, onEdge)
+
+      const [, dragged] = marksAfter(submode, [choose('combo'), DRAWS_LINES[submode] === 'lineE' ? at([0.5, 0.5], [1.5, 0.5]) : at([1, 1], [2, 1], [3, 1])])
+      const [[, feature, value]] = marks
+      const first = { [feature]: { '1,1': value } }
+      const DRAGS = { blwh: { [feature]: { '1,1': value, '2,1': value, '3,1': value } }, battleship: { symbol: { '1,1': [3, 'battleship_B', 2] } } }
+      const LINE = { lineE: { lineE: { '0.5,0.5 1.5,0.5': 3 } }, line: { line: { '1,1 2,1': submode === 'akari' ? 12 : 3, '2,1 3,1': submode === 'akari' ? 12 : 3 } } }
+      assert.deepEqual(dragged, LINE[DRAWS_LINES[submode]] ?? DRAGS[submode === 'blpo' ? 'blwh' : submode] ?? first)
+    })
+  }
+
   it('lays the dots of Stars + × on the corners and edges a drag passes over, and on none it passes by', () => {
     const [, along, , across] = marksAfter('star', [choose('dot'), at([1.5, 1.5], [2, 1.5], [2.5, 1.5]), at([1.5, 1.5], [2, 1.5], [2.5, 1.5]), at([1.5, 4], [2, 4], [2.5, 4])])
     assert.deepEqual(Object.keys(along.symbol).sort(), ['1.5,1.5', '2,1.5', '2.5,1.5'])
@@ -262,6 +283,7 @@ describe('a finger in a tool with more than one mark', () => {
 
   it('keeps the chosen mark through another tool', () => {
     assert.deepEqual(marksAfter('star', [choose('cross'), { visit: 'tents' }, at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
+    assert.deepEqual(marksAfter('star', [choose('combo'), { visit: 'tents' }, at([2, 2]), at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
   })
 })
 
