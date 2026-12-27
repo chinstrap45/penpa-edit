@@ -144,7 +144,7 @@
   const FRAME_GROWTH_SHARE = 0.5
   // True while Penpa+ draws the grid and the outer frame: its draw_frame and draw_frameBold, which no grid class overrides.
   let drawingFrame = false
-  for (const name of ['draw_frame', 'draw_frameBold']) {
+  for (const name of ['draw_frameBold']) {
     const penpaDraw = Puzzle.prototype[name]
     Puzzle.prototype[name] = function () {
       drawingFrame = true
@@ -160,7 +160,7 @@
     penpaSetLineStyle.apply(this, arguments)
     if (ctx === pu.ctx && !CELL_SIZED_LINE_STYLES.has(type)) {
       const growth = Math.max(1, pu.size / PENPA_NORMAL_CELL_SIZE) - 1
-      ctx.lineWidth *= 1 + growth * (drawingFrame ? FRAME_GROWTH_SHARE : 1)
+      ctx.lineWidth *= 1 + growth * (drawingFrame || pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
     }
   }
 

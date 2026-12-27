@@ -7854,16 +7854,21 @@ class Puzzle {
   }
 
   draw_frame () {
-    for (const i in this.frame) {
-      if (this.frame[i] && !this.pu_q.deletelineE[i]) {
-        set_line_style(this.ctx, this.frame[i])
-        const i1 = i.split(',')[0]
-        const i2 = i.split(',')[1]
-        this.ctx.beginPath()
-        this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
-        this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
-        this.ctx.stroke()
+    this.drawing_frame = true // caneff: engine_bridge.js widens the frame's lines less than the rest
+    try {
+      for (const i in this.frame) {
+        if (this.frame[i] && !this.pu_q.deletelineE[i]) {
+          set_line_style(this.ctx, this.frame[i])
+          const i1 = i.split(',')[0]
+          const i2 = i.split(',')[1]
+          this.ctx.beginPath()
+          this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
+          this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
+          this.ctx.stroke()
+        }
       }
+    } finally {
+      this.drawing_frame = false
     }
   }
 
