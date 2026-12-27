@@ -252,7 +252,8 @@ describe('a touch on the phone page that is cut off', () => {
         await dragAlong(page, touch, 3)
         assert.ok(marksOf(await answer(page)).length > 0, 'it drew')
         await cut(page, touch)
-        assert.deepEqual(await answer(page), before)
+        // Chromium can hand the page a cancelled touch a little after it is sent.
+        await settleTo(() => answer(page), before)
         // The finger that was cut off may still be on the glass.
         if (how !== 'by the browser') await touch('touchMove', await centreOfCell(page, 5, 5))
         if (how !== 'by the browser') await touch('touchEnd')
