@@ -189,7 +189,8 @@ export async function moveCard (page, name, where, target) {
 // The controls of the Board card's header and of the corners, each with the part it is in and the box that must hold it.
 export function readHeaderInPage () {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
-  const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
+  // The coordinates button's icon has digits of its own.
+  const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+(?=Board)/, '')
   const CONTROLS = ':is(wa-button, .ui-timer, .ui-layer-switch, .ui-board-tool)'
   const holders = [document.querySelector('.ui-card-board > .ui-head'), ...document.querySelectorAll('.ui-corner')]
   return holders.flatMap((holder) => [...holder.querySelectorAll(CONTROLS)]

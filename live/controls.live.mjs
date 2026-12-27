@@ -565,7 +565,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'View']
+const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Zoom out', 'Zoom in', 'Fit', 'Board coordinates', 'Board coordinates options']
 // At the default 1280x720 two of the actions are in "⋯".
 const CORNER_TAB_ORDER = ['Restart', 'Copy replay link', 'Add or remove rows and columns', 'More', 'Cards', 'Help', 'Settings']
 
@@ -591,7 +591,8 @@ describe('the header and corner buttons', () => {
       await page.getByRole('button', { name: order[0], exact: true }).focus()
       const visited = []
       for (let i = 0; i < order.length; i++) {
-        visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
+        // The coordinates button's icon has digits of its own.
+        visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim().replace(/^[\d\s]+(?=Board)/, '')))
         await page.keyboard.press('Tab')
       }
       assert.deepEqual(visited, order)
@@ -629,14 +630,15 @@ describe('the header and corner buttons', () => {
       await setTheme(page, theme)
       await addContrastHelpers(page)
       for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
-        await controlButton(page, name).focus()
+        // The options arrow is a plain button, with no shadow tree.
+        await controlButton(page, name).or(page.getByRole('button', { name: 'Board coordinates options', exact: true }).and(page.getByRole('button', { name, exact: true }))).focus()
         await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
         await page.keyboard.press('Tab')
         await animationsDone(page)
         const ring = await page.evaluate(() => {
           const { parse, over, ratio } = window.__helpers()
           const host = document.activeElement
-          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
           const ground = window.__groundOf(host.parentElement, parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
         })

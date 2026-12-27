@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
@@ -17,6 +17,13 @@ const open = async (storage) => {
   await openView(opened.page)
   return opened
 }
+// Narrows the Board past room for the header's controls, so they are in View, and opens it.
+const openNarrowedView = async (page) => {
+  await narrowBoard(page)
+  await controlButton(page, 'View').waitFor()
+  await openView(page)
+}
+
 const CONTROLS = ['On', 'Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
@@ -31,7 +38,7 @@ const focused = (page) => page.evaluate(() => {
 })
 const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
 
-describe('the Board coordinates button in the View menu', () => {
+describe('the Board coordinates button', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
@@ -170,31 +177,34 @@ describe('the Board coordinates button in the View menu', () => {
     await settleTo(() => typedDigits(page), ['7'])
   })
 
-  it('shows on with the bar\'s lift fill and no accent outline, and the keyboard focus ring still shows', async () => {
-    opened = await open(ON)
-    const { page } = opened
-    const base = () => page.locator('.ui-coordinates-toggle').evaluate((node) => {
-      const b = getComputedStyle(node.shadowRoot.querySelector('[part~="base"]'))
-      const probe = Object.assign(document.createElement('i'), { style: 'background:var(--ui-bar-lift)' })
-      node.parentElement.append(probe)
-      const liftColor = getComputedStyle(probe).backgroundColor
-      probe.remove()
-      return { background: b.backgroundColor, liftColor, shadow: b.boxShadow, outlineStyle: b.outlineStyle, outlineWidth: b.outlineWidth }
+  for (const [place, fill, narrowed] of [['View', '--ui-bar-lift', true], ['the header', '--ui-head-on', false]]) {
+    it(`shows on in ${place} with its fill and no accent outline, and the keyboard focus ring still shows`, async () => {
+      opened = await open(ON)
+      const { page } = opened
+      if (narrowed) await openNarrowedView(page)
+      const base = () => page.locator('.ui-coordinates-toggle').evaluate((node, name) => {
+        const b = getComputedStyle(node.shadowRoot.querySelector('[part~="base"]'))
+        const probe = Object.assign(document.createElement('i'), { style: `background:var(${name})` })
+        node.parentElement.append(probe)
+        const onColor = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return { background: b.backgroundColor, onColor, shadow: b.boxShadow, outlineStyle: b.outlineStyle, outlineWidth: b.outlineWidth }
+      }, fill)
+      for (const theme of ['light', 'dark']) {
+        await setTheme(page, theme)
+        await page.evaluate(() => document.activeElement?.blur())
+        await openView(page)
+        await settleTo(async () => { const read = await base(); return read.background === read.onColor }, true, `${theme}: the fill shows while on`)
+        assert.equal((await base()).shadow, 'none', `${theme}: no accent outline while on and unfocused`)
+        await button(page).focus()
+        await page.keyboard.press('Shift+Tab')
+        await page.keyboard.press('Tab')
+        await settleTo(() => focused(page), BUTTON)
+        const ring = await base()
+        assert.ok(ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0, `${theme}: the focus ring shows on keyboard focus`)
+      }
     })
-    for (const theme of ['light', 'dark']) {
-      await setTheme(page, theme)
-      await page.evaluate(() => document.activeElement?.blur())
-      const rest = await base()
-      assert.equal(rest.background, rest.liftColor, `${theme}: the lift fill shows while on`)
-      assert.equal(rest.shadow, 'none', `${theme}: no accent outline while on and unfocused`)
-      await button(page).focus()
-      await page.keyboard.press('Shift+Tab')
-      await page.keyboard.press('Tab')
-      await settleTo(() => focused(page), BUTTON)
-      const ring = await base()
-      assert.ok(ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0, `${theme}: the focus ring shows on keyboard focus`)
-    }
-  })
+  }
 
   it('a swatch choice recolors the labels, is saved, and shows in Settings', async () => {
     opened = await open(ON)
@@ -355,10 +365,20 @@ describe('the Board coordinates button in the View menu', () => {
   it('a press outside closes it and View, and the focus returns to the View button', async () => {
     opened = await open(ON)
     const { page } = opened
+    await openNarrowedView(page)
     await openMenuByArrow(page)
     await page.mouse.click(3, 30)
     await settleTo(async () => [await isOpen(page), await viewIsOpen(page)], [false, false])
     await settleTo(() => focused(page), 'View')
+  })
+
+  it('a press outside closes it in the header, and the focus returns to the coordinates button', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    await page.mouse.click(3, 30)
+    await settleTo(() => isOpen(page), false)
+    await settleTo(() => focused(page), BUTTON)
   })
 
   it('a right press outside closes it', async () => {

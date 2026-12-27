@@ -25,7 +25,7 @@ const drag = async (page, from, to) => { await page.mouse.move(from.x, from.y); 
 const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
 
 describe('board coordinates, one solver\'s walk', () => {
-  it('a new solver turns the labels on from the View menu, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
+  it('a new solver turns the labels on from the header, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
     const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
 

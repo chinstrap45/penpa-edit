@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, managePopover, onDeskReady, stepFocus } = window.uiKit
+  const { el, addTooltip, managePopover, onDeskReady, stepFocus } = window.uiKit
   const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
@@ -23,6 +23,7 @@
   onDeskReady(({ view }) => {
     const toggle = el('wa-button', { class: 'ui-icon-button ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
     toggle.insertAdjacentHTML('afterbegin', ICON)
+    addTooltip(toggle, 'Board coordinates')
     toggle.addEventListener('click', () => setWanted('coordinates', !isWanted('coordinates')))
 
     const arrow = el('button', { type: 'button', id: 'ui-coordinates-arrow', class: 'ui-coordinates-arrow', title: 'Board coordinates options' }, [el('span', { class: 'ui-sr-only' }, ['Board coordinates options'])])
@@ -171,7 +172,7 @@
       showMenu()
     })
 
-    // The cells to pick from, and the dialog, need the View menu gone too.
+    // The cells to pick from, and the dialog, need the View menu, if open, gone too.
     function closeAll () {
       menu.open = false
       view.close()
@@ -221,7 +222,7 @@
         const here = document.activeElement
         const lost = !here || here === document.body || split.contains(here)
         if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
-          ;(view.isOpen() ? toggle : view.trigger).focus()
+          ;(view.isOpen() || view.isInline() ? toggle : view.trigger).focus()
         }
       }
     })

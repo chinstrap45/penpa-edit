@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
-  openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, UPSTREAM_PAGE, useBrowser, viewIsOpen, waitForDesk
+  narrowBoard, openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, setTheme, shadeManyInPage, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
 import { assertNear, columnBar, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
@@ -17,6 +17,7 @@ const LARGEST = { width: 3840, height: 2160 }
 const RULES = LONG_RULES_PUZZLE.rules
 const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, tabs: ['Surface', 'Line Normal'], size: 9 }
 const DIALOG_NAME = 'Add or remove rows and columns'
+const VIEW_CONTROLS = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
 const ACTIONS = ['Restart', 'Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
 const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
@@ -47,19 +48,19 @@ describe('the page\'s controls', () => {
 
   const divider = (page) => page.locator('.ui-board-left > .ui-head-divider')
 
-  const viewControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
+  const menuControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
     .map((node) => node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+/, '')))
 
-  it('are where they belong on the solve page, the rest in View', async () => {
+  it('are where they belong on the solve page, with no View', async () => {
     const page = await openSolve()
     assert.deepEqual(await placesOf(page), {
       topLeft: [],
       boardLeft: ['Undo', 'Redo', 'Try', 'clock', 'Pause'],
-      boardRight: ['ZSurface', 'View'],
+      boardRight: ['ZSurface', ...VIEW_CONTROLS],
       topRight: [...ACTIONS, ...FIXED]
     })
     assert.equal(await divider(page).count(), 2)
-    assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates'])
+    assert.deepEqual(await menuControls(page), [])
   })
 
   for (const viewport of [LAPTOP, { width: 1536, height: 730 }, { width: 1920, height: 1080 }, { width: 2560, height: 1300 }]) {
@@ -155,7 +156,7 @@ describe('the page\'s controls', () => {
         const page = await openSolve()
         await allowClipboard(page.context())
         // Tab on the board changes the tool.
-        await controlButton(page, 'View').focus()
+        await controlButton(page, 'Try').focus()
         if (place === 'its icon') {
           await tabTo(page, controlButton(page, name))
         } else {
@@ -179,11 +180,11 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await placesOf(page), {
       topLeft: ['Puzzle', 'Grid'],
       boardLeft: ['Undo', 'Redo', 'ProblemSolution'],
-      boardRight: ['Surface', 'View'],
+      boardRight: ['Surface', ...VIEW_CONTROLS, 'View'],
       topRight: ['Test solve', 'Share', 'Cards', 'Help', 'Settings']
     })
     assert.equal(await divider(page).isVisible(), true)
-    assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Show Solution', 'Board coordinates'])
+    assert.deepEqual(await menuControls(page), ['Show Solution'])
     await chooseSetterItem(page, 'Add or remove rows and columns')
     await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
   })
@@ -204,7 +205,11 @@ describe('the page\'s controls', () => {
     assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
   }
 
+  const isToolNameWhole = (page) => page.locator('.ui-tool-text').evaluate((node) => node.scrollWidth <= node.clientWidth)
+  const isInHeader = async (page) => (await placesOf(page)).boardRight.includes('Zoom out')
+
   async function assertPickPromptFits (page) {
+    const hadView = await controlButton(page, 'View').isVisible()
     await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
@@ -212,7 +217,7 @@ describe('the page\'s controls', () => {
     await prompt.waitFor()
     await assertHeaderFits(page, 'the pick prompt')
     // The open View menu hangs from this button, and the focus goes back to it.
-    assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
+    if (hadView) assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
     assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
     const line = await prompt.boundingBox()
     const others = (await page.evaluate(readHeaderInPage)).filter(({ name }) => !name.includes('Escape'))
@@ -244,6 +249,196 @@ describe('the page\'s controls', () => {
         await assertPickPromptFits(page)
       })
     }
+  }
+
+  // The tightest default desk and the largest text scale.
+  const DEFAULT_SIZES = [{ width: 1280, height: 720 }, LARGEST]
+
+  for (const viewport of DEFAULT_SIZES) {
+    it(`hold − + Fit and Board coordinates in the solve page's header, with no View, at ${viewport.width}x${viewport.height}, with the longest tool name whole`, async () => {
+      const page = await openSolve({ viewport })
+      await page.evaluate(fillHeaderInPage)
+      await assertHeaderFits(page, 'the longest tool name')
+      assert.deepEqual((await placesOf(page)).boardRight.slice(1), VIEW_CONTROLS)
+      assert.equal(await isToolNameWhole(page), true)
+    })
+  }
+
+  it('overlap nothing in the Setter page\'s header at 1366x768, on the Problem or the Solution', async () => {
+    const page = await openSetter()
+    await page.evaluate(fillHeaderInPage)
+    for (const layer of ['problem', 'solution']) {
+      await page.evaluate((shown) => engine.setLayer(shown), layer)
+      await assertHeaderFits(page, layer)
+      assert.equal(await isToolNameWhole(page), true, layer)
+    }
+  })
+
+  for (const [name, open, kept] of [['solve page', openSolve, []], ['Setter page', openSetter, ['Show Solution']]]) {
+    it(`go into View together as the Board narrows and come out as it widens, on the ${name}`, async () => {
+      const page = await open({ viewport: WIDE })
+      await page.evaluate(fillHeaderInPage)
+      const seen = []
+      for (const width of [900, 600, 500, 420, 500, 600, 900]) {
+        await narrowBoard(page, width)
+        await assertHeaderFits(page, `a ${width}px Board`)
+        const inHeader = await isInHeader(page)
+        if (seen.at(-1) !== inHeader) seen.push(inHeader)
+        assert.deepEqual(await menuControls(page), inHeader ? kept : ['Zoom out', 'Zoom in', 'Fit', ...kept, 'Board coordinates'], `a ${width}px Board`)
+        if (inHeader) assert.equal(await isToolNameWhole(page), true, `a ${width}px Board cuts the name before the controls leave`)
+      }
+      assert.deepEqual(seen, [true, false, true])
+    })
+  }
+
+  const effects = {
+    'Zoom in': async (page, press) => {
+      const before = await cellSize(page)
+      await press(page.getByRole('button', { name: 'Zoom in', exact: true }))
+      await settleTo(async () => (await cellSize(page)) > before, true, 'Zoom in')
+    },
+    'Zoom out': async (page, press) => {
+      const before = await cellSize(page)
+      await press(page.getByRole('button', { name: 'Zoom out', exact: true }))
+      await settleTo(async () => (await cellSize(page)) < before, true, 'Zoom out')
+    },
+    Fit: async (page, press) => {
+      const fitted = await cellSize(page)
+      await page.evaluate(() => window.boardView.zoomBoardTo(engine.getState().cellSize + 20))
+      await press(page.getByRole('button', { name: 'Fit', exact: true }))
+      await settleTo(() => cellSize(page), fitted, 'Fit')
+    },
+    'Board coordinates': async (page, press) => {
+      const shown = () => page.evaluate(() => window.boardView.isWanted('coordinates'))
+      const before = await shown()
+      await press(page.locator('.ui-coordinates-toggle'))
+      await settleTo(shown, !before, 'the numbers')
+    },
+    'the options arrow': async (page, press) => {
+      await press(page.getByRole('button', { name: 'Board coordinates options', exact: true }))
+      await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor({ state: 'hidden' })
+    }
+  }
+  const GESTURES = {
+    'a right press': (page, toggle) => toggle.click({ button: 'right' }),
+    'a hold': async (page, toggle) => {
+      await toggle.hover()
+      await page.mouse.down()
+      await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor()
+      await page.mouse.up()
+    },
+    'Shift+F10': async (page, toggle) => {
+      await toggle.focus()
+      await page.keyboard.press('Shift+F10')
+    }
+  }
+
+  for (const place of ['the header', 'View']) {
+    for (const way of ['mouse', 'keyboard']) {
+      it(`do what they say by ${way} from ${place}`, async () => {
+        const page = await openSolve()
+        if (place === 'View') await narrowBoard(page)
+        await settleTo(() => isInHeader(page), place === 'the header')
+        const press = way === 'mouse'
+          ? (control) => control.click()
+          : async (control) => {
+            await control.focus()
+            await page.keyboard.press('Enter')
+          }
+        for (const [name, effect] of Object.entries(effects)) {
+          // A press outside View, or a focus taken from it, closes it.
+          await openView(page)
+          await effect(page, press)
+          assert.equal(await isInHeader(page), place === 'the header', `after ${name}`)
+        }
+        const dialog = page.getByRole('dialog', { name: 'Board coordinates', exact: true })
+        for (const [name, gesture] of Object.entries(GESTURES)) {
+          if ((name === 'Shift+F10') !== (way === 'keyboard')) continue
+          await openView(page)
+          await gesture(page, page.locator('.ui-coordinates-toggle'))
+          await dialog.waitFor()
+          await page.keyboard.press('Escape')
+          await dialog.waitFor({ state: 'hidden' })
+        }
+      })
+    }
+  }
+
+  it('keep the focus on a control as it moves into View and out, or put it on View', async () => {
+    const page = await openSolve()
+    const fit = page.getByRole('button', { name: 'Fit', exact: true })
+    await fit.focus()
+    await narrowBoard(page)
+    await settleTo(() => focusedName(page), 'View', 'the closed View took Fit')
+    await narrowBoard(page, null)
+    await settleTo(() => focusedName(page), 'Zoom out', 'View went, and the first control has the focus')
+    await narrowBoard(page)
+    await settleTo(() => focusedName(page), 'View')
+    await page.keyboard.press('Enter')
+    await settleTo(() => focusedName(page), 'Zoom out')
+    await fit.focus()
+    await narrowBoard(page, null)
+    await settleTo(() => isInHeader(page), true)
+    assert.equal(await focusedName(page), 'Fit', 'the open View gave up the control that had the focus')
+    await narrowBoard(page)
+    await settleTo(() => isInHeader(page), false)
+    await openView(page)
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor()
+    await narrowBoard(page, null)
+    await settleTo(() => focusedName(page), 'Board coordinates options', 'the options menu closed to its arrow')
+    await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor({ state: 'hidden' })
+  })
+
+  it('close an open View left with nothing in it, the focus on no control of it', async () => {
+    const page = await openSolveWithView()
+    await openView(page)
+    await page.evaluate(() => document.activeElement.blur())
+    await narrowBoard(page, null)
+    await settleTo(() => viewIsOpen(page), false)
+  })
+
+  it('close View on one Escape after the options menu has been used in the header', async () => {
+    const page = await openSolve()
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Board coordinates', exact: true })
+    await dialog.waitFor()
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await narrowBoard(page)
+    await settleTo(() => isInHeader(page), false)
+    await openView(page)
+    await page.keyboard.press('Escape')
+    await settleTo(() => viewIsOpen(page), false)
+  })
+
+  // The colour painted behind the button's icon.
+  const toggleGroundInPage = () => {
+    const { parse, over } = window.__helpers()
+    return window.__groundOf(document.querySelector('.ui-coordinates-toggle').shadowRoot.querySelector('[part~="base"]'), parse, over)
+  }
+  // Least contrast between the button's ground off and on for the two to be told apart.
+  const ON_APART = 1.2
+
+  for (const theme of ['light', 'dark']) {
+    it(`draw the coordinates button apart on and off, each clear of its ground, in the ${theme} theme`, async () => {
+      const page = await openSolve()
+      await setTheme(page, theme)
+      await addContrastHelpers(page)
+      const looks = []
+      for (const wanted of [false, true]) {
+        await page.evaluate((on) => window.boardView.setWanted('coordinates', on), wanted)
+        await page.locator('.ui-coordinates-toggle').evaluate((node) => Promise.all(node.shadowRoot.querySelector('[part~="base"]').getAnimations().map((a) => a.finished)))
+        looks.push(await steady(page, toggleGroundInPage))
+        const ratio = await textRatio(page.locator('.ui-coordinates-toggle [part~="base"]'))
+        assert.ok(ratio >= WCAG_GRAPHIC, `${wanted ? 'on' : 'off'}: ${ratio}`)
+      }
+      const apart = await page.evaluate(([off, on]) => window.__helpers().ratio(off, on), looks)
+      assert.ok(apart >= ON_APART, `on against off: ${apart}`)
+    })
   }
 
   for (const [viewport, cellPx] of [[LAPTOP, 70], [WIDE, 89]]) {
@@ -282,7 +477,7 @@ describe('the page\'s controls', () => {
       return icon ? icon.getBoundingClientRect() : textBox(node)
     }
     const head = document.querySelector('.ui-card-board > .ui-head')
-    const nodes = [...head.querySelectorAll('.ui-board-left > *, .ui-tool-name, .ui-view > wa-button')].filter((node) => node.getBoundingClientRect().width > 0 && !node.matches('wa-tooltip'))
+    const nodes = [...head.querySelectorAll('.ui-board-left > *, .ui-tool-name, .ui-view-inline > .ui-head-divider, .ui-view-inline .ui-zoom wa-button, .ui-view-inline :is(.ui-coordinates-toggle, .ui-coordinates-arrow), .ui-view > wa-button')].filter((node) => node.getBoundingClientRect().width > 0 && !node.matches('wa-tooltip'))
     const boxes = nodes.map((node) => ({ isLeft: node.closest('.ui-board-left') !== null, ...drawn(node).toJSON() }))
     const gaps = boxes.slice(1).map((box, i) => ({ gap: box.x - (boxes[i].x + boxes[i].width), between: boxes[i].isLeft && !box.isLeft }))
     const dividers = nodes.flatMap((node, i) => node.matches('.ui-head-divider') ? [[gaps[i - 1].gap, gaps[i].gap]] : [])
@@ -298,7 +493,8 @@ describe('the page\'s controls', () => {
         const { inside, between, dividers } = await page.evaluate(drawnGapsInPage)
         const read = JSON.stringify({ inside, between, dividers })
         assert.ok(Math.max(...inside) < between - SLACK_PX, read)
-        assert.equal(dividers.length, name === 'solve page' ? 2 : 1)
+        // The controls at the header's end bring one of their own.
+        assert.equal(dividers.length, (name === 'solve page' ? 2 : 1) + (await isInHeader(page) ? 1 : 0))
         for (const [before, after] of dividers) {
           assert.ok(Math.abs(before - after) <= 2 && Math.min(before, after) >= 12 && Math.max(before, after) <= 18, read)
         }
@@ -333,10 +529,17 @@ describe('the page\'s controls', () => {
 
   const focusedName = (page) => page.evaluate(() => {
     const node = document.activeElement
-    return node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
+    return node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+(?=Board)/, '')
   })
 
-  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', 'View']], ['Setter page', openSetter, ['Redo', 'Problem', 'View']]]) {
+  async function openSolveWithView () {
+    const page = await openSolve()
+    await narrowBoard(page)
+    await controlButton(page, 'View').waitFor()
+    return page
+  }
+
+  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', ...VIEW_CONTROLS, 'Board coordinates options']], ['Setter page', openSetter, ['Redo', 'Problem', ...VIEW_CONTROLS, 'Board coordinates options', 'View']]]) {
     it(`take the focus by Tab in the order drawn on the ${name}`, async () => {
       const page = await open()
       // Undo and Redo both enabled, so both take the focus.
@@ -351,7 +554,7 @@ describe('the page\'s controls', () => {
   }
 
   it('open View by keyboard, keep it open while − and + are pressed, move in it by the arrows, and close it with one Escape', async () => {
-    const page = await openSolve()
+    const page = await openSolveWithView()
     const before = await cellSize(page)
     await controlButton(page, 'View').focus()
     await page.keyboard.press('Enter')
@@ -371,7 +574,7 @@ describe('the page\'s controls', () => {
   })
 
   it('keep View open under the coordinates menu, one Escape for each', async () => {
-    const page = await openSolve()
+    const page = await openSolveWithView()
     await openView(page)
     const coordinates = page.locator('.ui-coordinates-menu')
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
@@ -385,14 +588,14 @@ describe('the page\'s controls', () => {
   })
 
   it('close View when the focus leaves it by Tab', async () => {
-    const page = await openSolve()
+    const page = await openSolveWithView()
     await openView(page)
     await tabTo(page, controlButton(page, 'Cards'))
     await settleTo(() => viewIsOpen(page), false)
   })
 
   it('close View on a right press outside it, before the button is let go', async () => {
-    const page = await openSolve()
+    const page = await openSolveWithView()
     await openView(page)
     const mouseCard = await page.getByRole('region', { name: 'Mouse' }).boundingBox()
     await page.mouse.move(mouseCard.x + mouseCard.width / 2, mouseCard.y + mouseCard.height / 2)
@@ -402,7 +605,7 @@ describe('the page\'s controls', () => {
   })
 
   it('show View opened again while it is still hiding', async () => {
-    const page = await openSolve()
+    const page = await openSolveWithView()
     await openView(page)
     await page.locator('.ui-view-menu').evaluate((node) => {
       node.addEventListener('wa-hide', () => setTimeout(() => { node.open = true }), { once: true })
