@@ -285,3 +285,38 @@ describe('the UI files', () => {
     assert.deepEqual(uses.sort(), ['pin-presets.js: offerUndoWith', 'recent.js: toggleButton'])
   })
 })
+
+describe('a change over what another tab stored', () => {
+  // A list whose storage another tab writes: `other(pins)` puts its pins there, and every change here saves over them.
+  function shared (pinned) {
+    let stored = { pins: pinned, colours: {} }
+    const list = createPinList({ tools: TOOLS, saved: stored, seed: () => [], load: () => stored })
+    list.onChange(() => { stored = list.state() })
+    return { list, other: (pins) => { stored = { pins, colours: {} } } }
+  }
+
+  it('restyles its own pin and keeps the other\'s', () => {
+    const { list, other } = shared([A, C])
+    other([A, C, D])
+    list.setStyle(C, 2)
+    assert.deepEqual(plain(list.snapshot()), [A, tool('sudoku', '1', 2), D])
+  })
+
+  it('takes back an unpin and keeps the other\'s', () => {
+    const { list, other } = shared([A, B])
+    let undo
+    list.remove(A, (takeBack) => { undo = takeBack })
+    other([B, D])
+    undo()
+    assert.deepEqual(keys(list), ['line/1', 'line/2', 'surface/'])
+  })
+
+  it('takes back a replaced set and keeps a pin the other added since, not one it replaced', () => {
+    const { list, other } = shared([A, B])
+    let undo
+    list.replace([C], (takeBack) => { undo = takeBack })
+    other([C, D])
+    undo()
+    assert.deepEqual(keys(list), ['line/1', 'line/2', 'surface/'])
+  })
+})

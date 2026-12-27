@@ -85,6 +85,25 @@ describe('the Setter page\'s Answer check card', () => {
     }
   }
 
+  it('keeps a check the other tab unticked, though this tab has not listed its puzzle', async () => {
+    const other = await opened.context.newPage()
+    await other.goto(page.url().split('#')[0])
+    await waitForDesk(other)
+    await drawAnswer(other, { shade: false })
+    await settleTo(() => ticked(other), ['sol_number'])
+    await openLayers(other)
+    await layerBox(other, 'Numbers').uncheck()
+    await other.evaluate(() => engine.savedPuzzles.whenWritten())
+    const copy = await other.evaluate(() => engine.savedPuzzles.currentId())
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'])
+    await Promise.all([other.waitForEvent('load'), other.evaluate((id) => { engine.savedPuzzles.open(id) }, copy)])
+    await waitForDesk(other)
+    await card(other).waitFor()
+    assert.equal(await other.evaluate(() => engine.savedPuzzles.currentId()), copy)
+    assert.deepEqual(await ticked(other), [])
+  })
+
   it('names the maths signs as the Mode tree does', async () => {
     await page.getByRole('radio', { name: 'Solution', exact: true }).click()
     await setTool(page, { mode: 'symbol', submode: 'math' })

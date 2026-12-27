@@ -27,10 +27,15 @@ function keptList ({ key, idOf, onDamaged, onDrop, onStored = () => {} }) {
     return []
   }
 
+  // Resolves the entries pushed past KEPT_LIMIT, whose data `forget` removes outside the lock.
   async function store (next) {
     const dropped = next.splice(KEPT_LIMIT)
     await localforage.setItem(key, next)
     onStored(next)
+    return dropped
+  }
+
+  async function forget (dropped) {
     for (const entry of dropped) {
       await onDrop(entry)
     }
@@ -38,9 +43,13 @@ function keptList ({ key, idOf, onDamaged, onDrop, onStored = () => {} }) {
 
   const others = async (id) => (await read()).filter((entry) => idOf(entry) !== id)
 
+  // Around each read of the list that is written back, so no other tab's write comes between and loses its entry. It covers that
+  // alone: a save made as a page closes has its own data to write first.
+  const locked = (job) => navigator.locks.request(key, job)
+
   // `put`, `drop` and `read` take no turn of their own: a job calls them.
-  const put = async (entry) => store([entry, ...await others(idOf(entry))])
-  const drop = async (id) => store(await others(id))
+  const put = async (entry) => forget(await locked(async () => store([entry, ...await others(idOf(entry))])))
+  const drop = async (id) => forget(await locked(async () => store(await others(id))))
 
   return {
     queue,
@@ -62,7 +71,7 @@ function keptList ({ key, idOf, onDamaged, onDrop, onStored = () => {} }) {
       const putBack = () => queue(async () => {
         await restore(held)
         if (entry) {
-          await store([entry, ...await others(id)].sort((a, b) => b.changed - a.changed))
+          await forget(await locked(async () => store([entry, ...await others(id)].sort((a, b) => b.changed - a.changed))))
         }
       })
       return { entry, putBack }

@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global fingerOnBoard, PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global fingerOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -259,7 +259,11 @@
       if (own !== null) {
         console.warn('engine: the saved progress is damaged, so Penpa+\'s own is read:', own)
       }
-      return penpaTryLoad.call(this, hash)
+      if (await PenpaProgress.canSaveProgress()) {
+        return penpaTryLoad.call(this, hash)
+      }
+      // Penpa+'s own reads nothing where its write test was refused.
+      return readStoredProgress(async () => (await localforage.getItem(hash)) || localStorage.getItem(hash))
     }
     // Penpa+'s close-time save also makes the browser-history copy, which is not progress and stays. Only saveProgressNow writes progress here.
     PenpaProgress.save = async function () {
@@ -1683,11 +1687,14 @@
     // False when the page opened with no link: `ready` then never settles and no puzzle is loaded.
     hasPuzzle: hasPuzzleData(),
 
+    // Whether the puzzle opened without the progress kept for it, which could not be read (progress_autosave.js).
+    get progressUnread () { return progressUnread },
+
     // True on edit.html: no clock, no solved state, no saved progress, and both layers drawable.
     isSetterPage: Boolean(setterPage),
 
     // The Setter page's Saved puzzles (saved_puzzles.js), null on the solve page: `list()` is `{ id, title, changed }` newest first,
-    // `open(id)` reloads the page on one, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a
+    // `open(id, { discard })` reloads the page on one, or resolves why an unsaved change kept it from doing so, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a
     // changed list and a message to show. A getter, since saved_puzzles.js loads after this file.
     get savedPuzzles () { return setterPage ? SavedPuzzles : null },
     // The Paste page's Unsolved puzzles (progress_autosave.js), null on the Setter page: `list()` resolves `{ hash, data, title,
@@ -1780,9 +1787,9 @@
 
     // Makes a grid of `type` from `values` (the `key`s of that type's fields; one left out takes the field's value) and opens it as a
     // new Saved puzzles entry, reloading the page on it. Resolves `{ created: false, message }` and leaves the open puzzle for
-    // values it refuses.
+    // values it refuses, and `{ created: false, unsaved }`, the reason, for an open puzzle with an unsaved change unless `discard`.
     // MVP gap: calls Penpa+'s `create_newboard`, then reloads on the link that makes.
-    async newGrid (type, values = {}) {
+    async newGrid (type, values = {}, { discard = false } = {}) {
       boardCanvas()
       requireSetterPage('newGrid')
       if (!Object.hasOwn(GRID_TYPES, type)) {
@@ -1799,7 +1806,10 @@
         return { created: false, message }
       }
       // Saved first, so the puzzle open now is kept as it is when the new one takes the page.
-      await SavedPuzzles.whenWritten()
+      const unsaved = await SavedPuzzles.unsavedReason(discard)
+      if (unsaved !== null) {
+        return { created: false, unsaved }
+      }
       UserSettings.gridtype = type
       resetPuzzleFields()
       const before = pu

@@ -105,10 +105,6 @@ for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
 
 // The digits whose entry changes the board, found through the board itself rather than the pictures.
 function drawnDigitsInPage () {
-  const pixels = () => {
-    pu.redraw()
-    return pu.canvas.toDataURL()
-  }
   // A shape may leave the pen's state changed (Pencils' bevel joins), which would read as a drawing.
   const draw = pu.draw_symbol_select_ccolor
   pu.draw_symbol_select_ccolor = function (ctx, ...rest) {
@@ -116,9 +112,23 @@ function drawnDigitsInPage () {
     draw.call(this, ctx, ...rest)
     ctx.restore()
   }
+  // Version 4 of the largest square is dashes on the cell's own border: the board's grid line covers them, and this canvas shows them
+  // or not by the cell size, so it counts as drawn.
+  const isUnderGridLine = (submode, digit) => submode === 'square_LL' && digit === 4
   const layer = pu[pu.mode.qa]
   const cell = pu.centerlist[14]
-  return engine.listTools().filter((tool) => tool.mode === 'symbol').map((tool) => {
+  // The board draws on a canvas of just the square round the cell, since reading its own canvas back is slow.
+  const side = Math.ceil(2 * pu.size)
+  const small = Object.assign(document.createElement('canvas'), { width: side, height: side })
+  const ctx = small.getContext('2d', { willReadFrequently: true })
+  ctx.translate(side / 2 - pu.point[cell].x, side / 2 - pu.point[cell].y)
+  const boardCtx = pu.ctx
+  pu.ctx = ctx
+  const pixels = () => {
+    pu.redraw()
+    return small.toDataURL()
+  }
+  const shapes = engine.listTools().filter((tool) => tool.mode === 'symbol').map((tool) => {
     engine.setTool(tool)
     pu.cursol = pu.centerlist[0]
     delete layer.symbol[cell]
@@ -129,12 +139,14 @@ function drawnDigitsInPage () {
     const digits = Array.from({ length: parts || 10 }, (_, i) => (i + 1) % 10)
     const drawn = digits.filter((digit) => {
       layer.symbol[cell] = [parts ? Array.from({ length: parts }, (_, i) => Number(i === digit - 1)) : digit, tool.submode, 1]
-      return pixels() !== empty
+      return isUnderGridLine(tool.submode, digit) || pixels() !== empty
     })
     delete layer.symbol[cell]
     delete layer.surface[cell]
     return [tool.submode, { listed: engine.listVersions(tool.submode).map((version) => version.digit), drawn }]
   })
+  pu.ctx = boardCtx
+  return shapes
 }
 
 describe('the versions the picker lists', () => {
@@ -145,8 +157,6 @@ describe('the versions the picker lists', () => {
   it('are every one that draws something, for every shape', async () => {
     const shapes = await opened.page.evaluate(drawnDigitsInPage)
     assert.ok(shapes.length > 80, `${shapes.length} shapes`)
-    // Version 4 of the largest square is dashes on the cell's own border, which the grid line covers, so the board cannot show it.
-    Object.fromEntries(shapes).square_LL.drawn.splice(3, 0, 4)
     assert.deepEqual(Object.fromEntries(shapes.map(([name, { listed }]) => [name, listed])),
       Object.fromEntries(shapes.map(([name, { drawn }]) => [name, drawn])))
   })
