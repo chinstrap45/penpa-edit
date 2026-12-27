@@ -10,10 +10,6 @@
   const PENPA_CELL_SIZE_MAX = 90
   const CELL_SIZE_RANGE = Object.freeze({ min: 12, max: 240 })
 
-  // A selected cell's fill: a hueless grey, so it never reads like the conflict pink; Penpa+ paints the board white in both themes.
-  // MVP gap: draw_selection fills with `selection_fill` when it is set (a caneff: line in class_p.js).
-  Puzzle.prototype.selection_fill = 'rgba(110, 110, 110, 0.05)'
-
   // Penpa+'s square-cell grids keep this many unused cells (`pu.point` ids) round the board on each side.
   const PENPA_MARGIN_CELLS = 2
   // The grid types whose cells lie in horizontal rows, one number per row. Chris's list: any other type keeps map-style bands.
@@ -44,7 +40,7 @@
   const HAIRLINE_COLOUR = 'oklch(1 0 0)'
   const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
   // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red.
-  for (const name of ['draw_selection', 'draw_cursol']) {
+  for (const name of ['draw_cursol']) {
     const penpaDraw = Puzzle.prototype[name]
     Puzzle.prototype[name] = function () {
       const penpaStroke = this.ctx.stroke

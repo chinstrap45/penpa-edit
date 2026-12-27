@@ -103,6 +103,13 @@ COMPRESS_SUB = [
 
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
+// caneff: the selection and cursor outlines are blue over a white hairline, with no glow, since red means a cell that breaks a rule
+const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
+const HAIRLINE_COLOUR = 'oklch(1 0 0)'
+const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
+// caneff: a selected cell's fill: a hueless grey, so it never reads like the conflict pink; the board is white in both themes
+const SELECTION_FILL = 'rgba(110, 110, 110, 0.05)'
+
 // eslint-disable-next-line no-unused-vars -- a global of the page
 class Puzzle {
   // caneff: the answer check's boxes (`sol_or_*` are Several answers') in the order of Penpa+'s table,
@@ -8099,7 +8106,33 @@ class Puzzle {
     }
   }
 
+  // caneff: every stroke `draw` makes on the board comes out as the selection outline
+  outline_strokes (draw) {
+    const ctx = this.ctx
+    const stroke = ctx.stroke
+    ctx.stroke = function (...path) {
+      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth]]) {
+        const before = { strokeStyle: this.strokeStyle, lineWidth: this.lineWidth }
+        Object.assign(this, { strokeStyle, lineWidth })
+        try {
+          stroke.apply(this, path)
+        } finally {
+          Object.assign(this, before)
+        }
+      }
+    }
+    try {
+      draw()
+    } finally {
+      ctx.stroke = stroke
+    }
+  }
+
   draw_selection () {
+    this.outline_strokes(() => this.stroke_selection())
+  }
+
+  stroke_selection () {
     const edit_mode = this.mode[this.mode.qa].edit_mode
     if (edit_mode === 'sudoku' || this.number_multi_enabled() || edit_mode === 'multicolor' ||
             (edit_mode === 'cage' && this.mode[this.mode.qa].cage[0] === '1')) {
@@ -8112,8 +8145,6 @@ class Puzzle {
       //        this.selection.push(this.cursol);
       //    }
       // }
-      this.ctx.shadowBlur = 10
-      this.ctx.shadowColor = Color.ORANGE_TRANSPARENT
       let irregular = false
       let total_radius, radius
       const offset = 3.7
@@ -8158,19 +8189,12 @@ class Puzzle {
               cell.y * (1 - radius) + this.point[cell.surround[j + 1]].y * radius)
           }
           this.ctx.closePath()
-          if (this.selection_fill) { // caneff: engine_bridge.js sets it, to fill a selected cell
-            const outline_shadow = this.ctx.shadowColor // the shadow set for the outline's glow would tint the fill
-            this.ctx.shadowColor = Color.TRANSPARENTBLACK
-            this.ctx.fillStyle = this.selection_fill
-            this.ctx.fill()
-            this.ctx.shadowColor = outline_shadow
-          }
+          this.ctx.fillStyle = SELECTION_FILL
+          this.ctx.fill()
           this.ctx.stroke()
         }
       }
 
-      this.ctx.shadowBlur = 0
-      this.ctx.shadowColor = Color.TRANSPARENTBLACK
     }
   }
 
