@@ -5,7 +5,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { settleTo } from './settle.mjs'
+import { settle } from './settle.mjs'
 
 const [base, out] = process.argv.slice(2)
 const DRIVER = 'http://127.0.0.1:4444'
@@ -13,6 +13,7 @@ const DRIVER = 'http://127.0.0.1:4444'
 const LINK = '#m=solve&p=zVTfT6swGH3nryBN7pONwlAvI/FhvzQxbtfdzburZFk66AZaqBZwC0b/dr+WmQ2GJvfhJqbj5HAOfO1XepY8ZURQ3IRh2djAJgzLNtRlH8ufsRnjMGXU0fvEp3r2iFtZGnDh6C19TJOUCoxHgbQSHlHdo4wlhz8a3QHX0xXXE2n5haynPPOCQ/zr/BwvCEsovry9b3cfWqte6+/RyZ1l3QwWB/fd4c29P/ljDo3wSBgDZsf9626bHVzkd/2g9Ux79PQ64V7AKPFJfje5XLP43F4GC7NzGXTsBYmN5MkeN5/bw7Mzzd10MdVcZCKMGnCZaPqWj95chLA51V7y385LPnPc6SvOb7bU3tKR8wI4UGgqvFU4BhvnlsKuQkPhicIr9UxP4URhR+GxwlP1zE85gaa5DVt9gN1x8r0UuYGjTCyIRxFsGko4myXF/YyuiZcip/iou05Ji7NoTkVJYpw/sjCuq/BhlcRwGXNBay0pUn/5WSlp1ZSac+FX1rQijJV7UUkpSV4oPFaWUhGW7okQfFVSIpIGJWFOUkhWEoSP5Uo0rmxmSspLJA+kMlu03Y5XDa2RulwLN/CxPOFNJx/i/MIpZQDnQzjifScfyRNepAGjKGNp6HHGYcqNBidZvdgA2tvSifIl6xSiaQAfbDjQW6DFTs2uCuXacfMxRnLutnpbUhTxZ1h8sTZ57/FoDu25aGeDsAVGkvn8Ids8aspktv6tAyjy0YGkRQeS1XQgG/u/HTSnr8XHMr7Dn9B6E2ouvsj11qzKNekG9YuA77h1+idZ3nGr+l5w5WL3swtqTXxBrSYYpP0Qg7iXY9A+ibKsWk2zXFU10HKqvUzLqXZj7U41xd4B'
 // A simulator that has to boot first takes minutes.
 const BOOT_MS = 600000
+const LISTEN_TRIES = 18
 
 async function ask (method, path, body) {
   const response = await fetch(DRIVER + path, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(BOOT_MS) })
@@ -50,7 +51,11 @@ async function newSession (triesLeft = 3) {
 mkdirSync(out, { recursive: true })
 const driver = spawn('safaridriver', ['--port', '4444'], { stdio: 'inherit' })
 try {
-  await settleTo(() => fetch(`${DRIVER}/status`).then(() => true, () => false), true, 'safaridriver listens', { patient: true })
+  // Beside a simulator that has just booted, safaridriver can take longer to listen than one `settle` waits.
+  const listens = () => fetch(`${DRIVER}/status`).then(() => true, () => false)
+  for (let tries = 1; !await settle(listens, true, { patient: true }); tries++) {
+    if (tries === LISTEN_TRIES) throw new Error('safaridriver does not listen')
+  }
   const { sessionId, capabilities } = await newSession()
   console.log('session:', JSON.stringify(capabilities))
   const session = `/session/${sessionId}`
