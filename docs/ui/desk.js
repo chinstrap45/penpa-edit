@@ -66,13 +66,12 @@
   const columnMinPx = (side) => COLUMN_MIN_WIDTH_PX[isNarrowWindow() ? 'narrow' : 'wide'][side]
   // A column whose shown cards are all folded is this wide at text scale 1, or as wide as its longest title bar needs.
   const FOLDED_COLUMN_WIDTH_PX = 150
-  // The least width of the Board.
+  // The least width of the Board at text scale 1. It grows with the text, or its header's controls would cover each other.
   const BOARD_CARD_MIN_WIDTH_PX = 240
   const DESK_SIZES = {
     '--ui-desk-margin': DESK_MARGIN_PX,
     '--ui-desk-top-margin': TOP_MARGIN_PX,
     '--ui-card-gap': CARD_GAP_PX,
-    '--ui-board-min-width': BOARD_CARD_MIN_WIDTH_PX,
     ...Object.fromEntries(Object.entries(CARDS).filter(([, card]) => card.minHeight)
       .map(([id, card]) => [`--ui-${id}-min-height`, card.minHeight])),
     '--ui-added-min-height': ADDED_CARD_MIN_HEIGHT_PX
@@ -271,6 +270,9 @@
     const isSideShown = (side) => hasShownCard(side) || Boolean(corners[side])
     const hasNoOpenCard = (side) => isSideShown(side) && !order[side].some(isOpen)
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, root.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    const boardMinPx = () => Math.round(BOARD_CARD_MIN_WIDTH_PX * textScale())
+    // The kept width can be from a smaller text scale.
+    const boardWidth = () => Math.max(board, boardMinPx())
 
     const showFolds = (isShownFolded) => sideIds().forEach((id) => {
       const shownFolded = isShownFolded(id)
@@ -301,8 +303,8 @@
       if (!fit.mouseCardHeight) {
         return 0
       }
-      const grid = boardView.zoomedCellPx() === null ? fittedAt(board) : cardWidthRoundGrid()
-      return Math.max(0, board - Math.max(grid, BOARD_CARD_MIN_WIDTH_PX))
+      const grid = boardView.zoomedCellPx() === null ? fittedAt(boardWidth()) : cardWidthRoundGrid()
+      return Math.max(0, boardWidth() - Math.max(grid, boardMinPx()))
     }
 
     // What a row of controls or words takes on one line.
@@ -349,7 +351,7 @@
     function widthsToDraw () {
       const shown = SIDES.filter(isSideShown)
       const drawn = Object.fromEntries(SIDES.map((side) => [side, hasNoOpenCard(side) ? foldedWidth(side) : Math.max(widthOf(side), sideMinPx(side))]))
-      let short = shown.reduce((sum, side) => sum + drawn[side], board) - roomBeside(shown.length)
+      let short = shown.reduce((sum, side) => sum + drawn[side], boardWidth()) - roomBeside(shown.length)
       if (short > 0) {
         short -= blankBesideGrid()
       }
@@ -363,7 +365,7 @@
       }
       return drawn
     }
-    const boardBeside = (drawn) => Math.max(BOARD_CARD_MIN_WIDTH_PX, Math.floor(SIDES
+    const boardBeside = (drawn) => Math.max(boardMinPx(), Math.floor(SIDES
       .reduce((room, side) => room - (hasShownCard(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
 
     // Its room comes out of the left column alone, so the Board stays as it is.
@@ -417,7 +419,7 @@
 
     showOrder()
 
-    const roomFor = (side) => columns[side].offsetWidth + cards.board.node.offsetWidth - BOARD_CARD_MIN_WIDTH_PX
+    const roomFor = (side) => columns[side].offsetWidth + cards.board.node.offsetWidth - boardMinPx()
 
     // A folded column's width is not the solver's to set: its bar keeps the gap and takes no pointer or key.
     const showSides = () => Object.entries(columnBars).forEach(([side, bar]) => {
@@ -600,6 +602,7 @@
 
     function layout () {
       root.style.setProperty('--ui-text-scale', textScale())
+      root.style.setProperty('--ui-board-min-width', `${boardMinPx()}px`)
       desk.classList.toggle('is-tall', desk.clientHeight > desk.clientWidth)
       showSides()
       showFolds(isFolded)

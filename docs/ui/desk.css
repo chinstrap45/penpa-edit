@@ -208,7 +208,7 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-card-board .ui-head .ui-pick-line { white-space: normal; line-height: 1.15; padding-block: 0; }
     .ui-board-right { justify-content: flex-end; }
 }
-/* What is used mid-solve still fits a Board at its least width, 240px: an hour on the clock, and each button closer round its icon or word. */
+/* What is used mid-solve still fits a Board at its least width: an hour on the clock, and each button closer round its icon or word. */
 @container (max-width: 22em) {
     .ui-card-board .ui-head { gap: calc(4px * var(--ui-text-scale)); }
     .ui-view > wa-button::part(caret) { margin-inline-start: 0; }
