@@ -345,7 +345,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   })
 
   it('shows an X whole over a number of two digits, whose ink its arms cross, in the default grey (#1230)', async () => {
-    const { context, page } = await openBoard({ columns: 10, rows: 5, ring: 0 })
+    const { context, page } = await openBoard({ columns: 10, rows: 10, ring: 0 })
     await saveSetting(page, 'coordinatesInk', undefined)
     await page.reload()
     await waitForDesk(page)
