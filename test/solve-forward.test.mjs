@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import vm from 'node:vm'
 import { readPenpaLink } from '../live/penpa-link.mjs'
+import { USER_AGENTS } from '../live/user-agents.mjs'
 
 const link = readPenpaLink()
 
@@ -156,8 +157,48 @@ describe('the link origin, `o` (#828)', () => {
   })
 })
 
+const script = readFileSync(new URL('../docs/js/solve_forward.js', import.meta.url), 'utf8')
+
+describe('where a page sends a touch-first screen', () => {
+  const UPSTREAM = 'https://swaroopg92.github.io/penpa-edit/'
+  const SOLVE = '#m=solve&p=abc'
+  // The address `forwardPhone` leaves for, or undefined where the page stays.
+  function leavesFor (data, userAgent, { isTouchFirst = true } = {}) {
+    const { protocol, href, search, hash } = new URL(`https://x.test/penpa-edit/solve.html${data}`)
+    let address
+    const location = { protocol, href, search, hash, replace: (to) => { address = to } }
+    const window = { location }
+    window.self = window.top = window
+    vm.runInNewContext(`${script}\nforwardPhone()`, { URL, location, window, navigator: { userAgent }, matchMedia: () => ({ matches: isTouchFirst }) })
+    return address
+  }
+
+  for (const name of ['androidPhone', 'androidFirefoxPhone']) {
+    it(`is the phone page for a solve link on ${name}`, () => {
+      for (const data of [SOLVE, '?m=solve&p=a+b', '?fbclid=1#m=solve&p=abc', '#m=edit&p=abc&l=solvedup']) {
+        assert.equal(leavesFor(data, USER_AGENTS[name]), `phone.html${data}`)
+      }
+    })
+  }
+
+  for (const name of ['androidTablet', 'androidFirefoxTablet', 'androidDesktopSite', 'iPhone', 'iPad']) {
+    it(`is upstream's site for a solve link on ${name}`, () => {
+      assert.equal(leavesFor(SOLVE, USER_AGENTS[name]), `${UPSTREAM}${SOLVE}&${link.MARK}`)
+    })
+  }
+
+  it('is upstream\'s site on an Android phone for an edit link, a replay link, a marked link and no puzzle', () => {
+    for (const data of ['#m=edit&p=abc', '#p=abc', `${SOLVE}&q=1&r=xyz`, `${SOLVE}&${link.MARK}`, '?fbclid=1', '']) {
+      assert.equal(leavesFor(data, USER_AGENTS.androidPhone), UPSTREAM + link.withMark(data), data)
+    }
+  })
+
+  it('is nowhere on a phone used with a mouse', () => {
+    assert.equal(leavesFor(SOLVE, USER_AGENTS.androidPhone, { isTouchFirst: false }), undefined)
+  })
+})
+
 describe('the empty query `openHere` leaves (#1205)', () => {
-  const script = readFileSync(new URL('../docs/js/solve_forward.js', import.meta.url), 'utf8')
   const PATH = '/penpa-edit/solve.html'
   // The addresses the script replaces its own with, as it loads at `rest` after the path.
   function replacedOnLoad (rest) {

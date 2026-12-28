@@ -2,14 +2,18 @@
 // with the forward kept (`forward: true`); the board is compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { DESK_SIZE, GIVEN_CELL, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, shadedCellIndices, shadeInPage, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { phoneLink, shade, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, shadingInPage } from './setter-page.mjs'
+import { USER_AGENTS } from './user-agents.mjs'
 
 const browser = useBrowser()
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true }
-const TABLET = { viewport: { width: 1024, height: 1366 }, hasTouch: true }
+const ANDROID_PHONE = { ...PHONE, userAgent: USER_AGENTS.androidPhone }
+const IPHONE = { ...PHONE, userAgent: USER_AGENTS.iPhone }
+const TABLET = { viewport: { width: 1024, height: 1366 }, hasTouch: true, userAgent: USER_AGENTS.androidTablet }
 // Half of a 1366 px laptop screen, with a mouse.
 const NARROW_WINDOW = { viewport: { width: 683, height: 700 } }
 
@@ -30,8 +34,10 @@ async function openFork (path, data, contextOptions = DESK_SIZE) {
 
 const openIndex = (data, contextOptions) => openFork('index.html', data, contextOptions)
 
-async function assertTouchFirstForwards (t, link, forkPage) {
-  for (const [screen, options] of [['phone', PHONE], ['tablet', TABLET]]) {
+const PENPA_SCREENS = [['iPhone', IPHONE], ['tablet', TABLET]]
+
+async function assertGoesToPenpa (t, link, forkPage, screens) {
+  for (const [screen, options] of screens) {
     for (const path of ['index.html', forkPage]) {
       const { context, page } = await openFork(path, link, options)
       t.after(() => context.close())
@@ -77,7 +83,7 @@ describe('a solve link opened on index.html', () => {
     assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
   })
 
-  it('goes to upstream\'s site with the link unchanged and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, hashLink, 'solve.html'))
+  it('goes to upstream\'s site with the link unchanged and the mark on an iPhone and a tablet', (t) => assertGoesToPenpa(t, hashLink, 'solve.html', PENPA_SCREENS))
 
   it('stays on solve.html in a narrow window with a mouse', async (t) => {
     const { context, page } = await openFork('solve.html', hashLink, NARROW_WINDOW)
@@ -130,6 +136,12 @@ function cloneOfSolveInPage () {
   return url.slice(url.indexOf('#')) + '&l=solvedup'
 }
 
+// Looks after a wait on the clock, since the claim is that nothing is drawn in that time.
+function reportLeavingInPage () {
+  if (!/(solve|edit)\.html$/.test(location.pathname)) return
+  setTimeout(() => window.reportLeaving({ body: document.body !== null, painted: performance.getEntriesByType('paint').length }), 500)
+}
+
 describe('an edit link opened on index.html', () => {
   let editLink
   before(async () => { editLink = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' }) })
@@ -147,7 +159,7 @@ describe('an edit link opened on index.html', () => {
     })
   }
 
-  it('goes to upstream\'s site with the link and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, editLink, 'edit.html'))
+  it('goes to upstream\'s site with the link and the mark on a phone and a tablet', (t) => assertGoesToPenpa(t, editLink, 'edit.html', [['Android phone', ANDROID_PHONE], ...PENPA_SCREENS]))
 
   it('stays on edit.html in a narrow window with a mouse', async (t) => {
     const { context, page } = await openFork('edit.html', editLink, NARROW_WINDOW)
@@ -202,10 +214,94 @@ describe('the site root with no link', () => {
     assert.equal(pathOf(page), '/solve.html')
   })
 
-  it('goes to upstream\'s front page, with no link or mark, on a touch-first screen', async (t) => {
-    const { context, page } = await openFork('', '', PHONE)
+  it('goes to upstream\'s front page, with no link or mark, on an Android phone', async (t) => {
+    const { context, page } = await openFork('', '', ANDROID_PHONE)
     t.after(() => context.close())
     await settleTo(() => page.url(), UPSTREAM, 'the front page')
+  })
+})
+
+describe('a solve link opened on an Android phone', () => {
+  let hashLink
+  before(async () => { hashLink = await makeNumberSolveLink(browser()) })
+
+  // Waits for the phone page's board: its document replaces the forwarding one while the test looks.
+  async function waitForPhonePage (page) {
+    await settleTo(() => pathOf(page), '/phone.html')
+    await page.waitForLoadState('load')
+    await page.evaluate(() => window.phoneReady)
+  }
+
+  for (const path of ['index.html', 'solve.html', 'edit.html']) {
+    it(`goes from ${path} to the phone page with its data and board, in either form`, async (t) => {
+      const expected = await withPage(browser(), hashLink, givens)
+      for (const data of [hashLink, `?${hashLink.slice(1)}`]) {
+        const { context, page } = await openFork(path, data, ANDROID_PHONE)
+        t.after(() => context.close())
+        await waitForPhonePage(page)
+        assert.equal(dataOf(page), data, 'the link\'s data came along unchanged')
+        assert.deepEqual(await givens(page), expected, 'the board is the one the link holds')
+        await page.goBack()
+        assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
+      }
+    })
+  }
+
+  it('brings the entries a progress link carries', async (t) => {
+    const clone = await withPage(browser(), await phoneLink(browser(), { rules: '' }), async (solving) => {
+      await solving.evaluate(shadeInPage, GIVEN_CELL)
+      return solving.evaluate(cloneOfSolveInPage)
+    })
+    const { context, page } = await openIndex(clone, ANDROID_PHONE)
+    t.after(() => context.close())
+    await waitForPhonePage(page)
+    assert.deepEqual(await shadedCellIndices(page), [GIVEN_CELL])
+  })
+
+  it('finds the solve this browser has kept when the link is opened again', async (t) => {
+    const link = await phoneLink(browser(), { rules: '' })
+    const { context, page } = await openIndex(link, ANDROID_PHONE)
+    t.after(() => context.close())
+    await waitForPhonePage(page)
+    await shade(page)
+    await tapCell(page, 1, 1)
+    const shaded = await shadedCellIndices(page)
+    assert.equal(shaded.length, 1)
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true)
+    const again = await context.newPage()
+    await again.goto(`${PENPA_ORIGIN}/index.html${link}`)
+    await waitForPhonePage(again)
+    assert.deepEqual(await shadedCellIndices(again), shaded)
+  })
+
+  it('draws nothing of the page it leaves, however long the phone page takes to come', async (t) => {
+    for (const path of ['solve.html', 'edit.html']) {
+      const { context, page } = await openPenpa(browser(), '', { served: true, forward: true, contextOptions: ANDROID_PHONE, ready: () => true })
+      t.after(() => context.close())
+      const asked = Promise.withResolvers()
+      const looked = Promise.withResolvers()
+      await context.route(`${PENPA_ORIGIN}/phone.html*`, async (route) => {
+        asked.resolve()
+        await looked.promise
+        await route.fallback()
+      })
+      await context.exposeBinding('reportLeaving', (source, state) => looked.resolve(state))
+      await context.addInitScript(reportLeavingInPage)
+      const opening = page.goto(`${PENPA_ORIGIN}/${path}${hashLink}`)
+      await asked.promise
+      assert.deepEqual(await looked.promise, { body: false, painted: 0 }, path)
+      await opening
+      await waitForPhonePage(page)
+    }
+  })
+
+  it('goes to upstream\'s site when the Penpa+ button marked it', async (t) => {
+    for (const path of ['index.html', 'solve.html']) {
+      const { context, page } = await openFork(path, `${hashLink}&${PENPA_MARK}`, ANDROID_PHONE)
+      t.after(() => context.close())
+      await settleTo(() => withoutData(page), UPSTREAM, path)
+      assert.equal(dataOf(page), `${hashLink}&${PENPA_MARK}`, path)
+    }
   })
 })
 
@@ -218,7 +314,7 @@ describe('a page the phone forward leaves alone', () => {
     const { context, page } = await openPenpa(browser(), '', {
       served: true,
       forward: true,
-      contextOptions: TABLET,
+      contextOptions: ANDROID_PHONE,
       ready: () => true,
       url: host,
       setup: (context) => context.route(host, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }))
@@ -237,7 +333,7 @@ describe('a page the phone forward leaves alone', () => {
   for (const name of ['index.html', 'solve.html', 'edit.html']) {
     it(`is ${name} opened from disk on a phone, marked link or not`, async (t) => {
       const link = await makeNumberSolveLink(browser())
-      const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: PHONE, ready: () => true }
+      const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: ANDROID_PHONE, ready: () => true }
       if (name === 'index.html') options.url = new URL('../docs/index.html', import.meta.url).href
       for (const query of [link, `${link}&${PENPA_MARK}`]) {
         const { context, page } = await openPenpa(browser(), query, options)
