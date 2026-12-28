@@ -297,11 +297,10 @@
     return list
   }
 
-  // `pins`, with a tool in front for each layer the puzzle's answer check compares that none of them draws. A tool the grid lacks is left out.
-  function withAnswerTools (pins, tools) {
+  // `pins`, with a tool in front for each layer the puzzle's answer check compares that none of them draws.
+  function withAnswerTools (pins) {
     const pinned = new Set(pins.map(toolKey))
     const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer])
-      .map((keys) => keys.filter((key) => findTool(tools, toolOfKey(key))))
       .filter((keys) => !keys.some((key) => pinned.has(key)))
       .flatMap((keys) => keys.slice(0, 1))
     return [...new Set(missing)].map(toolOfKey).concat(pins)
@@ -317,8 +316,7 @@
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
     const own = readPins(storageKey)
     const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
-    const tools = engine.listTools()
-    const start = engine.isSetterPage || own?.answered ? saved : { ...saved, pins: withAnswerTools(saved?.pins ?? engine.tabSet(), tools) }
+    const start = engine.isSetterPage || own?.answered ? saved : { ...saved, pins: withAnswerTools(saved?.pins ?? engine.tabSet()) }
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
     let unsaved = false
     let failureTold = false
@@ -340,7 +338,7 @@
         }
       }
     }
-    const list = createPinList({ tools, saved: start, seed: () => engine.isSetterPage ? engine.tabSet() : withAnswerTools(engine.tabSet(), tools), load, save })
+    const list = createPinList({ tools: engine.listTools(), saved: start, seed: () => engine.isSetterPage ? engine.tabSet() : withAnswerTools(engine.tabSet()), load, save })
     save(list.state())
     window.pinList.list = list
     return list
