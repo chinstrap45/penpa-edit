@@ -63,7 +63,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
     background: var(--ph-ground); color: var(--ph-ink); font: 600 16px/1 var(--ph-font); box-shadow: 0 1px 6px oklch(0 0 0 / .3);
 }
 .ph-fit[hidden] { display: none; }
-/* While cells are picked. cell-picking.js says where it stands, by the middle of its top edge. The light ring parts it from a shaded cell. */
+/* While cells are picked. cell-picking.js says where it stands, by the middle of its top edge. The ring parts it from a cell shaded in its colour. */
 .ph-check {
     grid-row: 1 / 2; position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; height: 60px; padding: 0 18px; border: 0; border-radius: 30px;
     transform: translateX(-50%); background: var(--ph-accent); color: var(--ph-on-accent); font: 700 24px/1 var(--ph-font); font-variant-numeric: tabular-nums;
