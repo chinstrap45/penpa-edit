@@ -40,4 +40,27 @@ describe('puzz.link import snapshots', () => {
       assert.deepEqual(actual, readSnapshot(name))
     })
   }
+
+  // Made-up boards for what no example of upstream's reaches (#1209).
+  const readBoard = (path) => page.evaluate(async (url) => {
+    await import_url(url)
+    const cells = Object.fromEntries(pu.centerlist.map((id, i) => [id, i]))
+    return {
+      clues: Object.entries(pu.pu_q.number).map(([id, [text]]) => [cells[id] ?? 'no cell', text]),
+      lines: Object.keys(pu.pu_q.lineE)
+    }
+  }, `https://puzz.link/p?${path}`)
+
+  it('reads the borders after a Yajitatami clue in the last cell', async () => {
+    const { clues, lines } = await readBoard('yajitatami/5/5/12w1400001234')
+    const without = await readBoard('yajitatami/5/5/12x00001234')
+    assert.deepEqual(clues.map(([cell]) => cell), [0, 24])
+    assert.ok(lines.length > 0, 'the board has borders')
+    assert.deepEqual(lines, without.lines)
+  })
+
+  it('puts Wafusuma numbers for cells in their cells', async () => {
+    const { clues } = await readBoard('wafusuma/3/3/3q15m')
+    assert.deepEqual(clues, [[0, 1], [1, 5], ['no cell', 3]])
+  })
 })

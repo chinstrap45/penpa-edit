@@ -9,7 +9,7 @@ const UPSTREAM_REF = 'upstream/master'
 const ARCHIVE_MAX_BYTES = 1 << 29
 
 // Penpa+ 3.2.5 throws on every page opened from a link: `onload` reads the texts of the language before `load` has found the browser's (#1209).
-// The unpacked copy starts in English, so a test still fails on any other error of its page. Gone from a later Penpa+, this throws: drop it.
+// The unpacked copy starts in English, so a test still fails on any other error of its page.
 const NO_LANGUAGE = '_language: null,'
 function startInEnglish (docs) {
   const settings = join(docs, 'js', 'settings.js')

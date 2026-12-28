@@ -784,6 +784,11 @@ class Puzzlink {
             arrows[c] = [direc % 5, cell_value, shading]; // [direction, number, shading]
             i += number_length + 1;
             c += 1;
+
+            // caneff: a clue in the last cell ends the clues too, or the borders after it read as more (#1209)
+            if (c >= this.rows * this.cols) {
+                break;
+            }
         }
 
         this.gridurl = this.gridurl.substr(i);
@@ -3405,7 +3410,8 @@ function decode_puzzlink(url) {
                 puzzlink_pu.drawBorder(pu, info_edge, 2);
             }
 
-            info_number = (type === "minarism") ? puzzlink_pu.decodeMinarism() : puzzlink_pu.decodeNumber16();
+            // caneff: stops at the last border, since Wafusuma's cell numbers follow (#1209)
+            info_number = (type === "minarism") ? puzzlink_pu.decodeMinarism() : puzzlink_pu.decodeNumber16((cols - 1) * rows + cols * (rows - 1));
             for (var i in info_number) {
                 var border_type = -1;
                 if (i < (cols - 1) * rows) {
@@ -3431,6 +3437,10 @@ function decode_puzzlink(url) {
 
                 number = info_number[i] === "?" ? " " : info_number[i];
                 pu["pu_q"].number[cell] = [number, 6, "6"];
+            }
+
+            if (type === "wafusuma") {
+                puzzlink_pu.drawNumbers(pu, puzzlink_pu.decodeNumber16(rows * cols), 1, "1"); // caneff: the cell numbers (#1209)
             }
 
             pu.mode_qa("pu_a");
