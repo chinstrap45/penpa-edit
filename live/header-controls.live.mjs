@@ -480,12 +480,15 @@ describe('the page\'s controls', () => {
   // The Board's least width at text scale 1, and at the greatest.
   const BOARD_LEAST_PX = [[LAPTOP, BOARD_MIN_PX], [LARGEST, 540]]
 
-  // With every card inside the window, clear of the others.
-  async function assertBoardWidth (page, width) {
+  // The Board as narrow as it goes, with every card inside the window, clear of the others.
+  async function assertBoardAtLeast (page, width) {
     const { desk, cards } = await readDesk(page)
     assertNear(cards.Board.w, width, 'the Board')
     const cut = Object.keys(cards).filter((name) => cards[name] && (cards[name].x < desk.x || cards[name].x + cards[name].w > desk.x + desk.w))
     assert.deepEqual([cut, overlappingCards(cards)], [[], []])
+    assert.equal(await page.locator('.ui-card-board').evaluate((node) => getComputedStyle(node).minWidth), `${width}px`, 'the style sheet\'s least width')
+    const bar = columnBar(page, 'right')
+    assert.equal(await bar.getAttribute('aria-valuenow'), await bar.getAttribute('aria-valuemax'), 'the right column has no more room to take')
   }
 
   for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
@@ -497,7 +500,7 @@ describe('the page\'s controls', () => {
         if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
         await page.evaluate(fillHeaderInPage)
         await assertHeaderFits(page, 'the least width')
-        await assertBoardWidth(page, least)
+        await assertBoardAtLeast(page, least)
         assert.deepEqual((await placesOf(page)).boardLeft, left)
         assert.deepEqual((await placesOf(page)).boardRight, ['View'])
         const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
@@ -516,10 +519,10 @@ describe('the page\'s controls', () => {
     await waitForDesk(page)
     await page.evaluate(fillHeaderInPage)
     await assertHeaderFits(page, 'the saved Board')
-    await assertBoardWidth(page, 540)
+    await assertBoardAtLeast(page, 540)
     // Text scale 1.5, in a desk as wide, so nothing is measured again.
     await page.setViewportSize({ width: LARGEST.width, height: 1440 })
-    await assertBoardWidth(page, 360)
+    await assertBoardAtLeast(page, 360)
     await assertHeaderFits(page, 'the shorter window')
   })
 
