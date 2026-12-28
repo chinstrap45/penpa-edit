@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -315,10 +315,8 @@ describe('the Setter page\'s Answer check card', () => {
 
   // The card on the board of the edit link that holds `ids`, ticked by engine calls where the card has no box for it.
   async function openWithCheck (ids, { version } = {}) {
-    await page.evaluate(([ids, version]) => {
-      if (version) pu.version = version
-      return engine.setAnswerCheck({ ticked: ids })
-    }, [ids, version])
+    if (version) await page.evaluate(setVersionInPage, version)
+    await page.evaluate((ids) => engine.setAnswerCheck({ ticked: ids }), ids)
     return reopen(page)
   }
   const borderOption = 'Ignore edges on the grid border and givens'
