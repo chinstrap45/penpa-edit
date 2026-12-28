@@ -1082,9 +1082,9 @@
 
   // How much of the blank half cell Penpa+ draws round a square grid stays in view, null for all of it; `trimmedPx` is what is hidden.
   let keptMarginPx = null
+  let trimmedPx = 0
   // Between a grid point on the outer edge and the end of a trimmed margin.
   const POINT_AIR_PX = 8
-  let trimmedPx = 0
 
   // Read off the givens alone, so nothing the solver draws moves the board.
   function hasGivenOnGridEdge (box) {
@@ -2112,12 +2112,13 @@
       return link.slice(link.indexOf('#'))
     },
 
-    // What the puzzle's answer check compares (`loopedge`, `number`, ...), as Penpa+'s boxes name it, whether One answer or Several and
-    // exact or not, with the boxes that leave givens out (`ignoreborder`); none with no answer check.
+    // What the ticked answer-check boxes compare (`loopedge`, `number`, ...). Several answers' boxes count only where no One answer box
+    // is ticked, as in the check itself, and a box that leaves givens out compares its layer too. None with no box ticked, where a check compares every layer and so names no one.
     getCheckedLayers () {
       boardCanvas()
-      const layers = Puzzle.ANSWER_CHECK_BOXES.filter((id) => pu.answer_check.has(id)).map((id) => id.replace(/^sol_(or_)?/, '').replace(/_exact$/, ''))
-      return [...new Set(layers)]
+      const oneAnswer = pu.answer_check_ticked(false)
+      const kinds = (oneAnswer.length ? oneAnswer : pu.answer_check_ticked(true)).map(Puzzle.answer_box_kind)
+      return [...new Set(kinds.map((kind) => ({ ignoreborder: 'loopedge', ignoreloopline: 'loopline' })[kind] ?? kind))]
     },
 
     // `ticked` is the id of each ticked box, as Penpa+'s answer check table names them (`sol_*` for One answer, `sol_or_*` for Several

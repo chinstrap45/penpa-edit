@@ -253,6 +253,9 @@ describe('the keys and modes', () => {
             assert.equal(layout.keys.length, 12, where)
             assert.equal(columnsOf(layout.modes), columns, where)
             checkLayout(layout, where)
+            const all = [...layout.keys, ...layout.modes]
+            const [before, after] = [Math.min(...all.map(({ left }) => left)), 412 - Math.max(...all.map(({ right }) => right))]
+            assert.ok(Math.abs(before - after) <= 1, `${where}: ${before} px before the keys and ${after} after the modes`)
             assert.deepEqual([layout.pictureless, layout.cutNames], [[], []], `${where}: each mode has its picture whole and no name is cut`)
             if (name === '9x9') {
               assert.deepEqual(layout.nameless, [], `${where}: every name has room`)

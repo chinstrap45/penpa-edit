@@ -91,9 +91,11 @@ describe('a page with no desk', () => {
       }
       const seen = {
         last: names(open(['sol_loopedge_exact'], [SURFACE])),
-        covered: names(open(['sol_or_surface', 'sol_ignoreborder'], [LINE, SURFACE])),
+        covered: names(open(['sol_or_surface'], [LINE, SURFACE])),
         tabSet: names(open(['sol_star'])),
         savedBefore: names(open(['sol_or_loopedge'], null, [SURFACE])),
+        ignoredGivens: names(open(['sol_ignoreborder'], [SURFACE])),
+        oneAnswerWins: names(open(['sol_surface', 'sol_or_star'], [LINE])),
         unchecked: names(open([], [SURFACE]))
       }
       const pins = open(['sol_loopedge'], [SURFACE])
@@ -108,15 +110,30 @@ describe('a page with no desk', () => {
       covered: ['line/1', 'surface/'],
       tabSet: ['combi/star', 'line/1', 'sudoku/2', 'surface/'],
       savedBefore: ['lineE/1', 'surface/'],
+      ignoredGivens: ['lineE/1', 'surface/'],
+      oneAnswerWins: ['surface/', 'line/1'],
       unchecked: ['surface/'],
       again: ['line/1'],
       defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/']
     })
   })
 
+  it('leaves out a tool the grid lacks', async () => {
+    const page = await openBare()
+    assert.deepEqual(await page.evaluate((SURFACE) => {
+      const tools = engine.listTools()
+      engine.listTools = () => tools.filter(({ mode, submode }) => !(mode === 'combi' && submode === 'tents'))
+      localStorage.clear()
+      localStorage.setItem('chinstrap.pins-last', JSON.stringify({ pins: [SURFACE], colours: {} }))
+      pu.answer_check = new Set(['sol_tent'])
+      window.pinList.openPins()
+      return JSON.parse(localStorage.getItem(`chinstrap.pins:${engine.getOriginalPuzzleId()}`)).pins.map(window.toolGuide.toolKey)
+    }, SURFACE), ['surface/'])
+  })
+
   it('has a tool for every layer an answer check can compare', async () => {
     const page = await openBare()
-    assert.deepEqual(await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => !id.includes('ignore')).filter((id) => {
+    assert.deepEqual(await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => {
       localStorage.clear()
       localStorage.setItem('chinstrap.pins-last', '{"pins":[],"colours":{}}')
       pu.answer_check = new Set([id])

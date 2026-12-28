@@ -144,6 +144,16 @@ describe('the board on the phone page', () => {
     const reach = await page.evaluate(() => engine.getPointReach())
     const hint = await page.locator('.ph-hint').boundingBox()
     assert.ok(reach > 0 && reach < cell / 22, `a point of ${reach} px on ${cell} px cells`)
+    // Down a diagonal from an inner point, clear of the grid's lines: ink inside the reach and none past it.
+    const inkAt = (distance) => page.evaluate(([x, y]) => {
+      const canvas = document.querySelector('#canvas')
+      const box = canvas.getBoundingClientRect()
+      const scale = canvas.width / box.width
+      const [red] = canvas.getContext('2d').getImageData(Math.round((x - box.left) * scale), Math.round((y - box.top) * scale), 1, 1).data
+      return red < 128
+    }, [grid.left + cell / 2 + distance * Math.SQRT1_2, grid.top + cell / 2 + distance * Math.SQRT1_2])
+    assert.deepEqual([await inkAt(reach * 0.75), await inkAt(reach * 1.3)], [true, false], 'the point is painted as large as its reach')
+    await assert.rejects(page.evaluate(() => engine.setPointScale(0)), /setPointScale/)
     const air = [grid.left - drawn.left, grid.top - drawn.top, drawn.right - grid.right, Math.min(drawn.bottom, hint.y) - grid.bottom].map((side) => side - cell / 2 - reach)
     assert.ok(Math.min(...air) >= 4, `room round the outer points: ${air}`)
   })

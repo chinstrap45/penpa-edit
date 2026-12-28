@@ -1853,6 +1853,11 @@ class Puzzle {
     return Puzzle.ANSWER_CHECK_BOXES.filter(id => id.startsWith('sol_or_') === or)
   }
 
+  // caneff: what a box compares, whether One answer or Several and exact or not
+  static answer_box_kind (id) {
+    return id.replace(/^sol_(or_)?/, '').replace(/_exact$/, '')
+  }
+
   answer_check_ticked (or) {
     return this.answer_check_boxes(or).filter(id => this.answer_check.has(id))
   }
@@ -2188,7 +2193,7 @@ class Puzzle {
     const accounted = new Set()
     this.make_solution((store, key) => accounted.add(`${store} ${key}`))
     const ticked = new Set(this.answer_check_ticked(this.multisolution).map((id) => {
-      const box = id.replace(/^sol_(or_)?/, '').replace(/_exact$/, '')
+      const box = Puzzle.answer_box_kind(id)
       return { loopline: 'line', ignoreloopline: 'line', loopedge: 'edge', ignoreborder: 'edge' }[box] ?? box
     }))
     // A cell whose last candidate was taken off keeps an entry that draws nothing.

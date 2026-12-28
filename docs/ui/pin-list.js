@@ -300,7 +300,7 @@
   // `pins`, with a tool in front for each layer the puzzle's answer check compares that none of them draws. A tool the grid lacks is left out.
   function withAnswerTools (pins, tools) {
     const pinned = new Set(pins.map(toolKey))
-    const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer] ?? [])
+    const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer])
       .map((keys) => keys.filter((key) => findTool(tools, toolOfKey(key))))
       .filter((keys) => !keys.some((key) => pinned.has(key)))
       .flatMap((keys) => keys.slice(0, 1))
