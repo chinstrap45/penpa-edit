@@ -1,4 +1,4 @@
-// index.html is no page of the fork's (ADR 0001 § Penpa+'s page and links): it forwards. Served over one origin, as Pages serves the pages,
+// index.html is no page of the fork's (ADR 0002 § The split as built): it forwards. Served over one origin, as Pages serves the pages,
 // with the forward kept (`forward: true`); the board is compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
