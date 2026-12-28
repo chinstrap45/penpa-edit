@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
+import { PLACES, SAMPLES, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -47,7 +48,8 @@ describe('a finger\'s press', () => {
 })
 
 // Runs in the engine: `steps` with Composite's `submode`. A step is a mark to `choose`, `undo`, another tool to `visit`, a `given` symbol, or
-// the places one finger passes through, [x, y] in cells from the centre of the top left one, `takenBack` in place of its release.
+// the places one finger passes through, [x, y] in cells from the centre of the top left one, `takenBack` in place of its release. One
+// place is a tap.
 // Returns after each what the board holds, as { feature: { place: value } } with a place in the same cells, and the undo entries.
 function useMarks ({ submode, style, steps }) {
   const setTool = (to) => {
@@ -59,8 +61,9 @@ function useMarks ({ submode, style, steps }) {
   setTool(submode)
   const origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
   const nameOf = (num) => [pu.point[num].x - origin.x, pu.point[num].y - origin.y].map((px) => Math.round(px / pu.size * 2) / 2).join()
-  const send = (action, [across, down]) => {
-    const [x, y] = [origin.x + across * pu.size, origin.y + down * pu.size]
+  const pixels = ([across, down]) => [origin.x + across * pu.size, origin.y + down * pu.size]
+  const send = (action, place) => {
+    const [x, y] = pixels(place)
     const far = (num) => (pu.point[num].x - x) ** 2 + (pu.point[num].y - y) ** 2
     const nearest = Object.keys(pu.point).filter((num) => pu.type.includes(pu.point[num].type)).reduce((a, b) => far(b) < far(a) ? b : a)
     pu.fingerevent(action, x, y, pu.finger_point(action, x, y, Number(nearest)))
@@ -72,7 +75,10 @@ function useMarks ({ submode, style, steps }) {
       setTool(visit)
       setTool(submode)
     } else if (given) pu.pu_q.symbol[pu.conflicts.xy_to_index(...given.at)] = given.symbol
-    else {
+    else if (places.length === 1 && !takenBack) {
+      const [x, y] = pixels(places[0])
+      pu.finger_tap(x, y, pu.tap_point(x, y))
+    } else {
       pu.start_finger()
       send('down_left', places[0])
       places.slice(1).forEach((place) => send('move', place))
@@ -106,10 +112,7 @@ function tapOnEveryGrid () {
       for (const { mark } of pu.finger_marks(submode)) {
         pu.choose_finger_mark(submode, mark)
         const counts = [1, 2].map(() => {
-          for (const action of ['down_left', 'up']) {
-            if (action === 'down_left') pu.start_finger()
-            pu.fingerevent(action, x, y, pu.finger_point(action, x, y, cell))
-          }
+          pu.finger_tap(x, y, pu.tap_point(x, y))
           const [version, name] = pu.pu_a.symbol[edge] ?? []
           if (name === 'inequality' && !pu.grid_is_square() && pu.re_combi_linedir_arrow_toward(edge, cell)[0] !== version) wrong.push(`${gridtype} ${submode} ${mark} points away`)
           return count()
@@ -216,7 +219,8 @@ describe('a finger in a tool with more than one mark', () => {
       const onEdge = submode === 'linedir'
         ? [EDGE_CROSS, ['', 'symbol', [5, 'inequality', 2]], ['', 'symbol', [7, 'inequality', 2]]]
         : marks.filter((mark) => landing(mark) === EDGE)
-      cycle([2, 2], CELL, marks.filter((mark) => landing(mark) !== EDGE))
+      const onCell = marks.filter((mark) => landing(mark) !== EDGE)
+      if (onCell.length) cycle([2, 2], CELL, onCell)
       if (onEdge.length) cycle([2.5, 2], EDGE, onEdge)
 
       const [, dragged] = marksAfter(submode, [choose('combo'), DRAWS_LINES[submode] === 'lineE' ? at([0.5, 0.5], [1.5, 0.5]) : at([1, 1], [2, 1], [3, 1])])
@@ -266,9 +270,11 @@ describe('a finger in a tool with more than one mark', () => {
     assert.deepEqual(marksAfter('battleship', [{ given: { at: [2, 2], symbol: [2, 'battleship_B', 2] } }, drag, at([2, 2])]), [{}, {}, {}], 'no ship end either')
   })
 
-  it('puts no × of Edges + inside / outside on an edge line, as Penpa+ does', () => {
-    const [drawn, , tapped] = marksAfter('edgexoi', [at([1.5, 1.5], [1.5, 2.5]), choose('edge-cross'), at([1.6, 2])])
-    assert.deepEqual(tapped, drawn)
+  it('puts no × of Edges + inside / outside or of Edges + × on an edge line, as Penpa+ does', () => {
+    for (const [submode, mark] of [['edgexoi', 'edge-cross'], ['edgexoi', 'combo'], ['edgex', 'combo']]) {
+      const [drawn, , tapped] = marksAfter(submode, [at([1.5, 1.5], [1.5, 2.5]), choose(mark), at([1.6, 2])])
+      assert.deepEqual([Object.keys(drawn.lineE), tapped], [['1.5,1.5 1.5,2.5'], drawn], `${submode} ${mark}`)
+    }
   })
 
   it('takes the dots round a cell away with a mine, in the same undo step, as Penpa+ does', () => {
@@ -284,6 +290,114 @@ describe('a finger in a tool with more than one mark', () => {
   it('keeps the chosen mark through another tool', () => {
     assert.deepEqual(marksAfter('star', [choose('cross'), { visit: 'tents' }, at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
     assert.deepEqual(marksAfter('star', [choose('combo'), { visit: 'tents' }, at([2, 2]), at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
+  })
+})
+
+// Runs in the engine: taps every place of `samples`, in cells from a cell's centre, with a tool, and undoes each. Returns where each
+// landed, as `x,y` from that centre: on the board, or else the cursor.
+function tapOver ({ tool: [mode, submode], samples, settings }) {
+  Object.assign(UserSettings, settings)
+  Object.assign(pu, settings)
+  pu.mode.qa = 'pu_a'
+  pu.mode_set(mode)
+  pu.mode.pu_a[mode] = [submode, 3]
+  pu.type = pu.type_set()
+  if (pu.finger_marks(submode).length) pu.choose_finger_mark(submode, 'combo')
+  const centre = pu.point[pu.conflicts.xy_to_index(4, 4)]
+  const marks = () => ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
+  return samples.map(([dx, dy]) => {
+    const [x, y] = [centre.x + dx * pu.size, centre.y + dy * pu.size]
+    const tap = () => pu.finger_tap(x, y, pu.tap_point(x, y))
+    tap()
+    const num = marks()[0] ?? pu.cursol
+    const landing = [pu.point[num].x - centre.x, pu.point[num].y - centre.y].map((px) => Math.round(px / pu.size * 2) / 2 + 0).join()
+    if (['linex', 'edgex'].includes(submode)) tap()
+    else pu.undo()
+    return landing + (marks().length ? ' stays' : '')
+  })
+}
+
+// Runs in the engine: on a board of each grid type, taps a little nearer the middle cell's centre than half way to its nearest edge and
+// a little farther, with the Composite tools that mark cells and edges, and with two that mark edges alone. Returns the taps that marked
+// anything but the cell and then the edge, or with those two the edge each time.
+function tapHalfWay () {
+  const wrong = []
+  for (const gridtype of Object.keys(penpa_modes)) {
+    UserSettings.gridtype = gridtype
+    pu = make_class(gridtype, { ...newgrid_form(), size1: 6, size2: 6, rotational: 5 })
+    pu.reset_frame()
+    pu.pu_q.symbol = {}
+    pu.mode.qa = 'pu_a'
+    pu.mode_set('combi')
+    const cell = pu.centerlist[Math.floor(pu.centerlist.length / 2)]
+    const far = (num) => Math.hypot(pu.point[num].x - pu.point[cell].x, pu.point[num].y - pu.point[cell].y)
+    const edge = pu.point[cell].neighbor.reduce((a, b) => far(b) < far(a) ? b : a)
+    for (const submode of penpa_modes[gridtype].combisub.filter((name) => ['tents', 'akari', 'yajilin', 'edgexoi', 'linex', 'edgex'].includes(name))) {
+      pu.mode.pu_a.combi = [submode, 3]
+      pu.type = pu.type_set()
+      pu.choose_finger_mark(submode, 'combo')
+      const cellPlace = ['linex', 'edgex'].includes(submode) ? edge : cell
+      for (const [part, place] of [[0.45, cellPlace], [0.55, edge]]) {
+        const [x, y] = ['x', 'y'].map((axis) => pu.point[cell][axis] * (1 - part) + pu.point[edge][axis] * part)
+        pu.finger_tap(x, y, pu.tap_point(x, y))
+        const marked = ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
+        if (marked.join() !== String(place)) wrong.push(`${gridtype} ${submode} at ${part}: ${marked}, not ${place}`)
+        pu.undo()
+      }
+    }
+  }
+  return wrong
+}
+
+// Runs in the engine: a bulb of a thermometer tapped at `offset` cells from its centre. Returns how many cells the thermometer has left.
+function tapBulb (offset) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = ['thermo', '']
+  pu.type = pu.type_set()
+  const cells = [pu.conflicts.xy_to_index(4, 4), pu.conflicts.xy_to_index(5, 4)]
+  pu.pu_a.thermo = [cells]
+  const [x, y] = [pu.point[cells[0]].x + offset * pu.size, pu.point[cells[0]].y + offset * pu.size]
+  pu.finger_tap(x, y, pu.tap_point(x, y))
+  return pu.pu_a.thermo[0].length
+}
+
+describe('a finger\'s tap', () => {
+  const [HIGH, LOW, OFF] = [1, 2, 3].map((dots) => ({ starbattle_dots: dots }))
+  const ON_EDGES = { draw_edges: true }
+  const CASES = [
+    ...['linex', 'edgex', 'linedir'].map((submode) => [['combi', submode], PLACES.edge]),
+    ...['tents', 'akari', 'yajilin', 'edgexoi'].map((submode) => [['combi', submode], PLACES.cellOrEdge]),
+    [['combi', 'star'], PLACES.every, HIGH], [['combi', 'star'], PLACES.every, LOW], [['combi', 'star'], PLACES.cell, OFF],
+    [['combi', 'mines'], PLACES.every], [['combi', 'doublemines'], PLACES.every],
+    [['sudoku', '1'], PLACES.cell], [['sudoku', '1'], PLACES.cellOrEdge, ON_EDGES], [['number', '1'], PLACES.every, ON_EDGES], [['symbol', 'circle_L'], PLACES.every, ON_EDGES]
+  ]
+  for (const [tool, places, settings = {}] of CASES) {
+    it(`${tool.join(' ')} ${JSON.stringify(settings)}: marks ${places.join(', ')}, each where the finger is on it, wherever in the cell`, () => {
+      const landed = inEngine(loadEngine(), tapOver, { tool, samples: SAMPLES, settings })
+      assert.deepEqual(landed, SAMPLES.map((at) => tapLanding(at, places)))
+    })
+  }
+
+  it('marks the cell nearer its centre than half way to the edge on every grid type, and the edge there with a tool that marks no cell', () => {
+    assert.deepEqual(inEngine(loadEngine(), tapHalfWay), [])
+  })
+
+  it('marks a cell just outside the frame with Combo, and an edge between two such cells', () => {
+    assert.deepEqual(marksAfter('blwh', [choose('combo'), at([-1, 2])])[1], { symbol: { '-1,2': [1, 'circle_M', 2] } })
+    assert.deepEqual(marksAfter('edgex', [at([-1, 2.5])]), [{ lineE: { '-1,2.5': 98 } }])
+  })
+
+  it('clears a thermometer from anywhere in its bulb\'s cell', () => {
+    assert.deepEqual([0, 0.4].map((offset) => inEngine(loadEngine(), tapBulb, offset)), [0, 0])
+  })
+
+  it('has no part in a drag, which starts in Penpa+\'s own areas', () => {
+    const row = (start) => at([start, 1], [2, 1], [3, 1])
+    assert.deepEqual(marksAfter('linex', [row(1.15)]), [{ line: { '1,1 2,1': 3, '2,1 3,1': 3 } }])
+    assert.deepEqual(marksAfter('linex', [row(1.4)]), [{ line: { '1.5,1': 98 } }], 'one that starts on an edge puts its × there alone')
+    const [tapped, dragged] = marksAfter('linex', [at([5, 5.2]), row(1.15)])
+    assert.deepEqual(dragged, { line: { ...tapped.line, '1,1 2,1': 3, '2,1 3,1': 3 } }, 'nor in the drag after it')
   })
 })
 
@@ -328,6 +442,123 @@ describe('a finger\'s press taken back', () => {
     assert.deepEqual(after, before)
     const [fresh] = run(['special', 'polygon', ''], [{ cells: [[5, 5], [6, 6]], takenBack: true }])
     assert.deepEqual([fresh.pu_a.polygon, fresh.drawing], [[], false])
+  })
+})
+
+// Runs in the engine: `steps` with Polygon, each the corner [x, y] one finger taps or the mouse clicks, `takenBack` for a finger taken
+// back (`undoMidway` with Undo pressed before that), a `hover` of the mouse, a `layer` to go to, `undo` or `redo`. Returns the answer's
+// polygons as corner cells, and `drawing`.
+function usePolygon ({ by, steps }) {
+  for (const layer of ['pu_q', 'pu_a']) {
+    pu.mode.qa = layer
+    pu.mode_set('special')
+    pu.mode[layer].special = ['polygon', '']
+  }
+  pu.type = pu.type_set()
+  const corners = new Map()
+  const send = (action, num) => {
+    const { x, y } = pu.point[num]
+    if (by === 'finger') return pu.fingerevent(action, x, y, num)
+    pu.mouse_mode = action
+    pu.mouseevent(x, y, num)
+  }
+  const at = (corner) => {
+    const num = pu.point[pu.conflicts.xy_to_index(...corner)].surround[0]
+    corners.set(num, corner.join(''))
+    return num
+  }
+  for (const { corner, takenBack, undoMidway, hover, layer, undo, redo } of steps) {
+    if (undo) pu.undo()
+    else if (redo) pu.redo()
+    else if (layer) pu.mode.qa = layer
+    else if (hover) send('move', at(hover))
+    else {
+      const num = at(corner)
+      if (by === 'finger') pu.start_finger()
+      else send('move', num)
+      send('down_left', num)
+      if (undoMidway) pu.undo()
+      if (takenBack) pu.take_back_finger()
+      else send('up', num)
+    }
+  }
+  return { polygons: Object.values(pu.pu_a.polygon).map((polygon) => polygon.map((num) => corners.get(num))), drawing: pu.drawing }
+}
+
+// Runs in the engine: a Line drag along a row, with Undo of a closed polygon pressed after its press. Returns the lines drawn.
+function undoPolygonUnderLineDrag () {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = ['polygon', '']
+  pu.type = pu.type_set()
+  const send = (action, num) => {
+    pu.mouse_mode = action
+    pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
+  }
+  const corner = (x, y) => pu.point[pu.conflicts.xy_to_index(x, y)].surround[0]
+  for (const num of [corner(2, 2), corner(5, 2), corner(2, 2)]) {
+    send('move', num)
+    send('down_left', num)
+    send('up', num)
+  }
+  pu.mode_set('line')
+  pu.mode.pu_a.line = ['1', 3]
+  pu.type = pu.type_set()
+  const [first, ...rest] = [2, 3, 4].map((x) => pu.conflicts.xy_to_index(x, 6))
+  send('down_left', first)
+  pu.undo()
+  rest.forEach((num) => send('move', num))
+  send('up', rest.at(-1))
+  return Object.keys(pu.pu_a.line).length
+}
+
+describe('a press on Polygon after undo or redo took the open polygon', () => {
+  const [a, b, c, d] = [[2, 2], [5, 2], [5, 5], [2, 5]].map((corner) => ({ corner }))
+  const undo = { undo: true }
+  const redo = { redo: true }
+  const draw = (by, steps) => inEngine(loadEngine(), usePolygon, { by, steps })
+
+  for (const by of ['finger', 'mouse']) {
+    it(`starts a new polygon after Undo, by ${by}`, () => {
+      assert.deepEqual(draw(by, [a, b, undo, c]), { polygons: [['55', '55']], drawing: true })
+    })
+
+    it(`starts a new polygon after Undo and Redo, and leaves the redone one with the corners it was given, by ${by}`, () => {
+      const redone = by === 'mouse' ? ['22', '52'] : ['22', '22', '52']
+      const hovered = by === 'mouse' ? [{ hover: d.corner }] : []
+      assert.deepEqual(draw(by, [a, b, ...hovered, undo, redo, c]), { polygons: [redone, ['55', '55']], drawing: true })
+    })
+
+    it(`starts a new polygon after Undo, and adds nothing to the closed one before it, by ${by}`, () => {
+      const closed = draw(by, [a, b, c, a]).polygons
+      assert.deepEqual(draw(by, [a, b, c, a, d, b, undo, c]), { polygons: [...closed, ['55', '55']], drawing: true })
+    })
+  }
+
+  const [problem, solution] = [{ layer: 'pu_q' }, { layer: 'pu_a' }]
+
+  it('starts a new polygon after a Redo while the other layer has one open', () => {
+    const closed = draw('mouse', [a, b, c, a]).polygons
+    const got = draw('mouse', [a, b, c, a, undo, problem, a, solution, redo, d])
+    assert.deepEqual(got, { polygons: [...closed, ['25', '25']], drawing: true })
+  })
+
+  it('takes no corner off a closed polygon that is undone while the other layer has one open', () => {
+    const closed = draw('mouse', [a, b, c, a]).polygons
+    assert.deepEqual(draw('mouse', [a, b, c, a, problem, a, solution, undo, redo]).polygons, closed)
+  })
+
+  it('leaves a Line drag going when an Undo takes a polygon under it', () => {
+    assert.equal(inEngine(loadEngine(), undoPolygonUnderLineDrag), 2)
+  })
+
+  it('draws a polygon with no Undo as before, closed by a click on its first corner', () => {
+    assert.deepEqual(draw('mouse', [a, b, c, a]), { polygons: [['22', '52', '55']], drawing: false })
+  })
+
+  it('starts a new polygon after a finger that Undo was pressed under is taken back', () => {
+    const got = draw('finger', [a, b, { ...c, undoMidway: true, takenBack: true }, d])
+    assert.deepEqual(got, { polygons: [['25', '25']], drawing: true })
   })
 })
 

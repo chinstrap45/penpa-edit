@@ -76,8 +76,8 @@
       finger = null
       if (isPressed) {
         engine.releaseBoard(onBoard(last))
-      } else if (engine.pressBoard(start)) {
-        engine.releaseBoard(start)
+      } else {
+        engine.tapBoard(start)
       }
     }
 

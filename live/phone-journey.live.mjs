@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { DESK_SIZE, PENPA_ORIGIN, shadedCellIndices, useBrowser, waitForDesk } from './page.mjs'
-import { cellSize, centreOfCell, foreignInPage, key, mode, modeNames, openPhone, phoneLink, pinch, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { cellSize, centreOfCell, foreignInPage, isPicking, key, mode, modeNames, openPhone, phoneLink, pinch, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -42,7 +42,7 @@ describe('a solve on the phone page', () => {
     // Two cells held together, then one tapped alone, which starts a new selection.
     const touch = await touchOf(page)
     await touch('touchStart', await centreOfCell(page, 4, 4))
-    await settleTo(() => place(page, 'Done').isVisible(), true)
+    await settleTo(() => isPicking(page), true)
     await touch('touchEnd')
     await tapCell(page, 6, 2)
     await key(page, '7').tap()

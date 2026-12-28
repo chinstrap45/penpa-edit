@@ -142,7 +142,7 @@ describe('the phone page\'s menu', () => {
     assert.equal(await boardShown(), false)
     assert.equal(await page.evaluate(() => engine.getTimer().paused), true)
     // The engine refuses a finger and an erase on a covered board, whatever a page shows over it.
-    assert.deepEqual(await page.evaluate(() => [engine.pressBoard({ x: 100, y: 200 }), engine.startPicking({ x: 100, y: 200 }), engine.clearCells()]), [false, false, false])
+    assert.deepEqual(await page.evaluate(() => [engine.pressBoard({ x: 100, y: 200 }), engine.tapBoard({ x: 100, y: 200 }), engine.startPicking({ x: 100, y: 200 }), engine.clearCells()]), [false, false, false, false])
     await openMenu(page)
     assert.deepEqual(await Promise.all([SIZE, 'Restart', 'Settings'].map((name) => row(page, 'Menu', name).isDisabled())), [true, true, false])
     await pauseRow('Resume').tap()

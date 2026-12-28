@@ -8,13 +8,13 @@ import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
-import { addContrastHelpers, openPenpa, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
-/* global engine */
+/* global engine, UserSettings */
 
 const browser = useBrowser()
 const scratch = mkdtempSync(join(tmpdir(), 'phone-home-'))
@@ -176,6 +176,17 @@ describe('a link pasted on the phone page', () => {
     await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Open anyway' }).tap()])
     await isUp(page)
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
+  })
+
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
+    const { context, page, dialogs } = await openPhonePage(browser(), await boardLink(browser(), { size: 6 }))
+    t.after(() => context.close())
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    const from = page.url()
+    await openPaste(page)
+    await paste(page, `https://puzz.link/p?${NURIKABE}`)
+    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    assert.equal(page.url(), from)
   })
 
   it('opens with no CloseWatcher, as on an iPhone, asked first or not, and one Back returns', async (t) => {

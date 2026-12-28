@@ -115,6 +115,7 @@ test/engine-link-bytes.test.mjs merge=ours
 test/link-bytes.expected.json merge=ours
 test/engine-make-solution.test.mjs merge=ours
 test/engine-finger.test.mjs merge=ours
+test/tap-rule.mjs merge=ours
 test/engine-form-fields.test.mjs merge=ours
 test/engine-new-grid-state.test.mjs merge=ours
 test/engine-share-fields.test.mjs merge=ours

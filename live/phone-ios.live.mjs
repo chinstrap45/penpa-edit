@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, useBrowser } from './page.mjs'
-import { boardLink, hold, isPicking, key, openPhone, phoneLink, place, pressBack, sheet, sheetCount, touchOf } from './phone-page.mjs'
+import { boardLink, hold, isPicking, key, openPhone, phoneLink, pickingCheck, place, pressBack, sheet, sheetCount, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -43,7 +43,7 @@ describe('going back with no CloseWatcher, as on an iPhone', () => {
     await place(page, 'Board').tap()
     await digits(page)
     await hold(page, await touchOf(page), 1, 1)
-    await place(page, 'Done').tap()
+    await pickingCheck(page).tap()
     await settleTo(() => isPicking(page), false)
     await afterChange(page)
     await settleTo(() => page.evaluate(() => history.state), null)

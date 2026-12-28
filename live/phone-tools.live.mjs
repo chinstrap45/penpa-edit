@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, refuseStorageInPage, savedSetting, SETTINGS_KEY, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, pickingCheck, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -74,23 +74,19 @@ describe('the bar on the Tools page', () => {
     await place(page, 'Tools').waitFor()
   })
 
-  it('is not what Done opens while cells are picked, and Tools is back after it', async (t) => {
+  it('opens from Tools while cells are picked, which ends the picking with the cells still selected, and one Back closes it', async (t) => {
     const page = await openModes(t, browser(), ['Digits'])
-    await page.evaluate((at) => engine.startPicking(at), await centreOfCell(page, 1, 1))
-    await place(page, 'Done').tap()
-    await settleTo(() => page.evaluate(() => engine.isPicking()), false)
-    assert.equal(await toolsPage(page).isVisible(), false)
-    await settleTo(() => place(page, 'Tools').isEnabled(), true)
-    // Opened in the frame that ends picking, before the bar is drawn again.
-    assert.equal(await page.evaluate((at) => {
-      const didStart = engine.startPicking(at)
-      engine.stopPicking()
-      document.querySelector('.ph-bar [data-place="tools"]').click()
-      return didStart
-    }, await centreOfCell(page, 2, 2)), true)
+    assert.equal(await page.evaluate((at) => engine.startPicking(at), await centreOfCell(page, 1, 1)), true)
+    await pickingCheck(page).waitFor()
+    await place(page, 'Tools').tap()
+    await toolsPage(page).waitFor()
+    await settleTo(() => pickingCheck(page).count(), 0)
+    assert.deepEqual(await page.evaluate(() => [engine.isPicking(), engine.getMarkedAxes().cells.length]), [false, 1])
     await afterChange(page)
-    await place(page, 'Board').tap()
+    await page.keyboard.press('Escape')
+    await settleTo(() => toolsPage(page).isVisible(), false)
     await place(page, 'Tools').waitFor()
+    assert.equal(await pickingCheck(page).count(), 0)
   })
 
   it('hides a Try and its buttons, which are there again on the board', async (t) => {

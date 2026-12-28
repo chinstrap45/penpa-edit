@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global fingerOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global fingerOnBoard, tapOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -978,12 +978,20 @@
     cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
   ]
 
+  const cellOrPointBox = (id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id))
+
+  // A box in canvas px, in viewport px.
+  function inViewport ({ left, top, right, bottom }) {
+    const origin = boardCanvas().getBoundingClientRect()
+    return { left: origin.left + left, top: origin.top + top, right: origin.left + right, bottom: origin.top + bottom }
+  }
+
   // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
   function ringAround (frame) {
     const [first, last] = cornerCells()
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
-    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
+    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map(cellOrPointBox)
     const box = {
       left: Math.min(frame.left, ...held.map((b) => b.left)),
       top: Math.min(frame.top, ...held.map((b) => b.top)),
@@ -2722,7 +2730,7 @@
       document.body.classList.add('engine-mounted')
     },
 
-    // A finger on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
+    // A finger that drags on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
     // `takeBackPress`, which leaves the board, the history and the selection as they were before the press. The layer drawn on, and
     // whether the press lands on a cell, an edge or a corner, are the open tool's. Returns false, pressing nothing, while the
     // solver's pause covers the board.
@@ -2732,6 +2740,17 @@
         return false
       }
       fingerOnBoard('down_left', x + window.scrollX, y + window.scrollY)
+      return true
+    },
+
+    // A finger lifted where it landed, by the Tap rule (GLOSSARY.md). Returns false, marking nothing, while the solver's pause covers
+    // the board.
+    tapBoard ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      tapOnBoard(x + window.scrollX, y + window.scrollY)
       return true
     },
 
@@ -2782,6 +2801,13 @@
     isPicking () {
       boardCanvas()
       return pu.picks_cells
+    },
+
+    // While picking, how many are picked and the box, in viewport px, of the cell a finger was last on (or the edge, in a puzzle
+    // that has them on), whether that press added it or took it out; null while not.
+    getPicked () {
+      boardCanvas()
+      return pu.picks_cells ? { count: pu.selection.length, last: inViewport(cellOrPointBox(pu.last_picked)) } : null
     },
 
     canPickCells () {
@@ -2870,20 +2896,12 @@
     // no cells).
     // MVP gap: the cursor is `pu.cursol`, a point id, and the canvas is drawn 1 CSS px per canvas px (see fixPointerOffset).
     getFocusRect () {
-      const canvas = boardCanvas()
+      boardCanvas()
       const cell = pu.point[pu.cursol]
       if (!cell || cell.type !== 0) {
         return null
       }
-      const box = cellBox(pu.cursol)
-      const origin = canvas.getBoundingClientRect()
-      return {
-        cell: pu.cursol,
-        left: origin.left + box.left,
-        top: origin.top + box.top,
-        right: origin.left + box.right,
-        bottom: origin.top + box.bottom
-      }
+      return { cell: pu.cursol, ...inViewport(cellBox(pu.cursol)) }
     },
 
     // Whether the grid's cells are squares in rows and columns (square, sudoku and kakuro grids): only there does Penpa+
