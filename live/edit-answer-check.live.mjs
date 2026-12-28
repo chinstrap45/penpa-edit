@@ -562,7 +562,9 @@ describe('the Setter page\'s Answer check card', () => {
       const before = await mark[0]()
       await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
       assert.notDeepEqual(await mark[0](), before, 'the gutter moved the board')
-      await settleTo(() => outlinesAgainst(mark), true, `with the gutter changed ${i + 1} times`)
+      // Two frames on, not settled: a later board change would redraw the outlines and hide one left behind.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await outlinesAgainst(mark), true, `with the gutter changed ${i + 1} times`)
     }
   })
 
