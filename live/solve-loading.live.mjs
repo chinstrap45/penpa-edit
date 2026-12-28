@@ -508,17 +508,15 @@ describe('solve.html when the desk cannot be built', () => {
     assert.equal(await failureGround(page), COLOURS.light.ground)
   })
 
-  it('leaves Reload and the link usable on a first visit, whichever ui script is missing', async (t) => {
-    assert.notEqual(UI_SCRIPTS.length, 0)
-    for (const file of UI_SCRIPTS) {
-      await t.test(file, async (t) => {
-        const { page } = await openBroken(t, AKARI_SOLVE, block(file), { seen: false })
-        // The welcome would open once the desk is built, which is after the load event.
-        await page.evaluate(() => engine.ready)
-        await failureShown(page)
-      })
-    }
-  })
+  assert.notEqual(UI_SCRIPTS.length, 0)
+  for (const file of UI_SCRIPTS) {
+    it(`leaves Reload and the link usable on a first visit when ${file} is missing`, async (t) => {
+      const { page } = await openBroken(t, AKARI_SOLVE, block(file), { seen: false })
+      // The welcome would open once the desk is built, which is after the load event.
+      await page.evaluate(() => engine.ready)
+      await failureShown(page)
+    })
+  }
 
   it('keeps the Tab key off Penpa+\'s controls under the message', async (t) => {
     const { page } = await openBroken(t, AKARI_SOLVE, block('js/engine_bridge.js'))
@@ -530,6 +528,18 @@ describe('solve.html when the desk cannot be built', () => {
     }
     reached.delete('')
     assert.deepEqual([...reached].sort(), ['Open in Penpa+', 'Reload'])
+  })
+
+  it('does nothing on a press or a double-click before there is a puzzle', async (t) => {
+    const { page, errors } = await openBroken(t, AKARI_SOLVE, block('js/class_p.js'))
+    await failureShown(page)
+    assert.equal(await page.evaluate(() => typeof pu), 'undefined')
+    errors.length = 0
+    await heading(page).dblclick()
+    // The message covers the canvas, the only place the double-click handler acts on.
+    await page.locator('#canvas').dispatchEvent('dblclick')
+    await afterChange(page)
+    assert.deepEqual(errors, [])
   })
 
   it('loads the page again on Reload', async (t) => {

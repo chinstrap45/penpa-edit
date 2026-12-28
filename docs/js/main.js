@@ -932,6 +932,10 @@ onload = async function() {
     document.addEventListener("mousedown", window_click, {passive: false});
 
     function window_click(e) {
+        // No puzzle while the page loads, or after its load failed.
+        if (!window.pu) {
+            return;
+        }
         if (!pu.ondown_key) {
             pu.ondown_key = ondown_key;
         }
@@ -964,6 +968,9 @@ onload = async function() {
     document.addEventListener("dblclick", window_dblclick, {passive: false});
 
     function window_dblclick(e) {
+        if (!window.pu) {
+            return;
+        }
         if (e.target.id === "canvas") {
             onDown(e);
             e.preventDefault();
