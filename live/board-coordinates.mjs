@@ -65,7 +65,8 @@ export function bodyViewInPage () {
 
 // The gutter's width now. A label whose centre is nearer the card's edge than this lies under the other axis's labels, or is
 // clipped by the card, so only the labels beyond it are checked against the card.
-export const gutterPx = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft))
+export const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
+export const gutterPx = (page) => page.evaluate(gutterInPage)
 
 // The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
 export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
@@ -132,6 +133,7 @@ export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coord
 export const bandsInPage = () => {
   const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
   const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
+  // Read here: this function's source is sent to the page on its own.
   const gutter = document.querySelector('.ui-coordinates-on') && parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
   return { gutter, layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
 }
@@ -347,7 +349,7 @@ export async function assertRowNumbers (page, columns, rows) {
   assert.deepEqual(far('column'), bandNames(columns), 'the column letters repeat at the bottom')
 }
 
-export const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
+export const setSize = (page, percent) => page.evaluate((p) => window.boardView.setLook('size', p), percent)
 
 const sorted = (set) => [...set].sort((a, b) => a - b)
 

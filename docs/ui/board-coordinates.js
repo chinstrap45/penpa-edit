@@ -116,8 +116,8 @@
     }
   }
 
-  function previewSize (px) {
-    sizePreview = px
+  function previewSize (percent) {
+    sizePreview = percent
     showLook()
     redrawAndRefit()
   }
@@ -886,7 +886,6 @@
       pickRefusal,
       withOrigin,
       sizeControl,
-      getLook,
       setLook,
       pickerColour,
       lookStateName,

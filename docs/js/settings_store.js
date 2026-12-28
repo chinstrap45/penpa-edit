@@ -27,6 +27,7 @@
   }
 
   // `coordinatesSize` was the label size in px. It goes, so a px value copied in from another store is never read as a percent.
+  // Not a step of `UPGRADES`: a page from before would refuse a store of a newer version whole.
   function convertSize ({ coordinatesSize: px, ...settings }) {
     if (Number.isFinite(px)) {
       settings.coordinatesLabelPercent ??= percentOfPx(px)

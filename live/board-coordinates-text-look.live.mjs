@@ -94,6 +94,14 @@ describe('the board coordinates\' look', () => {
     await context.close()
   })
 
+  it('reads a saved percent the slider could not have saved as 60%', async () => {
+    for (const percent of [5000, 63]) {
+      const { context, page } = await open({ 'chinstrap-settings': JSON.stringify({ version: 1, settings: { coordinates: true, coordinatesLabelPercent: percent } }) })
+      await assertRatio(page, 60, `a saved ${percent}`)
+      await context.close()
+    }
+  })
+
   it('takes the drawn cell on a grid that is not square', async () => {
     const { context, page } = await openBoard(6, { gridtype: 'hex' })
     for (const percent of [60, 120]) {

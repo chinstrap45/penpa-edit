@@ -3086,7 +3086,8 @@
       return rows.map((y) => origin.top + y)
     },
 
-    // `reserved()` is the px the page takes of each side of the box round a board at the size drawn now; it grows with the size.
+    // `reserved()` is the px the page takes out of the box's width, and out of its height, round a board at the size drawn now;
+    // it grows with the size.
     fitBoard (w, h, reserved = () => 0) {
       requirePositiveNumber('fitBoard', 'w', w)
       requirePositiveNumber('fitBoard', 'h', h)

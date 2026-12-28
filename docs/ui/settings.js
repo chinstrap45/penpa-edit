@@ -143,17 +143,14 @@
       const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
         .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
 
-      const sizeField = () => {
-        const label = 'Coordinate font size'
-        const { slider, readout, show } = sizeControl(label)
-        const reset = el('wa-button', { size: 's' }, ['Default', el('span', { class: 'ui-sr-only' }, [` ${label}`])])
-        reset.addEventListener('click', () => {
-          resetLook('size')
-          show()
-        })
-        return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), slider, readout, reset]) }
-      }
-      const size = sizeField()
+      const SIZE_LABEL = 'Coordinate font size'
+      const size = sizeControl(SIZE_LABEL)
+      const resetSize = el('wa-button', { size: 's' }, ['Default', el('span', { class: 'ui-sr-only' }, [` ${SIZE_LABEL}`])])
+      resetSize.addEventListener('click', () => {
+        resetLook('size')
+        size.show()
+      })
+      const sizeRow = el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [SIZE_LABEL]), size.slider, size.readout, resetSize])
 
       const colourField = (label, lookName) => {
         const picker = el('input', { type: 'color', 'aria-label': label })
@@ -178,7 +175,7 @@
         colourField('Coordinate background colour (light theme)', 'band'),
         colourField('Highlight colour', 'highlight')
       ]
-      subSettings.push(...[size.row, ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
+      subSettings.push(...[sizeRow, ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
       const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
       const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
         optionSwitches.get(name).addEventListener('change', showSubSettings)

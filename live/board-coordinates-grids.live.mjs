@@ -75,7 +75,8 @@ describe('board coordinates on a square-cell grid', () => {
     const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => parseFloat(getComputedStyle(n).fontSize)))
     const cells = Object.values((await readCells(page)).cells)
     const font = 0.3 * (cells[0].right - cells[0].left)
-    assert.ok(sizes.length === 36 && sizes.every((px) => Math.abs(px - font) <= 0.1), `every label is ${font} px: ${sizes}`)
+    assert.equal(sizes.length, 36)
+    assert.ok(sizes.every((px) => Math.abs(px - font) <= 0.1), `every label is ${font} px: ${sizes}`)
     const [gridTop, gridLeft] = [Math.min(...cells.map((c) => c.top)), Math.min(...cells.map((c) => c.left))]
     for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
       const clearance = l.axis === 'column' ? gridTop - l.bottom : gridLeft - l.right

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, labelFontPx } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, labelFontPx, gutterInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -597,7 +597,6 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
-  const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
   const scaleAndSize = (page, scale, size) => page.evaluate(({ scale, size }) => {
     document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', scale)
     window.boardView.setLook('size', size)
@@ -753,7 +752,7 @@ describe('the corner name of the selected cells (#699)', () => {
 describe('the labels are drawn again when what they were drawn from changes (#1038)', () => {
   const changes = {
     // At these sizes the corner name's room holds the gutter, so a new size or a slightly new text scale moves no label.
-    'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 100)),
+    'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 40)),
     // On the desk, not the root: a layout pass of the page writes its own scale on the root.
     'text scale': (page) => page.evaluate(() => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', '1.01')),
     bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
@@ -768,7 +767,7 @@ describe('the labels are drawn again when what they were drawn from changes (#10
   for (const [what, change] of Object.entries(changes)) {
     it(`draws the labels again after a change of ${what} alone`, async () => {
       const { context, page } = await openCornerNamed(browser())
-      await page.evaluate(() => window.boardView.setLook('size', 60))
+      await page.evaluate(() => window.boardView.setLook('size', 20))
       await selectCell(page, 5, 3)
       await keepNodes(page)
       await change(page)

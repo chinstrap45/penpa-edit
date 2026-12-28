@@ -351,7 +351,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('shows an X whole over a number of two digits, whose ink its arms cross, in the light theme\'s default grey (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 12, rows: 12, ring: 0 })
     await saveSetting(page, 'coordinatesInk', undefined)
-    // The largest, whose 12 beside its row is wide enough for an arm to cross the foot of the 2.
+    // A large one, whose 12 beside its row is wide enough for an arm to cross the foot of the 2.
     await saveSetting(page, 'coordinatesLabelPercent', 125)
     await page.reload()
     await waitForDesk(page)

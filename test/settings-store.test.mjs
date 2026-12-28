@@ -119,6 +119,10 @@ describe('a label size saved in px', () => {
     assert.deepEqual(load({ coordinatesSize: 24, coordinatesLabelPercent: 45 }).saved(), { coordinatesLabelPercent: 45 })
   })
 
+  it('that is no number is dropped, not converted', () => {
+    assert.deepEqual(load({ coordinatesSize: null, theme: 'dark' }).saved(), { theme: 'dark' })
+  })
+
   it('leaves a store holding no size with none', () => {
     assert.deepEqual(load({ theme: 'dark' }).saved(), { theme: 'dark' })
   })

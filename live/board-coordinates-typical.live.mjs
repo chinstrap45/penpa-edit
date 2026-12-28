@@ -308,7 +308,7 @@ describe('the board coordinates\' look (#694)', () => {
     await page.evaluate(() => window.boardView.setLook('size', 75))
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 75, 'a change sticks and the step does not run again')
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 75, 'a change sticks and the step does not run again')
     await context.close()
   })
 
