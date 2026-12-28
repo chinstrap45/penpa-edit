@@ -2,7 +2,7 @@ name: Set up the tests
 description: Node, the npm dependencies and Playwright's browser, as `npm test` and `npm run test:live` need them.
 inputs:
   browser:
-    description: The browser to install, `chromium` or, for the nightly's Firefox run, `firefox`.
+    description: The browser to install, `chromium` or, for the nightly's other runs, `firefox` or `webkit`.
     default: chromium
 runs:
   using: composite

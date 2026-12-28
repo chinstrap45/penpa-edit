@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { inFirefox, LEFT_OUT, TESTS } from '../live/firefox.mjs'
+import { inWebKit, TESTS as WEBKIT_TESTS } from '../live/webkit.mjs'
 import { browserUnderTest } from '../live/page.mjs'
 
 describe('PENPA_BROWSER', () => {
@@ -13,8 +14,11 @@ describe('PENPA_BROWSER', () => {
   it('is Firefox when it says firefox', () => {
     assert.equal(browserUnderTest('firefox').name(), 'firefox')
   })
+  it('is WebKit when it says webkit', () => {
+    assert.equal(browserUnderTest('webkit').name(), 'webkit')
+  })
   it('is an error for any other value', () => {
-    for (const name of ['Firefox', 'webkit', 'chromium']) {
+    for (const name of ['Firefox', 'WebKit', 'chromium']) {
       assert.throws(() => browserUnderTest(name), { message: new RegExp(`PENPA_BROWSER.*${name}`) })
     }
   })
@@ -49,5 +53,26 @@ describe('the Firefox run', () => {
       assert.deepEqual(inFirefox(key), {})
     }
     assert.throws(() => inFirefox('no-such-test'), /no-such-test/)
+  })
+})
+
+describe('the WebKit run', () => {
+  it('is the phone page\'s live files, but any live/webkit.mjs leaves out, each with a reason', () => {
+    const phone = listed('').filter((file) => /^live\/phone[^/]*\.live\.mjs$/.test(file))
+    assert.ok(phone.length > 0)
+    assert.deepEqual(listed('webkit'), phone)
+  })
+
+  it('marks a test that cannot run there, in WebKit only, with why', (t) => {
+    const was = process.env.PENPA_BROWSER
+    t.after(() => { if (was === undefined) delete process.env.PENPA_BROWSER; else process.env.PENPA_BROWSER = was })
+    for (const [key, mark] of Object.entries(WEBKIT_TESTS)) {
+      assert.match(mark.todo ?? mark.skip, mark.todo ? /^#\d+: / : /./, key)
+      process.env.PENPA_BROWSER = 'webkit'
+      assert.deepEqual(inWebKit(key), mark)
+      process.env.PENPA_BROWSER = ''
+      assert.deepEqual(inWebKit(key), {})
+    }
+    assert.throws(() => inWebKit('no-such-test'), /no-such-test/)
   })
 })

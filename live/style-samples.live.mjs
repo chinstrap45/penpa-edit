@@ -1,4 +1,4 @@
-// A style renamed in the bridge without its sample would otherwise lose its picture with no error: `styleSample` in `docs/ui/tool-cards.js`
+// A style renamed in the bridge without its sample would otherwise lose its picture with no error: `styleSample` in `docs/ui/style-pictures.js`
 // gives a name it does not know a text fallback (the name, or `#n` for an unnamed style).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'

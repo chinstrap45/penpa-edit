@@ -1,0 +1,258 @@
+// The phone page (docs/phone.html). Its layout is in the page's own HTML (live/phone-frame.html); this file puts the puzzle in it.
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+(function () {
+  'use strict'
+
+  const { el } = window.uiKit
+  const { hasRules, show: showRules } = window.rulesCard
+  const { openPins } = window.pinList
+  const { toolTreeSudokuFirst } = window.toolGuide
+  const { createToolsPage } = window.toolsPage
+  const { createKeypad } = window.keypad
+  const { createModeColumn } = window.modeColumn
+  const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
+
+  const { LAST_PUZZLE_KEY } = window.solvePage
+  const BOARD_MARGIN_PX = 6
+  const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
+  // Per puzzle, as progress_autosave.js keeps a solved mark.
+  const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
+
+  const part = (name) => document.querySelector(`.ph-${name}`)
+  const place = (name) => document.querySelector(`.ph-bar [data-place="${name}"]`)
+
+  function openRules () {
+    const { title, author, rules } = engine.getInfo()
+    const text = el('div', { class: 'ph-rules' })
+    if (hasRules(rules)) {
+      showRules(text, rules)
+    } else {
+      text.append('This puzzle came with no rules.')
+    }
+    phoneSheet.open(title || 'Rules', [...(author ? [el('p', { class: 'ph-author' }, [`by ${author}`])] : []), text])
+  }
+
+  function openRulesOnce () {
+    if (hasRules(engine.getInfo().rules) && localStorage.getItem(rulesSeenKey()) === null) {
+      // Best effort, as the last puzzle's address is: with storage full the rules show at each opening.
+      try {
+        localStorage.setItem(rulesSeenKey(), '1')
+      } catch (error) {
+        console.warn('the rules could not be marked as seen:', error)
+      }
+      openRules()
+    }
+  }
+
+  let tryPlace = null
+  const isOnTools = () => part('page').classList.contains('is-on-tools')
+  // A change of the board would then go unseen.
+  const isBoardHidden = () => isOnTools() || engine.getTimer().covered
+
+  function renderBar () {
+    const { canUndo, canRedo } = engine.getState()
+    place('undo').disabled = !canUndo || isBoardHidden()
+    place('redo').disabled = !canRedo || isBoardHidden()
+  }
+
+  function sayNotSaved (what) {
+    if (part('note') === null) {
+      part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, [`${what} being saved in this browser. Keep the page open until you finish.`]))
+      // The note takes room the strip of a Try may have.
+      tryPlace?.render()
+    }
+  }
+
+  function mountTools (tools, pins) {
+    const spot = place('tools')
+    const faces = { tools: spot.innerHTML, board: BOARD_FACE, done: cellPicking.DONE_FACE }
+    let shown = 'tools'
+    const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
+      engine.setTool({ mode, submode })
+      showBoard()
+    })
+    let releaseBack = null
+
+    function show (isTools) {
+      part('page').classList.toggle('is-on-tools', isTools)
+      renderSpot()
+      renderBar()
+      tryPlace.render()
+    }
+
+    function renderSpot () {
+      const face = engine.isPicking() ? 'done' : isOnTools() ? 'board' : 'tools'
+      if (face !== shown) {
+        shown = face
+        spot.innerHTML = faces[face]
+      }
+    }
+
+    function showBoard () {
+      releaseBack?.()
+      releaseBack = null
+      page.close()
+      show(false)
+    }
+
+    function showTools () {
+      releaseBack = window.phoneBack.watch(showBoard)
+      page.open()
+      show(true)
+    }
+
+    part('bar').before(page.node)
+    spot.addEventListener('click', () => {
+      if (engine.isPicking()) {
+        engine.stopPicking()
+      } else if (isOnTools()) {
+        showBoard()
+      } else {
+        showTools()
+      }
+    })
+    engine.on('change', renderSpot)
+    spot.disabled = false
+  }
+
+  function mountKeys (tools, pins) {
+    const keypad = createKeypad(tools, () => modes.draw())
+    const modes = createModeColumn(tools, pins, keypad)
+    part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
+    engine.on('change', () => {
+      keypad.draw()
+      modes.draw()
+    })
+    keypad.draw()
+    modes.draw()
+  }
+
+  function mountTouch (board, shownCells) {
+    const fit = el('button', { type: 'button', class: 'ph-fit' }, ['Fit'])
+    const showFit = () => { fit.hidden = boardView.zoomedCellPx() === null }
+    fit.addEventListener('click', () => {
+      boardView.fitBoard()
+      showFit()
+    })
+    showFit()
+    // Add or remove rows and columns fits the board again.
+    engine.on('change', showFit)
+    board.after(fit)
+    boardTouch.mount(board, (from) => {
+      const moveTo = boardView.pinchFrom(from)
+      return (now) => {
+        moveTo(now)
+        showFit()
+      }
+    }, shownCells, () => vibration.tick('hold'))
+  }
+
+  // Over the board and the keys while the solver's own pause is on.
+  function mountPause () {
+    const resume = el('button', { type: 'button', class: 'ph-resume' }, ['Resume'])
+    resume.addEventListener('click', () => engine.startTimer())
+    const cover = el('section', { class: 'ph-paused', 'aria-label': 'Paused' }, [el('h2', {}, ['Paused']), resume])
+    part('bar').before(cover)
+    function draw () {
+      const { covered } = engine.getTimer()
+      cover.hidden = !covered
+      part('page').classList.toggle('is-paused', covered)
+    }
+    engine.on('timer', draw)
+    draw()
+  }
+
+  function restart () {
+    // The history is empty then, so a Try begun with nothing entered would still be on.
+    tryPlace.clear()
+    engine.restart()
+  }
+
+  // Best effort: without it a page with no link opens the puzzle before this one.
+  function rememberPuzzle () {
+    try {
+      localStorage.setItem(LAST_PUZZLE_KEY, location.search + location.hash)
+    } catch (error) {
+      console.warn('this puzzle could not be kept as the last one:', error)
+    }
+  }
+
+  // A held finger opens no menu; a text box keeps its own, to paste with, and so do the rules, to copy from.
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest?.('.ph-page, .ph-sheet') && !e.target.closest('input, textarea, .ph-rules')) {
+      e.preventDefault()
+    }
+  })
+
+  function build () {
+    // With a script missing the page's failure message is up, and the rules would open over it.
+    if (window.solvePage.hasFailed()) {
+      return new Promise(() => {})
+    }
+    rememberPuzzle()
+    const board = part('board')
+    const stage = part('stage')
+    const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
+    boardView.mount(board, part('keys'), stage, numbers.show)
+    engine.setMarginKept(BOARD_MARGIN_PX)
+    boardView.watch(null, stage)
+    mountTouch(board, numbers.shownCells)
+    const tools = engine.listTools()
+    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
+    phoneSolved.mount(place('try'))
+    mountKeys(tools, pins)
+    mountPause()
+    mountTools(tools, pins)
+    place('undo').addEventListener('click', () => engine.undo())
+    place('redo').addEventListener('click', () => engine.redo())
+    place('menu').addEventListener('click', phoneMenu.create({ openRules, restart }))
+    place('menu').disabled = false
+    engine.on('change', renderBar)
+    engine.on('timer', renderBar)
+    renderBar()
+    cellPicking.mount(part('keys'))
+    vibration.watchTaps(board)
+    engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
+    // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() ? 'browser' : cellPicking.onKey(e))
+    openRulesOnce()
+  }
+
+  function showMessage (heading, text) {
+    const message = el('div', { class: 'ph-message', role: 'alert' }, [el('h1', {}, [heading]), el('p', {}, [text])])
+    part('board').replaceChildren(message, el('div', { class: 'ph-message-link' }, [phoneLink.createForm()]))
+  }
+
+  if (!engine.hasPuzzle) {
+    const sayNoPuzzle = () => showMessage('No puzzle here yet', 'Paste a puzzle link to solve it on this page.')
+    // A script from the browser cache can run before the body is parsed.
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', sayNoPuzzle)
+    } else {
+      sayNoPuzzle()
+    }
+  }
+
+  function showBrokenLink () {
+    showMessage("This link didn't open", 'Part of it is missing or damaged. Copy the whole link again and paste it here.')
+    const last = localStorage.getItem(LAST_PUZZLE_KEY)
+    if (last !== null && last !== location.search + location.hash) {
+      const back = el('button', { type: 'button', class: 'ph-text' }, ['Open your last puzzle'])
+      back.addEventListener('click', () => location.assign(location.pathname))
+      part('message-link').append(back)
+    }
+  }
+
+  // On `ready` itself: the page's head looks for the message right after it rejects.
+  engine.ready.catch(showBrokenLink)
+  // Back to a puzzle whose address differs in its `#` data alone loads nothing by itself.
+  window.addEventListener('hashchange', () => location.reload())
+  // Resolves once the puzzle is on the page.
+  window.phoneReady = engine.ready.then(build)
+  // Thrown again, so it shows as a page error; a failed load has its message above.
+  window.phoneReady.catch((error) => engine.ready.then(() => {
+    window.solvePage.showFailure()
+    throw error
+  }, () => {}))
+})()

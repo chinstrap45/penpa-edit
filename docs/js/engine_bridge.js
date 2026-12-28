@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global fingerOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -171,7 +171,12 @@
   function isSelectingTool () {
     const mode = pu.mode[pu.mode.qa].edit_mode
     const submode = pu.mode[pu.mode.qa][mode][0]
-    return mode === 'sudoku' || mode === 'multicolor' || pu.number_multi_enabled() || (mode === 'number' && ['3', '9'].includes(submode))
+    return selectsManyCells() || (mode === 'number' && ['3', '9'].includes(submode))
+  }
+
+  // MVP gap: the tools whose press Penpa+ gives to `mouse_sudoku`.
+  function selectsManyCells () {
+    return ['sudoku', 'multicolor'].includes(pu.mode[pu.mode.qa].edit_mode) || pu.number_multi_enabled()
   }
 
   // The [column, row] (as `pu.point[...].index`) of every cell point `id` touches: itself for a cell or a mark in it, two for an
@@ -546,12 +551,16 @@
   // The shape drawn alone, its cell `size` px, in the middle of a canvas `side` px square: `reach` is how far from the middle
   // it draws, in canvas px (-1: nothing), and `faint` says it is all white or nearly.
   function drawAlone (side, size, submode, value, colour) {
+    // `size` sets the drawing's scale. The cell named is any real one: some grids read its number of sides, and throw without a cell.
+    return drawSquare(side, (ctx) => withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, pu.center_n, colour)))
+  }
+
+  function drawSquare (side, draw) {
     const canvas = document.createElement('canvas')
     const width = canvas.width = canvas.height = Math.round(side * pu.resol)
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     ctx.scale(pu.resol, pu.resol)
-    // `size` sets the drawing's scale.
-    withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, 'panel', colour))
+    draw(ctx)
     const { data } = ctx.getImageData(0, 0, width, width)
     let reach = -1
     let faint = true
@@ -563,7 +572,7 @@
         faint &&= data[i] > FAINT_ABOVE && data[i + 1] > FAINT_ABOVE && data[i + 2] > FAINT_ABOVE
       }
     }
-    return { canvas, reach, faint }
+    return { canvas, data, reach, faint }
   }
 
   // `{ picture, faint }`, the picture a data URL, or null where the version draws nothing. A drawing that reaches past the
@@ -596,6 +605,57 @@
       versionLists.set(key, Object.freeze(list))
     }
     return versionLists.get(key)
+  }
+
+  // A mark as small as a dot is drawn up to three times its size: on a key it is all there is to see.
+  const LEAST_REACH = 0.3
+  const MOST_ZOOM = 3
+  function markPicture (shape, version) {
+    const drawnAt = (zoom) => drawAlone(PICTURE_SIDE, PICTURE_CELL * zoom, shape, version)
+    const { canvas: { width }, reach } = drawnAt(1)
+    const { canvas, faint } = drawnAt(Math.min(MOST_ZOOM, Math.max(1, LEAST_REACH * width / 2 / reach)))
+    return { picture: canvas.toDataURL(), faint }
+  }
+
+  // The same array until something a picture shows changes, as for versions.
+  function marksOf (submode) {
+    const key = ['marks', pu.gridtype, submode, pu.secondcolor, pu.theta, pu.reflect, pu.resol].join('/')
+    if (!versionLists.has(key)) {
+      const marks = pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
+        const [version, shape] = [value].flat()
+        const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
+        return Object.freeze({ mark, ...drawn })
+      })
+      versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO, isCombo: true })] : marks))
+    }
+    return versionLists.get(key)
+  }
+
+  // The luminance over which an ink has less than 3:1 on white, WCAG's least for a graphic.
+  const PALE_ABOVE = 0.3
+  const SOLID_ALPHA = 128
+  function isPale (data) {
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]].map((v) => (v / 255) ** 2.2)
+      if (data[i + 3] >= SOLID_ALPHA && 0.2126 * r + 0.7152 * g + 0.0722 * b <= PALE_ABOVE) {
+        return false
+      }
+    }
+    return true
+  }
+
+  const symbolPictures = new Map()
+  function symbolsPicture (symbols) {
+    const key = JSON.stringify([symbols, pu.gridtype, pu.theta, pu.reflect, pu.resol])
+    if (!symbolPictures.has(key)) {
+      const { canvas, data, reach } = drawSquare(PICTURE_SIDE, (ctx) => symbols.forEach(({ symbol, version = 1, x, y, cell }) => {
+        const parts = pu.onoff_symbolmode_list[symbol]
+        withFields(pu, { size: cell * PICTURE_SIDE }, () =>
+          pu.draw_symbol_select_ccolor(ctx, x * PICTURE_SIDE, y * PICTURE_SIDE, parts ? Array(parts).fill(1) : version, symbol, pu.center_n))
+      }))
+      symbolPictures.set(key, reach < 0 ? null : Object.freeze({ picture: canvas.toDataURL(), pale: isPale(data) }))
+    }
+    return symbolPictures.get(key)
   }
 
   const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
@@ -762,6 +822,10 @@
     return tool
   }
 
+  // The modes whose typed keys write what was typed.
+  const TEXT_MODES = ['number', 'sudoku']
+  const DELETE_KEY_CODE = 46
+
   const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme', 'saveFailed']
   const systemThemeHandlers = new Set()
   systemDark.addEventListener('change', () => {
@@ -908,10 +972,15 @@
     }
   }
 
+  // The first and last drawn cell's boxes, outside-clue margins and blank rings included.
+  const cornerCells = () => [
+    cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS),
+    cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
+  ]
+
   // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
   function ringAround (frame) {
-    const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
-    const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
+    const [first, last] = cornerCells()
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
     const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
@@ -961,7 +1030,33 @@
   let croppedCells = 0
   let croppedPx = 0
 
-  // Hides the blank ring: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
+  // How much of the blank half cell Penpa+ draws round a square grid stays in view, null for all of it; `trimmedPx` is what is hidden.
+  let keptMarginPx = null
+  let trimmedPx = 0
+
+  // Read off the givens alone, so nothing the solver draws moves the board.
+  function hasGivenOnGridEdge (box) {
+    const reaches = ({ x, y }) => x <= box.left || x >= box.right || y <= box.top || y >= box.bottom
+    return [pu.pu_q.number, pu.pu_q.symbol].some((feature) => Object.keys(feature).some((id) => reaches(pu.point[id])))
+  }
+
+  function marginToTrim (canvas) {
+    if (keptMarginPx === null || !pu.grid_is_square()) {
+      return 0
+    }
+    const [first, last] = cornerCells()
+    const box = {
+      left: Math.min(first.left, last.left), top: Math.min(first.top, last.top), right: Math.max(first.right, last.right), bottom: Math.max(first.bottom, last.bottom)
+    }
+    if (hasGivenOnGridEdge(box)) {
+      return 0
+    }
+    const { width, height } = canvas.getBoundingClientRect()
+    // Whole pixels, so the canvas stays on the pixel grid.
+    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - keptMarginPx))
+  }
+
+  // Hides the blank ring and the trimmed margin: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
   // finds its cell. Penpa+ resets the box whenever it resizes the canvas, so this runs again after each resize.
   function cropBlankRing () {
     const canvas = boardCanvas()
@@ -969,10 +1064,12 @@
     croppedCells = blankRingDepth()
     // A grid that is not square has no cell to measure.
     croppedPx = croppedCells ? croppedCells * cellWidth() : 0
-    const crop = `${croppedPx}px`
-    canvas.style.margin = croppedPx ? `-${crop} 0 0 -${crop}` : ''
-    canvas.style.clipPath = croppedPx ? `inset(${crop})` : ''
-    box.style.overflow = croppedPx ? 'hidden' : ''
+    trimmedPx = marginToTrim(canvas)
+    const hiddenPx = croppedPx + trimmedPx
+    const crop = `${hiddenPx}px`
+    canvas.style.margin = hiddenPx ? `-${crop} 0 0 -${crop}` : ''
+    canvas.style.clipPath = hiddenPx ? `inset(${crop})` : ''
+    box.style.overflow = hiddenPx ? 'hidden' : ''
     const visible = visibleBoardSize(canvas)
     box.style.width = `${visible.width}px`
     box.style.height = `${visible.height}px`
@@ -980,7 +1077,8 @@
 
   function visibleBoardSize (canvas) {
     const r = canvas.getBoundingClientRect()
-    return { width: r.width - 2 * croppedPx, height: r.height - 2 * croppedPx }
+    const hiddenPx = croppedPx + trimmedPx
+    return { width: r.width - 2 * hiddenPx, height: r.height - 2 * hiddenPx }
   }
 
   function isOnOutermostLine (id, side, drawn) {
@@ -1035,15 +1133,12 @@
 
   // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
   // in the data only shows when the page boots on it, and stays owed.
-  function penpaLinkRefusal (data) {
-    if (!window.penpaLink.isEditLink(data)) {
-      return SOLVE_LINK
-    }
+  function linkDamage (data) {
     let header
     try {
       header = linkLines(window.penpaLink.param(data, 'p'))[0].split(',')
     } catch (error) {
-      console.warn('engine.loadLink: the link did not decode', error)
+      console.warn('engine: the link did not decode', error)
       return DAMAGED_LINK
     }
     // An old link's header starts with its columns (loadver1); a newer one's with its grid type.
@@ -1085,7 +1180,7 @@
     if (data === null) {
       return NOT_A_LINK
     }
-    const refusal = penpaLinkRefusal(data)
+    const refusal = window.penpaLink.isEditLink(data) ? linkDamage(data) : SOLVE_LINK
     if (refusal !== null) {
       return refusal
     }
@@ -1738,17 +1833,33 @@
     },
 
     // The Paste page's import of a trimmed link `isPuzzlink` accepted: `{ data }`, the `#` data of its Penpa+ solve link (titled by
-    // genre and size, Source the link, no answer check, the same for the same link), or `{ message }` with the page as it was.
+    // genre and size, Source the link, no answer check, the same for the same link), or `{ message }`. The open board stays either way.
     // MVP gap: imports with Penpa+'s `import_puzzlink`, reading its popup's message, and writes the link with `pu.maketext_solve()`.
     importPuzzlink (link) {
+      const putBack = keep_open_board()
       const failure = puzzlinkImportFailure(link)
       if (failure !== null) {
         // The Paste page has no board to keep.
         return { message: withoutBoardNote(failure) }
       }
-      pu.share_info.title = puzzlinkTitle(link)
-      const solve = pu.maketext_solve()
-      return { data: solve.slice(solve.indexOf('#')) }
+      try {
+        pu.share_info.title = puzzlinkTitle(link)
+        const solve = pu.maketext_solve()
+        return { data: solve.slice(solve.indexOf('#')) }
+      } finally {
+        putBack()
+      }
+    },
+
+    // The `#` data the page opens a pasted link of any kind the Paste page takes on, `{ data }`, or `{ message }` for one it cannot read.
+    // The open board stays either way.
+    readLink (text) {
+      if (engine.isPuzzlink(text)) {
+        return engine.importPuzzlink(text)
+      }
+      const data = window.penpaLink.puzzleDataOfLink(text)
+      const message = data === null ? NOT_A_LINK : linkDamage(data)
+      return message === null ? { data } : { message }
     },
 
     // See GRID_TYPES for a field's shape.
@@ -2121,6 +2232,7 @@
     // Clears the solver's entries (never the givens) and the undo history; the clock restarts from zero, running, and a paused board is uncovered.
     restart () {
       boardCanvas()
+      pu.stop_picking()
       pu.reset_board()
       pu.selection = []
       pu.redraw()
@@ -2237,6 +2349,15 @@
       return versionsOf(submode)
     },
 
+    // Penpa+'s own drawing of one or more symbols in one square: `{ picture, pale }`, the picture a data URL, `pale` where no ink
+    // in it reads on white. `version` is the first where it is left out, and a symbol built from parts has them all; null
+    // where the board's grid draws nothing for them. `x` and `y` are the middle of the symbol's cell and `cell` its side, in
+    // parts of the square's side.
+    drawSymbols (symbols) {
+      boardCanvas()
+      return symbolsPicture(symbols)
+    },
+
     // The digit a board click places with the tool in use; null where a click places none.
     getVersion () {
       const { mode, submode } = engine.getTool()
@@ -2266,7 +2387,32 @@
       return true
     },
 
-    // With the Number tool: enters `text` as the sub-mode enters a typed letter, at the cursor or in every selected cell.
+    // The marks a finger chooses from with the tool, none for one with a single mark or no Composite: `{ mark, picture, faint }`, the
+    // picture as in `listVersions`, or `{ mark, swatch }` for a shade; a mark that lies on an edge or a corner has neither.
+    // Last is `combo`, with which repeated taps go through the marks.
+    listMarks ({ mode, submode }) {
+      boardCanvas()
+      requireTool(mode, submode)
+      return marksOf(mode === 'combi' ? submode : null)
+    },
+
+    // The mark a finger places with the tool in use; null where it has none to choose from.
+    getMark: () => pu.chosen_finger_mark(),
+
+    // Chooses the mark a finger places with the tool in use, which keeps it while the page is open.
+    pickMark (mark) {
+      boardCanvas()
+      const { mode, submode } = engine.getTool()
+      if (!engine.listMarks({ mode, submode }).some((listed) => listed.mark === mark)) {
+        throw new RangeError(`engine.pickMark: ${mode} ${submode} has no mark ${JSON.stringify(mark)}`)
+      }
+      pu.choose_finger_mark(submode, mark)
+      queueChange()
+    },
+
+    toolTakesText: ({ mode }) => TEXT_MODES.includes(mode),
+
+    // Enters `text` as the tool in use enters a typed letter, at the cursor or in every selected cell.
     // Returns false, changing nothing, while the solver's pause covers the board, or where the sub-mode takes none of `text`.
     enterText (text) {
       boardCanvas()
@@ -2277,17 +2423,31 @@
         return false
       }
       const { mode, submode } = engine.getTool()
-      if (mode !== 'number') {
-        throw new Error(`engine.enterText: the tool is ${mode}, not number`)
+      if (!TEXT_MODES.includes(mode)) {
+        throw new Error(`engine.enterText: the tool is ${mode}, not ${TEXT_MODES.join(' or ')}`)
       }
       // Normal and Arrow replace what a cell holds, so they take the text whole; the others add to it, a character at a time
       // as typing does, which keeps their length limits.
-      const letters = ['1', '2'].includes(submode) ? [text] : [...text]
+      const letters = mode === 'number' && ['1', '2'].includes(submode) ? [text] : [...text]
       // Candidates holds the digits 1 to 9 alone.
-      if (submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
+      if (mode === 'number' && submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
         return false
       }
-      letters.forEach((letter) => pu.key_number(letter))
+      // `true`: Sudoku takes z, x, c and v as text, though typed they are shortcuts.
+      letters.forEach((letter) => pu.key_number(letter, true))
+      pu.stop_picking()
+      return true
+    },
+
+    // What the Delete key does: clears the selected cells, or a Shape at the cursor. Returns false, changing nothing, while the
+    // solver's pause covers the board.
+    clearCells () {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      pu.key_space(DELETE_KEY_CODE)
+      pu.stop_picking()
       return true
     },
 
@@ -2491,7 +2651,11 @@
       // A polygon stays open between clicks, so `drawing` outlives the click that set it and the new tool would read it.
       // Ending it is what Penpa+'s closing click does: the vertex that follows the pointer goes, then `drawing`.
       const now = pu.mode[pu.mode.qa]
-      if (pu.drawing && (now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode)) {
+      const isOtherTool = now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode
+      if (isOtherTool) {
+        pu.stop_picking()
+      }
+      if (pu.drawing && isOtherTool) {
         if (now.edit_mode === 'special' && now.special[0] === 'polygon') {
           pu[pu.mode.qa].polygon.slice(-1)[0]?.pop()
         }
@@ -2537,6 +2701,7 @@
       }
       pu.stylemode_check('surface', style)
       pu.key_number(String(style))
+      pu.stop_picking()
       return true
     },
 
@@ -2555,6 +2720,84 @@
       })
       fixPointerOffset(canvas)
       document.body.classList.add('engine-mounted')
+    },
+
+    // A finger on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
+    // `takeBackPress`, which leaves the board, the history and the selection as they were before the press. The layer drawn on, and
+    // whether the press lands on a cell, an edge or a corner, are the open tool's. Returns false, pressing nothing, while the
+    // solver's pause covers the board.
+    pressBoard ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      fingerOnBoard('down_left', x + window.scrollX, y + window.scrollY)
+      return true
+    },
+
+    // The board is drawn once however many places the finger passed.
+    dragBoard (places) {
+      boardCanvas()
+      let isStale = false
+      pu.redraw = () => { isStale = true }
+      try {
+        places.forEach(({ x, y }) => fingerOnBoard('move', x + window.scrollX, y + window.scrollY))
+      } finally {
+        delete pu.redraw // Puzzle's own shows again
+      }
+      if (isStale) {
+        pu.redraw()
+      }
+    },
+
+    releaseBoard ({ x, y }) {
+      boardCanvas()
+      fingerOnBoard('up', x + window.scrollX, y + window.scrollY)
+    },
+
+    takeBackPress () {
+      boardCanvas()
+      pu.take_back_finger()
+    },
+
+    // Picking: each press adds its cell to the selection or takes it out, and a drag does the same to every cell it touches. It
+    // starts with a press at a place in the viewport, whose cell joins the selection, and ends with the cells still selected on
+    // `stopPicking`, an entry, an erase, another tool, or the release that leaves no cell selected. `takeBackPress` takes back
+    // its start too. Returns false, starting nothing, off every cell, while the solver's pause covers the board, and in a tool
+    // that `canPickCells` refuses.
+    startPicking ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered || !selectsManyCells()) {
+        return false
+      }
+      fingerOnBoard('hold', x + window.scrollX, y + window.scrollY)
+      return pu.picks_cells
+    },
+
+    stopPicking () {
+      boardCanvas()
+      pu.stop_picking()
+    },
+
+    isPicking () {
+      boardCanvas()
+      return pu.picks_cells
+    },
+
+    canPickCells () {
+      boardCanvas()
+      return selectsManyCells()
+    },
+
+    // Whether two places in the viewport have the same cell nearest them.
+    isSameCell (a, b) {
+      const { left, top } = boardCanvas().getBoundingClientRect()
+      const cells = pu.point.filter((point) => point?.type === 0)
+      const nearest = ({ x, y }) => cells.reduce(([least, at], cell) => {
+        const far = (left + cell.x - x) ** 2 + (top + cell.y - y) ** 2
+        return far < least ? [far, cell] : [least, at]
+      }, [Infinity, null])[1]
+      return nearest(a) === nearest(b)
     },
 
     ignoreChangesIn (node) {
@@ -2596,6 +2839,14 @@
       cropBlankRing()
     },
 
+    // Trims the blank half cell round a square grid to `px`; a grid with a given on its outer edge keeps it all.
+    setMarginKept (px) {
+      requirePositiveNumber('setMarginKept', 'px', px)
+      boardCanvas()
+      keptMarginPx = px
+      cropBlankRing()
+    },
+
     // Whether a point lies in a cropped ring cell, or in the half-cell the crop leaves visible of one: a click there is the board's
     // white margin, which Penpa+'s nearest-point search would otherwise send to the hidden cell. The canvas is drawn 1 CSS px per canvas px.
     isPointCropped (id) {
@@ -2606,6 +2857,13 @@
       const { x, y } = pu.point[id]
       const { width, height } = boardCanvas().getBoundingClientRect()
       return x < reach || y < reach || x > width - reach || y > height - reach
+    },
+
+    // The whole canvas, a cropped ring and margin included, in viewport px, and how many pixels it holds.
+    getCanvasBox () {
+      const canvas = boardCanvas()
+      const { left, top, width, height } = canvas.getBoundingClientRect()
+      return { left, top, width, height, pixels: canvas.width * canvas.height }
     },
 
     // The cursor's cell and its box in viewport px; null when the cursor is on an edge or a corner, or names no point (a board with

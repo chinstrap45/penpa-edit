@@ -42,7 +42,7 @@ const typed = puzzle('sudoku-9x9')
 
 test('the file list holds the built pages and what they and their style sheets load, each a file of docs/', async () => {
   const files = await siteFiles()
-  for (const file of ['index.html', 'solve.html', 'edit.html', 'ui/desk.css', 'ui/welcome.js', 'js/class_p.js', 'css/images/logo.png', 'ui/vendor/webawesome/webawesome-default-theme.css']) {
+  for (const file of ['index.html', 'solve.html', 'edit.html', 'phone.html', 'ui/phone.js', 'ui/desk.css', 'ui/welcome.js', 'js/class_p.js', 'css/images/logo.png', 'ui/vendor/webawesome/webawesome-default-theme.css']) {
     assert.ok(files.includes(file), `${file} is not in the list`)
   }
   assert.deepEqual(files.filter((file) => !existsSync(new URL(file, DOCS))), [])
@@ -98,6 +98,7 @@ async function twoBranches (t) {
     for (const page of ['index.html', 'solve.html', 'edit.html']) {
       await put(`docs/${page}`, `<head></head><script src="./js/a.js"></script><!-- ${branch} -->`)
     }
+    await put('docs/phone-manifest.json', '{ "name": "App", "short_name": "App" }')
     await put('docs/js/a.js', `// ${branch}\n`)
     git(origin, 'add', '-A')
     git(origin, 'commit', '-qm', branch)

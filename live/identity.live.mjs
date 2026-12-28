@@ -8,7 +8,7 @@ const browser = useBrowser()
 
 const FORK_ADDRESS = 'https://chinstrap45.github.io/penpa-edit/'
 const PAGES = [['the engine page', { solve: false }], ['solve.html', { solve: true }]]
-const SELF = { 'index.html': [FORK_ADDRESS, SITE_NAME], 'solve.html': [`${FORK_ADDRESS}solve.html`, SITE_NAME], 'edit.html': [`${FORK_ADDRESS}edit.html`, `Setter - ${SITE_NAME}`] }
+const SELF = { 'index.html': [FORK_ADDRESS, SITE_NAME], 'solve.html': [`${FORK_ADDRESS}solve.html`, SITE_NAME], 'edit.html': [`${FORK_ADDRESS}edit.html`, `Setter - ${SITE_NAME}`], 'phone.html': [`${FORK_ADDRESS}phone.html`, SITE_NAME] }
 
 function headIdentity () {
   const metas = [...document.head.querySelectorAll('meta')]
@@ -19,7 +19,7 @@ function headIdentity () {
 
 // The file's own title is what a tab shows before any script runs.
 describe('the title in the file as served', () => {
-  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', `Setter - ${SITE_NAME}`], ['gallery.html', `${SITE_NAME} review`]]) {
+  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', `Setter - ${SITE_NAME}`], ['phone.html', SITE_NAME], ['gallery.html', `${SITE_NAME} review`]]) {
     it(`${name} is titled "${title}"`, () => {
       const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
       assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)
@@ -28,7 +28,7 @@ describe('the title in the file as served', () => {
 })
 
 describe('the page head', () => {
-  for (const [name, options] of [['index.html', { url: `${PENPA_ORIGIN}/index.html`, ready: () => true }], PAGES[1], ['edit.html', { edit: true }]]) {
+  for (const [name, options] of [['index.html', { url: `${PENPA_ORIGIN}/index.html`, ready: () => true }], PAGES[1], ['edit.html', { edit: true }], ['phone.html', { phone: true }]]) {
     it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives its own address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())

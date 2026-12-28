@@ -6,7 +6,7 @@ The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermon
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here, except one marked `ui=penpa`, which the Penpa+ button sent to upstream's site (#906) (Chris,
 2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
 (Chris, 2026-12-07; the one exception is the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026", Chris, 2026-12-26, #1148), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
-installed copy is known by it) keep it (Chris, 2026-12-03). The page's identity only stops naming Swaroop or upstream as its owner,
+installed copy is known by it) keep it (Chris, 2026-12-03). The label under the phone app's icon is `Penpa` (`Penpa dev` for the dev site), since a phone cuts a long one; the app's full name is the page's (Chris, 2026-12-27). The page's identity only stops naming Swaroop or upstream as its owner,
 with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 - **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
@@ -21,8 +21,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
-  `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html` and `docs/edit.html` are built
-  from `live/solve.template.html` (`node live/build-solve.mjs`, whose header says how), never edited by hand. `docs/index.html`
+  `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html`, `docs/edit.html` and `docs/phone.html` are built
+  from `live/solve.template.html` (the phone page with `live/phone-frame.html` for its body; `node live/build-solve.mjs`, whose header says how), never edited by hand. `docs/index.html`
   only forwards; `docs/engine-test.html` is the live tests' default page, the engine alone, which the site builder leaves out. Every fork setting goes through the settings store,
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
@@ -34,8 +34,10 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   takes the system's theme and follows its changes (#642). The live harness's contexts emulate a light system; a test of the
   system's theme asks for one with `contextOptions.colorScheme` and changes it with `page.emulateMedia`. A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
-- **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
-  Upstream's own phone support is left as it is. One exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The other is routing: a touch-first screen (`pointer: coarse`) is checked to leave every fork page for upstream's site
+- **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it,
+  but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824
+  with a touch screen, in both themes. Nothing forwards to it until Chris says so (#1143); it is opened by its own address.
+  Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
 - **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
   Chris's setter name). Nobody else's real puzzle goes into a test, fixture,
@@ -72,7 +74,7 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and
   `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `live/solve.template.html`,
-  `docs/engine-test.html`, `docs/solve.html` and `docs/edit.html` (the build makes `edit.html` from `solve.html`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `live/solve.template.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `solve.template.html`,
+  `docs/engine-test.html`, `docs/solve.html`, `docs/edit.html` and `docs/phone.html` (the build makes the last two from `solve.html`; the phone page's own `docs/ui/` list is `PHONE_UI_SCRIPTS` in `live/build-solve.mjs`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `live/solve.template.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html`, `docs/edit.html` and `docs/phone.html` (so does one to `docs/js/dev_storage.js`), and one to `live/phone-frame.html` changes `docs/phone.html`. The directive finds `solve.template.html`,
   `engine-test.html` and `solve.html` only for a script that already exists.
 
 ## Coding standards
@@ -89,8 +91,10 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
-  `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, any other value an error), and `live/run-live.mjs` then
+  `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, `webkit` as below, any other value an error), and `live/run-live.mjs` then
   leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`).
+  `PENPA_BROWSER=webkit` runs the phone page's files (`live/phone*.live.mjs`) in WebKit, Safari's engine, as an iPhone:
+  `live/webkit.mjs` lists what it cannot run (`inWebKit`), and its touches are events made in the page (`touchOf`).
   `live/run-live.mjs` holds the live files' flags (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh
   `live/file-seconds.json` from a full run after a change that moves a live file's time a lot, and add an entry for a new live file.
   `test/live-budget.test.mjs` (#974) holds the per-PR time budget; raising it takes Chris's ruling. A run that replays every
@@ -106,7 +110,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Workflows**:
   - `.github/workflows/pages.yml` deploys both sites on every push to `main` or `dev` and by hand (#893).
   - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926), the UI driver replaying every recording (#1080), and the live files again in Firefox (#1060).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926), the UI driver replaying every recording (#1080), the live files again in Firefox (#1060), and the phone page's in WebKit (#1142).
+  - `.github/workflows/ios-simulator.yml`, by hand, screenshots the phone page in Safari on a simulated iPhone (`live/ios-simulator.mjs`).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
   - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979).
   - `.github/scripts/require-checks.sh` makes `test` and `expected-files` required on `dev`, not strict (#970; its header says why).
@@ -121,7 +126,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   unless given `--overwrite`. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
-- **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. `npm run soak` (`live/soak.mjs`, #979: slowdown and save growth over a long session) runs only nightly or by hand. Not part of the seam, run by
+- **Blind to**: tablets, a real phone, a phone's screen on any page but the phone page's, and anything `TESTING.md`'s links exercise that no test opens. `npm run soak` (`live/soak.mjs`, #979: slowdown and save growth over a long session) runs only nightly or by hand. Not part of the seam, run by
   hand: `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`); `npm run measure` (`live/measure.mjs`,
   #32), which replays the whole corpus with JS coverage on and hunts every plant (nothing
   enforces when; its last tables are in `research/safety-net-measure-2026-11.md`); and `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).

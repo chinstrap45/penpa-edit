@@ -3,15 +3,9 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { createPinList, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
+  const { openPins, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp } = window.uiKit
 
-  const STORAGE_PREFIX = 'chinstrap.pins:'
-  // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
-  // read of a puzzle's pins never finds it.
-  const LAST_KEY = 'chinstrap.pins-last'
-  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
-  const SETTER_KEY = STORAGE_PREFIX + 'setter'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
@@ -51,49 +45,21 @@
 
   onDeskReady(({ root, cards, fit, relayout }) => {
     const tools = engine.listTools()
-    const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const toolOf = (pin) => findTool(tools, pin)
 
-    const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
-    const readPins = (key) => readStored(key, isSavedState, null, 'pins')
-    // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
-    const savedState = () => readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    function sayNotSaved () {
+      const notice = floatingNotice()
+      noticeStack(root).append(notice.node)
+      notice.show('Your pins cannot be saved: this browser\'s storage is full or blocked. They work until you close this page.')
+    }
 
-    // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
-    let unsaved = false
-    const load = () => (unsaved ? null : readPins(storageKey))
-    const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet(), load })
-    window.pinList.list = list
+    const list = openPins({ onSaveFailed: sayNotSaved })
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
-    let failureTold = false
-
-    function save () {
-      const state = JSON.stringify(list.state())
-      try {
-        localStorage.setItem(storageKey, state)
-        if (!engine.isSetterPage) {
-          localStorage.setItem(LAST_KEY, state)
-        }
-        unsaved = false
-      } catch (err) {
-        console.warn('pins could not be saved:', err)
-        unsaved = true
-        if (!failureTold) {
-          failureTold = true
-          const notice = floatingNotice()
-          noticeStack(root).append(notice.node)
-          notice.show('Your pins cannot be saved: this browser\'s storage is full or blocked. They work until you close this page.')
-        }
-      }
-    }
-    save()
-
     // Registered first, so a listener another file adds finds the strip drawn.
     list.onChange(() => {
-      save()
       render()
       // A narrow desk's column keeps the width its pins' names need.
       relayout()
@@ -453,36 +419,17 @@
     })
     window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused or highlighted in the Mode picker, pin or unpin it' }])
 
-    let lastKey = null
+    const followPins = createFollower(list)
     let drawn = ''
 
-    // A tool that was just landed on, by a pin or by a pick that matches one, comes back with that pin's style; while it
-    // stays current a style change is the pin's new one.
     function followTool () {
       // A cue never outlives the tool it names, a held tool's change included.
       if (cue && toolKey(engine.getTool()) !== cueKey) {
         dismissCue()
       }
-      if (engine.getState().held) {
-        return
-      }
-      const current = engine.getTool()
-      const index = list.land(current)
-      const landed = lastKey !== null && toolKey(current) !== lastKey
-      lastKey = toolKey(current)
-      if (index < 0) {
-        return
-      }
-      const pin = list.at(index)
-      if (landed && cueKey !== lastKey) {
-        showCue(pin)
-      }
-      // Straight to the engine: `applyPin` would first take the style just landed with as the pin's own.
-      if (landed && pin.style !== null && pin.style !== current.style) {
-        setPinTool(pin)
-      } else if (pin.style !== current.style) {
-        list.setStyle(current, current.style)
-        save()
+      const landed = followPins()
+      if (landed && cueKey !== toolKey(landed)) {
+        showCue(landed)
       }
     }
 

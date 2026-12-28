@@ -11,13 +11,14 @@
 //   --local         the local selection above, with --base
 //   --part <k>/<n>  runs the k-th of n parts, split by those seconds (`partOf`)
 //   --list          prints the chosen files, in start order, instead of running them
-// With `PENPA_BROWSER=firefox`, the chosen files less those `live/firefox.mjs` leaves out.
+// With `PENPA_BROWSER=firefox`, the chosen files less those `live/firefox.mjs` leaves out; with `webkit`, those `live/webkit.mjs` runs.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { inFirefoxRun, LEFT_OUT } from './firefox.mjs'
+import { inWebKitRun, webKitFiles } from './webkit.mjs'
 
 // At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
 // CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY.
@@ -343,6 +344,11 @@ function main () {
   if (inFirefoxRun()) {
     const kept = files.filter((file) => !Object.hasOwn(LEFT_OUT, file))
     said += `; Firefox leaves out ${files.length - kept.length} of them (live/firefox.mjs)`
+    files = kept
+  }
+  if (inWebKitRun()) {
+    const kept = webKitFiles(files)
+    said += `; WebKit runs ${kept.length} of them, the phone page's (live/webkit.mjs)`
     files = kept
   }
   if (values.part !== undefined) {

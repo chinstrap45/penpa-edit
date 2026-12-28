@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { EDIT_EDITS, buildEdit, buildSolve } from '../live/build-solve.mjs'
+import { EDIT_EDITS, PHONE_EDITS, buildEdit, buildPhone, buildSolve } from '../live/build-solve.mjs'
 
 const read = (name) => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
 const template = readFileSync(new URL('../live/solve.template.html', import.meta.url), 'utf8')
@@ -64,6 +64,37 @@ describe('the Setter page build', () => {
   })
 })
 
+describe('the phone page build', () => {
+  it('reproduces the committed phone.html byte for byte (run node live/build-solve.mjs after an edit)', () => {
+    assert.equal(buildPhone(template), read('phone.html'))
+  })
+
+  it('fails naming the edit and PHONE_EDITS when the solve page holds its text twice', () => {
+    const { name, find } = PHONE_EDITS.at(-1)
+    const eol = template.includes('\r\n') ? '\r\n' : '\n'
+    assert.throws(() => buildPhone(template + find.replaceAll('\n', eol)), new RegExp(`"${name}" occurs 2 times in solve\\.html, not once: port the change into PHONE_EDITS `))
+  })
+
+  it('fails when the ./ui/ scripts of the solve page are not one run of lines', () => {
+    assert.throws(() => buildPhone(template.replace('            "./ui/desk.js",', '            "./js/other.js",')), /the \.\/ui\/ scripts are 2 runs/)
+  })
+
+  it('takes a script added to the solve page\'s own UI without a change', () => {
+    assert.equal(buildPhone(template.replace('            "./ui/desk.js",', '            "./ui/desk.js",\n            "./ui/new-card.js",')), read('phone.html'))
+  })
+
+  it('loads nothing of the desktop and forwards nobody', () => {
+    const loaded = [...read('phone.html').matchAll(/"\.\/(ui\/[^"]+)"/g)].map((match) => match[1])
+    assert.deepEqual(loaded, [
+      'ui/phone.css', 'ui/ui-kit.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/preset-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
+      'ui/board-touch.js', 'ui/rules-card.js', 'ui/puzzle-actions.js', 'ui/setting-rows.js', 'ui/size-board.js', 'ui/phone-back.js', 'ui/phone-sheet.js', 'ui/phone-rows.js', 'ui/phone-link.js', 'ui/phone-numbers.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/tool-pictures.js', 'ui/keypad.js', 'ui/mode-column.js',
+      'ui/preset-sheet.js', 'ui/tools-page.js', 'ui/trial.js', 'ui/phone-try.js',
+      'ui/phone-solved.js', 'ui/phone-howto.js', 'ui/phone-settings.js', 'ui/phone-menu.js', 'ui/phone.js'
+    ])
+    assert.doesNotMatch(read('phone.html'), /forwardPhone\(\);/)
+  })
+})
+
 // What a link preview and a tab show: each built page names itself, not the site root.
 describe('the address and title each built page names', () => {
   const FORK = 'https://chinstrap45.github.io/penpa-edit/'
@@ -89,6 +120,10 @@ describe('the address and title each built page names', () => {
     assert.equal(solve.title, 'Penpa (chinstrap45 fork)')
     assert.equal(solve.ogTitle, solve.title)
     assert.equal(solve.twitterTitle, solve.title)
+  })
+
+  it('is phone.html\'s own URL, with the solve page\'s title and description, on the phone page', () => {
+    assert.deepEqual(head('phone.html'), { ...head('solve.html'), ogUrl: `${FORK}phone.html`, twitterUrl: `${FORK}phone.html` })
   })
 
   it('is edit.html\'s own URL, title and description on the Setter page, the title ending with the site name', () => {
@@ -128,7 +163,7 @@ describe("the built pages and Penpa+'s controls", () => {
   const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
   const READOUTS = ['saveinfotitle', 'saveinfoauthor', 'saveinforules']
 
-  for (const name of ['solve.html', 'edit.html']) {
+  for (const name of ['solve.html', 'edit.html', 'phone.html']) {
     it(`${name} holds no other form element with an id`, () => {
       assert.deepEqual(controlIds(read(name)), READOUTS)
     })

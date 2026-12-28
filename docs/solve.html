@@ -125,8 +125,8 @@
     <link rel="stylesheet" href="./ui/desk.css">
     <script>
         // caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the Redirect script on upstream's site skips it.
-        // forwardSolveLink (index.html) and forwardPhone (the built pages) run before anything else loads, so a forwarded page never paints.
-        // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
+        // forwardSolveLink (index.html) and forwardPhone (solve.html and edit.html) run before anything else loads, so a forwarded page never paints.
+        // live/build-solve.mjs puts this file inline in the built pages: rebuild it after a change here.
         window.penpaLink = (() => {
           const MARK_KEY = 'ui'
           const MARK_VALUE = 'penpa'
@@ -650,7 +650,9 @@
             "./ui/view-menu.js",
             "./ui/desk.js",
             "./ui/tool-guide.js",
+            "./ui/style-pictures.js",
             "./ui/pin-list.js",
+            "./ui/preset-list.js",
             "./ui/trial.js",
             "./ui/float-list.js",
             "./ui/mode-tree.js",
@@ -658,6 +660,7 @@
             "./ui/character-picker.js",
             "./ui/tool-cards.js",
             "./ui/keys.js",
+            "./ui/puzzle-actions.js",
             "./ui/controls.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
@@ -665,7 +668,9 @@
             "./ui/shortcut-sheet.js",
             "./ui/cards-menu.js",
             "./ui/coordinates-menu.js",
+            "./ui/setting-rows.js",
             "./ui/settings.js",
+            "./ui/size-board.js",
             "./ui/change-size.js",
             "./ui/save-image.js",
             "./ui/paste-link.js",

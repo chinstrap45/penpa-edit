@@ -2,9 +2,9 @@
 set -euo pipefail
 scripts=$(dirname "$0")
 title='Nightly seam failed'
-logdir=$1 url=$2 seam=$3 firefox=$4
+logdir=$1 url=$2 seam=$3 firefox=$4 webkit=$5
 body=$(mktemp)
-if [[ $seam == success && $firefox == success ]]; then
+if [[ $seam == success && $firefox == success && $webkit == success ]]; then
   {
     echo 'The nightly full seam is green again.'
     echo
@@ -43,24 +43,30 @@ failing() {
   echo
 }
 
-# A Firefox part's log is `firefox-<part>.log`; every other log is the Chromium seam's.
-chromium_logs=() firefox_logs=()
+# A Firefox part's log is `firefox-<part>.log` and the WebKit run's `webkit.log`; every other log is the Chromium seam's.
+chromium_logs=() firefox_logs=() webkit_logs=()
 for log in "$logdir"/*.log; do
   case ${log##*/} in
     firefox-*) firefox_logs+=("$log") ;;
+    webkit.log) webkit_logs+=("$log") ;;
     *) chromium_logs+=("$log") ;;
   esac
 done
 {
-  if [[ $seam == success ]]; then
-    echo 'The nightly Firefox run failed on dev.'
-  else
+  if [[ $seam != success ]]; then
     # shellcheck disable=SC2016 # the backticks are Markdown
     echo 'The nightly full seam (`npm test` and every live file) failed on dev.'
+  elif [[ $webkit == success ]]; then
+    echo 'The nightly Firefox run failed on dev.'
+  elif [[ $firefox == success ]]; then
+    echo 'The nightly WebKit run failed on dev.'
+  else
+    echo 'The nightly Firefox and WebKit runs failed on dev.'
   fi
   echo
   [[ $seam == success ]] || failing 'Failing tests' "${chromium_logs[@]}"
   [[ $firefox == success ]] || failing 'Failing tests in Firefox' "${firefox_logs[@]}"
+  [[ $webkit == success ]] || failing 'Failing tests in WebKit' "${webkit_logs[@]}"
   echo "Run: $url"
 } >"$body"
 bash "$scripts/file-issue-once.sh" "$title" "$body"

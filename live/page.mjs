@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium, firefox } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 import { inFirefoxRun } from './firefox.mjs'
+import { inWebKitRun } from './webkit.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -12,6 +13,7 @@ import { settle, settleTo } from './settle.mjs'
 const ENGINE_URL = new URL('../docs/engine-test.html', import.meta.url).href
 const SOLVE_URL = new URL('../docs/solve.html', import.meta.url).href
 const EDIT_URL = new URL('../docs/edit.html', import.meta.url).href
+const PHONE_URL = new URL('../docs/phone.html', import.meta.url).href
 
 export const PENPA_ORIGIN = 'https://penpa.test'
 
@@ -36,7 +38,10 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromium
+export const browserUnderTest = (name) => {
+  if (inFirefoxRun(name)) return firefox
+  return inWebKitRun(name) ? webkit : chromium
+}
 
 // Without it Firefox can hold a read of the clipboard for a paste button no test presses, and the test times out.
 const FIREFOX_PREFS = { 'dom.events.testing.asyncClipboard': true }
@@ -89,7 +94,7 @@ export function jsRequest (file) {
 // checkout's page, `setup(context)` runs before the page opens, and `forward: true` keeps the page's forward (`serveDocs`). solve.html's welcome
 // dialog is closed on every page of the context unless `welcome` is true. `dialogs` holds the message of every native dialog, each dismissed, and
 // `errors` every page error and `console.error` so far.
-export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false, forward = false } = {}) {
+export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, phone = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false, forward = false } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions, forward })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
   if (cookies.length) await context.addCookies(cookies)
@@ -99,7 +104,7 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
   onErrors(page, (e) => errors.push(e))
   const dialogs = []
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss() })
-  await page.goto((url ?? penpaAddress(served, solve, edit)) + query)
+  await page.goto((url ?? penpaAddress(served, solve, edit, phone)) + query)
   await page.waitForFunction(ready)
   if ((solve || edit) && !welcome) await welcomeClosed(page)
   return { context, page, dialogs, errors }
@@ -187,13 +192,16 @@ async function penpaContext (browser, { served, setup, contextOptions, forward }
   return context
 }
 
-function penpaAddress (served, solve = false, edit = false) {
-  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : '/engine-test.html')
-  return solve ? SOLVE_URL : edit ? EDIT_URL : ENGINE_URL
+function penpaAddress (served, solve = false, edit = false, phone = false) {
+  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : phone ? '/phone.html' : '/engine-test.html')
+  return solve ? SOLVE_URL : edit ? EDIT_URL : phone ? PHONE_URL : ENGINE_URL
 }
 
 function onErrors (page, add) {
-  page.on('pageerror', (e) => add(e?.stack || String(e)))
+  page.on('pageerror', (e) => {
+    // The browser's notice that it puts a resize off to the next frame: no error, and only Playwright's WebKit passes it on as one.
+    if (!(inWebKitRun() && e.message === 'ResizeObserver loop completed with undelivered notifications.')) add(e?.stack || String(e))
+  })
   page.on('console', (m) => { if (m.type() === 'error') add(`console.error: ${m.text()}`) })
 }
 
@@ -494,6 +502,16 @@ export const markCountsInPage = (layer) => ({
   erased: Object.keys(pu[layer].deletelineE).length
 })
 
+// A solve link with a circle on the middle of the first cell's outer side, half of it outside the grid. Returns the link's `#` part.
+export function borderClueLinkInPage () {
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
+  const cell = pu.point[pu.centerlist[0]]
+  const border = pu.point.findIndex((point) => point?.type === 3 && Math.abs(point.y - cell.y) < 1 && point.x < cell.x)
+  pu.pu_q.symbol[border] = [1, 'circle_L', 1]
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
 export function typeDigitInPage ({ index, digit }) {
   pu.mode_set('number')
   pu.cursol = pu.centerlist[index]
@@ -572,6 +590,25 @@ export const placeUnderHeader = (notice) => notice.evaluate((node) => {
   const { left, right, top } = node.getBoundingClientRect()
   return { gap: top - document.querySelector('.ui-card-board > .ui-head').getBoundingClientRect().bottom, offCentre: Math.round((left + right) / 2 - innerWidth / 2) }
 })
+
+// Chris's phone in Chrome, 412 px wide: 768 px high under the browser's bar, 824 px in an installed app. Penpa+ listens for touches where the user agent names a phone.
+// WebKit's run keeps that size, so the layout tests read the same, and names an iPhone.
+const PHONE_AGENT = inWebKitRun()
+  ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+  : 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+export const PHONE_HEIGHTS = [768, 824]
+export const PHONE_SCREEN = {
+  viewport: { width: 412, height: PHONE_HEIGHTS[0] },
+  hasTouch: true,
+  userAgent: PHONE_AGENT
+}
+
+// The phone page with its puzzle on it. Served, so a page opened after it in the same context finds what it saved.
+export async function openPhonePage (browser, query, { contextOptions, ...options } = {}) {
+  const opened = await openPenpa(browser, query, { phone: true, served: true, contextOptions: { ...PHONE_SCREEN, ...contextOptions }, ...options })
+  await opened.page.evaluate(() => window.phoneReady)
+  return opened
+}
 
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
 

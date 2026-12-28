@@ -2,7 +2,7 @@
 // fail there. Every other live file runs in it, a new one too.
 
 export function inFirefoxRun (name = process.env.PENPA_BROWSER) {
-  if (name && name !== 'firefox') throw new Error(`PENPA_BROWSER is firefox or unset, not ${name}`)
+  if (name && !['firefox', 'webkit'].includes(name)) throw new Error(`PENPA_BROWSER is firefox, webkit or unset, not ${name}`)
   return name === 'firefox'
 }
 
@@ -31,6 +31,15 @@ export const LEFT_OUT = {
   'live/page-reach.live.mjs': ENGINE_PAGE_ONLY,
   'live/patch-redraw.live.mjs': ENGINE_PAGE_ONLY,
   'live/patch-redraw-sweep.live.mjs': ENGINE_PAGE_ONLY,
+  'live/phone-home.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-ios.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-journey.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-keys.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-menu.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-numbers.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-picking.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-touch.live.mjs': CHROMIUM_TOOLS,
+  'live/phone-try.live.mjs': CHROMIUM_TOOLS,
   'live/recorder.live.mjs': ENGINE_PAGE_ONLY,
   'live/replay.live.mjs': REPLAYS,
   'live/round-trip.live.mjs': REPLAYS,

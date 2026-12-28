@@ -3,7 +3,7 @@
 // Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--repo <checkout>]   (from a current checkout of dev:
 // the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
-import { readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +40,8 @@ const TYPED_PUZZLE = 'sudoku-9x9'
 
 export async function siteFiles (docs = DOCS) {
   const files = new Set(['index.html', 'solve.html', 'edit.html'])
+  // Prod has no phone page until a promotion gives it one.
+  if (existsSync(new URL('phone.html', docs))) files.add('phone.html')
   for (const page of [...files]) {
     for (const [, path] of (await readFile(new URL(page, docs), 'utf8')).matchAll(LOADED)) files.add(path)
   }
