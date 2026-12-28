@@ -75,6 +75,7 @@ export const NIGHTLY_FILES = [
   'live/board-coordinates-text-look.live.mjs',
   'live/board-coordinates-menu.live.mjs',
   'live/patch-redraw-sweep.live.mjs',
+  'live/phone-tap-tools.live.mjs',
   'live/side-columns.live.mjs',
   'live/desk-window-sizes.live.mjs',
   'live/laptop-desk.live.mjs',

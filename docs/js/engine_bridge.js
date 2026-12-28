@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global fingerOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global fingerOnBoard, tapOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -2730,7 +2730,7 @@
       document.body.classList.add('engine-mounted')
     },
 
-    // A finger on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
+    // A finger that drags on the board, at places in the viewport: `pressBoard`, any number of `dragBoard`, then `releaseBoard`, or
     // `takeBackPress`, which leaves the board, the history and the selection as they were before the press. The layer drawn on, and
     // whether the press lands on a cell, an edge or a corner, are the open tool's. Returns false, pressing nothing, while the
     // solver's pause covers the board.
@@ -2740,6 +2740,17 @@
         return false
       }
       fingerOnBoard('down_left', x + window.scrollX, y + window.scrollY)
+      return true
+    },
+
+    // A finger lifted where it landed, by the Tap rule (GLOSSARY.md). Returns false, marking nothing, while the solver's pause covers
+    // the board.
+    tapBoard ({ x, y }) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      tapOnBoard(x + window.scrollX, y + window.scrollY)
       return true
     },
 
