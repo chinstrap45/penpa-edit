@@ -298,10 +298,20 @@ async function openLong (t) {
   return page
 }
 
+const writerName = async (page) => page.evaluate((key) => localStorage.getItem(`${HISTORY_CHUNK_PREFIX}${key}:writer`), await headKey(page))
+
+// A slow machine can deliver another tab's localStorage write after that tab's save returns, so this waits for `reader` to hold the
+// name `writer` saved last.
+const untilSeen = async (reader, writer) => settleTo(() => writerName(reader), await writerName(writer))
+
 async function openSecond (page) {
   const second = await page.context().newPage()
   await second.goto(page.url())
   await waitForDesk(second)
+  // Opening the desk does not wait for the save the second tab makes as it loads. Until the first tab sees one, it takes the history
+  // for its own, and its next save lists no blocks to clear up (#1229).
+  await saveNow(second)
+  await untilSeen(page, second)
   return second
 }
 
@@ -447,8 +457,11 @@ describe('the save of a long history', () => {
   it('keeps the blocks of the first tab whose head lands over the second one while that one clears up', async (t) => {
     const page = await openLong(t)
     const second = await openSecond(page)
+    // A change, or the first tab leaves the second one's newer save alone. Its second save names the blocks the first one stored.
+    await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
     await saveNow(page)
+    await untilSeen(second, page)
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
       const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
@@ -477,6 +490,8 @@ describe('the save of a long history', () => {
       window.goOn()
       await window.lateSave
     })
+    const lateHead = await page.evaluate((key) => localforage.getItem(key), await headKey(page))
+    assert.equal(Object.values(lateHead.stacks).some(({ chunks }) => chunks.length > 0), true, 'the late head names blocks')
     await second.evaluate(async () => {
       window.goOn()
       await window.itsSave

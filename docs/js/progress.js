@@ -18,10 +18,12 @@ const PenpaProgress = {
         if (me._localStorageAvailable === undefined) {
             try {
                 if (window.localforage) {
-                    await window.localforage.setItem('test', 123);
-                    let testValue = await window.localforage.getItem('test');
+                    // caneff: a key per probe, since one probe's removal of a shared key failed another's read, in this tab or another (#1229)
+                    const probe = `test-${crypto.randomUUID()}`;
+                    await window.localforage.setItem(probe, 123);
+                    let testValue = await window.localforage.getItem(probe);
                     me._localStorageAvailable = (String(testValue) === "123");
-                    window.localforage.removeItem('test');
+                    window.localforage.removeItem(probe);
                 } else {
                     me._localStorageAvailable = false;
                     console.warn("PenpaProgress.canSaveProgress(): Local storage is not available.");
