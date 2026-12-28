@@ -302,6 +302,9 @@ async function openSecond (page) {
   const second = await page.context().newPage()
   await second.goto(page.url())
   await waitForDesk(second)
+  // Opening the desk does not wait for the save the second tab makes as it loads. Until it has saved, the first tab still takes the
+  // history for its own, and its next save lists no blocks to clear up (#1229).
+  await saveNow(second)
   return second
 }
 
