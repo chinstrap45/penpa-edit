@@ -49,11 +49,14 @@ function import_puzzlink (url) {
   }
 }
 
-// The genre, columns and rows of a puzz.link link's data: a `v:` variant field and a `b` flag before the size are dropped.
+// The one-letter fields decode_puzzlink reads before a size, for the genres that read another than `b`.
+const SIZE_FLAGS = { bosanowa: ['h', 't'], kramma: ['c'], kramman: ['c'] }
+
+// The genre, columns and rows of a puzz.link link's data: a `v:` variant field and a flag before the size are dropped.
 function puzzlinkHeader (url) {
   const fields = url.split('?')[1].split('/')
-  for (const flag of ['v:', 'b']) {
-    if (fields[1] === flag) {
+  for (const flags of [['v:'], SIZE_FLAGS[fields[0]] || ['b']]) {
+    if (flags.includes(fields[1])) {
       fields.splice(1, 1)
     }
   }
