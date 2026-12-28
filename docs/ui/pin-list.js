@@ -11,23 +11,24 @@
   // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
   const SETTER_KEY = STORAGE_PREFIX + 'setter'
 
-  // For each layer an answer check compares, the tools that draw its marks, the first being the one pinned for it.
+  // For each layer an answer check compares, the tools that draw its marks, the first being the one pinned for it. Tools for
+  // candidates are left out. Square XL draws the mark a check takes only in its second Version, which a pin cannot hold.
   const ANSWER_TOOLS = {
-    surface: ['surface/', 'combi/blpo'],
-    number: ['sudoku/1', 'number/1'],
-    loopline: ['line/1', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin'],
-    loopedge: ['lineE/1', 'combi/edgex', 'combi/edgexoi'],
+    surface: ['surface/', 'combi/blpo', 'combi/yajilin', 'multicolor/'],
+    number: ['sudoku/1', 'number/1', 'number/10', 'combi/numfl', 'combi/alfl'],
+    loopline: ['line/1', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin', 'combi/hashi', 'combi/rassisillai', 'line/2', 'line/3', 'line/5'],
+    loopedge: ['lineE/1', 'combi/edgex', 'combi/edgexoi', 'combi/edgesub', 'lineE/2', 'lineE/3', 'lineE/6'],
     wall: ['wall/'],
     square: ['symbol/square_LL'],
-    circle: ['combi/blwh'],
-    tri: ['combi/shaka'],
-    arrow: ['combi/arrowS'],
+    circle: ['combi/blwh', 'symbol/circle_M'],
+    tri: ['combi/shaka', 'symbol/tri'],
+    arrow: ['combi/arrowS', 'symbol/arrow_S'],
     math: ['combi/magnets'],
-    battleship: ['combi/battleship'],
+    battleship: ['combi/battleship', 'symbol/battleship_B', 'symbol/battleship_B+'],
     tent: ['combi/tents'],
-    star: ['combi/star'],
+    star: ['combi/star', 'symbol/star'],
     akari: ['combi/akari'],
-    mine: ['combi/mines']
+    mine: ['combi/mines', 'combi/doublemines']
   }
 
   // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad a stream
@@ -308,7 +309,8 @@
 
   // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, in
   // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
-  // the next one more. `onSaveFailed` is called the first time a save is refused.
+  // the next one more. One that a preset brings is the solver's own from then on. With no answer check there is no `added`, so the same
+  // puzzle sent again with one is given its tools. `onSaveFailed` is called the first time a save is refused.
   function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
@@ -319,16 +321,16 @@
     const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
     const pinned = saved?.pins ?? engine.tabSet()
     const given = engine.isSetterPage || own?.added ? [] : answerTools(pinned)
-    const added = own?.added ?? given.map(toolKey)
+    let added = own?.added ?? (engine.isSetterPage || !engine.getCheckedLayers().length ? undefined : given.map(toolKey))
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
     let unsaved = false
     let failureTold = false
     const load = () => (unsaved ? null : readPins(storageKey))
     function save (state) {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(engine.isSetterPage ? state : { ...state, added }))
+        localStorage.setItem(storageKey, JSON.stringify({ ...state, added }))
         if (!engine.isSetterPage) {
-          localStorage.setItem(LAST_KEY, JSON.stringify({ ...state, pins: state.pins.filter((pin) => !added.includes(toolKey(pin))) }))
+          localStorage.setItem(LAST_KEY, JSON.stringify({ ...state, pins: state.pins.filter((pin) => !added?.includes(toolKey(pin))) }))
         }
         unsaved = false
       } catch (err) {
@@ -342,9 +344,20 @@
     }
     const seed = () => {
       const tabSet = engine.tabSet()
-      return engine.isSetterPage ? tabSet : [...answerTools(tabSet), ...tabSet]
+      if (engine.isSetterPage) {
+        return tabSet
+      }
+      const needed = answerTools(tabSet)
+      added &&= needed.map(toolKey)
+      return [...needed, ...tabSet]
     }
     const list = createPinList({ tools: engine.listTools(), saved: { ...saved, pins: [...given, ...pinned] }, seed, load, save })
+    const { replace } = list
+    list.replace = (entries, offerUndo) => {
+      const brought = new Set(entries.map(toolKey))
+      added = added?.filter((key) => !brought.has(key))
+      replace(entries, offerUndo)
+    }
     save(list.state())
     window.pinList.list = list
     return list

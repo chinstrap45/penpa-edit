@@ -66,7 +66,7 @@ describe('a page with no desk', () => {
     })
     assert.deepEqual(read.opened, { pins: [{ ...SURFACE, style: 3 }, WALL], colours: [4, 1] })
     const stored = '{"pins":[{"mode":"surface","submode":null,"style":5},{"mode":"wall","submode":null,"style":null}],"colours":{"surface/":4,"wall/":1,"line/1":0}}'
-    assert.deepEqual([read.stored, read.last], [`${stored.slice(0, -1)},"added":[]}`, stored])
+    assert.deepEqual([read.stored, read.last], [stored, stored])
   })
 
   it('starts a puzzle with no pins of its own from the last saved ones', async () => {
@@ -92,6 +92,7 @@ describe('a page with no desk', () => {
       const seen = {
         last: names(open(['sol_loopedge_exact'], [SURFACE])),
         covered: names(open(['sol_or_surface'], [LINE, SURFACE])),
+        coveredByAnother: names(open(['sol_loopline', 'sol_surface'], [{ mode: 'combi', submode: 'yajilin', style: null }])),
         tabSet: names(open(['sol_star'])),
         savedBefore: names(open(['sol_or_loopedge'], null, [SURFACE])),
         ignoredGivens: names(open(['sol_ignoreborder'], [SURFACE])),
@@ -100,16 +101,27 @@ describe('a page with no desk', () => {
       }
       const pins = open(['sol_loopedge'], [SURFACE])
       pins.setStyle({ mode: 'surface', submode: null }, 5)
-      seen.leftForTheNext = JSON.parse(localStorage.getItem('chinstrap.pins-last')).pins.map(window.toolGuide.toolKey)
+      const left = () => JSON.parse(localStorage.getItem('chinstrap.pins-last')).pins.map(window.toolGuide.toolKey)
+      seen.leftForTheNext = left()
       pins.replace([LINE])
       seen.again = names(window.pinList.openPins())
       pins.reseed()
       seen.defaults = names(pins)
+      seen.leftByDefaults = left()
+      pins.replace([{ mode: 'lineE', submode: '1', style: null }, SURFACE])
+      seen.leftByPreset = left()
+      const unchecked = open([], [SURFACE])
+      pu.answer_check = new Set(['sol_loopedge'])
+      seen.sentAgainWithCheck = [names(unchecked), names(window.pinList.openPins())]
+      localStorage.clear()
+      engine.isSetterPage = true
+      seen.setter = names(window.pinList.openPins())
       return seen
     }, { LINE, SURFACE })
     assert.deepEqual(opened, {
       last: ['lineE/1', 'surface/'],
       covered: ['line/1', 'surface/'],
+      coveredByAnother: ['combi/yajilin'],
       tabSet: ['combi/star', 'line/1', 'sudoku/2', 'surface/'],
       savedBefore: ['lineE/1', 'surface/'],
       ignoredGivens: ['lineE/1', 'surface/'],
@@ -117,7 +129,11 @@ describe('a page with no desk', () => {
       unchecked: ['surface/'],
       leftForTheNext: ['surface/'],
       again: ['line/1'],
-      defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/']
+      defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/'],
+      leftByDefaults: ['line/1', 'sudoku/2', 'surface/'],
+      leftByPreset: ['lineE/1', 'surface/'],
+      sentAgainWithCheck: [['surface/'], ['lineE/1', 'surface/']],
+      setter: ['line/1', 'sudoku/2', 'surface/']
     })
   })
 
@@ -136,12 +152,31 @@ describe('a page with no desk', () => {
 
   it('has a tool for every layer an answer check can compare', async () => {
     const page = await openBare()
-    assert.deepEqual(await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => {
+    const given = await page.evaluate(() => Object.fromEntries(Puzzle.ANSWER_CHECK_BOXES.map((id) => {
       localStorage.clear()
       localStorage.setItem('chinstrap.pins-last', '{"pins":[],"colours":{}}')
       pu.answer_check = new Set([id])
-      return window.pinList.openPins().length !== 1
-    })), [])
+      return [Puzzle.answer_box_kind(id), window.pinList.openPins().snapshot().map(window.toolGuide.toolKey).join()]
+    })))
+    assert.deepEqual(given, {
+      surface: 'surface/',
+      number: 'sudoku/1',
+      loopline: 'line/1',
+      ignoreloopline: 'line/1',
+      loopedge: 'lineE/1',
+      ignoreborder: 'lineE/1',
+      wall: 'wall/',
+      square: 'symbol/square_LL',
+      circle: 'combi/blwh',
+      tri: 'combi/shaka',
+      arrow: 'combi/arrowS',
+      math: 'combi/magnets',
+      battleship: 'combi/battleship',
+      tent: 'combi/tents',
+      star: 'combi/star',
+      akari: 'combi/akari',
+      mine: 'combi/mines'
+    })
   })
 
   it('loads a built-in preset, the puzzle\'s own pins, and a preset it saved, each with its undo', async () => {
