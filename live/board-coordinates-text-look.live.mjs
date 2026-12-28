@@ -88,7 +88,7 @@ describe('the board coordinates\' look', () => {
     await page.setViewportSize({ width: 1100, height: 700 })
     await settleTo(async () => (await cell()) < fitted, true, 'the board refits smaller')
     await assertRatio(page, 140, 'resized')
-    await page.evaluate(() => { create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 }); pu.redraw() })
+    await page.evaluate(() => { create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 }); window.boardView.fitBoard() })
     await afterChange(page)
     await assertRatio(page, 140, 'a new puzzle')
     await context.close()
