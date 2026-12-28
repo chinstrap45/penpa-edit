@@ -295,6 +295,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
 .ui-grid-coordinate-copy { mix-blend-mode: multiply; }
+/* The canvas is white but dimmed in dark, where a number's own colour, made for a dark ground or a quiet grey, is hard to read. */
+.ui-dark .ui-grid-coordinate-copy { color: var(--ui-coord-ink-on-white); }
 /* Labels moved in onto the canvas, which stays white in dark, take the light theme's inks. */
 .ui-dark .ui-grid-on-canvas { --ui-gutter-ground: var(--ui-coord-band, oklch(1 0 0)); }
 .ui-dark .ui-grid-on-canvas :is(.ui-grid-coordinate, .ui-grid-corner-name) { color: var(--ui-coord-ink-light); }

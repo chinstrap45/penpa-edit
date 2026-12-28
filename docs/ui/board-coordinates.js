@@ -77,6 +77,7 @@
     for (const theme of ['light', 'dark']) {
       body.style.setProperty(`--ui-coord-ink-${theme}`, inkColour(theme))
     }
+    body.style.setProperty('--ui-coord-ink-on-white', TEXT_INK.light)
     body.style.setProperty('--ui-coord-weight', isWanted('coordinatesBold') ? '700' : '400')
     for (const [name, property] of [['band', '--ui-coord-band'], ['highlight', '--ui-coord-highlight']]) {
       const colour = getLook(name)
@@ -193,7 +194,7 @@
   const clipOutside = (path) => `path(evenodd, "M-${FAR_PX} -${FAR_PX}H${FAR_PX}V${FAR_PX}H-${FAR_PX}Z${path}")`
 
   // An X stands at the middle of its cell's edge, so on its label's line. The label is cut away there, highlight and all, and a copy
-  // in the light theme's ink is multiplied onto the canvas, so the X shows over the number.
+  // is multiplied onto the canvas, so the X shows over the number.
   function openLabels (openings) {
     for (const label of drawnLabels) {
       const { node, axis, at } = label

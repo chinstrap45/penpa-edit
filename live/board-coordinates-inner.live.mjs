@@ -248,7 +248,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     return shots
   }
 
-  // Each number an X's box reaches reads at AA inside the box in the page text's colour (the default grey is below AA by choice, #694), the X's own pixels left out, and is as `before` round it. Returns how many it reaches.
+  // Each number an X's box reaches reads at AA inside the box, against the canvas as shown and the X's own pixels left out, and is as `before` round it. Returns how many it reaches.
   async function assertCrossedNumbersReadable (page, places, before) {
     const { ratio } = contrastHelpersInPage()
     const labels = await page.evaluate(labelsInPage)
@@ -282,12 +282,13 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   const placesOf = async (page) => ({ labels: await page.evaluate(labelsInPage), canvas: (await readCells(page)).canvas })
 
-  for (const theme of ['light', 'dark']) {
+  // The light theme's default grey is below AA by choice (#694), so light is judged in the page text's colour.
+  for (const [theme, look] of [['light', 'page text\'s colour'], ['dark', 'default look']]) {
     for (const farLabels of [false, true]) {
-      it(`shows a whole X on every side of the frame, moving nothing, and keeps a number of the page text's colour under it readable (${theme} theme, labels on ${farLabels ? 'four' : 'two'} sides, #1230)`, async () => {
+      it(`shows a whole X on every side of the frame, moving nothing, and keeps the number under it at WCAG AA (${theme} theme in the ${look}, labels on ${farLabels ? 'four' : 'two'} sides, #1230)`, async () => {
         const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
         await saveSetting(page, 'farLabels', farLabels)
-        if (theme === 'dark') await saveSetting(page, 'coordinatesBand', undefined)
+        if (theme === 'dark') for (const name of ['coordinatesInk', 'coordinatesSize', 'coordinatesBold', 'coordinatesBand']) await saveSetting(page, name, undefined)
         await saveSetting(page, 'theme', theme)
         await page.reload()
         await waitForDesk(page)
@@ -344,14 +345,14 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  it('shows an X whole over a number of two digits, whose ink its arms cross, in the default grey (#1230)', async () => {
+  it('shows an X whole over a number of two digits, whose ink its arms cross, in the light theme\'s default grey (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 12, rows: 12, ring: 0 })
     await saveSetting(page, 'coordinatesInk', undefined)
     // The largest, whose 12 beside its row is wide enough for an arm to cross the foot of the 2.
     await saveSetting(page, 'coordinatesSize', 24)
     await page.reload()
     await waitForDesk(page)
-    await showTheme(page, 'dark')
+    await showTheme(page, 'light')
     await pressInView(page, 'Zoom in', 30)
     // To the board's bottom, with its left edge at rest.
     await page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); body.scrollTo(0, body.scrollHeight) })
