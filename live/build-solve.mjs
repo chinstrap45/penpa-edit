@@ -3,7 +3,7 @@
 // solve page, edit the template and rerun, and `test/build-solve.test.mjs` fails when a committed page differs from the build.
 // edit.html is the Setter page (#724, spec #723): the same engine_bridge.js and docs/ui/, plus
 // the setter's own cards and dialogs that only it loads, run it with `window.solvePage.setterPage` set (`engine.isSetterPage`,
-// `getLayer`, `setLayer`; GLOSSARY.md's Setter page says what that changes), and `openPenpa`'s `edit: true` opens it.
+// `getLayer`, `setLayer`; docs/js/engine_bridge.js says what that changes), and `openPenpa`'s `edit: true` opens it.
 // Each edit's `find` must occur exactly once in solve.html, so a moved line fails the build by name.
 // phone.html is the phone page (spec #1131): solve.html with the UI scripts, style sheet and body of its own (`PHONE_EDITS`), its first
 // frame being live/phone-frame.html.

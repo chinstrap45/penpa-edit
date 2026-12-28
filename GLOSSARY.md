@@ -22,14 +22,14 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Sub-mode**: the choice within a **Mode** (Number's Normal, Long, Candidates, ...).
 - **Style**: the colour or look choice within a **Sub-mode**.
 - **Tool**: a **Mode** with one of its **Sub-modes** and, where it has them, one of its **Styles**; what the solver picks and pins.
-- **Version**: one of the drawings of a Shape, entered by its digit. A shape built from parts has one per part, and a digit switches its part on or off.
+- **Version**: one of the drawings of a Shape, entered by its digit. A shape built from parts has one per part, and a digit switches its part on or off. The sizes and colours of a symbol are **Tools** of their own, not versions.
 - **Draw on edges**: Penpa+'s option that lets a click land on a cell's edges and corners as well as its centre. Not "edge mode" or "border button".
 - **Tab set**: the tools a link carries for its solver. Not the **Pins**, which it only seeds, nor the **Tab cycle**.
 - **Header**: the first lines of a link's saved text, holding the grid settings, Title, Author, Source and Rules.
 
 ## What a page keeps
 
-- **Settings store**: the one localStorage key that holds every setting of the fork's pages. A **setting** is a choice about the page, never **data** about a puzzle (progress, lists, drafts, placed pins, per-puzzle picks), which has keys of its own.
+- **Settings store**: the one localStorage key that holds every setting of the fork's pages. A **setting** is a choice about the page, never **data** about a puzzle (progress, lists, drafts, placed pins, per-puzzle picks), which has keys of its own; the one exception is which **Saved puzzles** had their answer check ticked for them (Chris, 2026-12-23).
 - **Solve progress**: what a solving page keeps in this browser of a solve, with its undo and redo history. Penpa+'s page never reads it.
 - **Unsolved puzzles**: the list, on the **Paste page**, of the puzzles this browser holds **Solve progress** for and has not seen solved.
 - **Saved puzzles**: the Setter page's list of unfinished puzzles kept in this browser. The setter's counterpart of **Unsolved puzzles**.
@@ -62,7 +62,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 ## Tools and pins
 
 - **Pin**: a **Mode** and one of its **Sub-modes** the solver keeps at hand; its **Style** is the last one used on it.
-- **Tab cycle**: Tab and Shift+Tab stepping through two or more **Pins**. Not the **Tab set**.
+- **Tab cycle**: Tab or Enter, Shift for backwards, or the wheel stepping through two or more **Pins**. Not the **Tab set**.
 - **Keycap tab**: the strip in a **Pin's** colour at the start of its chip, holding the key that jumps to it. Not the Tab key.
 - **Next pin slot**: the dashed outline after the **Pins** while a jump key is free. Only a picture: not a pin, and not clickable.
 - **Tool cue**: the short-lived box above the grid that names a pinned **Tool** on a change to it.
@@ -73,12 +73,12 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Character picker**: the Mode card's way to enter any character with the Number tool.
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up.
 - **Trial**: the solve page's way to guess: Try marks the undo history, and Keep or Discard later keeps or undoes everything entered since. Trials nest; puzz.link calls it trial mode.
-- **Stage**: one Try's mark in a **Trial**, ended by Keep, Discard, Restart, or an undo by hand to before it.
+- **Stage**: one Try's mark in a **Trial**, ended by Keep, Discard, Restart, an undo by hand to before it or, on the **Phone page**, solving the puzzle.
 
 ## Board coordinates
 
-- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down.
-- **Blank ring**: the empty, unframed cells between a square grid's thick frame and the grid's edge, which the page crops unless told not to.
+- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down; a band names a place, not a cell.
+- **Blank ring**: the empty, unframed cells between a square grid's thick frame and the grid's edge, which the solve page crops, as deep as it is empty on all four sides, unless told not to.
 - **Gutter band**: the plain strip under the **Board coordinates** where the board is scrolled under them.
 - **Selection band**: the highlight behind the labels of the rows and columns the selection spans, or the last press in a tool that selects no cells.
 - **Pick**: a viewer's own choice of the cell that is row 1, column 1, kept for that puzzle in this browser.
@@ -98,7 +98,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.
 - **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, has repeated taps go through them instead, as Penpa+ does on touch.
 - **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas.
-- **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, and lays no **Mark**.
+- **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**.
 - **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button on the board.
 - **Number strip**: the strip along the **Phone page**'s board that holds the **Board coordinates** while the board is larger than its room.
 
@@ -117,5 +117,5 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Answer-aimed fuzz**: many generated full solves of a puzzle with an answer check, each of which must read unsolved until its last correct entry and solved after it.
 - **Plant**: a one-line bug served in place of a file while a test runs, to measure whether the tests catch it.
 - **UI fuzz**: random lists of **Actions** on `solve.html`, checked by **Rules**. Not the recordings' fuzz, which drives the engine.
-- **Action**: one thing a solver does in the **UI fuzz**. Not a **Step**, nor the solve page's **Actions**.
+- **Action**: one thing a solver does in the **UI fuzz**. Not a **Step** (the "step N" a run prints is a place in its list), nor the solve page's **Actions**.
 - **Rule**: something that must hold on the solve page after every **Action** of the **UI fuzz**.
