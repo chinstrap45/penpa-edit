@@ -148,6 +148,20 @@
     }
   }
 
+  // Every `draw_lattice` draws its grid points at a fixed radius, so the radius grows here as a solving mark's width does.
+  for (const Grid of [Puzzle_square, Puzzle_hex, Puzzle_tri, Puzzle_pyramid, Puzzle_truncated_square, Puzzle_penrose_P3]) {
+    const penpaDrawLattice = Grid.prototype.draw_lattice
+    Grid.prototype.draw_lattice = function () {
+      const { ctx } = this
+      const penpaArc = ctx.arc
+      const arc = (x, y, radius, ...rest) => penpaArc.call(ctx, x, y, radius * lineGrowth(), ...rest)
+      return withFields(ctx, { arc }, () => penpaDrawLattice.apply(this, arguments))
+    }
+  }
+
+  // How far a square grid's point reaches from its corner; 2.1 is the radius class_square.js draws it at.
+  const squarePointReach = () => pu.mode.grid[1] === '1' && pu.grid_is_square() ? 2.1 * lineGrowth() : 0
+
   function requirePositiveNumber (call, name, value) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
       throw new TypeError(`engine.${call}: ${name} must be a positive number, got ${String(value)}`)
@@ -1087,7 +1101,7 @@
     }
     const { width, height } = canvas.getBoundingClientRect()
     // Whole pixels, so the canvas stays on the pixel grid.
-    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - keptMarginPx))
+    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - Math.max(keptMarginPx, squarePointReach())))
   }
 
   // Hides the blank ring and the trimmed margin: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
@@ -2909,7 +2923,7 @@
       cropBlankRing()
     },
 
-    // Trims the blank half cell round a square grid to `px`; a grid with a given on its outer edge keeps it all.
+    // Trims the blank half cell round a square grid to `px`, or to a grid point's reach if that is more; a grid with a given on its outer edge keeps it all.
     setMarginKept (px) {
       requirePositiveNumber('setMarginKept', 'px', px)
       boardCanvas()
@@ -2984,6 +2998,12 @@
         rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
           .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
+    },
+
+    // In canvas px, 0 with no points drawn.
+    getPointReach () {
+      boardCanvas()
+      return squarePointReach()
     },
 
     // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in

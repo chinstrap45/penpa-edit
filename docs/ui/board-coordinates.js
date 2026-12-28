@@ -180,7 +180,7 @@
     const gutter = coordinatesGutter()
     const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
     const isOverCells = frameGap > board.cellPx() / 2 + 1
-    const covered = isOverCells ? 0 : Math.max(0, Math.floor(frameGap - FRAME_RIM_PX))
+    const covered = isOverCells ? 0 : Math.max(0, Math.floor(frameGap - Math.max(FRAME_RIM_PX, engine.getPointReach())))
     const gap = isOverCells && frameGap >= gutter ? frameGap : covered
     coordinatesLayer.style.inset = gap ? `${gap}px` : ''
     coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0 && !covered)
