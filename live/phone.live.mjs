@@ -143,7 +143,7 @@ describe('the board on the phone page', () => {
     const { drawn, cell, grid } = await page.evaluate(fitInPage)
     const reach = await page.evaluate(() => engine.getPointReach())
     const hint = await page.locator('.ph-hint').boundingBox()
-    assert.ok(reach > 0 && reach < cell / 15, `a point of ${reach} px on ${cell} px cells`)
+    assert.ok(reach > 0 && reach < cell / 22, `a point of ${reach} px on ${cell} px cells`)
     const air = [grid.left - drawn.left, grid.top - drawn.top, drawn.right - grid.right, Math.min(drawn.bottom, hint.y) - grid.bottom].map((side) => side - cell / 2 - reach)
     assert.ok(Math.min(...air) >= 4, `room round the outer points: ${air}`)
   })
