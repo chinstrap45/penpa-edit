@@ -563,6 +563,15 @@ describe('a finger\'s drag that draws a line', () => {
     }
   })
 
+  it('keeps to a slant that the screen reports as steps across and down', () => {
+    const [x, y] = [0.15, -0.15]
+    const STEP = 0.02
+    const stairs = Array.from({ length: 201 }, (_, i) => [x + Math.ceil(i / 2) * STEP, y + Math.floor(i / 2) * STEP])
+    for (const tool of ['line/2', 'special/thermo']) {
+      assert.deepEqual(drags(tool, [stairs]).map(({ drawn }) => drawn), [lineDrawn(tool, [0, 0], [1, 1])], tool)
+    }
+  })
+
   it('leaves the path of a cell alone when it ends in that cell\'s corner on a slant, and draws nothing', () => {
     for (const submode of ['thermo', 'arrows']) {
       const [state] = inEngine(loadEngine(), dragBesideAPath, submode)

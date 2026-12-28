@@ -273,7 +273,7 @@ class Puzzle {
     this.rect_select_base = null
     this.rect_surface_draw = false
     this.select_remove = false
-    this.taken = null // caneff: where a finger was when its line last took a point
+    this.taken = null // caneff: where the direction of a finger that draws a line is read from
     this.tapped = null // caneff: the point a finger's tap acts on, while it does
     this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
     this.surface_remove = false
@@ -3921,7 +3921,7 @@ class Puzzle {
     return LINE_TOOLS[edit_mode]?.[this.mode[this.mode.qa][edit_mode][0]]
   }
 
-  // The point a finger's line goes to: the Drag rule (GLOSSARY.md). `this.taken` is where the finger was when the line last took one.
+  // The point a finger's line goes to: the Drag rule (GLOSSARY.md). `this.taken` is where the finger's direction is read from.
   line_point (mouse_mode, x, y, num) {
     const { through, slanted, halved } = this.line_tool()
     const [cells, corners] = this.types
@@ -3958,9 +3958,7 @@ class Puzzle {
     if (next !== nearest && is_behind && this.last === nearest) {
       return nearest
     }
-    if (next !== this.last) {
-      this.taken = { x, y }
-    }
+    this.taken = { x, y }
     return next
   }
 
