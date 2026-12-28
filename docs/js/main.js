@@ -9,6 +9,7 @@ let isAltKeyHeld = e => e.altKey;
 let releaseSudokuHold = null;
 // caneff: set by onload, which holds the hit test
 let fingerOnBoard = null;
+let tapOnBoard = null;
 
 // caneff: how far into a cell's corner, in cells along both axes together, a selecting drag's move is ignored
 const DRAG_CORNER_LIMIT = 0.65;
@@ -279,6 +280,15 @@ onload = async function() {
             }
         } else if (!corner && (mouse_mode === "up" || pu.point[num].use === 1)) {
             pu.fingerevent(mouse_mode, x, y, num);
+        }
+    };
+
+    // caneff: a finger's tap at a place on the page, which marks the nearest place the tool in use can.
+    tapOnBoard = function(pageX, pageY) {
+        const { x, y } = coord_point({ pageX, pageY });
+        const num = pu.tap_point(x, y);
+        if (!restrict_mouse(num) && pu.point[num].use === 1) {
+            pu.finger_tap(x, y, num);
         }
     };
 

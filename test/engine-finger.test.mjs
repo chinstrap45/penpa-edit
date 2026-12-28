@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
+import { EDGES_ONLY, SAMPLES, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -47,7 +48,8 @@ describe('a finger\'s press', () => {
 })
 
 // Runs in the engine: `steps` with Composite's `submode`. A step is a mark to `choose`, `undo`, another tool to `visit`, a `given` symbol, or
-// the places one finger passes through, [x, y] in cells from the centre of the top left one, `takenBack` in place of its release.
+// the places one finger passes through, [x, y] in cells from the centre of the top left one, `takenBack` in place of its release. One
+// place is a tap.
 // Returns after each what the board holds, as { feature: { place: value } } with a place in the same cells, and the undo entries.
 function useMarks ({ submode, style, steps }) {
   const setTool = (to) => {
@@ -59,8 +61,9 @@ function useMarks ({ submode, style, steps }) {
   setTool(submode)
   const origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
   const nameOf = (num) => [pu.point[num].x - origin.x, pu.point[num].y - origin.y].map((px) => Math.round(px / pu.size * 2) / 2).join()
-  const send = (action, [across, down]) => {
-    const [x, y] = [origin.x + across * pu.size, origin.y + down * pu.size]
+  const pixels = ([across, down]) => [origin.x + across * pu.size, origin.y + down * pu.size]
+  const send = (action, place) => {
+    const [x, y] = pixels(place)
     const far = (num) => (pu.point[num].x - x) ** 2 + (pu.point[num].y - y) ** 2
     const nearest = Object.keys(pu.point).filter((num) => pu.type.includes(pu.point[num].type)).reduce((a, b) => far(b) < far(a) ? b : a)
     pu.fingerevent(action, x, y, pu.finger_point(action, x, y, Number(nearest)))
@@ -72,7 +75,10 @@ function useMarks ({ submode, style, steps }) {
       setTool(visit)
       setTool(submode)
     } else if (given) pu.pu_q.symbol[pu.conflicts.xy_to_index(...given.at)] = given.symbol
-    else {
+    else if (places.length === 1 && !takenBack) {
+      const [x, y] = pixels(places[0])
+      pu.finger_tap(x, y, pu.tap_point(x, y))
+    } else {
       pu.start_finger()
       send('down_left', places[0])
       places.slice(1).forEach((place) => send('move', place))
@@ -106,10 +112,7 @@ function tapOnEveryGrid () {
       for (const { mark } of pu.finger_marks(submode)) {
         pu.choose_finger_mark(submode, mark)
         const counts = [1, 2].map(() => {
-          for (const action of ['down_left', 'up']) {
-            if (action === 'down_left') pu.start_finger()
-            pu.fingerevent(action, x, y, pu.finger_point(action, x, y, cell))
-          }
+          pu.finger_tap(x, y, pu.tap_point(x, y))
           const [version, name] = pu.pu_a.symbol[edge] ?? []
           if (name === 'inequality' && !pu.grid_is_square() && pu.re_combi_linedir_arrow_toward(edge, cell)[0] !== version) wrong.push(`${gridtype} ${submode} ${mark} points away`)
           return count()
@@ -216,7 +219,8 @@ describe('a finger in a tool with more than one mark', () => {
       const onEdge = submode === 'linedir'
         ? [EDGE_CROSS, ['', 'symbol', [5, 'inequality', 2]], ['', 'symbol', [7, 'inequality', 2]]]
         : marks.filter((mark) => landing(mark) === EDGE)
-      cycle([2, 2], CELL, marks.filter((mark) => landing(mark) !== EDGE))
+      const onCell = marks.filter((mark) => landing(mark) !== EDGE)
+      if (onCell.length) cycle([2, 2], CELL, onCell)
       if (onEdge.length) cycle([2.5, 2], EDGE, onEdge)
 
       const [, dragged] = marksAfter(submode, [choose('combo'), DRAWS_LINES[submode] === 'lineE' ? at([0.5, 0.5], [1.5, 0.5]) : at([1, 1], [2, 1], [3, 1])])
@@ -284,6 +288,107 @@ describe('a finger in a tool with more than one mark', () => {
   it('keeps the chosen mark through another tool', () => {
     assert.deepEqual(marksAfter('star', [choose('cross'), { visit: 'tents' }, at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
     assert.deepEqual(marksAfter('star', [choose('combo'), { visit: 'tents' }, at([2, 2]), at([2, 2])]).at(-1), { symbol: { [CELL]: CROSS[2] } })
+  })
+})
+
+// Runs in the engine: taps every place of `samples`, in cells from a cell's centre, with a tool, and undoes each. Returns where each
+// landed, as `x,y` from that centre: on the board, or else the cursor.
+function tapOver ({ tool: [mode, submode], samples, settings }) {
+  Object.assign(UserSettings, settings)
+  Object.assign(pu, settings)
+  pu.mode.qa = 'pu_a'
+  pu.mode_set(mode)
+  pu.mode.pu_a[mode] = [submode, 3]
+  pu.type = pu.type_set()
+  if (pu.finger_marks(submode).length) pu.choose_finger_mark(submode, 'combo')
+  const centre = pu.point[pu.conflicts.xy_to_index(4, 4)]
+  const marks = () => ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
+  return samples.map(([dx, dy]) => {
+    const [x, y] = [centre.x + dx * pu.size, centre.y + dy * pu.size]
+    const tap = () => pu.finger_tap(x, y, pu.tap_point(x, y))
+    tap()
+    const num = marks()[0] ?? pu.cursol
+    const landing = [pu.point[num].x - centre.x, pu.point[num].y - centre.y].map((px) => Math.round(px / pu.size * 2) / 2 + 0).join()
+    if (['linex', 'edgex'].includes(submode)) tap()
+    else pu.undo()
+    return landing + (marks().length ? ' stays' : '')
+  })
+}
+
+// Runs in the engine: on a board of each grid type, taps with each Composite tool that marks both cells and edges, a little nearer the
+// middle cell's centre than half way to its nearest edge and a little farther. Returns the taps that marked the other place, or none.
+function tapHalfWay () {
+  const wrong = []
+  for (const gridtype of Object.keys(penpa_modes)) {
+    UserSettings.gridtype = gridtype
+    pu = make_class(gridtype, { ...newgrid_form(), size1: 6, size2: 6, rotational: 5 })
+    pu.reset_frame()
+    pu.pu_q.symbol = {}
+    pu.mode.qa = 'pu_a'
+    pu.mode_set('combi')
+    const cell = pu.centerlist[Math.floor(pu.centerlist.length / 2)]
+    const far = (num) => Math.hypot(pu.point[num].x - pu.point[cell].x, pu.point[num].y - pu.point[cell].y)
+    const edge = pu.point[cell].neighbor.reduce((a, b) => far(b) < far(a) ? b : a)
+    for (const submode of penpa_modes[gridtype].combisub.filter((name) => ['tents', 'akari', 'yajilin', 'edgexoi', 'linex', 'edgex'].includes(name))) {
+      pu.mode.pu_a.combi = [submode, 3]
+      pu.type = pu.type_set()
+      pu.choose_finger_mark(submode, 'combo')
+      const cellPlace = ['linex', 'edgex'].includes(submode) ? edge : cell
+      for (const [part, place] of [[0.45, cellPlace], [0.55, edge]]) {
+        const [x, y] = ['x', 'y'].map((axis) => pu.point[cell][axis] * (1 - part) + pu.point[edge][axis] * part)
+        pu.finger_tap(x, y, pu.tap_point(x, y))
+        const marked = ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
+        if (marked.join() !== String(place)) wrong.push(`${gridtype} ${submode} at ${part}: ${marked}, not ${place}`)
+        pu.undo()
+      }
+    }
+  }
+  return wrong
+}
+
+// Runs in the engine: a bulb of a thermometer tapped at `offset` cells from its centre. Returns how many cells the thermometer has left.
+function tapBulb (offset) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = ['thermo', '']
+  pu.type = pu.type_set()
+  const cells = [pu.conflicts.xy_to_index(4, 4), pu.conflicts.xy_to_index(5, 4)]
+  pu.pu_a.thermo = [cells]
+  const [x, y] = [pu.point[cells[0]].x + offset * pu.size, pu.point[cells[0]].y + offset * pu.size]
+  pu.finger_tap(x, y, pu.tap_point(x, y))
+  return pu.pu_a.thermo[0].length
+}
+
+describe('a finger\'s tap', () => {
+  const [EVERY_PLACE, CELL_OR_EDGE, CELL_ONLY] = [['cell', 'edge', 'corner'], ['cell', 'edge'], ['cell']]
+  const [HIGH, LOW, OFF] = [1, 2, 3].map((dots) => ({ starbattle_dots: dots }))
+  const ON_EDGES = { draw_edges: true }
+  const CASES = [
+    ...['linex', 'edgex', 'linedir'].map((submode) => [['combi', submode], EDGES_ONLY]),
+    ...['tents', 'akari', 'yajilin', 'edgexoi'].map((submode) => [['combi', submode], CELL_OR_EDGE]),
+    [['combi', 'star'], EVERY_PLACE, HIGH], [['combi', 'star'], EVERY_PLACE, LOW], [['combi', 'star'], CELL_ONLY, OFF],
+    [['combi', 'mines'], EVERY_PLACE], [['combi', 'doublemines'], EVERY_PLACE],
+    [['sudoku', '1'], CELL_ONLY], [['sudoku', '1'], CELL_OR_EDGE, ON_EDGES], [['number', '1'], EVERY_PLACE, ON_EDGES], [['symbol', 'circle_L'], EVERY_PLACE, ON_EDGES]
+  ]
+  for (const [tool, places, settings = {}] of CASES) {
+    it(`${tool.join(' ')} ${JSON.stringify(settings)}: marks ${places.join(', ')}, each where the finger is on it, wherever in the cell`, () => {
+      const landed = inEngine(loadEngine(), tapOver, { tool, samples: SAMPLES, settings })
+      assert.deepEqual(landed, SAMPLES.map((at) => tapLanding(at, places)))
+    })
+  }
+
+  it('marks the cell nearer its centre than half way to the edge, on every grid type', () => {
+    assert.deepEqual(inEngine(loadEngine(), tapHalfWay), [])
+  })
+
+  it('clears a thermometer from anywhere in its bulb\'s cell', () => {
+    assert.deepEqual([0, 0.4].map((offset) => inEngine(loadEngine(), tapBulb, offset)), [0, 0])
+  })
+
+  it('has no part in a drag, which starts in Penpa+\'s own areas', () => {
+    const row = (start) => at([start, 1], [2, 1], [3, 1])
+    assert.deepEqual(marksAfter('linex', [row(1.15)]), [{ line: { '1,1 2,1': 3, '2,1 3,1': 3 } }])
+    assert.deepEqual(marksAfter('linex', [row(1.4)]), [{ line: { '1.5,1': 98 } }], 'one that starts on an edge puts its × there alone')
   })
 })
 

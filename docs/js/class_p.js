@@ -147,6 +147,8 @@ const FINGER_TOOLS = {
   // The second colour is the setting's.
   edgexoi: { draws_line: true, marks: [cellShade('yellow', 7), cellShade('second-colour', null), edgeCross('lineE')] }
 }
+// What a finger's tap marks in the tools whose `type_set` also has places that only a drag uses, or that a tap does nothing on.
+const TAP_MARKS = { linex: ['edge'], edgex: ['edge'], linedir: ['edge'], edgexoi: ['cell', 'edge'] }
 // In cells: a dragged finger this near a corner or an edge passes over it.
 const FINGER_PASSES_OVER = 0.3
 
@@ -243,6 +245,7 @@ class Puzzle {
     this.rect_select_base = null
     this.rect_surface_draw = false
     this.select_remove = false
+    this.tapped = null // caneff: the point a finger's tap acts on, while it does
     this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
     this.surface_remove = false
     this.corner_table = [] // Table for quick lookup for cage drawing. First coordinate is cell, second is vertex
@@ -3875,8 +3878,44 @@ class Puzzle {
     return this.nearest_on_grid(x, y, { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges] }[mark.at])
   }
 
-  // Leaves out the ring of cells round a square grid that Penpa+ never draws, which a finger on the frame can be nearest to.
-  nearest_on_grid (x, y, types) {
+  // caneff: the point a finger's tap at x, y marks: of all the tool can mark, the nearest. On a square grid that splits a cell in 4 by 4:
+  // the middle 2 by 2 is the cell, a quarter in a corner is that corner, and the rest is the nearest edge.
+  tap_point (x, y) {
+    if (this.finger_mark()) {
+      return this.finger_point('down_left', x, y)
+    }
+    const types = this.tap_types()
+    const takes_cells = types.some((type) => this.types[0].includes(type))
+    return this.nearest_on_grid(x, y, types, takes_cells)
+  }
+
+  tap_types () {
+    const { edit_mode } = this.mode[this.mode.qa]
+    const [submode] = this.mode[this.mode.qa][edit_mode]
+    const [cells, , edges] = this.types
+    if ((edit_mode === 'special' && submode !== 'polygon') ||
+      (edit_mode === 'combi' && submode === 'star' && this.starbattle_dots === STAR_DOTS_DISABLED)) {
+      return cells
+    }
+    const marks = edit_mode === 'combi' && TAP_MARKS[submode]
+    return marks ? marks.flatMap((mark) => ({ cell: cells, edge: edges })[mark]) : this.type
+  }
+
+  // caneff: a finger put down and lifted at one place; `num` is what `tap_point` gave.
+  finger_tap (x, y, num) {
+    this.start_finger()
+    this.tapped = num
+    try {
+      this.fingerevent('down_left', x, y, num)
+      this.fingerevent('up', x, y, num)
+    } finally {
+      this.tapped = null
+    }
+  }
+
+  // Leaves out the ring of cells round a square grid that Penpa+ never draws, which a finger on the frame can be nearest to, unless
+  // `with_ring`: a tool that marks cells can mark those.
+  nearest_on_grid (x, y, types, with_ring = false) {
     let nearest = -1
     let least = Infinity
     this.point.forEach((point, num) => {
@@ -3884,7 +3923,7 @@ class Puzzle {
         return
       }
       const far = (x - point.x) ** 2 + (y - point.y) ** 2
-      if (far < least && !this.cellsoutsideFrame.includes(num)) {
+      if (far < least && (with_ring || !this.cellsoutsideFrame.includes(num))) {
         nearest = num
         least = far
       }
@@ -3906,7 +3945,7 @@ class Puzzle {
       this.first = num
       this.drawing_mode = before_drag
       if (draws_line) {
-        this.last = this.finger_line_start(x, y)
+        this.last = this.tapped ?? this.finger_line_start(x, y)
       } else if (mark.drags_end) {
         this.drawing_mode = this.is_spared_given(num) ? -1 : before_drag
         Object.assign(this, { last: num, lastx: x, lasty: y })
@@ -4614,7 +4653,7 @@ class Puzzle {
   mouse_sudoku (x, y, num, ctrl_key = false) {
     // if (this.point[num].type === 0) {}  // Add this line, to ignore corners and allow diagonal selection, and set type = [0, 1]
     if (this.mouse_mode === 'down_left') {
-      num = this.coord_p_edgex(x, y, 0.15) // reducing the bounding box for edge cells to be less aggressive
+      num = this.tapped ?? this.coord_p_edgex(x, y, 0.15) // reducing the bounding box for edge cells to be less aggressive
       this.drawing = true
       if (!ctrl_key) {
         this.selection = []
@@ -5524,7 +5563,7 @@ class Puzzle {
       case 'edgex':
       case 'linedir':
         if (this.mouse_click === 2 || this.ondown_key === 'touchstart') {
-          num = this.coord_p_edgex(x, y, 0.3)
+          num = this.tapped ?? this.coord_p_edgex(x, y, 0.3)
         } else {
           num = this.coord_p_edgex(x, y, 0.01)
         }
@@ -5532,7 +5571,7 @@ class Puzzle {
       case 'edgexoi':
       case 'tents':
         if (this.mouse_click === 2 || this.ondown_key === 'touchstart') {
-          num = this.coord_p_edgex(x, y, 0.3)
+          num = this.tapped ?? this.coord_p_edgex(x, y, 0.3)
         } else {
           num = this.coord_p_edgex(x, y, 0.01)
         }
@@ -5600,9 +5639,9 @@ class Puzzle {
             this.re_combi_star_reduced(num)
           } else {
             if (this.starbattle_dots === STAR_DOTS_DISABLED) {
-              num = this.coord_p_edgex_star(x, y, 0)
+              num = this.tapped ?? this.coord_p_edgex_star(x, y, 0)
             } else if (this.starbattle_dots === STAR_DOTS_LOW) {
-              num = this.coord_p_edgex_star(x, y, 0.2)
+              num = this.tapped ?? this.coord_p_edgex_star(x, y, 0.2)
             }
             this.re_combi_star(num) // Behave as normal when ipad and phone
           }
