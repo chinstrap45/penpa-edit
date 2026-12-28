@@ -148,6 +148,17 @@
     }
   }
 
+  // Every `draw_lattice` draws its grid points at a fixed radius, so the radius grows here as a solving mark's width does.
+  for (const Grid of [Puzzle_square, Puzzle_hex, Puzzle_tri, Puzzle_pyramid, Puzzle_truncated_square, Puzzle_penrose_P3]) {
+    const penpaDrawLattice = Grid.prototype.draw_lattice
+    Grid.prototype.draw_lattice = function () {
+      const { ctx } = this
+      const penpaArc = ctx.arc
+      const arc = (x, y, radius, ...rest) => penpaArc.call(ctx, x, y, radius * lineGrowth(), ...rest)
+      return withFields(ctx, { arc }, () => penpaDrawLattice.apply(this, arguments))
+    }
+  }
+
   function requirePositiveNumber (call, name, value) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
       throw new TypeError(`engine.${call}: ${name} must be a positive number, got ${String(value)}`)

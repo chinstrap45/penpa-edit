@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
+import { boardLinkOf } from './board-coordinates.mjs'
+import { linkFromNewBoard, loadLink, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -24,6 +25,25 @@ const ACROSS_FRAME = { cell: ROW_START, dx: -0.5, dy: 0.25, scan: 'right' }
 const SOLVER_LINE_GROWTH = 2
 const FRAME_GROWTH = 1.5
 const GROWTH_TOLERANCE = 0.25
+
+// The radius `draw_lattice` gives a point on each grid type at up to NORMAL px a cell; it grows in full past that (#1239).
+const POINT_RADII = { square: 2.1, hex: 2.1, tri: 3, pyramid: 2.1, truncated_square: 2.1, penrose_P3: 2.1 }
+const POINT_GROWTH = 2
+const RADIUS_TOLERANCE = 0.2
+
+// The radius, from the area it inks, of the grid point on a corner of the middle cell, with no grid lines drawn.
+function pointRadiusInPage ({ px, points }) {
+  engine.setCellSize(px)
+  pu.mode.grid = ['3', points ? '1' : '2', '2']
+  pu.make_frameline()
+  pu.redraw()
+  const vertex = pu.point[pu.point[pu.centerlist[Math.floor(pu.centerlist.length / 2)]].surround[0]]
+  const half = Math.ceil(pu.size * 0.2 * pu.resol)
+  const { data } = pu.ctx.getImageData(Math.round(vertex.x * pu.resol) - half, Math.round(vertex.y * pu.resol) - half, half * 2, half * 2)
+  let ink = 0
+  for (let i = 0; i < data.length; i += 4) ink += (255 - data[i]) * data[i + 3] / (255 * 255)
+  return { cellSize: engine.getState().cellSize, radius: Math.sqrt(ink / Math.PI) / pu.resol }
+}
 
 // Each pixel is read over white, since the canvas round the board may be transparent.
 function lineWidthAtInPage ({ px, solverLine, cell, dx, dy, scan }) {
@@ -57,6 +77,12 @@ function setterWidthsInPage ({ px, style }) {
   set_line_style(pu.ctx, style)
   set_line_style(scratch, style)
   return { cellSize: pu.size, board: pu.ctx.lineWidth, scratch: scratch.lineWidth }
+}
+
+async function radiusAt (page, px, points = true) {
+  const { cellSize, radius } = await page.evaluate(pointRadiusInPage, { px, points })
+  assert.equal(cellSize, px)
+  return radius
 }
 
 async function widthAt (page, px, where, solverLine = null) {
@@ -94,6 +120,19 @@ describe('line widths on solve.html', () => {
       assert.equal(small, normal, `the ${name} at ${SMALL} px a cell against ${NORMAL}`)
       assert.ok(Math.abs(zoomed / normal - FRAME_GROWTH) <= GROWTH_TOLERANCE,
         `the ${name}: ${zoomed} px at ${ZOOMED} px a cell against ${normal} px at ${NORMAL}: want about ${FRAME_GROWTH} times`)
+    }
+  })
+
+  it(`draw grid points at their own radius up to ${NORMAL} px a cell and twice it at ${ZOOMED} px, on every grid type`, async (t) => {
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    for (const [gridtype, radius] of Object.entries(POINT_RADII)) {
+      await loadLink(page, await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
+      for (const [px, want] of [[SMALL, radius], [NORMAL, radius], [ZOOMED, radius * POINT_GROWTH]]) {
+        const got = await radiusAt(page, px)
+        assert.ok(Math.abs(got - want) <= RADIUS_TOLERANCE, `${gridtype}: radius ${got} px at ${px} px a cell, want about ${want}`)
+      }
+      assert.equal(await radiusAt(page, ZOOMED, false), 0, `${gridtype}: points off`)
     }
   })
 
