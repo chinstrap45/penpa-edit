@@ -381,6 +381,10 @@ describe('a finger\'s tap', () => {
     assert.deepEqual(inEngine(loadEngine(), tapHalfWay), [])
   })
 
+  it('marks a cell just outside the frame, which a tool that marks cells can', () => {
+    assert.deepEqual(marksAfter('blwh', [choose('combo'), at([-1, 2])])[1], { symbol: { '-1,2': [1, 'circle_M', 2] } })
+  })
+
   it('clears a thermometer from anywhere in its bulb\'s cell', () => {
     assert.deepEqual([0, 0.4].map((offset) => inEngine(loadEngine(), tapBulb, offset)), [0, 0])
   })
