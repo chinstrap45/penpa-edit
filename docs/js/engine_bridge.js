@@ -1,6 +1,5 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
-// element id; this file does, and its comments say what it reads of Penpa+'s internals and why. It must load after general.js
-// and before main.js's onload runs boot().
+// element id; this file does. It must load after general.js and before main.js's onload runs boot().
 /* global fingerOnBoard, tapOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
@@ -354,7 +353,7 @@
   // ---- The solved state. Penpa+'s solve pauses the clock, which Pause and Resume would restart, so once latched
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
   // already solved (a reload) is latched at the end of boot, with no event.
-  // The timer's start on the page.
+  // Set while the clock waits for a hidden page to be shown.
   let startOnShow = false
   // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
   let clockResumed = false
@@ -1166,7 +1165,7 @@
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
   // Reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
-  // in the data only shows when the page boots on it, and stays owed.
+  // in the data only shows when the page boots on it.
   function linkDamage (data) {
     let header
     try {
@@ -1600,7 +1599,6 @@
       throw new RangeError(`engine.getPicture: the format is 'png' or 'svg', got ${String(format)}`)
     }
     // Penpa+ draws no image it could not load, as when its site refuses the page a copy, so the picture would lack it.
-    // Reads `pu.bg_image_data` and `pu.bg_image_canvas`.
     if (pu.bg_image_data.url && !pu.bg_image_canvas) {
       throw new Error(`${imageNotLoadedMessage(pu.bg_image_data.url)} The picture would lack it: remove the background image and try again.`)
     }
@@ -1680,7 +1678,6 @@
   }
 
   // The cell ids of the board as drawn, turned and flipped, as rows from the top, each from the left.
-  // Places each cell by its `pu.point` position.
   function drawnCells () {
     const { xs, ys } = drawnLines()
     const cells = ys.map(() => Array(xs.length))
@@ -1803,7 +1800,6 @@
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, the givens) or 'solution' (`pu.pu_a`). Always 'solution' on
     // the solve page, as Penpa+'s solve mode sets.
-    // Reads `pu.mode.qa`.
     getLayer () {
       boardCanvas()
       return pu.mode.qa === 'pu_q' ? 'problem' : 'solution'
@@ -2037,7 +2033,6 @@
     },
 
     // Whether the Solution layer is drawn while the Problem layer is the one shown, which is Penpa+'s Visibility. A reload starts with it on.
-    // Reads and writes `UserSettings.show_solution`.
     getSolutionShown () {
       boardCanvas()
       requireSetterPage('getSolutionShown')
@@ -2054,7 +2049,6 @@
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
-    // Reads Penpa+'s `penpa_tags`.
     listGenres () {
       return penpa_tags.options_groups.map((group) => ({ group, tags: [...penpa_tags.options[group]] }))
     },
@@ -2090,7 +2084,6 @@
 
     // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
     // from its `#`: the caller names the page.
-    // Calls Penpa+'s `pu.maketext_duplicate()`.
     getCloneLink () {
       boardCanvas()
       const link = pu.maketext_duplicate() + '&l=solvedup'
@@ -3226,7 +3219,6 @@
     },
 
     // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`.
-    // Reads `pu.pu_q.number` or `pu.pu_a.number`.
     exportSudokuText (start) {
       requireSudokuGrid('exportSudokuText')
       const area = sudokuArea(start)
