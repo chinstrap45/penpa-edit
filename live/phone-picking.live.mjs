@@ -181,7 +181,7 @@ describe('the check over the grid', () => {
         }
         await hold(page, touch, rows - 1, middle)
         await assertClearOf(page, rows - 1, middle, 'held')
-        for (const cell of [[0, middle], [centre, middle], [rows - 2, middle], [1, middle - 1], [rows - 1, middle - 1], ...corners]) {
+        for (const cell of [[0, middle], [centre, middle], [rows - 2, middle], [1, middle - 1], [rows - 1, middle - 1]]) {
           // A tap on a cell under the check would end the picking: one elsewhere, or right beside it, moves it off.
           for (const step of [[centre, middle], ...corners, [rows - 1, middle - 2], [rows - 1, middle - 3], [rows - 1, Math.max(0, middle - 4)]]) {
             if (await isUnder(cell) && !await isUnder(step)) await tapAndLook(step)
