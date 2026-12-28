@@ -22,7 +22,7 @@ The audit (`research/fork-audit-2026-11.md`) put most of Penpa+'s bugs in its UI
 ## Phones (Chris, 2026-12-26)
 
 - The phone UI is a page of its own, `docs/phone.html`, built from the same template, with none of the desktop's layout. What both pages need is in a file both load, never copied.
-- Which phones are sent there is Chris's call, one system at a time (#1143). Tablets, edit links and replay links go to upstream's site.
+- Which phones are sent there is Chris's call, one system at a time (#1143). Tablets, and a phone's edit and replay links, go to upstream's site; the replay links the fork writes name that site.
 
 ## Considered options
 
