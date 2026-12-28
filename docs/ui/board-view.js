@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { readSetting, visibleBox, clamp } = window.uiKit
+  const { el, readSetting, visibleBox, clamp } = window.uiKit
   const coordinates = window.boardCoordinates
   const { isWanted } = coordinates.shared
 
@@ -17,6 +17,9 @@
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
+  // How far an outline stands off its mark's box, and the least it is wide or high, round a point or along a straight line.
+  const OUTLINE_PAD_PX = 3
+  const OUTLINE_MIN_PX = 14
 
   let body = null
   let fitArea = null
@@ -30,6 +33,9 @@
   let cursorCell = null
   let hasCursorMoved = false
   let isKeyboardInput = false
+  let outlineLayer = null
+  // Returns the boxes to outline, in viewport px; null while nothing is outlined.
+  let readOutlines = null
 
   // The crop depth the board was last fitted at, so a change that moves it refits.
   let fittedCells = 0
@@ -45,6 +51,29 @@
   function setBrightness (percent) {
     settingsStore.set('boardBrightness', percent === DEFAULT_BRIGHTNESS ? undefined : percent)
     showBrightness(percent)
+  }
+
+  function drawOutlines () {
+    const boxes = readOutlines?.() ?? []
+    const origin = outlineLayer.getBoundingClientRect()
+    outlineLayer.replaceChildren(...boxes.map(({ left, top, right, bottom }) => {
+      const width = Math.max(OUTLINE_MIN_PX, right - left + 2 * OUTLINE_PAD_PX)
+      const height = Math.max(OUTLINE_MIN_PX, bottom - top + 2 * OUTLINE_PAD_PX)
+      const x = (left + right - width) / 2 - origin.left
+      const y = (top + bottom - height) / 2 - origin.top
+      return el('div', { class: 'ui-mark-outline', style: `left:${x}px;top:${y}px;width:${width}px;height:${height}px` })
+    }))
+  }
+
+  function showOutlines (read) {
+    readOutlines = read
+    drawOutlines()
+  }
+
+  // What is drawn over the board.
+  function drawOver () {
+    coordinates.draw()
+    drawOutlines()
   }
 
   function bodyRoom () {
@@ -89,7 +118,7 @@
       }
     }
     showZoomLimits()
-    coordinates.draw()
+    drawOver()
   }
 
   function showCursor (centre) {
@@ -127,7 +156,7 @@
     isZoomed = true
     engine.setCellSize(cellPx)
     showZoomLimits()
-    coordinates.draw()
+    drawOver()
   }
 
   function zoomBoard (steps) {
@@ -174,6 +203,11 @@
     showBrightness(getBrightness())
     engine.mount(body)
     engine.setCropWanted(isWanted('crop'))
+    // Before the coordinates, which paint over it.
+    outlineLayer = el('div', { class: 'ui-mark-outlines', 'aria-hidden': 'true' })
+    body.firstElementChild.append(outlineLayer)
+    // The coordinates' gutter moves the board inside its box without a board change.
+    new ResizeObserver(drawOutlines).observe(body.firstElementChild, { box: 'border-box' })
     coordinates.mount(body, promptPlace, {
       cellPx: () => cellPx,
       refit: () => {
@@ -203,7 +237,7 @@
       if (engine.getState().croppedCells !== fittedCells && !isZoomed) {
         fitBoard()
       } else {
-        coordinates.draw()
+        drawOver()
       }
     })
     // Observing fires once, which is the first fit. The card is watched, not its body, which a scrollbar appearing narrows.
@@ -211,7 +245,7 @@
       if (!isZoomed) {
         fitBoard()
       } else {
-        coordinates.draw()
+        drawOver()
       }
     }).observe(card)
   }
@@ -221,6 +255,7 @@
     mount,
     watch,
     fitBoard,
+    showOutlines,
     bodyRoom,
     zoomedCellPx: () => (isZoomed ? cellPx : null),
     zoomBoardTo,

@@ -2099,6 +2099,23 @@
       return SavedPuzzles.keep()
     },
 
+    // The Solution layer's marks the answer check skips, one box each in viewport px: a cell's, or the one round the ends of a
+    // line or edge (flat for a straight one) or round a point.
+    // MVP gap: a mark's key names its points in `pu.point`, one or two ids, with `E` after one written over an edge.
+    getUncheckedMarks () {
+      boardCanvas()
+      requireSetterPage('getUncheckedMarks')
+      return pu.unchecked_marks().map(([, key]) => {
+        const boxes = String(key).split(',').map((id) => cellOrPointBox(parseInt(id, 10)))
+        return inViewport({
+          left: Math.min(...boxes.map((box) => box.left)),
+          top: Math.min(...boxes.map((box) => box.top)),
+          right: Math.max(...boxes.map((box) => box.right)),
+          bottom: Math.max(...boxes.map((box) => box.bottom))
+        })
+      })
+    },
+
     // The layers drawn on the Solution layer that an answer check can compare, as keys, in the order of `drawn` below.
     // MVP gap: reads `pu.pu_a`, its symbols as `make_solution` collects them.
     getDrawnLayers () {

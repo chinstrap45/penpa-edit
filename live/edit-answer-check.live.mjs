@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { cellPixel, clickCell, pointPixel } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
 
@@ -387,6 +387,187 @@ describe('the Setter page\'s Answer check card', () => {
     } finally {
       await now.context.close()
     }
+  })
+
+  const skippedLine = () => card(page).locator('.ui-answer-unchecked > span')
+  const showButton = () => card(page).getByRole('button', { name: 'Show' })
+  const ONE_SKIPPED = '1 mark on the Solution layer isn\'t checked'
+  const skipped = (count) => `${count} marks on the Solution layer aren't checked`
+  const skippedText = async () => (await skippedLine().allTextContents()).join()
+  const onSolution = () => page.getByRole('radio', { name: 'Solution', exact: true }).click()
+  async function tickLayers (...names) {
+    await openLayers(page)
+    for (const name of names) {
+      await layerBox(page, name).check()
+    }
+  }
+  async function drag (from, to) {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await page.mouse.up()
+  }
+  const corner = (cell, n) => page.evaluate(([cell, n]) => pu.point[pu.centerlist[cell]].surround[n], [cell, n])
+  const between = async (a, b) => {
+    const [from, to] = [await cellPixel(page, a), await cellPixel(page, b)]
+    return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  }
+  async function digit (cell, style, key = '2') {
+    await setTool(page, { mode: 'number', submode: '1', style })
+    await clickCell(page, cell)
+    await page.keyboard.press(key)
+  }
+  async function shade (cell, style) {
+    await setTool(page, { mode: 'surface', style })
+    await clickCell(page, cell)
+  }
+  async function line (a, b, style) {
+    await setTool(page, { mode: 'line', submode: '1', style })
+    await drag(await cellPixel(page, a), await cellPixel(page, b))
+  }
+  async function edge (cell, style) {
+    await setTool(page, { mode: 'lineE', submode: '1', style })
+    await drag(await pointPixel(page, await corner(cell, 0)), await pointPixel(page, await corner(cell, 1)))
+  }
+  async function cross (mode) {
+    await setTool(page, { mode, submode: '4' })
+    const at = mode === 'line' ? await between(8, 9) : await between(12, 13)
+    await page.mouse.click(at.x, at.y)
+  }
+
+  const SKIPPED_EXAMPLES = [
+    ['a black digit', 'Numbers', () => digit(NUMBER_CELL, 1)],
+    ['a corner note', 'Numbers', async () => {
+      await setTool(page, { mode: 'sudoku', submode: '2' })
+      await clickCell(page, NUMBER_CELL)
+      await page.keyboard.press('2')
+    }],
+    ['shading in another colour', 'Shading', () => shade(SHADED_CELL, 2)],
+    ['a black line', 'Lines', () => line(4, 5, 2)],
+    ['a black edge', 'Edges', () => edge(10, 2)],
+    ['an × mark', 'Lines', () => cross('line')]
+  ]
+  for (const [name, layerName, draw] of SKIPPED_EXAMPLES) {
+    it(`says ${name} in a ticked layer is not checked, until it is taken off`, async () => {
+      await tickLayers(layerName)
+      assert.equal(await skippedText(), '')
+      await onSolution()
+      await draw()
+      await settleTo(skippedText, ONE_SKIPPED, undefined, { patient: true })
+      await page.evaluate(() => engine.undo())
+      await settleTo(skippedText, '')
+    })
+  }
+
+  it('takes a mark out of the count when a ticked exact option covers it, and follows the switch', async () => {
+    await tickLayers('Shading')
+    await onSolution()
+    await shade(SHADED_CELL, 2)
+    await digit(NUMBER_CELL, 1)
+    await settleTo(skippedText, ONE_SKIPPED, 'the unticked Numbers are not counted')
+    await optionBox(page, 'Match exact colours').check()
+    assert.equal(await skippedText(), '')
+    await layerBox(page, 'Numbers').check()
+    assert.equal(await skippedText(), ONE_SKIPPED)
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await skippedText(), ONE_SKIPPED)
+    await layerBox(page, 'Numbers').uncheck()
+    assert.equal(await skippedText(), '')
+  })
+
+  it('does not count a digit over a given one', async () => {
+    await digit(NUMBER_CELL, 1)
+    await onSolution()
+    await tickLayers('Numbers')
+    await digit(NUMBER_CELL, 1, '3')
+    await digit(2, 1)
+    await settleTo(skippedText, ONE_SKIPPED, 'only the digit off the given is counted')
+  })
+
+  // Each outline's centre against the centre of the mark it should be on.
+  async function outlinesAgainst (marks) {
+    const want = []
+    for (const mark of marks) {
+      want.push(await mark())
+    }
+    const got = await page.locator('.ui-mark-outline').evaluateAll((nodes) => nodes.map((node) => {
+      const { left, top, width, height } = node.getBoundingClientRect()
+      return { x: left + width / 2, y: top + height / 2 }
+    }))
+    const rounded = (places) => places.map(({ x, y }) => `${Math.round(x / 3)},${Math.round(y / 3)}`).sort()
+    const near = got.length === want.length && want.every((at) => got.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < 2))
+    return near || { got: rounded(got), want: rounded(want) }
+  }
+
+  it('outlines exactly the counted marks while Show is on, also while zoomed and scrolled', async () => {
+    await tickLayers('Shading', 'Lines', 'Edges')
+    await onSolution()
+    await shade(SHADED_CELL, 2)
+    await shade(0, 1)
+    await line(4, 5, 2)
+    await edge(10, 2)
+    await settleTo(skippedText, skipped(3), undefined, { patient: true })
+    const marks = [
+      () => cellPixel(page, SHADED_CELL),
+      () => between(4, 5),
+      async () => {
+        const [from, to] = [await pointPixel(page, await corner(10, 0)), await pointPixel(page, await corner(10, 1))]
+        return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+      }
+    ]
+    assert.equal(await page.locator('.ui-mark-outline').count(), 0)
+    await showButton().click()
+    await settleTo(() => outlinesAgainst(marks), true)
+    const boardBody = page.locator('.ui-card-board .ui-body')
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+    const overflows = () => boardBody.evaluate((node) => node.scrollWidth > node.clientWidth + 40 && node.scrollHeight > node.clientHeight + 40)
+    while (!await overflows() && await zoomIn.isEnabled()) {
+      await zoomIn.click()
+    }
+    await settleTo(() => outlinesAgainst(marks), true, 'zoomed')
+    const scrolled = await boardBody.evaluate((node) => {
+      const from = [node.scrollLeft, node.scrollTop]
+      node.scrollLeft = from[0] > 40 ? from[0] - 40 : from[0] + 40
+      node.scrollTop = from[1] > 40 ? from[1] - 40 : from[1] + 40
+      return node.scrollLeft !== from[0] && node.scrollTop !== from[1]
+    })
+    assert.equal(scrolled, true, 'the board scrolled')
+    await settleTo(() => outlinesAgainst(marks), true, 'scrolled')
+    await shade(1, 2)
+    await settleTo(() => outlinesAgainst([...marks, () => cellPixel(page, 1)]), true, 'a new mark is outlined')
+    await showButton().click()
+    assert.equal(await page.locator('.ui-mark-outline').count(), 0)
+  })
+
+  it('switches Show by keyboard, says whether it is on, and leaves the puzzle as it was', async () => {
+    await tickLayers('Numbers')
+    await onSolution()
+    await digit(NUMBER_CELL, 1)
+    await settleTo(skippedText, ONE_SKIPPED)
+    const puzzle = () => page.evaluate(() => ({
+      links: engine.getLinks(), undo: engine.getState().historyLength, image: document.getElementById('canvas').toDataURL()
+    }))
+    const before = await puzzle()
+    await showButton().focus()
+    await page.keyboard.press('Enter')
+    await card(page).getByRole('button', { name: 'Show', pressed: true }).waitFor()
+    assert.equal(await page.locator('.ui-mark-outline').count(), 1)
+    assert.deepEqual(await puzzle(), before)
+    await page.keyboard.press('Space')
+    await card(page).getByRole('button', { name: 'Show', pressed: false }).waitFor()
+    assert.equal(await page.locator('.ui-mark-outline').count(), 0)
+  })
+
+  it('takes the outline off with the card', async () => {
+    await tickLayers('Numbers')
+    await onSolution()
+    await digit(NUMBER_CELL, 1)
+    await showButton().click()
+    assert.equal(await page.locator('.ui-mark-outline').count(), 1)
+    await closeCard()
+    await settleTo(() => page.locator('.ui-mark-outline').count(), 0)
+    await openCard()
+    await settleTo(() => page.locator('.ui-mark-outline').count(), 1)
   })
 
   it('draws in both themes without a page error', async () => {
