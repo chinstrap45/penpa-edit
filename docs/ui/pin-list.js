@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { toolKey, findTool, toolRef, toolCall } = window.toolGuide
+  const { toolKey, findTool, toolRef, toolCall, toolOfKey } = window.toolGuide
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
@@ -10,6 +10,26 @@
   const LAST_KEY = 'chinstrap.pins-last'
   // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
   const SETTER_KEY = STORAGE_PREFIX + 'setter'
+
+  // For each layer an answer check compares, the tools that draw its marks, the first being the one pinned for it. Tools for
+  // candidates are left out. Square XL draws the mark a check takes only in its second Version, which a pin cannot hold.
+  const ANSWER_TOOLS = {
+    surface: ['surface/', 'combi/blpo', 'combi/yajilin', 'multicolor/'],
+    number: ['sudoku/1', 'number/1', 'number/10', 'combi/numfl', 'combi/alfl'],
+    loopline: ['line/1', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin', 'combi/hashi', 'combi/rassisillai', 'line/2', 'line/3', 'line/5'],
+    loopedge: ['lineE/1', 'combi/edgex', 'combi/edgexoi', 'combi/edgesub', 'lineE/2', 'lineE/3', 'lineE/6'],
+    wall: ['wall/'],
+    square: ['symbol/square_LL'],
+    circle: ['combi/blwh', 'symbol/circle_M'],
+    tri: ['combi/shaka', 'symbol/tri'],
+    arrow: ['combi/arrowS', 'symbol/arrow_S'],
+    math: ['combi/magnets'],
+    battleship: ['combi/battleship', 'symbol/battleship_B', 'symbol/battleship_B+'],
+    tent: ['combi/tents'],
+    star: ['combi/star', 'symbol/star'],
+    akari: ['combi/akari'],
+    mine: ['combi/mines', 'combi/doublemines']
+  }
 
   // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad a stream
   // of small deltas. Chrome's documented sizes, not measured here.
@@ -278,24 +298,39 @@
     return list
   }
 
-  // The page's pins as this browser saved them, kept saved from here on. `onSaveFailed` is called the first time a save is refused.
+  // A tool for each layer the puzzle's answer check compares that none of `pins` draws.
+  function answerTools (pins) {
+    const pinned = new Set(pins.map(toolKey))
+    const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer])
+      .filter((keys) => !keys.some((key) => pinned.has(key)))
+      .flatMap((keys) => keys.slice(0, 1))
+    return [...new Set(missing)].map(toolOfKey)
+  }
+
+  // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, in
+  // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
+  // the next one more. One that a preset brings is the solver's own from then on. With no answer check there is no `added`, so the same
+  // puzzle sent again with one is given its tools. `onSaveFailed` is called the first time a save is refused.
   function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const readPins = (key) => readStored(key, isSavedState, null, 'pins')
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
-    const saved = readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    const own = readPins(storageKey)
+    const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    const pinned = saved?.pins ?? engine.tabSet()
+    const given = engine.isSetterPage || own?.added ? [] : answerTools(pinned)
+    let added = own?.added ?? (engine.isSetterPage || !engine.getCheckedLayers().length ? undefined : given.map(toolKey))
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
     let unsaved = false
     let failureTold = false
     const load = () => (unsaved ? null : readPins(storageKey))
     function save (state) {
-      const text = JSON.stringify(state)
       try {
-        localStorage.setItem(storageKey, text)
+        localStorage.setItem(storageKey, JSON.stringify({ ...state, added }))
         if (!engine.isSetterPage) {
-          localStorage.setItem(LAST_KEY, text)
+          localStorage.setItem(LAST_KEY, JSON.stringify({ ...state, pins: state.pins.filter((pin) => !added?.includes(toolKey(pin))) }))
         }
         unsaved = false
       } catch (err) {
@@ -307,7 +342,22 @@
         }
       }
     }
-    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), load, save })
+    const seed = () => {
+      const tabSet = engine.tabSet()
+      if (engine.isSetterPage) {
+        return tabSet
+      }
+      const needed = answerTools(tabSet)
+      added &&= needed.map(toolKey)
+      return [...needed, ...tabSet]
+    }
+    const list = createPinList({ tools: engine.listTools(), saved: { ...saved, pins: [...given, ...pinned] }, seed, load, save })
+    const { replace } = list
+    list.replace = (entries, offerUndo) => {
+      const brought = new Set(entries.map(toolKey))
+      added = added?.filter((key) => !brought.has(key))
+      replace(entries, offerUndo)
+    }
     save(list.state())
     window.pinList.list = list
     return list

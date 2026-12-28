@@ -147,19 +147,22 @@
     }
   }
 
+  let pointScale = 1
+  const pointGrowth = () => lineGrowth() * pointScale
+
   // Every `draw_lattice` draws its grid points at a fixed radius, so the radius grows here as a solving mark's width does.
   for (const Grid of [Puzzle_square, Puzzle_hex, Puzzle_tri, Puzzle_pyramid, Puzzle_truncated_square, Puzzle_penrose_P3]) {
     const penpaDrawLattice = Grid.prototype.draw_lattice
     Grid.prototype.draw_lattice = function () {
       const { ctx } = this
       const penpaArc = ctx.arc
-      const arc = (x, y, radius, ...rest) => penpaArc.call(ctx, x, y, radius * lineGrowth(), ...rest)
+      const arc = (x, y, radius, ...rest) => penpaArc.call(ctx, x, y, radius * pointGrowth(), ...rest)
       return withFields(ctx, { arc }, () => penpaDrawLattice.apply(this, arguments))
     }
   }
 
   // How far a square grid's point reaches from its corner; 2.1 is the radius class_square.js draws it at.
-  const squarePointReach = () => pu.mode.grid[1] === '1' && pu.grid_is_square() ? 2.1 * lineGrowth() : 0
+  const squarePointReach = () => pu.mode.grid[1] === '1' && pu.grid_is_square() ? 2.1 * pointGrowth() : 0
 
   function requirePositiveNumber (call, name, value) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
@@ -1080,6 +1083,8 @@
   // How much of the blank half cell Penpa+ draws round a square grid stays in view, null for all of it; `trimmedPx` is what is hidden.
   let keptMarginPx = null
   let trimmedPx = 0
+  // Between a grid point on the outer edge and the end of a trimmed margin.
+  const POINT_AIR_PX = 8
 
   // Read off the givens alone, so nothing the solver draws moves the board.
   function hasGivenOnGridEdge (box) {
@@ -1099,8 +1104,10 @@
       return 0
     }
     const { width, height } = canvas.getBoundingClientRect()
+    const pointReach = squarePointReach()
+    const kept = pointReach ? Math.max(keptMarginPx, pointReach + POINT_AIR_PX) : keptMarginPx
     // Whole pixels, so the canvas stays on the pixel grid.
-    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - Math.max(keptMarginPx, squarePointReach())))
+    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - kept))
   }
 
   // Hides the blank ring and the trimmed margin: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
@@ -2105,6 +2112,15 @@
       return link.slice(link.indexOf('#'))
     },
 
+    // What the ticked answer-check boxes compare (`loopedge`, `number`, ...). Several answers' boxes count only where no One answer box
+    // is ticked, as in the check itself, and a box that leaves givens out compares its layer too. None with no box ticked, where a check compares every layer and so names no one.
+    getCheckedLayers () {
+      boardCanvas()
+      const oneAnswer = pu.answer_check_ticked(false)
+      const kinds = (oneAnswer.length ? oneAnswer : pu.answer_check_ticked(true)).map(Puzzle.answer_box_kind)
+      return [...new Set(kinds.map((kind) => ({ ignoreborder: 'loopedge', ignoreloopline: 'loopline' })[kind] ?? kind))]
+    },
+
     // `ticked` is the id of each ticked box, as Penpa+'s answer check table names them (`sol_*` for One answer, `sol_or_*` for Several
     // answers); `several` is whether the check reads as Several answers, as Penpa+ decides it: no One answer box ticked and one
     // Several box ticked. Nothing ticked is no answer check. `bordersIgnored` is whether the puzzle's version is one whose One
@@ -2916,7 +2932,7 @@
       cropBlankRing()
     },
 
-    // Trims the blank half cell round a square grid to `px`, or to a grid point's reach if that is more; a grid with a given on its outer edge keeps it all.
+    // Trims the blank half cell round a square grid to `px`, or to a grid point's reach and some air if that is more; a grid with a given on its outer edge keeps it all.
     setMarginKept (px) {
       requirePositiveNumber('setMarginKept', 'px', px)
       boardCanvas()
@@ -2991,6 +3007,15 @@
         rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
           .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
+    },
+
+    // How large the grid points are drawn, against the size that grows with the cell.
+    setPointScale (scale) {
+      requirePositiveNumber('setPointScale', 'scale', scale)
+      boardCanvas()
+      pointScale = scale
+      pu.redraw()
+      cropBlankRing()
     },
 
     // In canvas px, 0 with no points drawn.

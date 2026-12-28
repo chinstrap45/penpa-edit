@@ -14,6 +14,8 @@
 
   const { LAST_PUZZLE_KEY } = window.solvePage
   const BOARD_MARGIN_PX = 6
+  // At a phone's cell size a full-size grid point is as heavy as a mark.
+  const POINT_SCALE = 0.65
   const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
@@ -183,6 +185,7 @@
     const stage = part('stage')
     const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
     boardView.mount(board, part('keys'), stage, numbers.show)
+    engine.setPointScale(POINT_SCALE)
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
     mountTouch(board, numbers.shownCells)

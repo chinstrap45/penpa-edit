@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, DESK_SIZE } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, openPhoneOnBoard, phoneLink, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -198,10 +198,10 @@ describe('a second tap on the mode in use', () => {
     assert.equal(await spoken(page, 'Digits'), 'Digits', 'a mode not in use names itself alone')
   })
 
-  it('opens the colours of Digits, and choosing one brings the keys back with the strip in that colour', async (t) => {
+  it('opens the colours of Digits, and choosing one brings the keys back with a mark of that colour', async (t) => {
     const page = await open(t, ['Digits', 'Shade'])
     await pick(page, 'Digits')
-    const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node).backgroundColor, node.classList.contains('is-open')])
+    const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node.querySelector('.ph-colour')).backgroundColor, node.classList.contains('is-open')])
     await mode(page, 'Digits').tap()
     await settleTo(() => spoken(page, 'Digits'), 'Digits, tap for the keys')
     assert.equal((await strip())[1], true, 'the arrow is turned')
@@ -253,6 +253,9 @@ describe('the keys and modes', () => {
             assert.equal(layout.keys.length, 12, where)
             assert.equal(columnsOf(layout.modes), columns, where)
             checkLayout(layout, where)
+            const all = [...layout.keys, ...layout.modes]
+            const [before, after] = [Math.min(...all.map(({ left }) => left)), 412 - Math.max(...all.map(({ right }) => right))]
+            assert.ok(Math.abs(before - after) <= 1, `${where}: ${before} px before the keys and ${after} after the modes`)
             assert.deepEqual([layout.pictureless, layout.cutNames], [[], []], `${where}: each mode has its picture whole and no name is cut`)
             if (name === '9x9') {
               assert.deepEqual(layout.nameless, [], `${where}: every name has room`)
@@ -375,6 +378,22 @@ describe('a tool in use that is not pinned', () => {
     await settleTo(() => page.evaluate(() => window.pinList.list.length), 3)
     await pick(page, names[0])
     assert.deepEqual(await modeNames(page), [...names.slice(0, 2), names[8]])
+  })
+})
+
+describe('a puzzle with an answer check', () => {
+  it('opens with an edge tool in front of the pins last used, which a tap picks, and which stays gone once unpinned', async (t) => {
+    const link = await phoneLink(browser(), { checks: ['sol_loopedge_exact'] })
+    const page = await openPhoneOnBoard(t, browser(), link, { setup: withLastPins(['Shade', 'Digits']) })
+    await useTool(page, 'Shade')
+    await settleTo(() => modeNames(page), ['Edges', 'Shade', 'Digits'])
+    await pick(page, 'Edges')
+    const right = await page.evaluate(() => engine.getTool())
+    assert.deepEqual([right.mode, right.submode], ['lineE', '1'])
+    await unpin(page, 'Edges')
+    await page.reload()
+    await page.evaluate(() => window.phoneReady)
+    await settleTo(async () => (await page.evaluate(() => window.pinList.list.snapshot().map(({ mode }) => mode))), ['surface', 'sudoku'])
   })
 })
 

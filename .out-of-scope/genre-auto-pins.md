@@ -3,6 +3,9 @@
 The solve page does not pick or offer a pin preset from the puzzle's genre when a link opens with no pins, and the Setter
 page does not suggest answer-check layers from the genre.
 
+One exception (Chris, 2026-12-28): the first time a puzzle opens, a tool its answer check needs and the pins lack is pinned in front of
+them. That reads the answer check, not genre tags.
+
 ## Why this is out of scope
 
 The pins are already one step away. The preset list in `docs/ui/preset-list.js` groups its presets by genre, and its

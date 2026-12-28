@@ -101,7 +101,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
     --ph-tall: calc((100cqh - var(--ph-over-keys) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
     --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-parting) - (1 + var(--ph-mode-columns)) * var(--ph-gap)) / (3 + var(--ph-mode-columns))), 1px);
     box-sizing: border-box; height: calc(100cqh - var(--ph-over-keys)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
-    display: flex; align-items: center; justify-content: space-evenly; gap: var(--ph-parting);
+    display: flex; align-items: center; justify-content: center; gap: var(--ph-parting);
 }
 .ph-play:has(.ph-modes[data-columns="2"]) { --ph-mode-columns: 2; }
 .ph-pad, .ph-choice-keys, .ph-modes { display: grid; grid-auto-rows: var(--ph-key); gap: var(--ph-gap); }
@@ -159,6 +159,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-mode[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
 .ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
 .ph-strip svg { width: auto; height: 100%; }
+.ph-colour { box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid var(--ph-ink); border-radius: 50%; }
 .ph-strip .ph-arrow { stroke-width: 2.2; }
 .ph-strip.is-open .ph-arrow { transform: rotate(180deg); }
 :is(.ph-modes .ui-undo-bar > span, .ui-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -361,4 +362,4 @@ fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 
 
 .boot-failure-panel { padding: 24px; }
 /* Dev's chip would cover the bar's Menu. */
-html .dev-chip { bottom: calc(var(--ph-bar) + 2px); }
+html .dev-chip { right: calc(var(--ph-safe-right) + 2px); bottom: calc(var(--ph-bar) + var(--ph-safe-bottom) + 2px); }

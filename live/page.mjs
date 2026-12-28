@@ -422,14 +422,16 @@ export function useCompositeInPage (submode) {
   pu.subcombimode(submode)
 }
 
-export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
+export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [], checks = [], points = false }) {
   create_newboard(undefined, { ...newgrid_form(), size1: size, size2: rows, space: Array(4).fill(outsideClues.length ? 1 : 0) })
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
   pu.share_info.title = title
   pu.share_info.author = author
   pu.share_info.rules = rules
   UserSettings.tab_settings = tabs
-  const url = pu.maketext_solve()
+  if (points) pu.mode.grid[1] = '1'
+  pu.answer_check = new Set(checks)
+  const url = checks.length ? pu.maketext_solve_solution() : pu.maketext_solve()
   return url.slice(url.indexOf('#'))
 }
 

@@ -7,7 +7,7 @@
   const { el, undoBar } = window.uiKit
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
-  const { inkOn, styleSample } = window.stylePictures
+  const { styleSample } = window.stylePictures
   const { toolPicture, toolName, penpaName, wrappingName } = window.toolPictures
 
   const PLACES = 8
@@ -97,8 +97,7 @@
       bar.classList.toggle('is-on-white', Boolean(style?.sample))
       bar.innerHTML = `${style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''}${ARROW}`
       if (style?.swatch) {
-        bar.style.background = style.swatch
-        bar.style.color = inkOn(style.swatch)
+        bar.prepend(el('span', { class: 'ph-colour', style: `background:${style.swatch}` }))
       }
       return bar
     }
