@@ -2735,8 +2735,8 @@
       return true
     },
 
-    // A finger that is lifted where it landed. It marks the nearest place the tool in use can mark, where a press that may become a
-    // drag has Penpa+'s own areas round an edge and a corner. Returns false, marking nothing, while the solver's pause covers the board.
+    // A finger lifted where it landed, by the Tap rule (GLOSSARY.md). Returns false, marking nothing, while the solver's pause covers
+    // the board.
     tapBoard ({ x, y }) {
       boardCanvas()
       if (engine.getTimer().covered) {

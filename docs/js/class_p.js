@@ -147,8 +147,8 @@ const FINGER_TOOLS = {
   // The second colour is the setting's.
   edgexoi: { draws_line: true, marks: [cellShade('yellow', 7), cellShade('second-colour', null), edgeCross('lineE')] }
 }
-// What a finger's tap marks in the tools whose `type_set` also has places that only a drag uses, or that a tap does nothing on.
-const TAP_MARKS = { linex: ['edge'], edgex: ['edge'], linedir: ['edge'], edgexoi: ['cell', 'edge'] }
+// Where a finger's tap marks in the tools whose `type_set` also has places that only a drag uses, or that a tap does nothing on.
+const TAP_PLACES = { linex: ['edge'], edgex: ['edge'], linedir: ['edge'], edgexoi: ['cell', 'edge'] }
 // In cells: a dragged finger this near a corner or an edge passes over it.
 const FINGER_PASSES_OVER = 0.3
 
@@ -3878,15 +3878,9 @@ class Puzzle {
     return this.nearest_on_grid(x, y, { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges] }[mark.at])
   }
 
-  // caneff: the point a finger's tap at x, y marks: of all the tool can mark, the nearest. On a square grid that splits a cell in 4 by 4:
-  // the middle 2 by 2 is the cell, a quarter in a corner is that corner, and the rest is the nearest edge.
+  // caneff: the point a finger's tap at x, y marks, of all the tool can mark the nearest: the Tap rule (GLOSSARY.md)
   tap_point (x, y) {
-    if (this.finger_mark()) {
-      return this.finger_point('down_left', x, y)
-    }
-    const types = this.tap_types()
-    const takes_cells = types.some((type) => this.types[0].includes(type))
-    return this.nearest_on_grid(x, y, types, takes_cells)
+    return this.finger_mark() ? this.finger_point('down_left', x, y) : this.nearest_on_grid(x, y, this.tap_types(), true)
   }
 
   tap_types () {
@@ -3897,8 +3891,8 @@ class Puzzle {
       (edit_mode === 'combi' && submode === 'star' && this.starbattle_dots === STAR_DOTS_DISABLED)) {
       return cells
     }
-    const marks = edit_mode === 'combi' && TAP_MARKS[submode]
-    return marks ? marks.flatMap((mark) => ({ cell: cells, edge: edges })[mark]) : this.type
+    const places = edit_mode === 'combi' && TAP_PLACES[submode]
+    return places ? places.flatMap((place) => ({ cell: cells, edge: edges })[place]) : this.type
   }
 
   // caneff: a finger put down and lifted at one place; `num` is what `tap_point` gave.
@@ -3914,7 +3908,7 @@ class Puzzle {
   }
 
   // Leaves out the ring of cells round a square grid that Penpa+ never draws, which a finger on the frame can be nearest to, unless
-  // `with_ring`: a tool that marks cells can mark those.
+  // `with_ring`.
   nearest_on_grid (x, y, types, with_ring = false) {
     let nearest = -1
     let least = Infinity
@@ -3945,7 +3939,7 @@ class Puzzle {
       this.first = num
       this.drawing_mode = before_drag
       if (draws_line) {
-        this.last = this.tapped ?? this.finger_line_start(x, y)
+        this.last = this.finger_line_start(x, y)
       } else if (mark.drags_end) {
         this.drawing_mode = this.is_spared_given(num) ? -1 : before_drag
         Object.assign(this, { last: num, lastx: x, lasty: y })
@@ -5638,10 +5632,12 @@ class Puzzle {
           if (this.ondown_key === 'mousedown') { // do only star when on laptop
             this.re_combi_star_reduced(num)
           } else {
-            if (this.starbattle_dots === STAR_DOTS_DISABLED) {
-              num = this.tapped ?? this.coord_p_edgex_star(x, y, 0)
+            if (this.tapped !== null) {
+              num = this.tapped
+            } else if (this.starbattle_dots === STAR_DOTS_DISABLED) {
+              num = this.coord_p_edgex_star(x, y, 0)
             } else if (this.starbattle_dots === STAR_DOTS_LOW) {
-              num = this.tapped ?? this.coord_p_edgex_star(x, y, 0.2)
+              num = this.coord_p_edgex_star(x, y, 0.2)
             }
             this.re_combi_star(num) // Behave as normal when ipad and phone
           }

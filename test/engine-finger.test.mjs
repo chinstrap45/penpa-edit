@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
-import { EDGES_ONLY, SAMPLES, tapLanding } from './tap-rule.mjs'
+import { PLACES, SAMPLES, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -270,9 +270,11 @@ describe('a finger in a tool with more than one mark', () => {
     assert.deepEqual(marksAfter('battleship', [{ given: { at: [2, 2], symbol: [2, 'battleship_B', 2] } }, drag, at([2, 2])]), [{}, {}, {}], 'no ship end either')
   })
 
-  it('puts no × of Edges + inside / outside on an edge line, as Penpa+ does', () => {
-    const [drawn, , tapped] = marksAfter('edgexoi', [at([1.5, 1.5], [1.5, 2.5]), choose('edge-cross'), at([1.6, 2])])
-    assert.deepEqual(tapped, drawn)
+  it('puts no × of Edges + inside / outside or of Edges + × on an edge line, as Penpa+ does', () => {
+    for (const [submode, mark] of [['edgexoi', 'edge-cross'], ['edgexoi', 'combo'], ['edgex', 'combo']]) {
+      const [drawn, , tapped] = marksAfter(submode, [at([1.5, 1.5], [1.5, 2.5]), choose(mark), at([1.6, 2])])
+      assert.deepEqual([Object.keys(drawn.lineE), tapped], [['1.5,1.5 1.5,2.5'], drawn], `${submode} ${mark}`)
+    }
   })
 
   it('takes the dots round a cell away with a mine, in the same undo step, as Penpa+ does', () => {
@@ -315,8 +317,9 @@ function tapOver ({ tool: [mode, submode], samples, settings }) {
   })
 }
 
-// Runs in the engine: on a board of each grid type, taps with each Composite tool that marks both cells and edges, a little nearer the
-// middle cell's centre than half way to its nearest edge and a little farther. Returns the taps that marked the other place, or none.
+// Runs in the engine: on a board of each grid type, taps a little nearer the middle cell's centre than half way to its nearest edge and
+// a little farther, with the Composite tools that mark cells and edges, and with two that mark edges alone. Returns the taps that marked
+// anything but the cell and then the edge, or with those two the edge each time.
 function tapHalfWay () {
   const wrong = []
   for (const gridtype of Object.keys(penpa_modes)) {
@@ -360,15 +363,14 @@ function tapBulb (offset) {
 }
 
 describe('a finger\'s tap', () => {
-  const [EVERY_PLACE, CELL_OR_EDGE, CELL_ONLY] = [['cell', 'edge', 'corner'], ['cell', 'edge'], ['cell']]
   const [HIGH, LOW, OFF] = [1, 2, 3].map((dots) => ({ starbattle_dots: dots }))
   const ON_EDGES = { draw_edges: true }
   const CASES = [
-    ...['linex', 'edgex', 'linedir'].map((submode) => [['combi', submode], EDGES_ONLY]),
-    ...['tents', 'akari', 'yajilin', 'edgexoi'].map((submode) => [['combi', submode], CELL_OR_EDGE]),
-    [['combi', 'star'], EVERY_PLACE, HIGH], [['combi', 'star'], EVERY_PLACE, LOW], [['combi', 'star'], CELL_ONLY, OFF],
-    [['combi', 'mines'], EVERY_PLACE], [['combi', 'doublemines'], EVERY_PLACE],
-    [['sudoku', '1'], CELL_ONLY], [['sudoku', '1'], CELL_OR_EDGE, ON_EDGES], [['number', '1'], EVERY_PLACE, ON_EDGES], [['symbol', 'circle_L'], EVERY_PLACE, ON_EDGES]
+    ...['linex', 'edgex', 'linedir'].map((submode) => [['combi', submode], PLACES.edge]),
+    ...['tents', 'akari', 'yajilin', 'edgexoi'].map((submode) => [['combi', submode], PLACES.cellOrEdge]),
+    [['combi', 'star'], PLACES.every, HIGH], [['combi', 'star'], PLACES.every, LOW], [['combi', 'star'], PLACES.cell, OFF],
+    [['combi', 'mines'], PLACES.every], [['combi', 'doublemines'], PLACES.every],
+    [['sudoku', '1'], PLACES.cell], [['sudoku', '1'], PLACES.cellOrEdge, ON_EDGES], [['number', '1'], PLACES.every, ON_EDGES], [['symbol', 'circle_L'], PLACES.every, ON_EDGES]
   ]
   for (const [tool, places, settings = {}] of CASES) {
     it(`${tool.join(' ')} ${JSON.stringify(settings)}: marks ${places.join(', ')}, each where the finger is on it, wherever in the cell`, () => {
@@ -377,12 +379,13 @@ describe('a finger\'s tap', () => {
     })
   }
 
-  it('marks the cell nearer its centre than half way to the edge, on every grid type', () => {
+  it('marks the cell nearer its centre than half way to the edge on every grid type, and the edge there with a tool that marks no cell', () => {
     assert.deepEqual(inEngine(loadEngine(), tapHalfWay), [])
   })
 
-  it('marks a cell just outside the frame, which a tool that marks cells can', () => {
+  it('marks a cell just outside the frame with Combo, and an edge between two such cells', () => {
     assert.deepEqual(marksAfter('blwh', [choose('combo'), at([-1, 2])])[1], { symbol: { '-1,2': [1, 'circle_M', 2] } })
+    assert.deepEqual(marksAfter('edgex', [at([-1, 2.5])]), [{ lineE: { '-1,2.5': 98 } }])
   })
 
   it('clears a thermometer from anywhere in its bulb\'s cell', () => {
@@ -393,6 +396,8 @@ describe('a finger\'s tap', () => {
     const row = (start) => at([start, 1], [2, 1], [3, 1])
     assert.deepEqual(marksAfter('linex', [row(1.15)]), [{ line: { '1,1 2,1': 3, '2,1 3,1': 3 } }])
     assert.deepEqual(marksAfter('linex', [row(1.4)]), [{ line: { '1.5,1': 98 } }], 'one that starts on an edge puts its × there alone')
+    const [tapped, dragged] = marksAfter('linex', [at([5, 5.2]), row(1.15)])
+    assert.deepEqual(dragged, { line: { ...tapped.line, '1,1 2,1': 3, '2,1 3,1': 3 } }, 'nor in the drag after it')
   })
 })
 

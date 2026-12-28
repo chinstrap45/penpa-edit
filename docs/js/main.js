@@ -283,7 +283,7 @@ onload = async function() {
         }
     };
 
-    // caneff: a finger's tap at a place on the page, which marks the nearest place the tool in use can.
+    // caneff: a finger's tap at a place on the page.
     tapOnBoard = function(pageX, pageY) {
         const { x, y } = coord_point({ pageX, pageY });
         const num = pu.tap_point(x, y);
