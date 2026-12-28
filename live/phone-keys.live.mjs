@@ -8,7 +8,7 @@ import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, l
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
-/* global engine, Puzzle, pu */
+/* global engine */
 
 const browser = useBrowser()
 const open = (t, names, options) => openModes(t, browser(), names, options)
@@ -383,6 +383,7 @@ describe('with no pins, the modes', () => {
     setup: (context) => context.addInitScript((stored) => localStorage.setItem('chinstrap.pins-last', stored), JSON.stringify({ pins: pins.map(toolOf), colours: {} }))
   })
   const linkOf = new Map()
+  const EVERY_LAYER = ['surface', 'number', 'loopline', 'loopedge', 'wall', 'square', 'circle', 'tri', 'arrow', 'math', 'battleship', 'tent', 'star', 'akari', 'mine'].map((layer) => `sol_${layer}`)
   const CHECKS = [
     [['sol_loopedge_exact'], ['Edges']],
     [['sol_or_loopline', 'sol_or_number'], ['Line', 'Digits', 'Number']],
@@ -390,7 +391,7 @@ describe('with no pins, the modes', () => {
     [[], []]
   ]
   before(async () => {
-    for (const [checks] of CHECKS) linkOf.set(checks.join(), await phoneLink(browser(), { checks }))
+    for (const checks of [...CHECKS.map(([ticked]) => ticked), EVERY_LAYER]) linkOf.set(checks.join(), await phoneLink(browser(), { checks }))
   })
 
   it('are the tools that draw what the answer check compares, and the tool in use', async (t) => {
@@ -408,13 +409,10 @@ describe('with no pins, the modes', () => {
   })
 
   it('have a tool for every layer an answer check can compare', async (t) => {
-    const page = await openChecking(t, ['sol_loopedge_exact'])
-    const missing = await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => !id.includes('ignore')).filter((id) => {
-      pu.answer_check = new Set([id])
-      engine.setTool({ mode: 'special', submode: 'thermo' })
-      return !window.modeColumn.answerTools(engine.listTools()).length
-    }))
-    assert.deepEqual(missing, [])
+    const page = await openChecking(t, EVERY_LAYER)
+    const [layers, tools] = await page.evaluate(() => [engine.getCheckedLayers(), window.modeColumn.answerTools(engine.listTools()).map(window.toolGuide.toolKey)])
+    assert.equal(layers.length, EVERY_LAYER.length)
+    assert.deepEqual(tools, ['surface/', 'sudoku/1', 'number/1', 'line/1', 'lineE/1', 'wall/', 'symbol/square_LL', 'combi/blwh', 'combi/shaka', 'combi/arrowS', 'combi/magnets', 'combi/battleship', 'combi/tents', 'combi/star', 'combi/akari', 'combi/mines'])
   })
 })
 
