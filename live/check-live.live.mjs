@@ -81,8 +81,7 @@ test('a mismatch at the root or under /dev/ names the file and the site', async 
   const root = pathToFileURL(`${out}/`)
   const good = await serve(t, {}, root)
   assert.deepEqual(await checkFiles({ sites: sitesOf(good, root), waitSeconds: 0 }), [])
-  const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old', 'dev/penpa-redirect.user.js': null }, root)
-  // The dev Redirect script is no file of the site, so its 404 is not reported.
+  const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old' }, root)
   assert.deepEqual(await checkFiles({ sites: sitesOf(bad, root), waitSeconds: 0 }),
     ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs'])
 })

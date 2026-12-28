@@ -57,10 +57,6 @@ describe('the site builder', () => {
     assert.deepEqual(names('phone-manifest.json'), { name: 'An app', short_name: 'App', start_url: 'phone.html' })
   })
 
-  it('makes no Redirect script, which has its home in sudokupad-scripts', () => {
-    assert.equal(built.has('dev/penpa-redirect.user.js'), false)
-  })
-
   it('refuses a dev page with no <head> to mark noindex, naming it', () => {
     const dev = tree({ 'docs/bare.html': '<p>bare</p>\n' })
     const run = build(sample('prod'), dev)
@@ -68,7 +64,7 @@ describe('the site builder', () => {
     assert.match(run.stderr, /bare\.html: no <head>/)
   })
 
-  it('builds from the repo\'s own tree', () => {
+  it('builds from the repo\'s own tree, with no dev copy of the Redirect script', () => {
     const run = build(REPO, REPO)
     assert.equal(run.status, 0, run.stderr)
     assert.equal(run.read('solve.html'), readFileSync(join(REPO, 'docs/solve.html'), 'utf8'))
