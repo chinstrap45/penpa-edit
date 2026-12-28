@@ -310,11 +310,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   it('shows an X in the highlighted column whole, redraws no label while the X stays, and closes the opening on Undo and on a second press (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
-    // The default grey, lighter than the X, so a number drawn over the X would show.
-    await saveSetting(page, 'coordinatesInk', undefined)
     await saveSetting(page, 'coordinatesHighlight', '#ffd0d0')
-    await page.reload()
-    await waitForDesk(page)
     await showTheme(page, 'dark')
     const shot = async () => shotHash(page, await page.evaluate(() => { const r = document.querySelector('.ui-coordinates-on').getBoundingClientRect(); return { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.width) - 1, height: Math.floor(r.height) - 1 } }))
     await useTool(page, { mode: 'lineE', submode: '4' })
@@ -348,9 +344,31 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
+  it('shows an X whole over a number of two digits, whose ink its arms cross, in the default grey (#1230)', async () => {
+    const { context, page } = await openBoard({ columns: 10, rows: 5, ring: 0 })
+    await saveSetting(page, 'coordinatesInk', undefined)
+    await page.reload()
+    await waitForDesk(page)
+    await showTheme(page, 'dark')
+    await zoomIn(page)
+    // To the board's right end, with its top edge at rest.
+    await page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); body.scrollTo(body.scrollWidth, 0) })
+    await afterChange(page)
+    const cross = await page.evaluate(() => {
+      const cell = pu.point[pu.centerlist[9]]
+      const at = { x: cell.x, y: cell.y - pu.size / 2 }
+      const canvas = pu.canvas.getBoundingClientRect()
+      return { name: 'top', id: pu.point.findIndex((p) => Math.abs(p.x - at.x) < 1 && Math.abs(p.y - at.y) < 1), x: canvas.left + at.x, y: canvas.top + at.y, cell: pu.size }
+    })
+    await putCrosses(page, [cross])
+    await assertCrossesShow(page, [cross], 'over 10')
+    await context.close()
+  })
+
   it('draws the gutter bands of a scrolled board as with no X, over a number\'s own place or a number hidden in a corner (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
-    await showTheme(page, 'dark')
+    // Not dark, whose black band would hide a number multiplied onto it.
+    await showTheme(page, 'light')
     await zoomIn(page)
     const scrollBy = async (x, y) => {
       await page.evaluate(([x, y]) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollBy(x, y) }, [x, y])
