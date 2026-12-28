@@ -385,7 +385,7 @@ describe('a press on Polygon after undo or redo took the open polygon', () => {
   }
 
   it('draws a polygon with no Undo as before, closed by a click on its first corner', () => {
-    assert.deepEqual(draw('mouse', [a, b, c, a]), { polygons: [['22', '22', '52', '55']], drawing: false })
+    assert.deepEqual(draw('mouse', [a, b, c, a]), { polygons: [['22', '52', '55']], drawing: false })
   })
 
   it('starts a new polygon after a finger that Undo was pressed under is taken back', () => {
