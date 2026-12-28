@@ -457,6 +457,8 @@ describe('the save of a long history', () => {
   it('keeps the blocks of the first tab whose head lands over the second one while that one clears up', async (t) => {
     const page = await openLong(t)
     const second = await openSecond(page)
+    // A change, or the first tab leaves the second one's newer save alone. Its second save names the blocks the first one stored.
+    await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
     await saveNow(page)
     await untilSeen(second, page)
@@ -488,6 +490,8 @@ describe('the save of a long history', () => {
       window.goOn()
       await window.lateSave
     })
+    const lateHead = await page.evaluate((key) => localforage.getItem(key), await headKey(page))
+    assert.equal(Object.values(lateHead.stacks).some(({ chunks }) => chunks.length > 0), true, 'the late head names blocks')
     await second.evaluate(async () => {
       window.goOn()
       await window.itsSave
