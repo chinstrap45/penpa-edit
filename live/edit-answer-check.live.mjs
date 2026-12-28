@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { cellPixel, clickCell, pointPixel } from './replay.mjs'
+import { cellPixel, clickCell, placePixels } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
 
@@ -407,7 +407,8 @@ describe('the Setter page\'s Answer check card', () => {
     await page.mouse.move(to.x, to.y, { steps: 5 })
     await page.mouse.up()
   }
-  const corner = (cell, n) => page.evaluate(([cell, n]) => pu.point[pu.centerlist[cell]].surround[n], [cell, n])
+  // The two ends of a cell's top edge.
+  const topEdge = (cell) => placePixels(page, [{ cell, dx: -0.5, dy: -0.5 }, { cell, dx: 0.5, dy: -0.5 }])
   const between = async (a, b) => {
     const [from, to] = [await cellPixel(page, a), await cellPixel(page, b)]
     return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
@@ -427,7 +428,7 @@ describe('the Setter page\'s Answer check card', () => {
   }
   async function edge (cell, style) {
     await setTool(page, { mode: 'lineE', submode: '1', style })
-    await drag(await pointPixel(page, await corner(cell, 0)), await pointPixel(page, await corner(cell, 1)))
+    await drag(...await topEdge(cell))
   }
   async function cross (mode) {
     await setTool(page, { mode, submode: '4' })
@@ -511,14 +512,14 @@ describe('the Setter page\'s Answer check card', () => {
       () => cellPixel(page, SHADED_CELL),
       () => between(4, 5),
       async () => {
-        const [from, to] = [await pointPixel(page, await corner(10, 0)), await pointPixel(page, await corner(10, 1))]
+        const [from, to] = await topEdge(10)
         return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
       }
     ]
     assert.equal(await page.locator('.ui-mark-outline').count(), 0)
     await showButton().click()
     await settleTo(() => outlinesAgainst(marks), true)
-    const cell = await page.evaluate(() => pu.size)
+    const [{ cellSize: cell }] = await placePixels(page, [{ cell: 0 }])
     const sizes = await page.locator('.ui-mark-outline').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect())
       .map(({ width, height }) => [width, height]))
     assert.equal(sizes.filter(([width, height]) => Math.min(width, height) < cell / 2).length, 2, 'the line and the edge are outlined thin')
@@ -548,23 +549,21 @@ describe('the Setter page\'s Answer check card', () => {
     await onSolution()
     await shade(SHADED_CELL, 2)
     await showButton().click()
-    // Read from the engine's own places, which a flip moves the mark among.
-    const mark = [() => page.evaluate(() => {
-      const { left, top } = document.getElementById('canvas').getBoundingClientRect()
-      const { x, y } = pu.point[Object.keys(pu.pu_a.surface)[0]]
-      return { x: left + x, y: top + y }
-    })]
+    // A flip keeps each cell's place in the list of cells.
+    const mark = [() => cellPixel(page, SHADED_CELL)]
     await settleTo(() => outlinesAgainst(mark), true)
-    const before = await mark[0]()
+    const unflipped = await mark[0]()
     await page.evaluate(() => engine.transform('flipHorizontal'))
-    assert.notDeepEqual(await mark[0](), before, 'the flip moved the mark')
+    assert.notDeepEqual(await mark[0](), unflipped, 'the flip moved the mark')
     await settleTo(() => outlinesAgainst(mark), true, 'flipped')
     await page.getByRole('button', { name: 'Zoom in' }).click()
     await settleTo(() => outlinesAgainst(mark), true, 'zoomed')
-    const zoomed = await mark[0]()
-    await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
-    assert.notDeepEqual(await mark[0](), zoomed, 'the gutter moved the board')
-    await settleTo(() => outlinesAgainst(mark), true, 'with the gutter changed')
+    for (let i = 0; i < 4; i++) {
+      const before = await mark[0]()
+      await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
+      assert.notDeepEqual(await mark[0](), before, 'the gutter moved the board')
+      await settleTo(() => outlinesAgainst(mark), true, `with the gutter changed ${i + 1} times`)
+    }
   })
 
   it('switches Show by keyboard, says whether it is on, and leaves the puzzle as it was', async () => {
@@ -615,6 +614,7 @@ describe('the Cards menu on the solve page', () => {
     try {
       assert.equal((await readCardsMenu(solve.page)).some((item) => item.name === 'Answer check'), false)
       assert.equal(await solve.page.getByRole('region', { name: 'Answer check' }).count(), 0)
+      await assert.rejects(solve.page.evaluate(() => engine.getUncheckedMarks()), /getUncheckedMarks/)
     } finally {
       await solve.context.close()
     }

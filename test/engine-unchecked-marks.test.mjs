@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
-/* global create_newboard, pu, Puzzle */
+/* global create_newboard, pu */
 
 // One of each kind of mark on the Solution layer: `counted` are those no ticked box compares, `compared` those one does.
 function board () {
@@ -51,11 +51,14 @@ const sorted = (marks) => marks.map(([layer, key]) => `${layer} ${key}`).sort()
 
 function unchecked (ticked) {
   const engine = loadEngine()
-  return inEngine(engine, ({ source, ticked }) => {
-    const marks = new Function(`return (${source})`)()()
-    pu.answer_check = new Set(ticked)
-    return { marks, unchecked: pu.unchecked_marks() }
-  }, { source: board.toString(), ticked })
+  const marks = inEngine(engine, board)
+  return {
+    marks,
+    unchecked: inEngine(engine, (ticked) => {
+      pu.answer_check = new Set(ticked)
+      return pu.unchecked_marks()
+    }, ticked)
+  }
 }
 
 describe('the marks the answer check skips', () => {
@@ -83,10 +86,75 @@ describe('the marks the answer check skips', () => {
     assert.deepEqual(unchecked(['sol_or_surface', 'sol_or_surface_exact']).unchecked, [])
   })
 
+  it('leave out a line and an edge under their exact options', () => {
+    const { marks, unchecked: got } = unchecked(['sol_loopline', 'sol_loopline_exact', 'sol_loopedge', 'sol_loopedge_exact'])
+    // Exact styles read a key of two points only, so an × on one point stays.
+    assert.deepEqual(sorted(got), sorted(marks.counted.filter(([store, key]) => store.startsWith('line') && !key.includes(','))))
+  })
+
+  it('count the marks of a layer whose only ticked box is an ignore rule', () => {
+    for (const [box, store] of [['sol_ignoreloopline', 'line'], ['sol_ignoreborder', 'lineE']]) {
+      const { marks, unchecked: got } = unchecked([box])
+      assert.deepEqual(sorted(got), sorted(marks.counted.filter(([layer]) => layer === store)), box)
+    }
+  })
+
+  const onBoard = (run, given) => {
+    const engine = loadEngine()
+    inEngine(engine, () => {
+      create_newboard('square', { size1: 6, size2: 6, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
+      pu.redraw()
+    })
+    return inEngine(engine, run, given)
+  }
+
+  it('leave out a corner note the tight fit tag compares', () => {
+    const got = onBoard(() => {
+      pu.user_tags = ['tightfit']
+      pu.pu_a.numberS[pu.centerlist[0]] = ['3', 2]
+      pu.answer_check = new Set(['sol_number'])
+      return pu.unchecked_marks()
+    })
+    assert.deepEqual(got, [])
+  })
+
+  it('tell a mine from a lightbulb by its value', () => {
+    const got = onBoard((box) => {
+      pu.pu_a.symbol[pu.centerlist[0]] = [3, 'sun_moon', 2]
+      pu.pu_a.symbol[pu.centerlist[1]] = [4, 'sun_moon', 2]
+      pu.answer_check = new Set([box])
+      return pu.unchecked_marks()
+    }, 'sol_akari')
+    assert.deepEqual(got, [])
+  })
+
+  it('leave out a cell whose candidates were all taken off', () => {
+    const got = onBoard(() => {
+      pu.pu_a.number[pu.centerlist[0]] = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2, '7']
+      pu.pu_a.number[pu.centerlist[1]] = [[1, 1, 0, 0, 0, 0, 0, 0, 0, 0], 2, '7']
+      pu.answer_check = new Set(['sol_number'])
+      return { unchecked: pu.unchecked_marks(), second: String(pu.centerlist[1]) }
+    })
+    assert.deepEqual(got.unchecked, [['number', got.second]])
+  })
+
+  it('leave out shading whose borders the Edges check reads under a region tag', () => {
+    const got = onBoard(() => {
+      pu.user_tags = ['fillomino']
+      const [across, beside, below] = [pu.centerlist[0], pu.centerlist[1], pu.centerlist[6]]
+      pu.pu_a.surface[across] = 1
+      pu.pu_a.surface[beside] = 2
+      pu.pu_a.surface[below] = 5
+      pu.answer_check = new Set(['sol_surface', 'sol_loopedge'])
+      return pu.unchecked_marks()
+    })
+    assert.deepEqual(got, [])
+  })
+
   it('can be taken off a right solve, while a compared one cannot, with One answer', () => {
     const engine = loadEngine()
-    const wrong = inEngine(engine, ({ source, ticked }) => {
-      const marks = new Function(`return (${source})`)()()
+    const marks = inEngine(engine, board)
+    const wrong = inEngine(engine, ({ marks, ticked }) => {
       pu.answer_check = new Set(ticked)
       const answer = JSON.stringify(pu.make_solution())
       const solvesWithout = ([layer, key]) => {
@@ -100,7 +168,7 @@ describe('the marks the answer check skips', () => {
         counted: marks.counted.filter((mark) => !solvesWithout(mark)),
         compared: marks.compared.filter(solvesWithout)
       }
-    }, { source: board.toString(), ticked: AND })
+    }, { marks, ticked: AND })
     assert.deepEqual(wrong, { counted: [], compared: [] })
   })
 })

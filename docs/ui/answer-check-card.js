@@ -82,11 +82,9 @@
     // The layer list stays as the setter left it, except that a warning not there at the last drawing opens it.
     let isListOpen = false
     let warned = new Set()
-    // Whether the skipped marks are outlined on the board.
-    let isShowing = false
+    let isOutlineOn = false
 
-    const readOutlines = () => engine.getUncheckedMarks()
-    const signatureOf = () => JSON.stringify([engine.getDrawnLayers(), engine.getAnswerCheck(), engine.getUncheckedMarks().length])
+    const readState = () => ({ drawn: engine.getDrawnLayers(), check: engine.getAnswerCheck(), unchecked: engine.getUncheckedMarks().length })
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
@@ -171,18 +169,17 @@
     }
 
     function uncheckedLine (count) {
-      const button = el('button', { type: 'button', class: 'ui-answer-show', 'aria-pressed': String(isShowing), 'data-place': 'show' }, ['Show'])
+      const button = el('button', { type: 'button', class: 'ui-answer-show', 'aria-pressed': String(isOutlineOn), 'data-place': 'show' }, ['Show'])
       button.addEventListener('click', () => {
-        isShowing = !isShowing
+        isOutlineOn = !isOutlineOn
         render()
       })
       const text = count === 1 ? "1 mark on the Solution layer isn't checked" : `${count} marks on the Solution layer aren't checked`
       return el('div', { class: 'ui-answer-unchecked' }, [el('span', {}, [text]), button])
     }
 
-    function render () {
-      const check = engine.getAnswerCheck()
-      const drawn = engine.getDrawnLayers()
+    function render (read = readState()) {
+      const { drawn, check, unchecked } = read
       if (check.ticked.length > 0) {
         several = check.several
       }
@@ -220,9 +217,8 @@
         isListOpen = !list.open
       })
       const focused = document.activeElement?.dataset?.place
-      drawnSignature = signatureOf()
-      const unchecked = engine.getUncheckedMarks().length
-      window.boardView.showOutlines(isShowing ? readOutlines : null)
+      drawnSignature = JSON.stringify(read)
+      window.boardView.showOutlines(isOutlineOn ? engine.getUncheckedMarks : null)
       card.body.replaceChildren(
         el('div', { class: 'ui-answer-switch', role: 'group', 'aria-label': 'How many answers' }, [switchButton('One answer', false), switchButton('Several answers', true)]),
         el('p', { class: 'ui-answer-hint' }, [several ? HINTS.several : HINTS.one]),
@@ -244,8 +240,9 @@
         return
       }
       tickOnce()
-      if (signatureOf() !== drawnSignature) {
-        render()
+      const read = readState()
+      if (JSON.stringify(read) !== drawnSignature) {
+        render(read)
       }
     }
 

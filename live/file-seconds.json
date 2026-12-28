@@ -44,7 +44,7 @@
   "live/sudoku-text.live.mjs": 29,
   "live/linedir-drag.live.mjs": 49,
   "live/edit-saved-puzzles.live.mjs": 76,
-  "live/edit-answer-check.live.mjs": 46,
+  "live/edit-answer-check.live.mjs": 70,
   "live/paste-link.live.mjs": 37,
   "live/edit-background.live.mjs": 41,
   "live/system-theme.live.mjs": 35,
