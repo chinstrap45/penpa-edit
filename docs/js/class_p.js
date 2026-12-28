@@ -2315,6 +2315,12 @@ class Puzzle {
     const done_col = a_col && [...a_col]
 
     if (num === -1 && LIST_FEATURES.includes(arr)) {
+      // caneff: the list's last polygon may now be a closed one, which a press must not add to (#1216). Another tool's drag goes on.
+      if (arr === 'polygon' && this.mode[qa].edit_mode === 'special' && this.mode[qa].special[0] === 'polygon') {
+        // The vertex that trails a mouse is no corner, so a redo must not bring it back.
+        if (undoing && this.drawing && this[store][arr].at(-1) === this.trailing_polygon) this.trailing_polygon.pop()
+        this.drawing = false
+      }
       if (undoing) {
         if (this[store][arr].length > 0) {
           push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())
@@ -4018,7 +4024,8 @@ class Puzzle {
       this.undo()
     }
     // Shorter when Undo was pressed in the middle of the drag: that history stands.
-    if (this[layer].command_undo.size() === undo) {
+    const history_stands = this[layer].command_undo.size() < undo
+    if (!history_stands) {
       for (const { layer, redo, replay } of stacks) {
         this[layer].command_redo = redo
         this[layer].command_replay.__a.length = replay
@@ -4026,7 +4033,11 @@ class Puzzle {
     }
     Object.assign(this, fields)
     if (polygon) {
-      this[layer].polygon[this[layer].polygon.length - 1] = polygon
+      if (history_stands) {
+        this.drawing = false // caneff: that Undo took the open polygon (#1216)
+      } else {
+        this[layer].polygon[this[layer].polygon.length - 1] = polygon
+      }
     }
     this.redraw()
   }
@@ -5360,6 +5371,7 @@ class Puzzle {
         this.drawing = false
       }
     }
+    this.trailing_polygon = this.from_finger ? null : this[this.mode.qa][arr].at(-1) // caneff: a finger has no trailing vertex
     this.redraw()
   }
 
