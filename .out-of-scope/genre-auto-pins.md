@@ -3,8 +3,8 @@
 The solve page does not pick or offer a pin preset from the puzzle's genre when a link opens with no pins, and the Setter
 page does not suggest answer-check layers from the genre.
 
-One exception (Chris, 2026-12-28): on the Phone page, with no pins, the modes beside the keypad are the tools the puzzle's answer check
-calls for. That reads the answer check, not genre tags, and pins nothing.
+One exception (Chris, 2026-12-28): the first time a puzzle opens, a tool its answer check needs and the pins lack is pinned in front of
+them. That reads the answer check, not genre tags.
 
 ## Why this is out of scope
 

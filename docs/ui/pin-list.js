@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { toolKey, findTool, toolRef, toolCall } = window.toolGuide
+  const { toolKey, findTool, toolRef, toolCall, toolOfKey } = window.toolGuide
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
@@ -10,6 +10,25 @@
   const LAST_KEY = 'chinstrap.pins-last'
   // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
   const SETTER_KEY = STORAGE_PREFIX + 'setter'
+
+  // For each layer an answer check compares, the tools that draw its marks, the first being the one pinned for it.
+  const ANSWER_TOOLS = {
+    surface: ['surface/', 'combi/blpo'],
+    number: ['sudoku/1', 'number/1'],
+    loopline: ['line/1', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin'],
+    loopedge: ['lineE/1', 'combi/edgex', 'combi/edgexoi'],
+    wall: ['wall/'],
+    square: ['symbol/square_LL'],
+    circle: ['combi/blwh'],
+    tri: ['combi/shaka'],
+    arrow: ['combi/arrowS'],
+    math: ['combi/magnets'],
+    battleship: ['combi/battleship'],
+    tent: ['combi/tents'],
+    star: ['combi/star'],
+    akari: ['combi/akari'],
+    mine: ['combi/mines']
+  }
 
   // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad a stream
   // of small deltas. Chrome's documented sizes, not measured here.
@@ -278,20 +297,34 @@
     return list
   }
 
-  // The page's pins as this browser saved them, kept saved from here on. `onSaveFailed` is called the first time a save is refused.
+  // `pins`, with a tool in front for each layer the puzzle's answer check compares that none of them draws. A tool the grid lacks is left out.
+  function withAnswerTools (pins, tools) {
+    const pinned = new Set(pins.map(toolKey))
+    const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer] ?? [])
+      .map((keys) => keys.filter((key) => findTool(tools, toolOfKey(key))))
+      .filter((keys) => !keys.some((key) => pinned.has(key)))
+      .flatMap((keys) => keys.slice(0, 1))
+    return [...new Set(missing)].map(toolOfKey).concat(pins)
+  }
+
+  // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, so one
+  // the solver unpins stays unpinned; `answered` marks a puzzle that has had them. `onSaveFailed` is called the first time a save is refused.
   function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const readPins = (key) => readStored(key, isSavedState, null, 'pins')
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
-    const saved = readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    const own = readPins(storageKey)
+    const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    const tools = engine.listTools()
+    const start = engine.isSetterPage || own?.answered ? saved : { ...saved, pins: withAnswerTools(saved?.pins ?? engine.tabSet(), tools) }
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
     let unsaved = false
     let failureTold = false
     const load = () => (unsaved ? null : readPins(storageKey))
     function save (state) {
-      const text = JSON.stringify(state)
+      const text = JSON.stringify(engine.isSetterPage ? state : { ...state, answered: true })
       try {
         localStorage.setItem(storageKey, text)
         if (!engine.isSetterPage) {
@@ -307,7 +340,7 @@
         }
       }
     }
-    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), load, save })
+    const list = createPinList({ tools, saved: start, seed: () => engine.isSetterPage ? engine.tabSet() : withAnswerTools(engine.tabSet(), tools), load, save })
     save(list.state())
     window.pinList.list = list
     return list

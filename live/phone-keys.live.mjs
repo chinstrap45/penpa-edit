@@ -1,10 +1,10 @@
 // The phone page's keypad and pinned modes, by touch. Live, since Node lays out no page, holds no finger down and opens no second page on
 // what the first one saved.
 import assert from 'node:assert/strict'
-import { before, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, DESK_SIZE } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, openPhoneOnBoard, phoneLink, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, openPhoneOnBoard, phoneLink, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -198,7 +198,7 @@ describe('a second tap on the mode in use', () => {
     assert.equal(await spoken(page, 'Digits'), 'Digits', 'a mode not in use names itself alone')
   })
 
-  it('opens the colours of Digits, and choosing one brings the keys back with the strip in that colour', async (t) => {
+  it('opens the colours of Digits, and choosing one brings the keys back with a mark of that colour', async (t) => {
     const page = await open(t, ['Digits', 'Shade'])
     await pick(page, 'Digits')
     const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node.querySelector('.ph-colour')).backgroundColor, node.classList.contains('is-open')])
@@ -378,41 +378,19 @@ describe('a tool in use that is not pinned', () => {
   })
 })
 
-describe('with no pins, the modes', () => {
-  const openChecking = (t, checks, pins = []) => openPhoneOnBoard(t, browser(), linkOf.get(checks.join()), {
-    setup: (context) => context.addInitScript((stored) => localStorage.setItem('chinstrap.pins-last', stored), JSON.stringify({ pins: pins.map(toolOf), colours: {} }))
-  })
-  const linkOf = new Map()
-  const EVERY_LAYER = ['surface', 'number', 'loopline', 'loopedge', 'wall', 'square', 'circle', 'tri', 'arrow', 'math', 'battleship', 'tent', 'star', 'akari', 'mine'].map((layer) => `sol_${layer}`)
-  const CHECKS = [
-    [['sol_loopedge_exact'], ['Edges']],
-    [['sol_or_loopline', 'sol_or_number'], ['Line', 'Digits', 'Number']],
-    [['sol_surface', 'sol_star', 'sol_ignoreborder'], ['Shade', 'Stars']],
-    [[], []]
-  ]
-  before(async () => {
-    for (const checks of [...CHECKS.map(([ticked]) => ticked), EVERY_LAYER]) linkOf.set(checks.join(), await phoneLink(browser(), { checks }))
-  })
-
-  it('are the tools that draw what the answer check compares, and the tool in use', async (t) => {
-    for (const [checks, names] of CHECKS) {
-      const page = await openChecking(t, checks)
-      await page.evaluate(() => engine.setTool({ mode: 'special', submode: 'thermo' }))
-      await settleTo(async () => (await modeNames(page)).toSorted(), [...names, 'Thermo'].toSorted(), checks.join())
-    }
-  })
-
-  it('are no guess once a mode is pinned', async (t) => {
-    const page = await openChecking(t, ['sol_loopedge_exact'], ['Shade'])
+describe('a puzzle with an answer check', () => {
+  it('opens with an edge tool in front of the pins last used, which a tap picks, and which stays gone once unpinned', async (t) => {
+    const link = await phoneLink(browser(), { checks: ['sol_loopedge_exact'] })
+    const page = await openPhoneOnBoard(t, browser(), link, { setup: withLastPins(['Shade', 'Digits']) })
     await useTool(page, 'Shade')
-    await settleTo(() => modeNames(page), ['Shade'])
-  })
-
-  it('have a tool for every layer an answer check can compare', async (t) => {
-    const page = await openChecking(t, EVERY_LAYER)
-    const [layers, tools] = await page.evaluate(() => [engine.getCheckedLayers(), window.modeColumn.answerTools(engine.listTools()).map(window.toolGuide.toolKey)])
-    assert.equal(layers.length, EVERY_LAYER.length)
-    assert.deepEqual(tools, ['surface/', 'sudoku/1', 'number/1', 'line/1', 'lineE/1', 'wall/', 'symbol/square_LL', 'combi/blwh', 'combi/shaka', 'combi/arrowS', 'combi/magnets', 'combi/battleship', 'combi/tents', 'combi/star', 'combi/akari', 'combi/mines'])
+    await settleTo(() => modeNames(page), ['Edges', 'Shade', 'Digits'])
+    await pick(page, 'Edges')
+    const right = await page.evaluate(() => engine.getTool())
+    assert.deepEqual([right.mode, right.submode], ['lineE', '1'])
+    await unpin(page, 'Edges')
+    await page.reload()
+    await page.evaluate(() => window.phoneReady)
+    await settleTo(async () => (await page.evaluate(() => window.pinList.list.snapshot().map(({ mode }) => mode))), ['surface', 'sudoku'])
   })
 })
 

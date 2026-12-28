@@ -2112,8 +2112,8 @@
       return link.slice(link.indexOf('#'))
     },
 
-    // The layers the puzzle's answer check compares (`loopedge`, `number`, ...), as Penpa+'s boxes name them, whether One answer or
-    // Several and exact or not; none with no answer check.
+    // What the puzzle's answer check compares (`loopedge`, `number`, ...), as Penpa+'s boxes name it, whether One answer or Several and
+    // exact or not, with the boxes that leave givens out (`ignoreborder`); none with no answer check.
     getCheckedLayers () {
       boardCanvas()
       const layers = Puzzle.ANSWER_CHECK_BOXES.filter((id) => pu.answer_check.has(id)).map((id) => id.replace(/^sol_(or_)?/, '').replace(/_exact$/, ''))

@@ -65,7 +65,7 @@ describe('a page with no desk', () => {
       return { opened, stored: localStorage.getItem(key), last: localStorage.getItem('chinstrap.pins-last') }
     })
     assert.deepEqual(read.opened, { pins: [{ ...SURFACE, style: 3 }, WALL], colours: [4, 1] })
-    const stored = '{"pins":[{"mode":"surface","submode":null,"style":5},{"mode":"wall","submode":null,"style":null}],"colours":{"surface/":4,"wall/":1,"line/1":0}}'
+    const stored = '{"pins":[{"mode":"surface","submode":null,"style":5},{"mode":"wall","submode":null,"style":null}],"colours":{"surface/":4,"wall/":1,"line/1":0},"answered":true}'
     assert.deepEqual([read.stored, read.last], [stored, stored])
   })
 
@@ -75,6 +75,53 @@ describe('a page with no desk', () => {
       localStorage.setItem('chinstrap.pins-last', '{"pins":[{"mode":"wall","submode":null,"style":null}],"colours":{}}')
       return window.pinList.openPins().snapshot()
     }), [WALL])
+  })
+
+  it('gives a puzzle the tools its answer check needs and the pins lack, once', async () => {
+    const page = await openBare()
+    const opened = await page.evaluate(({ LINE, SURFACE }) => {
+      const own = `chinstrap.pins:${engine.getOriginalPuzzleId()}`
+      const names = (list) => list.snapshot().map(window.toolGuide.toolKey)
+      const open = (checks, last, saved) => {
+        localStorage.clear()
+        pu.answer_check = new Set(checks)
+        if (last) localStorage.setItem('chinstrap.pins-last', JSON.stringify({ pins: last, colours: {}, answered: true }))
+        if (saved) localStorage.setItem(own, JSON.stringify({ pins: saved, colours: {} }))
+        return window.pinList.openPins()
+      }
+      const seen = {
+        last: names(open(['sol_loopedge_exact'], [SURFACE])),
+        covered: names(open(['sol_or_surface', 'sol_ignoreborder'], [LINE, SURFACE])),
+        tabSet: names(open(['sol_star'])),
+        savedBefore: names(open(['sol_or_loopedge'], null, [SURFACE])),
+        unchecked: names(open([], [SURFACE]))
+      }
+      const pins = open(['sol_loopedge'], [SURFACE])
+      pins.replace([LINE])
+      seen.again = names(window.pinList.openPins())
+      pins.reseed()
+      seen.defaults = names(pins)
+      return seen
+    }, { LINE, SURFACE })
+    assert.deepEqual(opened, {
+      last: ['lineE/1', 'surface/'],
+      covered: ['line/1', 'surface/'],
+      tabSet: ['combi/star', 'line/1', 'sudoku/2', 'surface/'],
+      savedBefore: ['lineE/1', 'surface/'],
+      unchecked: ['surface/'],
+      again: ['line/1'],
+      defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/']
+    })
+  })
+
+  it('has a tool for every layer an answer check can compare', async () => {
+    const page = await openBare()
+    assert.deepEqual(await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => !id.includes('ignore')).filter((id) => {
+      localStorage.clear()
+      localStorage.setItem('chinstrap.pins-last', '{"pins":[],"colours":{}}')
+      pu.answer_check = new Set([id])
+      return window.pinList.openPins().length !== 1
+    })), [])
   })
 
   it('loads a built-in preset, the puzzle\'s own pins, and a preset it saved, each with its undo', async () => {

@@ -92,7 +92,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none.
 - **Bar**: the **Phone page**'s five places at the bottom of the screen: Undo, Redo, Try, Tools and Menu.
 - **Keypad**: the twelve squares between the board and the **Bar**: digits or letters, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles.
-- **Pinned modes**: the first eight **Pins**, beside the **Keypad**; with no pins, the tools the puzzle's answer check calls for. The tool in use is always among them. A second tap on the one in use opens its colours and styles, and holding one offers Unpin, or Pin.
+- **Pinned modes**: the first eight **Pins**, beside the **Keypad**. The tool in use is always among them. A second tap on the one in use opens its colours and styles, and holding one offers Unpin, or Pin.
 - **Tools page**: what the **Bar**'s Tools opens over the board: a search, the **Pins**, and every tool in its **Tool group**.
 - **Phone name**: a tool's one short name on the **Phone page**, the same everywhere there and no other tool's. The desktop pages show Penpa+'s name and the plain name instead.
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.
