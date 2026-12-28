@@ -65,6 +65,8 @@ export const MEASURE_VERSION = 2
 export const RIGHT_COLUMN_WANTED_PX = 370
 export const RIGHT_COLUMN_NARROW_WANTED_PX = 290
 export const TEXT_SCALE_MAX = 2.25
+// desk.js's window whose text scale is 1: a larger one's is the lesser of the two ratios to it.
+export const TEXT_SCALE_FROM = { width: 1600, height: 960 }
 
 export function dockedFaults ({ desk, corner, footer, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
   const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
@@ -205,6 +207,7 @@ export function readHeaderInPage () {
 export const overlapping = (items) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
 export const outside = (items) => items.filter(({ x, y, w, h, holder }) => x < holder.x - SLACK_PX || x + w > holder.x + holder.w + SLACK_PX ||
   y < holder.y - SLACK_PX || y + h > holder.y + holder.h + SLACK_PX).map((item) => item.name)
+export const cardsOutside = ({ desk, cards }) => outside(Object.keys(cards).filter((name) => cards[name]).map((name) => ({ name, ...cards[name], holder: desk })))
 
 export async function tryTwice (page) {
   const tryButton = page.getByRole('button', { name: 'Try', exact: true })

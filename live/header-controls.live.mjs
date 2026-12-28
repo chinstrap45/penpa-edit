@@ -6,7 +6,7 @@ import {
   allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
   narrowBoard, openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, setTheme, shadeManyInPage, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, BOARD_MIN_PX, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -478,14 +478,13 @@ describe('the page\'s controls', () => {
   }
 
   // The Board's least width at text scale 1, and at the greatest.
-  const BOARD_LEAST_PX = [[LAPTOP, BOARD_MIN_PX], [LARGEST, 540]]
+  const BOARD_LEAST_PX = [[LAPTOP, BOARD_MIN_PX], [LARGEST, BOARD_MIN_PX * TEXT_SCALE_MAX]]
 
   // The Board as narrow as it goes, with every card inside the window, clear of the others.
   async function assertBoardAtLeast (page, width) {
-    const { desk, cards } = await readDesk(page)
-    assertNear(cards.Board.w, width, 'the Board')
-    const cut = Object.keys(cards).filter((name) => cards[name] && (cards[name].x < desk.x || cards[name].x + cards[name].w > desk.x + desk.w))
-    assert.deepEqual([cut, overlappingCards(cards)], [[], []])
+    const desk = await readDesk(page)
+    assertNear(desk.cards.Board.w, width, 'the Board')
+    assert.deepEqual([cardsOutside(desk), overlappingCards(desk.cards)], [[], []])
     assert.equal(await page.locator('.ui-card-board').evaluate((node) => getComputedStyle(node).minWidth), `${width}px`, 'the style sheet\'s least width')
     const bar = columnBar(page, 'right')
     assert.equal(await bar.getAttribute('aria-valuenow'), await bar.getAttribute('aria-valuemax'), 'the right column has no more room to take')
@@ -519,10 +518,11 @@ describe('the page\'s controls', () => {
     await waitForDesk(page)
     await page.evaluate(fillHeaderInPage)
     await assertHeaderFits(page, 'the saved Board')
-    await assertBoardAtLeast(page, 540)
-    // Text scale 1.5, in a desk as wide, so nothing is measured again.
-    await page.setViewportSize({ width: LARGEST.width, height: 1440 })
-    await assertBoardAtLeast(page, 360)
+    await assertBoardAtLeast(page, BOARD_MIN_PX * TEXT_SCALE_MAX)
+    // The desk stays as wide, so nothing is measured again.
+    const height = 1440
+    await page.setViewportSize({ width: LARGEST.width, height })
+    await assertBoardAtLeast(page, BOARD_MIN_PX * height / TEXT_SCALE_FROM.height)
     await assertHeaderFits(page, 'the shorter window')
   })
 
