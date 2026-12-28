@@ -298,13 +298,20 @@ async function openLong (t) {
   return page
 }
 
+const writerName = async (page) => page.evaluate((key) => localStorage.getItem(`${HISTORY_CHUNK_PREFIX}${key}:writer`), await headKey(page))
+
+// A slow machine can deliver another tab's localStorage write after that tab's save returns, so this waits for `reader` to hold the
+// name `writer` saved last.
+const untilSeen = async (reader, writer) => settleTo(() => writerName(reader), await writerName(writer))
+
 async function openSecond (page) {
   const second = await page.context().newPage()
   await second.goto(page.url())
   await waitForDesk(second)
-  // Opening the desk does not wait for the save the second tab makes as it loads. Until it has saved, the first tab still takes the
-  // history for its own, and its next save lists no blocks to clear up (#1229).
+  // Opening the desk does not wait for the save the second tab makes as it loads. Until the first tab sees one, it takes the history
+  // for its own, and its next save lists no blocks to clear up (#1229).
   await saveNow(second)
+  await untilSeen(page, second)
   return second
 }
 
@@ -452,6 +459,7 @@ describe('the save of a long history', () => {
     const second = await openSecond(page)
     await saveNow(page)
     await saveNow(page)
+    await untilSeen(second, page)
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
       const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
