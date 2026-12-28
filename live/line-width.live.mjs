@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
+import { boardLinkOf, SWITCH } from './board-coordinates.mjs'
+import { afterChange, flipSettingsSwitch, linkFromNewBoard, loadLink, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -24,6 +26,41 @@ const ACROSS_FRAME = { cell: ROW_START, dx: -0.5, dy: 0.25, scan: 'right' }
 const SOLVER_LINE_GROWTH = 2
 const FRAME_GROWTH = 1.5
 const GROWTH_TOLERANCE = 0.25
+
+// The radius each `draw_lattice` gives its points at up to NORMAL px a cell; it grows in full past that (#1239). One grid
+// type per copy of `draw_lattice`, each wrapped by name, so each can break alone.
+const POINT_RADII = { square: 2.1, hex: 2.1, tri: 3, pyramid: 2.1, truncated_square: 2.1, penrose_P3: 2.1 }
+const POINT_GROWTH = 2
+const RADIUS_TOLERANCE = 0.2
+// Cells big enough that a point reaches past the margin the phone page keeps.
+const HUGE = 152
+const KEPT_PX = 6
+// Left beside the frame line with no points drawn.
+const RIM_PX = 4
+
+// The radius, from the area it inks, of the grid point on a corner of the middle cell, with no grid lines drawn.
+function pointRadiusInPage ({ px, points }) {
+  engine.setCellSize(px)
+  pu.mode.grid = ['3', points ? '1' : '2', '2']
+  pu.make_frameline()
+  pu.redraw()
+  const vertex = pu.point[pu.point[pu.centerlist[Math.floor(pu.centerlist.length / 2)]].surround[0]]
+  const half = Math.ceil(pu.size * 0.2 * pu.resol)
+  const { data } = pu.ctx.getImageData(Math.round(vertex.x * pu.resol) - half, Math.round(vertex.y * pu.resol) - half, half * 2, half * 2)
+  let ink = 0
+  for (let i = 0; i < data.length; i += 4) ink += (255 - data[i]) * data[i + 3] / (255 * 255)
+  return { cellSize: engine.getState().cellSize, radius: Math.sqrt(ink / Math.PI) / pu.resol }
+}
+
+// The canvas px between the leftmost grid point's middle and where the trimmed canvas is clipped.
+function trimmedRoomInPage ({ px, kept }) {
+  engine.setCellSize(px)
+  pu.mode.grid[1] = '1'
+  pu.redraw()
+  engine.setMarginKept(kept)
+  const corners = pu.centerlist.flatMap((id) => pu.point[id].surround)
+  return Math.min(...corners.map((id) => pu.point[id].x)) - parseFloat(pu.canvas.style.clipPath.slice('inset('.length))
+}
 
 // Each pixel is read over white, since the canvas round the board may be transparent.
 function lineWidthAtInPage ({ px, solverLine, cell, dx, dy, scan }) {
@@ -57,6 +94,12 @@ function setterWidthsInPage ({ px, style }) {
   set_line_style(pu.ctx, style)
   set_line_style(scratch, style)
   return { cellSize: pu.size, board: pu.ctx.lineWidth, scratch: scratch.lineWidth }
+}
+
+async function radiusAt (page, px, points = true) {
+  const { cellSize, radius } = await page.evaluate(pointRadiusInPage, { px, points })
+  assert.equal(cellSize, px)
+  return radius
 }
 
 async function widthAt (page, px, where, solverLine = null) {
@@ -95,6 +138,49 @@ describe('line widths on solve.html', () => {
       assert.ok(Math.abs(zoomed / normal - FRAME_GROWTH) <= GROWTH_TOLERANCE,
         `the ${name}: ${zoomed} px at ${ZOOMED} px a cell against ${normal} px at ${NORMAL}: want about ${FRAME_GROWTH} times`)
     }
+  })
+
+  it(`draw a square grid's points at their own radius up to ${NORMAL} px a cell and twice it at ${ZOOMED} px`, async (t) => {
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    for (const [px, want] of [[SMALL, POINT_RADII.square], [NORMAL, POINT_RADII.square], [ZOOMED, POINT_RADII.square * POINT_GROWTH]]) {
+      const got = await radiusAt(page, px)
+      assert.ok(Math.abs(got - want) <= RADIUS_TOLERANCE, `radius ${got} px at ${px} px a cell, want about ${want}`)
+    }
+    assert.equal(await radiusAt(page, ZOOMED, false), 0, 'points off')
+  })
+
+  it('grow the points of every other `draw_lattice` too', async (t) => {
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    const { square, ...others } = POINT_RADII
+    for (const [gridtype, radius] of Object.entries(others)) {
+      await loadLink(page, await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
+      const got = await radiusAt(page, ZOOMED)
+      assert.ok(Math.abs(got - radius * POINT_GROWTH) <= RADIUS_TOLERANCE,
+        `${gridtype}: radius ${got} px at ${ZOOMED} px a cell, want about ${radius * POINT_GROWTH}`)
+    }
+  })
+
+  it(`keep a grid's corner points whole when the margin round it is trimmed at ${HUGE} px a cell`, async (t) => {
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    const room = await page.evaluate(trimmedRoomInPage, { px: HUGE, kept: KEPT_PX })
+    assert.ok(room >= POINT_RADII.square * HUGE / NORMAL, `${room} px of margin beside a corner point`)
+  })
+
+  it("hold the coordinate labels off a thick frame's points on a zoomed board", async (t) => {
+    const link = await boardLinkOf(browser(), { columns: 5, rows: 5 })
+    const { context, page } = await openSolvePage(browser(), link, { served: true, viewport: { width: 1300, height: 1000 } })
+    t.after(() => context.close())
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => { pu.mode.grid[1] = '1'; pu.redraw() })
+    await afterChange(page)
+    await settleTo(() => page.evaluate(({ radius, normal, rim }) => {
+      const reach = radius * engine.getState().cellSize / normal
+      const inset = parseFloat(document.querySelector('.ui-grid-coordinates').style.inset)
+      return reach > rim && engine.getFrameGap() - inset >= reach
+    }, { radius: POINT_RADII.square, normal: NORMAL, rim: RIM_PX }), true, 'the labels stay a point\'s radius off the frame line')
   })
 
   it('scales only the board, and a width Penpa+ already sizes by the cell only once', async (t) => {

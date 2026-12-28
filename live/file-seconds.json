@@ -141,7 +141,7 @@
   "live/tool-change-board.live.mjs": 3,
   "live/upstream-prs.live.mjs": 1,
   "live/recorder.live.mjs": 2,
-  "live/line-width.live.mjs": 2,
+  "live/line-width.live.mjs": 7,
   "live/bad-links.live.mjs": 2,
   "live/edit-link.live.mjs": 2,
   "live/keyboard-reach.live.mjs": 2,
