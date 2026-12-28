@@ -1,8 +1,15 @@
-// No DOM and no engine: test/pin-list.test.mjs loads this file in Node.
+// The pins, their order, colours and storage. Draws nothing and needs no desk; only `openPins` and `createFollower` read `engine` or `uiKit`.
 (function () {
   'use strict'
 
-  const { toolKey, findTool, toolRef } = window.toolGuide
+  const { toolKey, findTool, toolRef, toolCall } = window.toolGuide
+
+  const STORAGE_PREFIX = 'chinstrap.pins:'
+  // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
+  // read of a puzzle's pins never finds it.
+  const LAST_KEY = 'chinstrap.pins-last'
+  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
+  const SETTER_KEY = STORAGE_PREFIX + 'setter'
 
   // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad a stream
   // of small deltas. Chrome's documented sizes, not measured here.
@@ -118,8 +125,8 @@
   // `saved` is `{ pins, colours }` as `state()` gave it, or null on a first visit, which starts from `seed()`. `seed` is called again on
   // each reseed, since the Tab set names the sub-mode Penpa+ now remembers for Shape, Special and Composite. An `offerUndo(undo)` passed
   // to a change is called with the function that takes the change back. `load()` gives the stored `{ pins, colours }`, which another tab may
-  // have changed, or null to keep this list's own; every change starts from it.
-  function createPinList ({ tools, saved, seed, load = () => null }) {
+  // have changed, or null to keep this list's own; every change starts from it. `save(state)` runs on every change, before the listeners.
+  function createPinList ({ tools, saved, seed, load = () => null, save = () => {} }) {
     const isOffered = (tool) => Boolean(findTool(tools, tool))
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
@@ -146,6 +153,7 @@
 
     function changed () {
       assignColours()
+      save(list.state())
       listeners.forEach((listener) => listener())
     }
 
@@ -239,13 +247,14 @@
         cursor = pins.indexOf(cursorPin)
         changed()
       },
-      // The listeners are not called: the caller saves, and draws the strip after.
+      // The listeners are not called: the caller draws the strip after.
       setStyle (tool, style) {
         sync()
         const index = indexOf(tool)
         if (index >= 0) {
           pins[index].style = style
         }
+        save(list.state())
       },
       land (tool) {
         const index = indexOf(tool)
@@ -269,5 +278,66 @@
     return list
   }
 
-  window.pinList = { createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  // The page's pins as this browser saved them, kept saved from here on. `onSaveFailed` is called the first time a save is refused.
+  function openPins ({ onSaveFailed = () => {} } = {}) {
+    const { readStored } = window.uiKit
+    const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
+    const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
+    const readPins = (key) => readStored(key, isSavedState, null, 'pins')
+    // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
+    const saved = readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
+    let unsaved = false
+    let failureTold = false
+    const load = () => (unsaved ? null : readPins(storageKey))
+    function save (state) {
+      const text = JSON.stringify(state)
+      try {
+        localStorage.setItem(storageKey, text)
+        if (!engine.isSetterPage) {
+          localStorage.setItem(LAST_KEY, text)
+        }
+        unsaved = false
+      } catch (err) {
+        console.warn('pins could not be saved:', err)
+        unsaved = true
+        if (!failureTold) {
+          failureTold = true
+          onSaveFailed()
+        }
+      }
+    }
+    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), load, save })
+    save(list.state())
+    window.pinList.list = list
+    return list
+  }
+
+  // Returns a function to run on each change, and before a pin is picked. A tool that was just landed on, by a pin or by a pick that
+  // matches one, comes back with that pin's style; while it stays current a style change is the pin's new one. It returns the pin just
+  // landed on, null for none.
+  function createFollower (list) {
+    let lastKey = null
+    return () => {
+      if (engine.getState().held) {
+        return null
+      }
+      const current = engine.getTool()
+      const index = list.land(current)
+      const landed = lastKey !== null && toolKey(current) !== lastKey
+      lastKey = toolKey(current)
+      if (index < 0) {
+        return null
+      }
+      const pin = list.at(index)
+      if (landed && pin.style !== null && pin.style !== current.style) {
+        engine.setTool(toolCall(pin))
+      } else if (pin.style !== current.style) {
+        list.setStyle(current, current.style)
+      }
+      return landed ? pin : null
+    }
+  }
+
+  window.pinList = { openPins, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

@@ -114,10 +114,47 @@ COMPRESS_SUB = [
 
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
+// caneff: the marks a finger chooses from in each Composite tool with more than one, the first until another is chosen (#1187). `at` is
+// where a tap lands: the `cell` under the finger, the nearest `edge`, or the nearest `corner or edge`. `spares` says which given symbols
+// keep a cell from being marked.
+const cellSymbol = (mark, ...value) => ({ mark, at: 'cell', feature: 'symbol', value })
+const cellShade = (mark, value) => ({ mark, at: 'cell', feature: 'surface', value })
+const HELPER_CROSS = 98
+const edgeCross = (feature) => ({ mark: 'edge-cross', at: 'edge', feature, value: HELPER_CROSS })
+const CELL_CROSS = cellSymbol('cross', 0, 'star', 2)
+const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value: [12, 'circle_SS', 2] }
+// Its version is the way it points, which the finger's place says.
+const ARROWHEAD = { mark: 'arrowhead', at: 'edge', feature: 'symbol', value: [null, 'inequality', 2] }
+const MINE = { ...cellSymbol('mine', 4, 'sun_moon', 2), clears_dots: true }
+const FINGER_TOOLS = {
+  star: { marks: [cellSymbol('star', 2, 'star', 2), CELL_CROSS, GREEN_DOT] },
+  blwh: { marks: [cellSymbol('white-circle', 1, 'circle_M', 2), cellSymbol('black-circle', 2, 'circle_M', 2)], spares: () => true },
+  tents: { draws_line: true, marks: [cellSymbol('tent', 2, 'tents', 2), cellSymbol('dot', 8, 'ox_B', 2), edgeCross('line')] },
+  mines: { marks: [MINE, CELL_CROSS, GREEN_DOT] },
+  doublemines: { marks: [MINE, { ...cellSymbol('two-mines', 5, 'sun_moon', 2), clears_dots: true }, CELL_CROSS, GREEN_DOT] },
+  akari: { draws_line: true, marks: [cellSymbol('bulb', 3, 'sun_moon', 2), cellSymbol('dot', 8, 'ox_B', 1), edgeCross('line')] },
+  battleship: {
+    marks: [{ ...cellSymbol('ship-middle', 2, 'battleship_B', 2), drags_end: true }, cellSymbol('ship-circle', 1, 'battleship_B', 2),
+      cellSymbol('dot', 8, 'battleship_B', 2), cellSymbol('water', 7, 'battleship_B', 2)],
+    spares: ([, name]) => name.includes('battleship')
+  },
+  magnets: { marks: [cellSymbol('plus', 2, 'math_G', 2), cellSymbol('minus', 3, 'math_G', 2), cellShade('shade', 1)] },
+  blpo: { marks: [cellShade('shade', 1), cellSymbol('dot', 8, 'ox_B', 2)] },
+  yajilin: { draws_line: true, marks: [cellShade('shade', 1), cellSymbol('dot', 8, 'ox_B', 1), edgeCross('line')] },
+  lineox: { draws_line: true, marks: [cellSymbol('circle', 1, 'ox_E', 2), cellSymbol('cross', 4, 'ox_E', 2)] },
+  rassisillai: { draws_line: true, marks: [cellSymbol('circle', 1, 'ox_G', 1), cellShade('shade', 7)] },
+  linedir: { draws_line: true, marks: [edgeCross('line'), ARROWHEAD] },
+  // The second colour is the setting's.
+  edgexoi: { draws_line: true, marks: [cellShade('yellow', 7), cellShade('second-colour', null), edgeCross('lineE')] }
+}
+// In cells: a dragged finger this near a corner or an edge passes over it.
+const FINGER_PASSES_OVER = 0.3
+
 // caneff: the selection and cursor outlines are blue over a white hairline, with no glow, since red means a cell that breaks a rule
 const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
 const HAIRLINE_COLOUR = 'oklch(1 0 0)'
 const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
+const PICKING_WIDTH_PER_SELECTION_WIDTH = 1.9
 // caneff: a selected cell's fill: a hueless grey, so it never reads like the conflict pink; the board is white in both themes
 const SELECTION_FILL = 'oklch(0.538 0 0 / 0.05)'
 
@@ -206,6 +243,7 @@ class Puzzle {
     this.rect_select_base = null
     this.rect_surface_draw = false
     this.select_remove = false
+    this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
     this.surface_remove = false
     this.corner_table = [] // Table for quick lookup for cage drawing. First coordinate is cell, second is vertex
     this.types = [[0], [1], [2, 3, 4], [6], [5]] // In order: cells, vertices, edges, corners, compass
@@ -3754,6 +3792,240 @@ class Puzzle {
     }
   }
 
+  // caneff: what take_back_finger puts back. Called as a finger lands, before its press.
+  start_finger () {
+    const stacks = [this.mode.qa, this.mode.qa + '_col'].map((layer) => {
+      const { command_undo, command_redo, command_replay } = this[layer]
+      return { layer, undo: command_undo.size(), redo: command_redo, replay: command_replay.size() }
+    })
+    const { cursol, cursolS, last_press, drawing, picks_cells } = this
+    // An open polygon takes a tap's corner with no undo entry.
+    const polygon = drawing && this[this.mode.qa].polygon.at(-1)?.slice()
+    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells }, at: null }
+  }
+
+  // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Surface has the chosen
+  // colour alone, and a tool in FINGER_TOOLS its chosen mark or Combo. `num` is what `finger_point` gave. A `hold` is a press that turns
+  // `picks_cells` on and keeps the cell it is on selected.
+  fingerevent (mouse_mode, x, y, num) {
+    const is_hold = mouse_mode === 'hold'
+    if (is_hold) {
+      this.picks_cells = true
+      mouse_mode = 'down_left'
+    }
+    this.ondown_key = 'touchstart'
+    if (mouse_mode === 'down_left') { this.select_remove = false }
+    this.mouse_mode = mouse_mode
+    this.mouse_click = 0
+    this.mouse_click_last = 1
+    this.before_finger.at = [x, y, num]
+    this.from_finger = true
+    try {
+      this.mouseevent(x, y, num, this.picks_cells)
+    } finally {
+      this.from_finger = false
+    }
+    if (this.picks_cells && mouse_mode === 'down_left') {
+      if (is_hold && !this.selection.includes(this.cursol)) {
+        this.selection.push(this.cursol)
+        this.redraw()
+      }
+      // A drag goes on as its press began: it takes cells out, or adds them.
+      this.select_remove = !this.selection.includes(this.cursol)
+    } else if (this.picks_cells && mouse_mode === 'up' && !this.selection.length) {
+      this.stop_picking()
+    }
+  }
+
+  // Chosen in place of a mark: repeated taps go through the tool's marks, as Penpa+ does on touch.
+  static COMBO = 'combo'
+
+  // Sub-mode -> the mark chosen in it. On the class, so it outlives a new board.
+  static fingerMarks = new Map()
+
+  finger_marks (submode) {
+    const marks = FINGER_TOOLS[submode]?.marks ?? []
+    return marks.map((mark) => mark.mark === 'second-colour' ? { ...mark, value: this.secondcolor } : mark)
+  }
+
+  choose_finger_mark (submode, mark) {
+    Puzzle.fingerMarks.set(submode, mark)
+  }
+
+  // `COMBO` or a mark's name; null in a tool with one mark or none.
+  chosen_finger_mark () {
+    const { edit_mode, combi } = this.mode[this.mode.qa]
+    const marks = edit_mode === 'combi' ? this.finger_marks(combi[0]) : []
+    return marks.length ? Puzzle.fingerMarks.get(combi[0]) ?? marks[0].mark : null
+  }
+
+  // Undefined with Combo, and in a tool with no marks to choose from.
+  finger_mark () {
+    const chosen = this.chosen_finger_mark()
+    return chosen === null ? undefined : this.finger_marks(this.mode[this.mode.qa].combi[0]).find(({ mark }) => mark === chosen)
+  }
+
+  // caneff: the point a finger at x, y acts on: `num`, the nearest the tool in use takes, unless a chosen mark lands elsewhere
+  finger_point (mouse_mode, x, y, num) {
+    const mark = this.finger_mark()
+    if (!mark || (mouse_mode === 'move' && FINGER_TOOLS[this.mode[this.mode.qa].combi[0]].draws_line)) {
+      return num
+    }
+    const [cells, corners, edges] = this.types
+    return this.nearest_on_grid(x, y, { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges] }[mark.at])
+  }
+
+  // Leaves out the ring of cells round a square grid that Penpa+ never draws, which a finger on the frame can be nearest to.
+  nearest_on_grid (x, y, types) {
+    let nearest = -1
+    let least = Infinity
+    this.point.forEach((point, num) => {
+      if (!types.includes(point?.type)) {
+        return
+      }
+      const far = (x - point.x) ** 2 + (y - point.y) ** 2
+      if (far < least && !this.cellsoutsideFrame.includes(num)) {
+        nearest = num
+        least = far
+      }
+    })
+    return nearest
+  }
+
+  // caneff: a finger in a tool of FINGER_TOOLS. False where Penpa+'s own code goes on: a drag's line or ship end, and all of Combo.
+  finger_combi (x, y, num) {
+    const chosen = this.finger_mark()
+    if (!chosen) {
+      return false
+    }
+    const { draws_line } = FINGER_TOOLS[this.mode[this.mode.qa].combi[0]]
+    const mark = chosen === ARROWHEAD && this.mouse_mode !== 'move' ? { ...chosen, value: this.arrowhead_toward(x, y, num) } : chosen
+    // drawing_mode: 100 until a line is drawn, 1 until a ship end is; for a drag that lays marks, 1 to lay and 0 to clear.
+    const before_drag = draws_line ? 100 : 1
+    if (this.mouse_mode === 'down_left') {
+      this.first = num
+      this.drawing_mode = before_drag
+      if (draws_line) {
+        this.last = this.finger_line_start(x, y)
+      } else if (mark.drags_end) {
+        this.drawing_mode = this.is_spared_given(num) ? -1 : before_drag
+        Object.assign(this, { last: num, lastx: x, lasty: y })
+      } else {
+        this.drawing_mode = this.holds_finger_mark(num, mark) ? 0 : 1
+        this.put_finger_mark(num, mark, this.drawing_mode === 1)
+      }
+    } else if (this.mouse_mode === 'move') {
+      if (draws_line || mark.drags_end) {
+        return false
+      }
+      const { x: at_x, y: at_y } = this.point[num]
+      if (this.drawing_mode !== -1 && (mark.at === 'cell' || Math.hypot(x - at_x, y - at_y) < FINGER_PASSES_OVER * this.size)) {
+        this.put_finger_mark(num, mark, this.drawing_mode === 1)
+      }
+    } else {
+      if ((draws_line || mark.drags_end) && this.drawing_mode === before_drag && this.first === num) {
+        this.put_finger_mark(num, mark, !this.holds_finger_mark(num, mark))
+      }
+      this.drawing_mode = -1
+      this.first = -1
+      this.last = -1
+      this.redraw()
+    }
+    return true
+  }
+
+  // A line along the grid lines starts at a corner the finger is on; any other, in the cell under it.
+  finger_line_start (x, y) {
+    const near = this.coord_p_edgex(x, y, FINGER_PASSES_OVER)
+    const [cells, corners] = this.types
+    return corners.includes(this.point[near].type) ? near : this.nearest_on_grid(x, y, cells)
+  }
+
+  // An edge lists its two cells, on a square grid the upper or left one first.
+  arrowhead_toward (x, y, edge) {
+    const [near, far] = this.point[edge].neighbor.map((cell) => Math.hypot(this.point[cell].x - x, this.point[cell].y - y))
+    const is_first = near < far
+    if (!this.grid_is_square()) {
+      return this.re_combi_linedir_edge_arrows(edge)[is_first ? 1 : 0]
+    }
+    const [toward_first, toward_second] = this.point[edge].type === 2 ? [6, 8] : [5, 7]
+    return [is_first ? toward_first : toward_second, 'inequality', 2]
+  }
+
+  is_spared_given (num) {
+    const { spares } = FINGER_TOOLS[this.mode[this.mode.qa].combi[0]]
+    const given = this.mode.qa === 'pu_a' && this.pu_q.symbol[num]
+    return Boolean(given && spares?.(given))
+  }
+
+  // An arrowhead with no version stands for one either way.
+  holds_finger_mark (num, { feature, value }) {
+    const held = this[this.mode.qa][feature][num]
+    if (!Array.isArray(value)) {
+      return held === value
+    }
+    const [version, name] = value
+    return held?.[1] === name && (version === null || held[0] === version)
+  }
+
+  put_finger_mark (num, mark, lays) {
+    if (this.is_spared_given(num) || this.holds_finger_mark(num, mark) === lays) {
+      return
+    }
+    this.undoredo_counter++ // so a replay shows a drag cell by cell
+    if (lays) {
+      for (const other of this.finger_marks(this.mode[this.mode.qa].combi[0])) {
+        if (other.feature !== mark.feature && this.holds_finger_mark(num, other)) {
+          this.remove_value(other.feature, num, true)
+        }
+      }
+    }
+    if (mark.value === HELPER_CROSS) {
+      this.re_combi_cross_downright(num, mark.feature)
+    } else if (lays) {
+      if (mark.clears_dots) {
+        this.get_neighbors(num).filter((near) => this[this.mode.qa].symbol[near]).forEach((near) => this.remove_value('symbol', near, true))
+      }
+      this.set_value(mark.feature, num, structuredClone(mark.value), null)
+    } else {
+      this.remove_value(mark.feature, num, true)
+    }
+    this.redraw()
+  }
+
+  // caneff: the selection stays, and the next press starts a new one
+  stop_picking () {
+    if (this.picks_cells) {
+      this.picks_cells = false
+      this.redraw()
+    }
+  }
+
+  // caneff: leaves the board, the history and the selection as if the finger had never landed.
+  take_back_finger () {
+    const { stacks, polygon, fields, at } = this.before_finger
+    if (at === null) {
+      return
+    }
+    this.fingerevent('up', ...at) // every tool leaves its half-drawn state on a release, not all of them on an `out`
+    const { layer, undo } = stacks[0]
+    while (this[layer].command_undo.size() > undo) {
+      this.undo()
+    }
+    // Shorter when Undo was pressed in the middle of the drag: that history stands.
+    if (this[layer].command_undo.size() === undo) {
+      for (const { layer, redo, replay } of stacks) {
+        this[layer].command_redo = redo
+        this[layer].command_replay.__a.length = replay
+      }
+    }
+    Object.assign(this, fields)
+    if (polygon) {
+      this[layer].polygon[this[layer].polygon.length - 1] = polygon
+    }
+    this.redraw()
+  }
+
   // Double click: select all cells with the same value as the clicked cell
   // Todo: support other cell types
   dblmouseevent (x, y, num, ctrl_key = false) {
@@ -3824,7 +4096,7 @@ class Puzzle {
     if (this.mouse_mode === 'down_left') {
       if (!this.rect_surface_draw) {
         this.drawing = true
-        if (this.ondown_key === 'touchstart') {
+        if (this.ondown_key === 'touchstart' && !this.from_finger) { // caneff: a finger has no second colour
           this.re_surface(num)
         } else {
           this.re_surface_twobutton(num)
@@ -5246,6 +5518,7 @@ class Puzzle {
   /// ///////////////////////
 
   mouse_combi (x, y, num) {
+    if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark; with Combo, the tool's next one
     switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
       case 'linex':
       case 'edgex':
@@ -7667,12 +7940,12 @@ class Puzzle {
     }
   }
 
-  // caneff: every stroke `draw` makes on the board comes out as the selection outline
-  outline_strokes (draw) {
+  // caneff: every stroke `draw` makes on the board comes out as the selection outline, `times` as thick
+  outline_strokes (draw, times = 1) {
     const ctx = this.ctx
     const stroke = ctx.stroke
     ctx.stroke = function (...path) {
-      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth]]) {
+      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * times * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth * times]]) {
         const before = { strokeStyle: this.strokeStyle, lineWidth: this.lineWidth }
         Object.assign(this, { strokeStyle, lineWidth })
         try {
@@ -7690,7 +7963,7 @@ class Puzzle {
   }
 
   draw_selection () {
-    this.outline_strokes(() => this.stroke_selection())
+    this.outline_strokes(() => this.stroke_selection(), this.picks_cells ? PICKING_WIDTH_PER_SELECTION_WIDTH : 1)
   }
 
   stroke_selection () {

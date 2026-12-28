@@ -107,7 +107,8 @@
 
   const resetLook = (name) => setLook(name, LOOK[name].fallback)
 
-  // `cellPx()` is the drawn cell size; `refit()` fits the board again unless the solver zoomed it.
+  // `cellPx()` is the drawn cell size; `refit()` fits the board again unless the solver zoomed it. `showLabels`, where the page has
+  // one, draws the labels in place of this file: called with `{ columns, rows }`, each a list of `{ at, text }` in viewport px, or null.
   let board = null
   let boardBox = null
   let coordinatesLayer = null
@@ -202,8 +203,22 @@
     showCornerName()
   }
 
+  function readLabels () {
+    const pick = shownPick()
+    const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
+    const rows = axes ? null : engine.getGridRows()
+    const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
+    // The range cuts labels, not the gutter, which is laid out from every label.
+    // Mid-pick it is still the saved range, so the labels change once.
+    return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
+  }
+
   function drawCoordinates () {
     const wanted = isWanted('coordinates')
+    if (board.showLabels) {
+      board.showLabels(wanted ? readLabels().drawn : null)
+      return
+    }
     boardBox.classList.toggle('ui-coordinates-on', wanted)
     boardBox.classList.toggle('ui-coordinates-four-sides', wanted && isWanted('farLabels'))
     showPickLine()
@@ -220,16 +235,7 @@
       endPick()
       return
     }
-    const read = () => {
-      const pick = shownPick()
-      const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
-      const rows = axes ? null : engine.getGridRows()
-      const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
-      // The range cuts labels, not the gutter, which is laid out from every label.
-      // Mid-pick it is still the saved range, so the labels change once.
-      return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
-    }
-    let grid = read()
+    let grid = readLabels()
     // A pick draws a shade that follows the pointer, so it always draws afresh.
     if (!picking && drawnStamp !== null && drawnStamp === stampOf(grid, placeLayer(grid.axes))) {
       showSelection()
@@ -240,7 +246,7 @@
     // While picking, the gutter keeps its width: a resize would pull the cells from under the pointer.
     // A gutter of another width moves the cells, so the labels are read again.
     if (!picking && showCornerRoom(widestName)) {
-      grid = read()
+      grid = readLabels()
     }
     const { axes, rows, labels, drawn } = grid
     const isNumbered = Boolean(axes || rows)

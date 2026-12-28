@@ -58,7 +58,7 @@ const Identity = {
   style.textContent = `
     html.dev-site { --dev-strip-height: 28px; --dev-ground: oklch(0.452 0.123 48); --dev-font: 600 13px/1 system-ui, sans-serif; }
     html.dev-site body { box-sizing: border-box; padding-top: var(--dev-strip-height); }
-    html.dev-site :is(.ui-root, .ui-paste-page, .boot, .boot-failure) { top: var(--dev-strip-height); }
+    html.dev-site :is(.ui-root, .ui-paste-page, .boot, .boot-failure, .ph-page) { top: var(--dev-strip-height); }
     .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: var(--dev-ground); color: oklch(1 0 0); font: var(--dev-font); }
     .dev-strip a { color: oklch(1 0 0); text-decoration: underline; }
     .dev-strip button, .dev-chip { color: oklch(1 0 0); border: 0; cursor: pointer; }

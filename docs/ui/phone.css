@@ -1,0 +1,352 @@
+/* The phone page (docs/phone.html). It loads no other sheet of ours, so its colours are its own; `.boot-dark` is set in the
+   page's head before the first frame. */
+:root {
+    --ph-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ph-ground: oklch(0.985 0.004 90); --ph-ink: oklch(0.27 0.012 264); --ph-quiet: oklch(0.47 0.024 95); --ph-line: oklch(0.84 0.019 89); --ph-field-line: oklch(0.6 0.02 89);
+    --ph-board-ground: oklch(1 0 0); --ph-accent: oklch(0.5 0.13 255); --ph-on-accent: oklch(1 0 0); --ph-tint: oklch(0.93 0.03 255); --ph-key-ground: oklch(0.925 0.01 264);
+    --ph-bar-ground: oklch(0.3 0.017 264); --ph-bar-ink: oklch(0.955 0.006 264);
+    --ph-bar: 56px;
+    /* What the phone keeps for itself: the notch, the home bar, and in Safari its toolbar as that hides. */
+    --ph-safe-top: env(safe-area-inset-top, 0px); --ph-safe-right: env(safe-area-inset-right, 0px);
+    --ph-safe-bottom: env(safe-area-inset-bottom, 0px); --ph-safe-left: env(safe-area-inset-left, 0px);
+    /* Four rows of the smallest key, 45px, 6px apart, under 8px and over the 10px that keep a thumb off the bar. */
+    --ph-keys-min: 216px; --ph-note: 0px; --ph-trial-strip: 52px;
+    --ph-trial-fill: oklch(0.9517 0.0508 88.57); --ph-trial-ink: oklch(0.3795 0.0810 72.61); --ph-trial-red: oklch(0.4750 0.1737 30.85);
+}
+:root.boot-dark {
+    color-scheme: dark;
+    --ph-ground: oklch(0.21 0.012 264); --ph-ink: oklch(0.955 0.006 264); --ph-quiet: oklch(0.76 0.02 263); --ph-line: oklch(0.4 0.02 264); --ph-field-line: oklch(0.6 0.02 264);
+    --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255); --ph-key-ground: oklch(0.32 0.016 264);
+    --ph-trial-fill: oklch(0.3137 0.0502 84.67); --ph-trial-ink: oklch(0.9006 0.1064 84.68); --ph-trial-red: oklch(0.7971 0.1164 27.02);
+}
+
+html { background: var(--ph-ground); }
+body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--ph-ink); }
+.ph-page {
+    position: fixed; inset: var(--ph-safe-top) var(--ph-safe-right) 0 var(--ph-safe-left); container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--ph-ground); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    --ph-bar-room: calc(var(--ph-bar) + var(--ph-safe-bottom));
+    --ph-board-max: calc(100cqh - var(--ph-bar-room) - var(--ph-keys-min) - var(--ph-note));
+}
+/* The most room the board may take. The board is fitted to this box, which no board changes; its own box then closes round it. */
+.ph-stage { position: absolute; inset: 0 0 auto; height: var(--ph-board-max); visibility: hidden; pointer-events: none; }
+/* `safe center`: a board at the smallest cell size can be wider than the page, and then its left edge stays in reach. */
+.ph-board { position: relative; display: grid; justify-content: safe center; max-height: var(--ph-board-max); overflow: hidden; background: var(--ph-board-ground); }
+.ph-board:empty { height: min(100cqw, var(--ph-board-max)); }
+.ph-board > * { position: relative; }
+.ph-board, .ph-board canvas { touch-action: none; }
+.ph-board canvas { display: block; }
+/* Said of each itself: WebKit computes `auto` on a canvas and on a button under a page that says none. */
+:is(.ph-page, .ph-sheet) :is(button, button *, canvas) { user-select: none; -webkit-user-select: none; }
+.boot-dark .ph-board.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
+
+/* The numbers of a board as high as its room push the grid down to the hint's place, so the hint has the 8px over the keys alone. */
+.ph-page:has(.has-numbers.is-at-rest.is-tight) .ph-hint { top: 0; height: 8px; font-size: 10px; line-height: 8px; }
+/* phone-numbers.js says where the numbers stand, and moves the board for them. */
+.ph-board.has-numbers > * { margin-top: var(--ph-numbers-top); margin-left: var(--ph-numbers-left); left: var(--ph-numbers-right); clip-path: inset(var(--ph-numbers-cut)); }
+/* The blank margin that is pushed past the edge is no place to scroll to. */
+.ph-board.is-at-rest.has-numbers { overflow: clip; }
+.ph-numbers { grid-row: 1 / 2; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ph-numbers[hidden] { display: none; }
+.ph-number-strip { position: absolute; left: 0; top: 0; }
+.ph-number-strip[data-axis="column"] { right: 0; }
+.ph-number-strip[data-axis="row"] { bottom: 0; }
+.ph-number { position: absolute; transform: translate(-50%, -50%); font: 10px/1 var(--ph-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ph-quiet); }
+.ph-number[hidden] { display: none; }
+.ph-number[data-axis="column"] { left: var(--ph-at); top: 50%; }
+.ph-number[data-axis="row"] { left: 50%; top: var(--ph-at); font-size: calc(10px * var(--ph-shrink, 1)); }
+.is-on-strips .ph-number-strip { background: var(--ph-board-ground); }
+.is-on-strips .ph-number.ph-number { font-size: 13px; color: var(--ph-ink); }
+
+.ph-fit {
+    grid-row: 1 / 2; position: absolute; right: 8px; bottom: 8px; min-width: 56px; height: 44px; padding: 0 14px; border: 1px solid var(--ph-line); border-radius: 22px;
+    background: var(--ph-ground); color: var(--ph-ink); font: 600 16px/1 var(--ph-font); box-shadow: 0 1px 6px oklch(0 0 0 / .3);
+}
+.ph-fit[hidden] { display: none; }
+/* Room to scroll the last row out from under Fit. */
+.ph-page:has(.ph-fit:not([hidden])) .ph-board > * { margin-bottom: 60px; }
+
+/* In the blank edge of the board and the 8px over the keys, clear of the grid's frame, so it moves neither. */
+.ph-hint {
+    grid-row: 2 / 3; position: absolute; top: -4px; left: 0; right: 0; height: 12px; margin: 0; background: var(--ph-ground); color: var(--ph-quiet);
+    font: 500 12px/12px var(--ph-font); text-align: center; white-space: nowrap; pointer-events: none;
+}
+.ph-keys { min-height: 0; overflow: hidden; container-type: size; }
+.ph-note { box-sizing: border-box; height: calc(var(--ph-note) - 8px); margin: 8px 16px 0; overflow: hidden; color: var(--ph-quiet); line-height: 1.25; }
+/* The board gives the note its room, so the keys keep theirs. */
+.ph-page:has(.ph-note) { --ph-note: 72px; }
+.ph-page { --ph-over-keys: var(--ph-note); }
+.ph-page.has-trial-strip { --ph-over-keys: calc(var(--ph-note) + var(--ph-trial-strip)); }
+
+.ph-trial { box-sizing: border-box; height: var(--ph-trial-strip); padding: 0 4px 0 12px; display: flex; align-items: center; gap: 2px; background: var(--ph-trial-fill); color: var(--ph-trial-ink); white-space: nowrap; }
+.ph-trial [hidden], .ph-trial[hidden] { display: none; }
+.ph-trial-depth { flex: 1; font-size: min(15px, 3.64cqw); font-weight: 700; }
+.ph-trial-act { height: 44px; min-width: min(52px, 12.6cqw); padding: 0 min(8px, 1.9cqw); border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 min(15px, 3.64cqw)/1 var(--ph-font); }
+.ph-trial-act:active { background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); }
+.ph-trial-act:disabled { opacity: .4; }
+:is(.ph-trial-act, .ph-row).is-discard { color: var(--ph-trial-red); }
+
+/* Every key is the largest square that four rows and the columns leave: three of keys and none, one or two of modes. */
+.ph-play {
+    --ph-gap: 6px; --ph-side: 8px; --ph-over-bar: 10px; --ph-parting: 12px; --ph-mode-columns: 1;
+    --ph-tall: calc((100cqh - var(--ph-over-keys) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
+    --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-parting) - (1 + var(--ph-mode-columns)) * var(--ph-gap)) / (3 + var(--ph-mode-columns))), 1px);
+    box-sizing: border-box; height: calc(100cqh - var(--ph-over-keys)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
+    display: flex; align-items: center; justify-content: space-evenly; gap: var(--ph-parting);
+}
+.ph-play:has(.ph-modes[data-columns="2"]) { --ph-mode-columns: 2; }
+.ph-pad, .ph-choice-keys, .ph-modes { display: grid; grid-auto-rows: var(--ph-key); gap: var(--ph-gap); }
+.ph-pad, .ph-choice-keys { grid-template-columns: repeat(3, var(--ph-key)); }
+.ph-pad { box-sizing: border-box; height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
+.ph-pad.is-choices { grid-template-columns: none; grid-auto-rows: max-content; width: calc(3 * var(--ph-key) + 2 * var(--ph-gap)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ph-play:has(.is-letters) { --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - 6 * var(--ph-gap)) / 7), 1px); }
+.ph-pad.is-letters { grid-template-columns: repeat(7, var(--ph-key)); }
+.is-letters + .ph-modes, .ph-modes[data-columns="0"] { display: none; }
+.ph-modes { grid-template-columns: repeat(var(--ph-mode-columns), var(--ph-key)); height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
+.ph-choice-heading { margin: 0 0 4px; color: var(--ph-quiet); font-size: 14px; line-height: 18px; }
+
+.ph-key, .ph-mode, .ph-modes .ui-undo-btn {
+    box-sizing: border-box; width: var(--ph-key); height: var(--ph-key); margin: 0; padding: 0; border: 1px solid transparent; border-radius: 10px; overflow: hidden;
+    color: inherit; touch-action: manipulation;
+}
+.ph-key { display: grid; place-items: center; background: var(--ph-key-ground); font: 500 clamp(22px, calc(var(--ph-key) * .46), 34px)/1 var(--ph-font); }
+.ph-key.is-soft { background: transparent; border-color: var(--ph-line); font-size: clamp(14px, calc(var(--ph-key) * .28), 18px); }
+.ph-key :is(svg, img) { width: 62%; height: 62%; }
+.ph-key.is-soft svg { width: 26px; height: 26px; }
+/* style-pictures.js draws for a page whose pictures have the browser's own fill and no stroke. */
+.ph-key:not(.is-soft) svg, .ph-strip svg:not(.ph-arrow) { fill: black; stroke: none; stroke-width: 1; }
+/* Penpa+ draws a version and a number's style for the white board. */
+.ph-key.is-on-white, .ph-strip.is-on-white { background: oklch(1 0 0); color: oklch(0.27 0.012 264); }
+.ph-key.is-on-white { border-color: var(--ph-line); }
+.ph-key.is-on-white[aria-pressed="true"] { border-color: var(--ph-accent); }
+.ph-key img { width: 80%; height: 80%; object-fit: contain; }
+.ph-key img.is-faint { background: oklch(0.8 0 0); border-radius: 4px; }
+.ph-mark { display: grid; place-items: center; width: 100%; height: 100%; }
+/* The tool's marks two by two, each as large as that leaves. */
+.ph-combo { display: grid; grid-template-columns: repeat(2, 40%); grid-auto-rows: 40%; place-content: center; gap: 6%; width: 100%; height: 100%; }
+.ph-combo > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 46%; }
+.ph-key .ph-combo :is(img, svg) { width: 100%; height: 100%; }
+/* An engine's picture has a wide blank edge. */
+.ph-key .ph-combo img { scale: 1.4; }
+.ph-key.is-swatch { border-color: var(--ph-line); -webkit-appearance: none; appearance: none; }
+.ph-key.is-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.ph-key.is-swatch::-webkit-color-swatch { border: 0; }
+.ph-key[aria-pressed="true"] { border: 3px solid var(--ph-accent); }
+.ph-key.is-swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ph-ground); }
+.ph-key:active, .ph-mode:active { filter: brightness(.88); }
+
+.ph-mode { display: flex; flex-direction: column; background: transparent; border-color: var(--ph-line); font: 500 clamp(11px, calc(var(--ph-key) * .22), 14px)/1.12 var(--ph-font); }
+.ph-mode-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2px; margin: 0 1px; overflow: hidden; }
+.ph-mode .ph-picture { width: 24px; height: 24px; }
+.ph-mode-name { max-width: 100%; hyphens: none; text-align: center; }
+/* mode-column.js picks these by what fits. */
+.ph-mode.is-tight { font-size: 11px; letter-spacing: -.03em; }
+.ph-mode.is-tight .ph-mode-face { gap: 0; }
+.ph-mode.is-tight .ph-picture { width: min(20px, var(--ph-key) * .4); height: min(20px, var(--ph-key) * .4); }
+.ph-mode.is-tight:has(.ph-strip) .ph-picture { width: calc(var(--ph-key) * .35); height: calc(var(--ph-key) * .35); }
+.ph-mode.is-tight .ph-mode-name { hyphens: manual; }
+.ph-mode.is-picture .ph-mode-name { display: none; }
+/* A thicker border would leave the name less room than it has unchosen. */
+.ph-mode[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
+.ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
+.ph-strip svg { width: auto; height: 100%; }
+.ph-strip .ph-arrow { stroke-width: 2.2; }
+.ph-strip.is-open .ph-arrow { transform: rotate(180deg); }
+:is(.ph-modes .ui-undo-bar > span, .ui-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ph-modes .ui-undo-btn { border: 2px dashed var(--ph-accent); background: transparent; font: 600 clamp(13px, calc(var(--ph-key) * .24), 17px)/1 var(--ph-font); }
+
+/* Like the Tools page, over what keeps its place and its size under it. */
+.ph-paused { position: absolute; inset: 0 0 var(--ph-bar-room); display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--ph-ground); }
+.ph-paused[hidden] { display: none; }
+.ph-paused h2 { margin: 0; font-size: 28px; line-height: 1.25; }
+.ph-resume { min-width: 160px; height: 52px; border: 0; border-radius: 12px; background: var(--ph-accent); color: var(--ph-on-accent); font: 600 18px/1 var(--ph-font); }
+
+/* The Tools page lies over the board and the keys, which keep their place and their sizes under it. */
+.ph-tools { position: absolute; inset: 0 0 var(--ph-bar-room); display: flex; flex-direction: column; background: var(--ph-ground); }
+.ph-tools[hidden] { display: none; }
+.ph-page:is(.is-on-tools, .is-paused) > :is(.ph-board, .ph-keys, .ph-hint, .ph-fit, .ph-numbers) { visibility: hidden; }
+.ph-tools-search { flex: none; position: relative; padding: 8px 12px; }
+.ph-tools-search .ph-icon { position: absolute; right: 13px; top: 9px; }
+.ph-field {
+    box-sizing: border-box; width: 100%; min-width: 0; height: 48px; margin: 0; padding: 0 14px; border: 1px solid var(--ph-field-line); border-radius: 10px;
+    background: var(--ph-board-ground); color: inherit; font: 17px var(--ph-font); user-select: text; -webkit-user-select: text;
+}
+.ph-tools-search .ph-field { padding-right: 48px; }
+.ph-field::placeholder { color: var(--ph-quiet); opacity: 1; }
+.ph-field:focus { outline: 2px solid var(--ph-accent); outline-offset: -1px; }
+.ph-tools-body { flex: 1; min-height: 0; padding: 0 12px 16px; overflow: hidden auto; overscroll-behavior: contain; }
+.ph-tools-head { display: flex; align-items: center; }
+.ph-tools-head h2 { flex: 1; margin: 0; font-size: 17px; line-height: 1.25; }
+.ph-text { flex: none; min-width: 48px; height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ph-accent); font: 600 16px/1 var(--ph-font); }
+.ph-text:disabled { color: var(--ph-quiet); opacity: .6; }
+.ph-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; }
+.ph-icon[hidden] { display: none; }
+.ph-icon:disabled { opacity: .3; }
+.ph-icon svg { width: 22px; height: 22px; }
+.ph-icon[aria-pressed="true"] { color: var(--ph-accent); }
+.ph-icon[aria-pressed="true"] svg { fill: currentColor; }
+.ph-tools-note { margin: 0; padding: 8px 2px; color: var(--ph-quiet); font-size: 15px; }
+.ph-tools-note:empty { display: none; }
+.ph-tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(84px, auto); gap: 8px; }
+.ph-tool {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 8px 4px 5px; border: 1px solid var(--ph-line); border-radius: 10px;
+    background: transparent; color: inherit; font: 500 14px/1.15 var(--ph-font); text-align: center;
+}
+.ph-tool-name { max-width: 100%; min-width: 0; overflow-wrap: anywhere; hyphens: none; }
+/* Four across a narrower screen leave less than some words. */
+@media (max-width: 400px) { .ph-tool-name { hyphens: manual; } }
+.ph-tool > .ph-tool-name { flex: 1; display: grid; place-content: center; }
+.ph-tool .ph-picture { width: 36px; height: 36px; }
+.ph-tool-more { color: var(--ph-quiet); font-size: 14px; font-weight: 400; }
+.ph-tool[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
+.ph-tool-pin { display: none; }
+.is-editing .ph-tool-pin { display: block; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; color: var(--ph-quiet); }
+.is-editing .ph-tool[aria-pressed="true"] .ph-tool-pin { color: var(--ph-accent); fill: currentColor; }
+.ph-found .ph-tool { flex-direction: row; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin-bottom: 6px; padding: 4px 26px 4px 10px; text-align: left; }
+.ph-found .ph-picture { width: 30px; height: 30px; }
+.ph-found .ph-tool > .ph-tool-name { display: block; font-size: 16px; }
+.ph-found .ph-tool-more { flex: 0 1 auto; max-width: 50%; text-align: right; }
+.ph-pin-row { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--ph-line); }
+.ph-pin-row .ph-picture { width: 28px; height: 28px; margin-right: 10px; }
+.ph-pin-row .ph-tool-name { flex: 1; font-size: 16px; }
+.ph-folds { margin-top: 12px; }
+.ph-fold-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 600 17px/1.25 var(--ph-font); text-align: left; }
+.is-part > .ph-fold-row { padding-left: 38px; border-top: 0; font-weight: 500; }
+.ph-fold-name { flex: 1; min-width: 0; }
+.ph-fold-row > .ph-picture { width: 26px; height: 26px; }
+.ph-fold-previews { flex: none; display: flex; gap: 8px; opacity: .5; }
+.ph-fold-previews .ph-picture { width: 20px; height: 20px; }
+.ph-fold-row[aria-expanded="true"] .ph-fold-previews { display: none; }
+.ph-fold-row > svg { flex: none; width: 18px; height: 18px; color: var(--ph-quiet); }
+.ph-fold-row[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.ph-fold-inside > .ph-tool-grid { padding: 2px 1px 14px; }
+.ph-offer { position: sticky; bottom: 0; background: var(--ph-ground); }
+.ph-offer .ui-undo-bar:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 4px 0 14px; border-top: 1px solid var(--ph-line); }
+.ph-offer .ui-undo-btn { flex: none; min-width: 64px; height: 46px; border: 0; background: transparent; color: var(--ph-accent); font: 600 16px/1 var(--ph-font); }
+
+/* A sheet's body keeps what sticks off its padding. */
+.ph-sheet .ph-offer { bottom: calc(-20px - var(--ph-safe-bottom)); }
+.ph-sheet .ph-offer .ui-undo-bar:not(:empty) { padding-bottom: var(--ph-safe-bottom); }
+:is(.ph-preset-save, .ph-link-line) { display: flex; gap: 4px; padding: 2px 0 6px; }
+.ph-sheet-heading { margin: 0; padding: 14px 0 6px; color: var(--ph-quiet); font-size: 15px; font-weight: 600; line-height: 1.25; }
+.ph-preset-row { display: flex; align-items: center; border-top: 1px solid var(--ph-line); }
+.ph-preset { flex: 1; min-width: 0; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: inherit; font: 17px/1.25 var(--ph-font); text-align: left; overflow-wrap: anywhere; }
+.ph-preset .ph-tool-more { display: block; }
+.ph-preset-pictures { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; }
+.ph-preset-pictures .ph-picture { width: 24px; height: 24px; }
+
+.ph-message { padding: 24px 20px; }
+.ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
+.ph-message p { margin: 0; }
+.ph-message-link { padding: 0 20px 20px; }
+.ph-message-link > .ph-text { margin-left: -12px; }
+.ph-link-problem { margin: 4px 0 8px; color: var(--ph-trial-red); }
+.ph-link-problem:empty { display: none; }
+.ph-link-note { margin: 0; color: var(--ph-quiet); }
+
+.ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: var(--ph-safe-bottom); background: var(--ph-bar-ground); }
+.is-trial-in-bar { --ph-bar-ground: var(--ph-trial-fill); --ph-bar-ink: var(--ph-trial-ink); }
+.is-trial-in-bar .ph-bar [data-place="try"] { border-radius: 12px; background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); box-shadow: inset 0 0 0 2px var(--ph-trial-ink); }
+.ph-bar :is(button, .ph-time) {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--ph-bar); padding: 0; border: 0;
+    background: transparent; color: var(--ph-bar-ink); font: 600 13px/1 var(--ph-font);
+}
+.ph-bar svg { width: 24px; height: 24px; }
+.ph-bar .ph-time { color: oklch(0.8058 0.1363 149.46); }
+.ph-bar [hidden] { display: none; }
+.ph-bar button:disabled { opacity: .4; }
+.ph-bar button:active { background: oklch(1 0 0 / .12); }
+:is(.ph-page, .ph-sheet) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* tool-pictures.js draws them. Penpa+ draws a symbol for the white board, so in the dark it has a light ground, and a white or pale grey one a dark ground in both. */
+.ph-picture { flex: none; display: block; }
+.ph-picture > :is(svg, img) { display: block; width: 100%; height: 100%; stroke-width: 2; }
+.boot-dark .ph-picture img { background: oklch(0.94 0 0); border-radius: 18%; }
+:root .ph-picture img.is-pale { background: oklch(0.4 0 0); border-radius: 18%; }
+
+.ph-page button:focus-visible { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
+
+.ph-sheet {
+    position: fixed; inset: auto var(--ph-safe-right) 0 var(--ph-safe-left); box-sizing: border-box; width: auto; max-width: none; max-height: min(85dvh, 100dvh - var(--ph-safe-top)); margin: 0; padding: 0; border: 0;
+    border-radius: 18px 18px 0 0; background: var(--ph-ground); color: var(--ph-ink); box-shadow: 0 -4px 24px oklch(0 0 0 / .3); overflow: hidden;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.ph-sheet[open] { display: flex; flex-direction: column; }
+.ph-sheet:focus { outline: none; }
+.ph-sheet::backdrop { background: oklch(0 0 0 / .12); }
+.ph-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 8px 4px 20px; }
+.ph-sheet-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ph-close { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; }
+.ph-close svg { width: 24px; height: 24px; }
+.ph-sheet :is(button, a, input):focus-visible, .ph-choice:has(:focus-visible) { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
+.ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + var(--ph-safe-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
+.ph-sheet:has(~ .ph-sheet[open]) { visibility: hidden; }
+.ph-sheet:has(~ .ph-sheet[open])::backdrop { display: none; }
+.ph-author { margin: 0 0 10px; color: var(--ph-quiet); }
+.ph-sheet a { color: var(--ph-accent); }
+
+/* rules-card.js draws the lines. */
+.ph-rules { font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.ui-rules-line { min-height: 1.45em; white-space: pre-wrap; }
+.ui-rules-item { display: flex; }
+.ui-rules-marker { flex: none; }
+.ui-rules-item-text { min-width: 0; }
+
+.ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
+button.ph-row:disabled { opacity: .5; }
+.ph-row-icon { flex: none; width: 24px; height: 24px; margin-right: 14px; color: var(--ph-quiet); }
+.is-discard > .ph-row-icon { color: inherit; }
+.ph-row-icon svg { display: block; width: 24px; height: 24px; }
+.ph-row-time { font-variant-numeric: tabular-nums; color: var(--ph-quiet); }
+.ph-menu-group + .ph-menu-group { margin-top: 10px; }
+.ph-menu-group:first-child > :first-child { border-top: 0; }
+.ph-question { margin: 0 0 12px; }
+fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 0; }
+.ph-solved-title { margin: 0 0 8px; font-weight: 700; }
+.ph-solved-message { margin: 0 0 12px; white-space: pre-wrap; }
+.ph-copied:not(:empty) { padding: 4px 0 8px; }
+.ph-copied .ui-copy-field { box-sizing: border-box; width: 100%; height: 44px; margin-top: 8px; font: 16px var(--ph-font); }
+.ph-row > .ph-row-name { flex: 1; }
+.ph-choices { display: flex; gap: 2px; }
+.ph-choice { position: relative; display: grid; place-items: center; min-width: 56px; box-sizing: border-box; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; white-space: nowrap; }
+.ph-choice:has(:checked) { background: var(--ph-tint); font-weight: 600; }
+.ph-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+
+.ph-row input[role="switch"] { appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0 6px; border-radius: 14px; background: var(--ph-quiet); }
+.ph-row input[role="switch"]::before { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ph-ground); }
+.ph-row input[role="switch"]:checked { background: var(--ph-accent); }
+.ph-row input[role="switch"]:checked::before { left: 23px; }
+.ph-select {
+    flex: 0 1 auto; min-width: 0; max-width: 55%; height: 44px; margin-left: 12px; padding: 0 8px; border: 1px solid var(--ph-field-line); border-radius: 10px;
+    background: var(--ph-board-ground); color: inherit; font: 16px var(--ph-font);
+}
+
+.ph-howto { margin: 0; }
+.ph-howto dt { font-weight: 700; }
+.ph-howto dd { margin: 0 0 14px; }
+
+/* setting-rows.js makes these. */
+.ui-setting[hidden] { display: none; }
+.ui-setting :is(.ui-help, .ui-settings-note), .ui-settings-about { color: var(--ph-quiet); font-size: 15px; }
+.ui-setting :is(.ui-help, .ui-settings-note:not(:empty)) { display: block; padding: 0 0 10px; }
+.ui-setting .ui-tag { display: inline-block; margin-bottom: 10px; padding: 2px 8px; border-radius: 10px; background: var(--ph-tint); font-size: 14px; font-weight: 600; }
+.ui-setting .ui-tag[hidden] { display: none; }
+.ui-form-problem { margin: 0 0 10px; color: var(--ph-trial-red); }
+.ui-settings-about p { margin: 0 0 10px; overflow-wrap: anywhere; }
+
+/* size-board.js makes these. */
+.ui-size-grid { display: grid; grid-template-columns: auto 104px auto; grid-template-rows: auto 104px auto; justify-content: center; place-items: center; gap: 10px; }
+.ui-size-top { grid-area: 1 / 2; }
+.ui-size-left { grid-area: 2 / 1; }
+.ui-size-board { grid-area: 2 / 2; box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; border: 2px solid var(--ph-field-line); font-size: 20px; font-weight: 600; }
+.ui-size-right { grid-area: 2 / 3; }
+.ui-size-bottom { grid-area: 3 / 2; }
+.ui-size-side { display: flex; gap: 8px; }
+.ui-size-left, .ui-size-right { flex-direction: column-reverse; }
+.ph-size-key { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 10px; background: var(--ph-key-ground); color: inherit; font: 500 24px/1 var(--ph-font); }
+.ph-size-key[data-refused] { opacity: .45; }
+.ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ph-quiet); text-align: center; }
+
+.boot-failure-panel { padding: 24px; }
+/* Dev's chip would cover the bar's Menu. */
+html .dev-chip { bottom: calc(var(--ph-bar) + 2px); }

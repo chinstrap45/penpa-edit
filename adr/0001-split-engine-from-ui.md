@@ -63,3 +63,12 @@ interim step). The engine split follows under the safety net, and the bridge is 
   engine: the engine has one UI, the fork's. Considered and rejected: keeping `index.html` on the split engine (every step
   then serves two UIs) and a frozen copy of today's engine for it (a second engine to serve). The cost taken: phones and
   replay depend on upstream's site staying up, and progress saved on the fork's own `index.html` stays behind.
+
+## A page of its own for phones (Chris, 2026-12-26, spec #1131)
+
+- **The phone UI is a built page, `docs/phone.html`**, not the desktop page restyled: made from the same template, it loads the
+  engine, the bridge and the parts of `docs/ui/` that hold no desktop layout, never `desk.js`, `desk.css` or the cards. The
+  prototype (#1114) drew the phone layout over the finished desktop page, which showed empty desktop cards for seconds first.
+- **What both pages need is shared, not copied**: where a `docs/ui/` file mixes logic with desktop drawing, the logic moves to
+  a file both load.
+- **Phones still go to upstream's site**, as above, until Chris says the page is ready (#1143). Tablets and edit links keep going there.

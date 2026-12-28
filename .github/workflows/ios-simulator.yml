@@ -1,0 +1,29 @@
+name: iPhone Simulator screenshots
+
+# By hand: the phone page in Safari on a simulated iPhone, its screenshots kept as an artifact (live/ios-simulator.mjs). A
+# standard GitHub runner, macOS too, costs a public repository nothing. The Intel label, since an arm64 job is often never
+# picked up by a runner.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: sudo safaridriver --enable
+      - run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory docs >/dev/null 2>&1 &
+          node live/ios-simulator.mjs http://127.0.0.1:8000 "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-simulator
+          path: ${{ runner.temp }}/shots

@@ -1,3 +1,4 @@
+// What the tools are called, how they are grouped and what each does. Draws nothing and needs no desk; only `optionGroups` reads `engine`.
 (function () {
   'use strict'
 
@@ -507,5 +508,145 @@
     return plainName && plainName !== label ? `${plainName}: ${label}` : label
   }
 
-  window.toolGuide = { nameParts, chipTooltip, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  // The Penpa+ name loses the mode its branch shows, so the same text is never shown twice.
+  function rowNames (tool, label, plainName, parent) {
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+    const { mode, name } = nameParts(tool)
+    const penpaName = mode === parent.label ? name : label
+    if (same(plainName, parent.label)) {
+      return { shown: penpaName, penpa: '' }
+    }
+    return { shown: plainName, penpa: same(penpaName, plainName) ? '' : penpaName }
+  }
+
+  // The groups that hold a tool, each a tree with the tools as its leaves.
+  function toolTree (tools) {
+    const node = (parent, label, level, tool = null, place = null) => {
+      const made = { key: parent ? `${parent.key}/${label}` : label, label, level, parent, children: [], tool, description: place?.description }
+      if (tool) {
+        const ancestors = []
+        for (let at = parent; at; at = at.parent) {
+          ancestors.push(at.label)
+        }
+        made.names = rowNames(tool, label, place.plainName, parent)
+        // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
+        made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
+        // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
+        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...made.oldNames]
+        made.text = fields.join(' ').toLowerCase()
+        made.looseText = looseText(fields)
+        made.shownNames = [label, place.plainName]
+        // The mode's name is left out: every sub-mode shares it.
+        made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
+        made.subgroupNames = ancestors.slice(0, -1)
+        made.groupName = ancestors.at(-1)
+      }
+      parent?.children.push(made)
+      return made
+    }
+    const roots = TOOL_GROUPS.map(([id, title]) => ({ ...node(null, id, 1), label: title }))
+    tools.map((tool) => ({ tool, place: placeTool(tool) })).sort((a, b) => a.place.rank - b.place.rank).forEach(({ tool, place }) => {
+      const parent = place.trail.reduce((at, label) => at.children.find((c) => c.label === label && !c.tool) ?? node(at, label, at.level + 1),
+        roots.find((root) => root.key === place.group))
+      node(parent, place.label, parent.level + 1, tool, place)
+    })
+    return roots.filter((root) => root.children.length)
+  }
+
+  // The groups with Sudoku's own tools in one of their own, first, on a grid that has them.
+  function toolTreeSudokuFirst (tools) {
+    const roots = toolTree(tools)
+    const holder = roots.find((root) => root.children.some(isSudoku))
+    if (!holder) {
+      return roots
+    }
+    const sudoku = holder.children.find(isSudoku)
+    holder.children = holder.children.filter((child) => child !== sudoku)
+    return [sudoku, ...roots.filter((root) => root.children.length)]
+  }
+  const isSudoku = ({ children }) => children.length > 0 && children.every(({ tool }) => tool?.mode === 'sudoku')
+
+  const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
+
+  // The `leaves` a search finds, as a map to `{ score, oldName }`: the lowest score is the best match, and `oldName` is the Penpa+ name
+  // that explains a match the tool's own label does not hold, null where it does. Null for a search with no word in it.
+  function searchTools (leaves, text) {
+    const words = searchWords(text)
+    if (!words.length) {
+      return null
+    }
+    const exact = matchesOf(leaves, words, false)
+    return exact.size ? exact : matchesOf(leaves, looseWords(text), true)
+  }
+
+  function matchesOf (leaves, words, isLoose) {
+    const asText = (names) => (isLoose ? looseText(names) : names.join(' ').toLowerCase())
+    const holds = (names) => matchesSearch(asText(names), words)
+    const typed = words.join(isLoose ? '' : ' ')
+    const starts = (names) => names.some((name) => asText([name]).startsWith(typed))
+    // A name the row shows beats one it hides, so "cage" picks Cage Killer before Frame lines (Penpa+'s "Cage Lines").
+    function scoreOf ({ shownNames, hiddenNames, subgroupNames, groupName }) {
+      const own = [...shownNames, ...hiddenNames]
+      const tiers = [
+        () => starts(shownNames),
+        () => starts(hiddenNames),
+        () => holds(shownNames),
+        () => holds(own),
+        () => holds([...own, ...subgroupNames]),
+        () => holds([...own, ...subgroupNames, groupName])
+      ]
+      const tier = tiers.findIndex((isIn) => isIn())
+      return tier < 0 ? tiers.length : tier
+    }
+    const oldNameOf = ({ label, oldNames }) => (holds([label]) ? null : oldNames.find((name) => holds([name])) ?? null)
+    return new Map(leaves.filter((leaf) => matchesSearch(isLoose ? leaf.looseText : leaf.text, words))
+      .map((leaf) => [leaf, { score: scoreOf(leaf), oldName: oldNameOf(leaf) }]))
+  }
+
+  const ORIENTATION_NAMES = {
+    R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
+  }
+
+  // The marks `engine.listMarks` lists.
+  const MARK_NAMES = {
+    star: 'Star',
+    cross: '×',
+    dot: 'Dot',
+    'edge-cross': 'Edge ×',
+    arrowhead: 'Arrowhead',
+    circle: '○',
+    shade: 'Shade',
+    tent: 'Tent',
+    bulb: 'Bulb',
+    mine: 'Mine',
+    'two-mines': 'Two mines',
+    plus: '+',
+    minus: '−',
+    'white-circle': 'White circle',
+    'black-circle': 'Black circle',
+    'ship-middle': 'Ship middle',
+    'ship-circle': 'Ship circle',
+    water: 'Water',
+    yellow: 'Yellow',
+    'second-colour': 'Second colour',
+    combo: 'Combo'
+  }
+
+  // The groups of choices `tool` has on this board, in the order a page shows them. `noun` names one version; `isColour` is a
+  // tool whose styles are its colours. A `colour` group is there for a tool that can take a colour of its own:
+  // `engine.getToolColour()` is null while the solver has custom colours off.
+  function optionGroups (tool) {
+    const noun = tool.onOff ? 'Part' : 'Version'
+    const isColour = tool.mode === 'surface' || tool.mode === 'multicolor'
+    const orientations = tool.mode === 'number' ? engine.listOrientations() : []
+    return [
+      ...(tool.mode === 'symbol' ? [{ kind: 'versions', heading: `${noun}s`, noun, entries: engine.listVersions(tool.submode) }] : []),
+      ...(tool.styles.length ? [{ kind: 'styles', heading: isColour ? 'Colour' : 'Style', isColour, entries: tool.styles }] : []),
+      ...(engine.toolTakesColour(tool) ? [{ kind: 'colour', heading: 'Colour' }] : []),
+      ...(orientations.length ? [{ kind: 'orientation', heading: 'Orientation', entries: orientations.map((direction) => ({ direction, name: ORIENTATION_NAMES[direction] })) }] : []),
+      ...(tool.drawsOnEdges ? [{ kind: 'edges', heading: 'Draw on edges', entries: [{ value: true, name: 'On' }, { value: false, name: 'Off' }] }] : [])
+    ]
+  }
+
+  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

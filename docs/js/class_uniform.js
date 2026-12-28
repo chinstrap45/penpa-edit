@@ -7378,7 +7378,7 @@ class Puzzle_deltoidal_trihexagonal extends Puzzle_truncated_square {
             case 9:
             case 0:
                 var th = this.rotate_theta(thMap[num]);
-                this.set_circle_style(ctx, 1, ccolor);
+                set_circle_style(ctx, 1, ccolor); // caneff: was this.set_circle_style, which is no function
                 this.draw_circle(ctx, x, y, r1);
                 ctx.fillStyle = Color.BLACK;
                 ctx.strokeStyle = Color.TRANSPARENTBLACK;

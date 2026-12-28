@@ -2,13 +2,12 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed } = window.uiKit
-  const { createTrial } = window.trial
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText } = window.uiKit
+  const { createTrialRun } = window.trial
+  const { RESTART_QUESTION, NOT_SAVED_QUESTION, copyReplayLink, openInPenpa } = window.puzzleActions
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
-  const SECONDS_PER_MINUTE = 60
-  const SECONDS_PER_HOUR = 3600
 
   const EYE = '<path d="M1.5 8S3.9 3.8 8 3.8 14.5 8 14.5 8 12.1 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'
 
@@ -27,16 +26,6 @@
     // A grid with a plus beside it, so it does not read as a zoom control.
     size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>',
     image: '<path stroke-width="1.5" d="M2.5 3h11v10h-11zM2.5 11l3.5-3.5 3 3 2-2 2.5 2.5"/><path d="M10.5 5.9h.01" stroke-width="2.2"/>'
-  }
-
-  const twoDigits = (n) => String(n).padStart(2, '0')
-
-  function clockText (seconds) {
-    const whole = Math.floor(seconds)
-    const hours = Math.floor(whole / SECONDS_PER_HOUR)
-    const minutes = twoDigits(Math.floor(whole / SECONDS_PER_MINUTE) % SECONDS_PER_MINUTE)
-    const rest = twoDigits(whole % SECONDS_PER_MINUTE)
-    return hours ? `${hours}:${minutes}:${rest}` : `${minutes}:${rest}`
   }
 
   const LAYERS = [['problem', 'Problem'], ['solution', 'Solution']]
@@ -227,18 +216,15 @@
       return
     }
 
-    const trial = createTrial()
-    const tryButton = textButton('Try', 'Enter a guess you can keep or discard', () => {
-      trial.try(engine.getState().historyLength)
-      renderHistory()
-    })
+    const trial = createTrialRun({ historyLength: () => engine.getState().historyLength, undoTo: engine.undoTo, onChange: () => renderHistory() })
+    const tryButton = textButton('Try', 'Enter a guess you can keep or discard', trial.try)
     tryButton.node.classList.add('ui-try')
     const trialDepth = el('span', { class: 'ui-trial-depth' })
-    const keep = textButton('Keep', 'End this trial and keep what you entered in it', () => keepStages(1))
-    const discard = textButton('Discard', 'Undo everything entered since this trial began, and end it', () => discardStages(1))
+    const keep = textButton('Keep', 'End this trial and keep what you entered in it', trial.keep)
+    const discard = textButton('Discard', 'Undo everything entered since this trial began, and end it', trial.discard)
     // Each "all" action is a button, and an item of the menu a narrow Board card has instead.
-    const all = [['Keep all', 'End every trial and keep everything', () => keepStages(trial.depth)],
-      ['Discard all', 'Undo everything entered since the first trial began, and end every trial', () => discardStages(trial.depth)]]
+    const all = [['Keep all', 'End every trial and keep everything', trial.keepAll],
+      ['Discard all', 'Undo everything entered since the first trial began, and end every trial', trial.discardAll]]
     const [keepAll, discardAll] = all.map(([label, tooltip, run]) => textButton(label, tooltip, run))
     discard.node.classList.add('ui-trial-discard')
     discardAll.node.classList.add('ui-trial-discard')
@@ -257,20 +243,6 @@
     const trialBox = el('div', { class: 'ui-trial', role: 'group', 'aria-label': 'Trial' }, [trialDepth, keep.node, discard.node, allButtons, moreMenu])
     trialBox.hidden = true
     const trialButtons = [tryButton.node, keep.node, discard.node, keepAll.node, discardAll.node, moreButton, ...moreItems.map((item) => item.node)]
-
-    function keepStages (count) {
-      trial.keep(count)
-      renderHistory()
-    }
-
-    // Undoes through the engine's own undo, so what it takes back goes to the redo stack as a plain undo's would.
-    function discardStages (count) {
-      const start = trial.discard(count)
-      if (start !== null) {
-        engine.undoTo(start)
-      }
-      renderHistory()
-    }
 
     // The strip takes its height from the Board's body and the grid slides down. Only a board that would then have to
     // scroll is fitted again, and once the strip goes it gets its size back. A zoom is the solver's, and stays.
@@ -292,17 +264,6 @@
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
 
-    // The link carries the solver's entries, since upstream's site cannot read this one's progress. The save still finishes before the page
-    // is left: saving on unload alone loses the race with the navigation. upstreamAddress marks the link so the Redirect script leaves it.
-    const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getCloneLink()) }
-    const openInPenpa = async () => {
-      if (await engine.saveProgress()) {
-        goToPenpa()
-      } else {
-        notSavedDialog.open = true
-      }
-    }
-
     const copyNotice = el('div', { class: 'ui-copy-notice', hidden: '' })
     let copyNoticeTimer
     // A failure stays until closed; its link, if one was made, is in a selected field.
@@ -320,7 +281,6 @@
       close.addEventListener('click', () => { copyNotice.hidden = true })
       copyNotice.append(link ? copyByHand(link, close) : el('div', { class: 'ui-copy-row' }, [close]))
     }
-    const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
     const copyReplay = async () => {
       const { message, failed, text } = await copyReplayLink()
       tellCopy(message, failed, text)
@@ -329,21 +289,12 @@
     // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
     const setPuzzle = () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener')
 
-    const notSavedDialog = confirmDialog({
-      label: 'Progress is not being saved',
-      text: 'Saving in this browser is off or was cleared, so what you entered is not kept on this page. Open anyway takes it with you to Penpa+.',
-      cancel: 'Stay here',
-      confirm: 'Open anyway',
-      onConfirm: goToPenpa
-    })
+    const notSavedDialog = confirmDialog(NOT_SAVED_QUESTION)
 
     const clock = el('span', { class: 'ui-timer', role: 'timer', 'aria-label': 'Time' })
 
     const restartDialog = confirmDialog({
-      label: 'Restart the puzzle?',
-      text: 'This clears everything you entered and the undo history, and restarts the clock.',
-      cancel: 'Cancel',
-      confirm: 'Restart puzzle',
+      ...RESTART_QUESTION,
       onConfirm: () => {
         trial.clear()
         engine.restart()
@@ -390,7 +341,7 @@
       solvedTitle.textContent = title
       solvedTitle.hidden = !title
       // The clock stopped at the solve, so it reads the time the solve took.
-      solvedTime.textContent = `Solved in ${clockText(engine.getTimer().seconds).replace(/^0(?=\d)/, '')}`
+      solvedTime.textContent = solvedText(engine.getTimer().seconds)
       solvedMessage.textContent = message
       copyReplayInDialog.textContent = 'Copy replay link'
       solvedCopyFailure.hidden = true
@@ -404,7 +355,7 @@
     const copy = { label: 'Copy replay link', icon: ICONS.link, run: copyReplay }
     const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
     const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
-    const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: openInPenpa }
+    const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
     const image = { label: SAVE_IMAGE_TITLE, icon: ICONS.image, run: () => window.saveImage.open() }
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
     // A failed autosave is told once per kind of failure.
@@ -465,7 +416,7 @@
     }
 
     function renderState () {
-      trial.sync(engine.getState().historyLength)
+      trial.sync()
       renderHistory()
       setDark(root, engine.getShownTheme() === 'dark')
     }

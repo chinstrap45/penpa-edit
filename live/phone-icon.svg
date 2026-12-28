@@ -1,0 +1,9 @@
+<!-- The phone app's icon, drawn once into docs/phone-icons/icon-192.png and icon-512.png by a browser at each size. Full-bleed, with the grid
+     inside the middle 80% circle a launcher may cut to, so one drawing serves both a plain and a maskable icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="oklch(0.21 0.012 264)"/>
+  <rect x="112" y="112" width="288" height="288" rx="16" fill="oklch(0.985 0.004 264)"/>
+  <path d="M304 128h80v80h-80zM128 304h80v80h-80z" fill="oklch(0.81 0.012 264)"/>
+  <path d="M212 212h88v88h-88z" fill="oklch(0.56 0.14 257)"/>
+  <path d="M208 128v256M304 128v256M128 208h256M128 304h256" stroke="oklch(0.21 0.012 264)" stroke-width="8"/>
+</svg>
