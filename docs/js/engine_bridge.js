@@ -1,6 +1,5 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
-// element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
-// main.js's onload runs boot().
+// element id; this file does. It must load after general.js and before main.js's onload runs boot().
 /* global fingerOnBoard, tapOnBoard, PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
@@ -92,7 +91,7 @@
   const CONFLICT_OFF_FLAG = '1'
   const conflictOffKey = () => `chinstrap.conflict-off:${engine.getOriginalPuzzleId()}`
 
-  // MVP gap: the setters of these keep the new value but leave the board as it was drawn, so the bridge redraws it.
+  // The setters of these keep the new value but leave the board as it was drawn, so the bridge redraws it.
   const REDRAWN_SETTINGS = ['sudoku_normal_size']
 
   // ---- Outline on text: Penpa+ strokes every board text before filling it, and its Outline on text setting only makes the
@@ -180,7 +179,7 @@
     return pu.canvas
   }
 
-  // MVP gap: the tools that keep cells in `pu.selection`. `number_multi_enabled` is Penpa+'s test for Number's multi-cell
+  // The tools that keep cells in `pu.selection`. `number_multi_enabled` is Penpa+'s test for Number's multi-cell
   // sub-modes; its corner and side marks ("3" and "9") also set it (`mouse_numberS`); Cage fills it only while a drag draws, so is left out.
   function isSelectingTool () {
     const mode = pu.mode[pu.mode.qa].edit_mode
@@ -188,7 +187,7 @@
     return selectsManyCells() || (mode === 'number' && ['3', '9'].includes(submode))
   }
 
-  // MVP gap: the tools whose press Penpa+ gives to `mouse_sudoku`.
+  // The tools whose press Penpa+ gives to `mouse_sudoku`.
   function selectsManyCells () {
     return ['sudoku', 'multicolor'].includes(pu.mode[pu.mode.qa].edit_mode) || pu.number_multi_enabled()
   }
@@ -230,7 +229,7 @@
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
   }
 
-  // MVP gap: Penpa+ hit-tests a click as `e.pageX - canvas.offsetLeft` (main.js), right only while the canvas's offsetParent is
+  // Penpa+ hit-tests a click as `e.pageX - canvas.offsetLeft` (main.js), right only while the canvas's offsetParent is
   // the page, so these give the real page position. Penpa+ also assumes 1 CSS px = 1 canvas px, so the board is never scaled
   // by CSS; setCellSize resizes it.
   function fixPointerOffset (canvas) {
@@ -258,7 +257,7 @@
     return window.penpaLink.upstreamAddress(link.slice(link.search(/[?#]/)))
   }
 
-  // MVP gap: main.js's onload uses the canvas boot() makes, so solve.html boots an edit link (Penpa+ opens it in Edit mode) and then hands it,
+  // main.js's onload uses the canvas boot() makes, so solve.html boots an edit link (Penpa+ opens it in Edit mode) and then hands it,
   // as it is, to the Setter page. `replace`, so Back does not loop.
   function openOnSetterPage () {
     if (!window.penpaLink.isEditLink(location.search + location.hash)) {
@@ -267,7 +266,7 @@
     location.replace(`edit.html${location.search}${location.hash}`)
   }
 
-  // MVP gap: boot() and Penpa+'s Load URL read the solve progress saved under a link's `p` on any page, which would open an
+  // boot() and Penpa+'s Load URL read the solve progress saved under a link's `p` on any page, which would open an
   // edit link as that solve, so the Setter page finds none. The solve page reads its own entry (SolveProgress,
   // progress_autosave.js) and falls back to Penpa+'s.
   // The history of the entry boot() is loading, or undefined when it loads no entry of ours.
@@ -368,7 +367,7 @@
   // ---- The solved state. Penpa+'s solve pauses the clock, which Pause and Resume would restart, so once latched
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
   // already solved (a reload) is latched at the end of boot, with no event.
-  // MVP gap: the timer's start on the page.
+  // Set while the clock waits for a hidden page to be shown.
   let startOnShow = false
   // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
   let clockResumed = false
@@ -711,7 +710,7 @@
 
   const SAMPLE_FONT_PX = 10
 
-  // MVP gap: reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas.
+  // Reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas.
   function colourOf (box, style) {
     const scratch = document.createElement('canvas').getContext('2d')
     if (PEN_BOXES.has(box)) {
@@ -730,7 +729,7 @@
   // with, or null for a style that is only listed here to get a sample.
   const TEXT_STYLE_DISC = { 0: null, 6: 1, 7: 2, 11: 11 }
 
-  // MVP gap: reads from a scratch canvas how Penpa+ paints a digit of a text style and the disc behind it, so the Mode card's
+  // Reads from a scratch canvas how Penpa+ paints a digit of a text style and the disc behind it, so the Mode card's
   // sample is the board's own drawing. The sample is a full-size digit, so its outline is read at that font size and scaled
   // down; `text()` strokes at `outlineWidth` when the outline is on, which `set_font_style` leaves in the module, not on the context.
   function textSampleOf (style) {
@@ -789,7 +788,7 @@
   }
 
   // Whether Draw on Edges changes where this tool draws: Penpa+'s `type_set` answers differently with the option on and off.
-  // MVP gap: `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
+  // `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
   function drawsOnEdgesOf (mode, submode) {
     const stoodIn = { mode: { qa: 'pu_a', pu_a: { edit_mode: mode, [mode]: [submode] } } }
     const typesWith = (draw) => withFields(UserSettings, { _draw_edges: draw }, () => JSON.stringify(pu.type_set.call(stoodIn)))
@@ -809,7 +808,7 @@
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
         labels: [TOOL_TABLE.modes[mode].label, ...sub.labels],
-        // MVP gap: whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
+        // Whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
         onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
         drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
         styles: stylesOf(mode, sub.submode)
@@ -936,7 +935,7 @@
   }
 
   // The centres of the drawn cells' columns (`xs`) and rows (`ys`), in canvas px, ascending; blank rows and columns included.
-  // MVP gap: Penpa+ draws the cells `i + j * nx0` inside PENPA_MARGIN_CELLS on each side, turned and flipped in place.
+  // Penpa+ draws the cells `i + j * nx0` inside PENPA_MARGIN_CELLS on each side, turned and flipped in place.
   function drawnLines () {
     const xs = new Set()
     const ys = new Set()
@@ -948,7 +947,7 @@
     return { xs: ascending(xs), ys: ascending(ys) }
   }
 
-  // MVP gap: Penpa+ keys an object feature of `pu.pu_q` or `pu.pu_a` by a point id or an "a,b" pair, and fills an array
+  // Penpa+ keys an object feature of `pu.pu_q` or `pu.pu_a` by a point id or an "a,b" pair, and fills an array
   // feature with lists of point ids (a removed one leaves a hole), as its `translate_puzzle_elements` reads them.
   // Anything else throws, so content this cannot place never reads as an empty row.
   function pointsUsed (entries) {
@@ -1179,8 +1178,8 @@
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
-  // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
-  // in the data only shows when the page boots on it, and stays owed.
+  // Reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
+  // in the data only shows when the page boots on it.
   function linkDamage (data) {
     let header
     try {
@@ -1440,7 +1439,7 @@
   const NOT_PICTURED = ['draw_selection', 'draw_cursol', 'draw_freecircle']
 
   // The whole board, drawn into `ctx` in place of the board's own context.
-  // MVP gap: swaps `pu.ctx` and no-ops Penpa+'s selection and cursor draws for one `PatchRedraw.paint`.
+  // Swaps `pu.ctx` and no-ops Penpa+'s selection and cursor draws for one `PatchRedraw.paint`.
   function paintBoard (ctx, svg) {
     for (const name of NOT_PICTURED) {
       pu[name] = () => {}
@@ -1614,7 +1613,6 @@
       throw new RangeError(`engine.getPicture: the format is 'png' or 'svg', got ${String(format)}`)
     }
     // Penpa+ draws no image it could not load, as when its site refuses the page a copy, so the picture would lack it.
-    // MVP gap: reads `pu.bg_image_data` and `pu.bg_image_canvas`.
     if (pu.bg_image_data.url && !pu.bg_image_canvas) {
       throw new Error(`${imageNotLoadedMessage(pu.bg_image_data.url)} The picture would lack it: remove the background image and try again.`)
     }
@@ -1694,7 +1692,6 @@
   }
 
   // The cell ids of the board as drawn, turned and flipped, as rows from the top, each from the left.
-  // MVP gap: places each cell by its `pu.point` position.
   function drawnCells () {
     const { xs, ys } = drawnLines()
     const cells = ys.map(() => Array(xs.length))
@@ -1704,7 +1701,7 @@
     return cells
   }
 
-  // MVP gap: reads `pu.space`, the white space of Penpa+'s unturned board.
+  // Reads `pu.space`, the white space of Penpa+'s unturned board.
   const blankBorder = (side) => pu.space[penpaSideOf(side).space]
 
   // The cells inside the blank border from `row` and `column` (counted from 1, the first inside the border when left out), or
@@ -1727,7 +1724,7 @@
   }
 
   // Returns how many digits were left out because their cell holds a given.
-  // MVP gap: writes `pu.pu_q.number` or `pu.pu_a.number` as `[digit, colour, submode]` entries of one undo group.
+  // Writes `pu.pu_q.number` or `pu.pu_a.number` as `[digit, colour, submode]` entries of one undo group.
   function writeSudoku (rows, cells) {
     const layer = pu.mode.qa
     const group = ++pu.undoredo_counter
@@ -1766,7 +1763,7 @@
   // The erased grid lines that are givens, among which the solve page keeps the solver's own, in `pu.pu_q`; null on the Setter
   // page, whose Solution layer takes none. A line the solver touched is what it was before the oldest undo entry; for one with no
   // entry (after a restart) the link says, since its address may by then hold a copy of the solve.
-  // MVP gap: reads `pu.pu_q.deletelineE` and Penpa+'s undo stack.
+  // Reads `pu.pu_q.deletelineE` and Penpa+'s undo stack.
   function givenErasures () {
     if (setterPage || pu.mode.qa === 'pu_q') {
       return null
@@ -1791,7 +1788,7 @@
       throw new RangeError(`engine: no erase scope "${String(scope)}"`)
     }
     boardCanvas()
-    // MVP gap: `mode_marks` and `layer_marks` read Penpa+'s layer stores.
+    // `mode_marks` and `layer_marks` read Penpa+'s layer stores.
     return scope === 'mode' ? pu.mode_marks(givenErasures()) : pu.layer_marks(givenErasures())
   }
 
@@ -1817,13 +1814,12 @@
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, the givens) or 'solution' (`pu.pu_a`). Always 'solution' on
     // the solve page, as Penpa+'s solve mode sets.
-    // MVP gap: reads `pu.mode.qa`.
     getLayer () {
       boardCanvas()
       return pu.mode.qa === 'pu_q' ? 'problem' : 'solution'
     },
 
-    // MVP gap: calls Penpa+'s `pu.mode_qa` and colours the board's frame as its F2 and F3 keys do.
+    // Calls Penpa+'s `pu.mode_qa` and colours the board's frame as its F2 and F3 keys do.
     setLayer (layer) {
       boardCanvas()
       requireSetterPage('setLayer')
@@ -1843,7 +1839,7 @@
     },
 
     // Writes the fields `values` names (the keys of `getShareInfo()`'s result), leaving the others, and keeps the puzzle in Saved puzzles.
-    // MVP gap: writes the genre through Penpa+'s `set_genre_tags`.
+    // Writes the genre through Penpa+'s `set_genre_tags`.
     setShareInfo (values) {
       boardCanvas()
       requireSetterPage('setShareInfo')
@@ -1862,7 +1858,7 @@
 
     // Opens the puzzle a Penpa+ edit link or a puzz.link link holds as a new Saved puzzles entry, and reloads the page on it.
     // Resolves `{ loaded: false, message }` and leaves the open puzzle for a link it cannot read.
-    // MVP gap: decodes with Penpa+'s `decrypt_data` and imports puzz.link with its `import_puzzlink`, reading its popup's message.
+    // Decodes with Penpa+'s `decrypt_data` and imports puzz.link with its `import_puzzlink`, reading its popup's message.
     async loadLink (text) {
       boardCanvas()
       requireSetterPage('loadLink')
@@ -1882,7 +1878,7 @@
 
     // The Paste page's import of a trimmed link `isPuzzlink` accepted: `{ data }`, the `#` data of its Penpa+ solve link (titled by
     // genre and size, Source the link, no answer check, the same for the same link), or `{ message }`. The open board stays either way.
-    // MVP gap: imports with Penpa+'s `import_puzzlink`, reading its popup's message, and writes the link with `pu.maketext_solve()`.
+    // Imports with Penpa+'s `import_puzzlink`, reading its popup's message, and writes the link with `pu.maketext_solve()`.
     importPuzzlink (link) {
       const putBack = keep_open_board()
       const failure = puzzlinkImportFailure(link)
@@ -1918,7 +1914,7 @@
     // Makes a grid of `type` from `values` (the `key`s of that type's fields; one left out takes the field's value) and opens it as a
     // new Saved puzzles entry, reloading the page on it. Resolves `{ created: false, message }` and leaves the open puzzle for
     // values it refuses, and `{ created: false, unsaved }`, the reason, for an open puzzle with an unsaved change unless `discard`.
-    // MVP gap: calls Penpa+'s `create_newboard`, then reloads on the link that makes.
+    // Calls Penpa+'s `create_newboard`, then reloads on the link that makes.
     async newGrid (type, values = {}, { discard = false } = {}) {
       boardCanvas()
       requireSetterPage('newGrid')
@@ -1958,7 +1954,7 @@
     },
 
     // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.
-    // MVP gap: calls Penpa+'s `rotate_*` on `pu`, which turn the drawn points and the `theta` and `reflect` its links write.
+    // Calls Penpa+'s `rotate_*` on `pu`, which turn the drawn points and the `theta` and `reflect` its links write.
     transform (action) {
       requireSetterPage('transform')
       if (!Object.hasOwn(TRANSFORMS, action)) {
@@ -1974,7 +1970,7 @@
     },
 
     // Puts back the last turn or flip `transform` made on this page and not yet undone. Returns whether there was one.
-    // MVP gap: calls Penpa+'s `rotate_*` on `pu`, as `transform` does.
+    // Calls Penpa+'s `rotate_*` on `pu`, as `transform` does.
     undoTransform () {
       requireSetterPage('undoTransform')
       if (transformsDone.length === 0) {
@@ -1991,7 +1987,7 @@
 
     // The background image: `url` is '' with none set, `width` and `height` null for the image's own. Positions and sizes are in the
     // cell size the image was set or its link written at, which the board scales to its own. `maskWhite` clears each pixel above `threshold`.
-    // MVP gap: reads `pu.bg_image_data`, which Penpa+'s links write.
+    // Reads `pu.bg_image_data`, which Penpa+'s links write.
     getBackground () {
       boardCanvas()
       requireSetterPage('getBackground')
@@ -2051,7 +2047,6 @@
     },
 
     // Whether the Solution layer is drawn while the Problem layer is the one shown, which is Penpa+'s Visibility. A reload starts with it on.
-    // MVP gap: reads and writes `UserSettings.show_solution`.
     getSolutionShown () {
       boardCanvas()
       requireSetterPage('getSolutionShown')
@@ -2068,14 +2063,13 @@
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
-    // MVP gap: reads Penpa+'s `penpa_tags`.
     listGenres () {
       return penpa_tags.options_groups.map((group) => ({ group, tags: [...penpa_tags.options[group]] }))
     },
 
     // The five links the Setter page writes, in Penpa+'s format, as full addresses. The solve and contest links name `solve.html`;
     // the replay link names upstream's site (see getReplayLink). The solve link carries the answer check when one is set.
-    // MVP gap: calls Penpa+'s `maketext*` on `pu`.
+    // Calls Penpa+'s `maketext*` on `pu`.
     getLinks () {
       boardCanvas()
       requireSetterPage('getLinks')
@@ -2092,7 +2086,7 @@
 
     // Penpa+'s replay link of the solve so far. It names upstream's site, since solve.html hides Penpa+'s replay player and the fork serves
     // no Penpa+ page of its own, with the mark the Redirect script leaves alone.
-    // MVP gap: calls Penpa+'s `pu.maketext_replay()`, which writes its failure into the link instead of throwing.
+    // Calls Penpa+'s `pu.maketext_replay()`, which writes its failure into the link instead of throwing.
     getReplayLink () {
       boardCanvas()
       const link = pu.maketext_replay()
@@ -2104,7 +2098,6 @@
 
     // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
     // from its `#`: the caller names the page.
-    // MVP gap: calls Penpa+'s `pu.maketext_duplicate()`.
     getCloneLink () {
       boardCanvas()
       const link = pu.maketext_duplicate() + '&l=solvedup'
@@ -2141,7 +2134,7 @@
 
     // The Solution layer's marks the answer check skips, one box each in viewport px: a cell's, or the one round the ends of a
     // line or edge (flat for a straight one) or round a point.
-    // MVP gap: a mark's key names its points in `pu.point`, one or two ids, with `E` after one written over an edge.
+    // A mark's key names its points in `pu.point`, one or two ids, with `E` after one written over an edge.
     getUncheckedMarks () {
       boardCanvas()
       requireSetterPage('getUncheckedMarks')
@@ -2153,7 +2146,7 @@
     },
 
     // The layers drawn on the Solution layer that an answer check can compare, as keys, in the order of `drawn` below.
-    // MVP gap: reads `pu.pu_a`, its symbols as `make_solution` collects them.
+    // Reads `pu.pu_a`, its symbols as `make_solution` collects them.
     getDrawnLayers () {
       boardCanvas()
       requireSetterPage('getDrawnLayers')
@@ -2188,11 +2181,11 @@
     // never count undos with it.
     getState () {
       boardCanvas()
-      // MVP gap: the solver's undo and redo stacks, where Penpa+ keeps them.
+      // The solver's undo and redo stacks, where Penpa+ keeps them.
       const entries = pu[pu.mode.qa]
       return {
         tool: engine.getTool(),
-        // MVP gap: Penpa+'s answer check keeps its verdict in `sol_flag`.
+        // Penpa+'s answer check keeps its verdict in `sol_flag`.
         solved: pu.sol_flag === 1,
         cellSize: UserSettings.displaysize,
         croppedCells,
@@ -2207,7 +2200,7 @@
 
     hasAnswerCheck () {
       boardCanvas()
-      // MVP gap: `solution` is what `check_solution` reads. An OR check skips an empty category, so one with none filled
+      // `solution` is what `check_solution` reads. An OR check skips an empty category, so one with none filled
       // can never be solved, though Penpa+'s title still says its answer checking is enabled.
       return pu.multisolution ? Array.from(pu.solution).some((category) => category.length > 0) : Boolean(pu.solution)
     },
@@ -2315,7 +2308,7 @@
         seconds: sw_timer.getTotalTimeValues().secondTenths / 10,
         paused: sw_timer.isPaused(),
         solved: pageClock.solved,
-        // MVP gap: read from Penpa+'s pause layer, which pausing and starting show and hide.
+        // Read from Penpa+'s pause layer, which pausing and starting show and hide.
         covered: coverShows()
       }
     },
@@ -2675,7 +2668,7 @@
 
     // Removes this puzzle's saved progress and stops Penpa+ saving it again until the page reloads, as Penpa+'s "Clear this
     // puzzle" does. A puzzle with no link data was never saved.
-    // MVP gap: PenpaProgress.clearPuzzle does not wait for localforage's removal, so this waits for it itself.
+    // PenpaProgress.clearPuzzle does not wait for localforage's removal, so this waits for it itself.
     async clearSavedProgress () {
       boardCanvas()
       if (!pu.url) {
@@ -2909,7 +2902,7 @@
       if (px <= CELL_SIZE_MAX) {
         UserSettings.displaysize = px
       } else {
-        // MVP gap: the setter clamps with a message, so a larger size is stored in its `_displaysize` and the grid redrawn as
+        // The setter clamps with a message, so a larger size is stored in its `_displaysize` and the grid redrawn as
         // the setter does. The setter's other step, copying the size into the hidden `nb_size3` inputs, is skipped.
         UserSettings._displaysize = px
         redraw_grid()
@@ -2952,7 +2945,7 @@
 
     // The cursor's cell and its box in viewport px; null when the cursor is on an edge or a corner, or names no point (a board with
     // no cells).
-    // MVP gap: the cursor is `pu.cursol`, a point id, and the canvas is drawn 1 CSS px per canvas px (see fixPointerOffset).
+    // The cursor is `pu.cursol`, a point id, and the canvas is drawn 1 CSS px per canvas px (see fixPointerOffset).
     getFocusRect () {
       boardCanvas()
       const cell = pu.point[pu.cursol]
@@ -2973,7 +2966,7 @@
     // null for any other (`getGridArea` serves those). Outside-clue margins are not rows or columns, a cell taken out of the grid
     // leaves its row and column in place, and a blank ring `cropBlankRing` has hidden is left out. With `framedOnly`, only those
     // inside the thick frame; all of them when no thick frame is drawn.
-    // MVP gap: the grid's cells are `pu.point` ids `row * pu.nx0 + column`, inside PENPA_MARGIN_CELLS and `pu.space` on each side,
+    // The grid's cells are `pu.point` ids `row * pu.nx0 + column`, inside PENPA_MARGIN_CELLS and `pu.space` on each side,
     // as `reset_frame` lays it out. `pu.centerlist` is read only for a cell beyond that range, which Box mode put back into the
     // blank space and the saved list keeps: the range grows to hold it. Box mode reorders and thins the list inside the range,
     // so a cell there is not read.
@@ -3051,7 +3044,7 @@
 
     // The grid's bounding box in viewport px, from the boxes of its cells (no margins), for the reference band grid of a grid that is
     // not square. `cellWidth` is the side of a square of the mean cell's area, since `pu.size` is a cell's width on some grid types only.
-    // MVP gap: it reads `pu.centerlist`, so a cell Box mode has taken out of the list at the grid's edge shrinks the box.
+    // It reads `pu.centerlist`, so a cell Box mode has taken out of the list at the grid's edge shrinks the box.
     getGridArea () {
       boardCanvas()
       const { left, top, right, bottom } = inViewport(unionOf(pu.centerlist.map(cellBox)))
@@ -3090,7 +3083,7 @@
     // The y of each row of a ROW_NUMBERED_GRIDS grid, in viewport px, top to bottom; null for any other grid (`getGridArea` and
     // `getGridAxes` serve those). A cell's y is the middle of its box: an up and a down triangle of one row differ in their
     // centroids, not in their boxes.
-    // MVP gap: it reads `pu.centerlist`, so a row whose every cell Box mode has taken out of the list is missing.
+    // It reads `pu.centerlist`, so a row whose every cell Box mode has taken out of the list is missing.
     getGridRows () {
       const origin = boardCanvas().getBoundingClientRect()
       if (!ROW_NUMBERED_GRIDS.includes(pu.gridtype)) {
@@ -3168,7 +3161,7 @@
       if (reason) {
         throw new Error(`engine.changeSize: ${reason}`)
       }
-      // MVP gap: Penpa+'s Change Size buttons call `resize_top` and its siblings; 'white' makes the row blank board outside
+      // Penpa+'s Change Size buttons call `resize_top` and its siblings; 'white' makes the row blank board outside
       // the grid (`pu.space`), and a removal takes only such a row.
       const before = engine.getOriginalPuzzleId()
       pu[penpaSideOf(side).resize](change, 'white')
@@ -3177,7 +3170,7 @@
 
     // A key for the open puzzle that the solver's progress never changes, so a history copy of its link (which carries the
     // progress) has the same key. Two puzzles that differ only in the grid lines the setter erased share one key.
-    // MVP gap: erased grid lines are left out, since Penpa+ keeps the solver's erasures among the givens.
+    // Erased grid lines are left out, since Penpa+ keeps the solver's erasures among the givens.
     getPuzzleId () {
       boardCanvas()
       // eslint-disable-next-line camelcase -- Penpa+'s own key names
@@ -3246,7 +3239,6 @@
     },
 
     // The digits of the layer being edited as one line, 0 for an empty cell: the largest square, to 9x9, from `start`.
-    // MVP gap: reads `pu.pu_q.number` or `pu.pu_a.number`.
     exportSudokuText (start) {
       requireSudokuGrid('exportSudokuText')
       const area = sudokuArea(start)

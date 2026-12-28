@@ -57,7 +57,7 @@ async function measureInPage ({ base64, type }) {
 const SVG_TYPE = 'image/svg+xml'
 const measure = (page, buffer, type = 'image/png') => page.evaluate(measureInPage, { base64: buffer.toString('base64'), type })
 
-// The picture the Engine API returns, as bytes.
+// The picture the Bridge returns, as bytes.
 const picture = async (page, options) => Buffer.from(await page.evaluate(async (o) => {
   const bytes = new Uint8Array(await (await engine.getPicture(o)).arrayBuffer())
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))

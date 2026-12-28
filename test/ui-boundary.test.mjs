@@ -230,7 +230,7 @@ const liveModules = () => readdirSync(join(ROOT, 'live'), { recursive: true }).f
 describe('the live files that open solve.html, edit.html or phone.html', () => {
   it('read pu. only in the files listed, and the list names no file that stopped', () => {
     const found = solveFilesReadingPu(liveModules())
-    assert.deepEqual(found.filter((file) => !SOLVE_FILES_READING_PU.includes(file)), [], 'a new file reads pu. (use the engine API)')
+    assert.deepEqual(found.filter((file) => !SOLVE_FILES_READING_PU.includes(file)), [], 'a new file reads pu. (use the Bridge)')
     assert.deepEqual(SOLVE_FILES_READING_PU.filter((file) => !found.includes(file)), [], 'a listed file no longer reads pu.: remove it from the list')
   })
 
