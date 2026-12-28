@@ -297,17 +297,18 @@
     return list
   }
 
-  // `pins`, with a tool in front for each layer the puzzle's answer check compares that none of them draws.
-  function withAnswerTools (pins) {
+  // A tool for each layer the puzzle's answer check compares that none of `pins` draws.
+  function answerTools (pins) {
     const pinned = new Set(pins.map(toolKey))
     const missing = engine.getCheckedLayers().map((layer) => ANSWER_TOOLS[layer])
       .filter((keys) => !keys.some((key) => pinned.has(key)))
       .flatMap((keys) => keys.slice(0, 1))
-    return [...new Set(missing)].map(toolOfKey).concat(pins)
+    return [...new Set(missing)].map(toolOfKey)
   }
 
-  // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, so one
-  // the solver unpins stays unpinned; `answered` marks a puzzle that has had them. `onSaveFailed` is called the first time a save is refused.
+  // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, in
+  // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
+  // the next one more. `onSaveFailed` is called the first time a save is refused.
   function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
@@ -316,17 +317,18 @@
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
     const own = readPins(storageKey)
     const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
-    const start = engine.isSetterPage || own?.answered ? saved : { ...saved, pins: withAnswerTools(saved?.pins ?? engine.tabSet()) }
+    const pinned = saved?.pins ?? engine.tabSet()
+    const given = engine.isSetterPage || own?.added ? [] : answerTools(pinned)
+    const added = own?.added ?? given.map(toolKey)
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
     let unsaved = false
     let failureTold = false
     const load = () => (unsaved ? null : readPins(storageKey))
     function save (state) {
-      const text = JSON.stringify(engine.isSetterPage ? state : { ...state, answered: true })
       try {
-        localStorage.setItem(storageKey, text)
+        localStorage.setItem(storageKey, JSON.stringify(engine.isSetterPage ? state : { ...state, added }))
         if (!engine.isSetterPage) {
-          localStorage.setItem(LAST_KEY, text)
+          localStorage.setItem(LAST_KEY, JSON.stringify({ ...state, pins: state.pins.filter((pin) => !added.includes(toolKey(pin))) }))
         }
         unsaved = false
       } catch (err) {
@@ -338,7 +340,11 @@
         }
       }
     }
-    const list = createPinList({ tools: engine.listTools(), saved: start, seed: () => engine.isSetterPage ? engine.tabSet() : withAnswerTools(engine.tabSet()), load, save })
+    const seed = () => {
+      const tabSet = engine.tabSet()
+      return engine.isSetterPage ? tabSet : [...answerTools(tabSet), ...tabSet]
+    }
+    const list = createPinList({ tools: engine.listTools(), saved: { ...saved, pins: [...given, ...pinned] }, seed, load, save })
     save(list.state())
     window.pinList.list = list
     return list

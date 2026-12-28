@@ -65,8 +65,8 @@ describe('a page with no desk', () => {
       return { opened, stored: localStorage.getItem(key), last: localStorage.getItem('chinstrap.pins-last') }
     })
     assert.deepEqual(read.opened, { pins: [{ ...SURFACE, style: 3 }, WALL], colours: [4, 1] })
-    const stored = '{"pins":[{"mode":"surface","submode":null,"style":5},{"mode":"wall","submode":null,"style":null}],"colours":{"surface/":4,"wall/":1,"line/1":0},"answered":true}'
-    assert.deepEqual([read.stored, read.last], [stored, stored])
+    const stored = '{"pins":[{"mode":"surface","submode":null,"style":5},{"mode":"wall","submode":null,"style":null}],"colours":{"surface/":4,"wall/":1,"line/1":0}}'
+    assert.deepEqual([read.stored, read.last], [`${stored.slice(0, -1)},"added":[]}`, stored])
   })
 
   it('starts a puzzle with no pins of its own from the last saved ones', async () => {
@@ -85,7 +85,7 @@ describe('a page with no desk', () => {
       const open = (checks, last, saved) => {
         localStorage.clear()
         pu.answer_check = new Set(checks)
-        if (last) localStorage.setItem('chinstrap.pins-last', JSON.stringify({ pins: last, colours: {}, answered: true }))
+        if (last) localStorage.setItem('chinstrap.pins-last', JSON.stringify({ pins: last, colours: {} }))
         if (saved) localStorage.setItem(own, JSON.stringify({ pins: saved, colours: {} }))
         return window.pinList.openPins()
       }
@@ -99,6 +99,8 @@ describe('a page with no desk', () => {
         unchecked: names(open([], [SURFACE]))
       }
       const pins = open(['sol_loopedge'], [SURFACE])
+      pins.setStyle({ mode: 'surface', submode: null }, 5)
+      seen.leftForTheNext = JSON.parse(localStorage.getItem('chinstrap.pins-last')).pins.map(window.toolGuide.toolKey)
       pins.replace([LINE])
       seen.again = names(window.pinList.openPins())
       pins.reseed()
@@ -113,6 +115,7 @@ describe('a page with no desk', () => {
       ignoredGivens: ['lineE/1', 'surface/'],
       oneAnswerWins: ['surface/', 'line/1'],
       unchecked: ['surface/'],
+      leftForTheNext: ['surface/'],
       again: ['line/1'],
       defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/']
     })
