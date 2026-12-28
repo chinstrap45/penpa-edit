@@ -200,8 +200,6 @@
     // Before the coordinates, which paint over it.
     outlineLayer = el('div', { class: 'ui-mark-outlines', 'aria-hidden': 'true' })
     body.firstElementChild.append(outlineLayer)
-    // A fit, a zoom or the coordinates' gutter moves the marks, and each resizes the board's box.
-    new ResizeObserver(drawOutlines).observe(body.firstElementChild, { box: 'border-box' })
     coordinates.mount(body, promptPlace, {
       cellPx: () => cellPx,
       refit: () => {
@@ -233,7 +231,7 @@
       } else {
         coordinates.draw()
       }
-      // A mark drawn or taken off changes no size, so the box's observer does not hear of it.
+      // Every move of a mark is a change: a drawing, a turn, a fit, a zoom or the coordinates' gutter.
       drawOutlines()
     })
     // Observing fires once, which is the first fit. The card is watched, not its body, which a scrollbar appearing narrows.
