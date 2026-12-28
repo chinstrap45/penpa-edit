@@ -2182,7 +2182,6 @@ class Puzzle {
 
   // caneff: the Solution layer's marks in a ticked layer that no reader takes or leaves to a given, as `[store, key]` (#823)
   unchecked_marks () {
-    if (this.checkall_status()) return []
     const accounted = new Set()
     this.make_solution((store, key) => accounted.add(`${store} ${key}`))
     const ticked = new Set(this.answer_check_ticked(this.multisolution).map((id) => {

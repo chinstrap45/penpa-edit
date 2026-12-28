@@ -70,12 +70,6 @@
     drawOutlines()
   }
 
-  // What is drawn over the board.
-  function drawOver () {
-    coordinates.draw()
-    drawOutlines()
-  }
-
   function bodyRoom () {
     const style = getComputedStyle(fitArea)
     return {
@@ -118,7 +112,7 @@
       }
     }
     showZoomLimits()
-    drawOver()
+    coordinates.draw()
   }
 
   function showCursor (centre) {
@@ -156,7 +150,7 @@
     isZoomed = true
     engine.setCellSize(cellPx)
     showZoomLimits()
-    drawOver()
+    coordinates.draw()
   }
 
   function zoomBoard (steps) {
@@ -206,7 +200,7 @@
     // Before the coordinates, which paint over it.
     outlineLayer = el('div', { class: 'ui-mark-outlines', 'aria-hidden': 'true' })
     body.firstElementChild.append(outlineLayer)
-    // The coordinates' gutter moves the board inside its box without a board change.
+    // A fit, a zoom or the coordinates' gutter moves the marks, and each resizes the board's box.
     new ResizeObserver(drawOutlines).observe(body.firstElementChild, { box: 'border-box' })
     coordinates.mount(body, promptPlace, {
       cellPx: () => cellPx,
@@ -237,15 +231,17 @@
       if (engine.getState().croppedCells !== fittedCells && !isZoomed) {
         fitBoard()
       } else {
-        drawOver()
+        coordinates.draw()
       }
+      // A mark drawn or taken off changes no size, so the box's observer does not hear of it.
+      drawOutlines()
     })
     // Observing fires once, which is the first fit. The card is watched, not its body, which a scrollbar appearing narrows.
     new ResizeObserver(() => {
       if (!isZoomed) {
         fitBoard()
       } else {
-        drawOver()
+        coordinates.draw()
       }
     }).observe(card)
   }
