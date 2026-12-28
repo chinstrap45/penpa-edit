@@ -110,6 +110,8 @@ describe('a page with no desk', () => {
       seen.leftByDefaults = left()
       pins.replace([{ mode: 'lineE', submode: '1', style: null }, SURFACE])
       seen.leftByPreset = left()
+      open(['sol_loopedge'], [{ mode: 'combi', submode: 'edgex', style: null }]).reseed()
+      seen.leftByDefaultsOnly = left()
       const unchecked = open([], [SURFACE])
       pu.answer_check = new Set(['sol_loopedge'])
       seen.sentAgainWithCheck = [names(unchecked), names(window.pinList.openPins())]
@@ -132,6 +134,7 @@ describe('a page with no desk', () => {
       defaults: ['lineE/1', 'line/1', 'sudoku/2', 'surface/'],
       leftByDefaults: ['line/1', 'sudoku/2', 'surface/'],
       leftByPreset: ['lineE/1', 'surface/'],
+      leftByDefaultsOnly: ['line/1', 'sudoku/2', 'surface/'],
       sentAgainWithCheck: [['surface/'], ['lineE/1', 'surface/']],
       setter: ['line/1', 'sudoku/2', 'surface/']
     })
