@@ -2124,7 +2124,7 @@ class Puzzle {
     }
     if (asks('loopedge', 'loopedge_exact', 'ignoreborder')) {
       // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
-      const ignore = has('ignoreborder') || (!checkall && this.version_gt(2, 26, 20))
+      const ignore = has('ignoreborder') || (!checkall && this.ignores_borders_unasked())
       sol[2] = collect(has('loopedge_exact') ? 'loopedge_exact' : 'loopedge', ignore)
     }
     if (asks('wall')) {
@@ -2135,6 +2135,11 @@ class Puzzle {
     }
     sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + ',' + (box === 'star' ? 1 : value) + letter)
     return sol.map(list => list.sort())
+  }
+
+  // caneff: from this version One answer leaves given edges out with `sol_ignoreborder` unticked too
+  ignores_borders_unasked () {
+    return this.version_gt(2, 26, 20)
   }
 
   getregiondata (row_size, col_size, mode = 'pu_q', alphabetical = true) {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -294,16 +294,98 @@ describe('the Setter page\'s Answer check card', () => {
   it('leaves the ticks of an edit link that already has an answer check alone when the card first shows it', async () => {
     await drawAnswerUnseen()
     await layerBox(page, 'Shading').uncheck()
-    const { edit } = await links(page)
-    const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
+    const again = await reopen(page)
     try {
-      await waitForDesk(again.page)
-      await card(again.page).waitFor()
-      await openLayers(again.page)
       assert.deepEqual(await ticked(again.page), ['sol_number'])
       assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
     } finally {
       await again.context.close()
+    }
+  })
+
+  // The edit link `from` writes now, open with the card showing.
+  async function reopen (from) {
+    const { edit } = await links(from)
+    const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(again.page)
+    await card(again.page).waitFor()
+    await openLayers(again.page)
+    return again
+  }
+
+  // The card on the board of the edit link that holds `ids`, ticked by engine calls where the card has no box for it.
+  async function openWithCheck (ids, { version } = {}) {
+    if (version) await page.evaluate(setVersionInPage, version)
+    await page.evaluate((ids) => engine.setAnswerCheck({ ticked: ids }), ids)
+    return reopen(page)
+  }
+  const borderOption = 'Ignore edges on the grid border and givens'
+
+  it('says that Several answers passes on any one ticked layer, by cell and past the givens', async () => {
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await card(page).locator('.ui-answer-hint').innerText(),
+      'A solve passes when any one ticked layer matches, not all of them. Symbols count by cell, whatever the variant (maths signs keep theirs). ' +
+      'Given lines and edges are ignored. A “Match exact” option adds another way to pass; it does not make the check stricter.')
+  })
+
+  it('says a tick on a layer with nothing drawn does nothing with Several answers', async () => {
+    await drawAnswerUnseen({ shade: false })
+    await layerBox(page, 'Walls').check()
+    const warnings = () => card(page).locator('.ui-answer-warn').allInnerTexts()
+    assert.deepEqual(await warnings(), ['Checked but nothing drawn: every solve must leave it empty.'])
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.deepEqual(await warnings(), ['Checked but nothing drawn: with Several answers this tick does nothing.'])
+  })
+
+  for (const [id, layerName, optionName, version] of [
+    ['sol_ignoreloopline', 'Lines', 'Ignore line segments given in the puzzle'],
+    ['sol_ignoreborder', 'Edges', borderOption, [2, 26, 20]]
+  ]) {
+    it(`counts ${layerName} where a link ticks only "${optionName}", and shows the option`, async () => {
+      const again = await openWithCheck([id], { version })
+      try {
+        assert.equal(await status(again.page).innerText(), 'Checks 1 layer.')
+        assert.equal(await layerBox(again.page, layerName).isChecked(), true)
+        assert.equal(await optionBox(again.page, optionName).isChecked(), true)
+        await optionBox(again.page, optionName).uncheck()
+        assert.equal(await layerBox(again.page, layerName).isChecked(), true, 'unticking the option keeps the layer')
+      } finally {
+        await again.context.close()
+      }
+    })
+
+    it(`keeps ${layerName} checked with Several answers where a link ticks only "${optionName}"`, async () => {
+      const again = await openWithCheck([id], { version })
+      try {
+        await card(again.page).getByRole('button', { name: 'Several answers' }).click()
+        assert.deepEqual(await ticked(again.page), [layerName === 'Lines' ? 'sol_or_loopline' : 'sol_or_loopedge'])
+      } finally {
+        await again.context.close()
+      }
+    })
+  }
+
+  it('offers to ignore border and given edges only where that changes the check, and keeps a tick it hides', async () => {
+    const old = await openWithCheck(['sol_loopedge'], { version: [2, 26, 20] })
+    try {
+      assert.equal(await optionBox(old.page, borderOption).count(), 1, 'a puzzle of version 2.26.20')
+      await optionBox(old.page, 'Match exact edge styles').check()
+      assert.equal(await optionBox(old.page, borderOption).count(), 0, 'exact styles never ignore them')
+    } finally {
+      await old.context.close()
+    }
+    const now = await openWithCheck(['sol_loopedge', 'sol_ignoreborder'], { version: [2, 26, 21] })
+    try {
+      assert.equal(await optionBox(now.page, borderOption).count(), 0, 'a newer puzzle ignores them by itself')
+      await layerBox(now.page, 'Numbers').check()
+      const after = await reopen(now.page)
+      try {
+        assert.deepEqual(await ticked(after.page), ['sol_ignoreborder', 'sol_loopedge', 'sol_number'])
+      } finally {
+        await after.context.close()
+      }
+    } finally {
+      await now.context.close()
     }
   })
 
