@@ -8,6 +8,7 @@ import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { USER_AGENTS } from './user-agents.mjs'
 
 // The default page: the engine alone, with no page of ours round it.
 const ENGINE_URL = new URL('../docs/engine-test.html', import.meta.url).href
@@ -593,9 +594,7 @@ export const placeUnderHeader = (notice) => notice.evaluate((node) => {
 
 // Chris's phone in Chrome, 412 px wide: 768 px high under the browser's bar, 824 px in an installed app. Penpa+ listens for touches where the user agent names a phone.
 // WebKit's run keeps that size, so the layout tests read the same, and names an iPhone.
-const PHONE_AGENT = inWebKitRun()
-  ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
-  : 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+const PHONE_AGENT = inWebKitRun() ? USER_AGENTS.iPhone : USER_AGENTS.androidPhone
 export const PHONE_HEIGHTS = [768, 824]
 export const PHONE_SCREEN = {
   viewport: { width: 412, height: PHONE_HEIGHTS[0] },

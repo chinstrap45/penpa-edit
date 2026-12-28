@@ -36,8 +36,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it,
   but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824
-  with a touch screen, in both themes. Nothing forwards to it until Chris says so (#1143); it is opened by its own address.
-  Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page for upstream's site
+  with a touch screen, in both themes. An Android phone's solve links go to it (Chris, 2026-12-28, #1143); an iPhone's go to upstream's site until Chris says yes to iPhones, one line in `docs/js/solve_forward.js` (`PHONE_PAGE_AGENT`).
+  Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page, for the Phone page as above or for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
 - **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
   Chris's setter name). Nobody else's real puzzle goes into a test, fixture,

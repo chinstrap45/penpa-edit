@@ -43,6 +43,10 @@ window.penpaLink = (() => {
   // solve (`l=solvedup`, load() in general.js).
   const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
+  // By load()'s own test in general.js. The fork has no replay player, and upstream's site has one.
+  const isReplayLink = (data) => Boolean(param(data, 'r')) && !param(data, 'r').includes('penpaerror')
+  const isSolveLink = (data) => param(data, 'p') !== undefined && !isEditLink(data) && !isReplayLink(data)
+
   // The page of ours a link opens on: edit.html for an edit link, solve.html for any other (none: its Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file the page loads.
   const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
@@ -105,7 +109,7 @@ window.penpaLink = (() => {
     location.assign(location.pathname + (location.search === '' ? '?' : '') + data)
   }
 
-  return { openHere, MARK, param, isMarked, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
+  return { openHere, MARK, param, isMarked, isEditLink, isSolveLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
 // The empty query `openHere` leaves. A real query that ends in `?` is a link's, and stays. live/penpa-link.mjs runs this file with no location.
@@ -115,18 +119,25 @@ if (window.location?.search === '' && location.href.split('#')[0].endsWith('?'))
 
 const isTouchFirst = () => matchMedia('(pointer: coarse)').matches
 
-// A touch-first screen (a phone or tablet, not a narrow desktop window) leaves for upstream's page with the link unchanged and
-// marked, by location.replace so Back does not return here. A page over file:// stays, and so does one in a frame (the Review
-// page frames solve.html and edit.html).
+// The phones the phone page is open to: a tablet's user agent has no `Mobile`. For iPhones, make it /Android.*Mobile|iPhone/ on Chris's word (#1143).
+const PHONE_PAGE_AGENT = /Android.*Mobile/
+
+const opensOnPhonePage = (data) => PHONE_PAGE_AGENT.test(navigator.userAgent) &&
+  window.penpaLink.isSolveLink(data) && !window.penpaLink.isMarked(data)
+
+// The desktop pages are not made for a touch-first screen (a phone or tablet, not a narrow desktop window). By location.replace, so Back does
+// not return here. The Review page frames solve.html and edit.html, so a framed page stays.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
 function forwardPhone () {
-  if (location.protocol !== 'file:' && window.self === window.top && isTouchFirst()) {
-    location.replace(window.penpaLink.upstreamAddress(location.search + location.hash))
+  if (location.protocol === 'file:' || window.self !== window.top || !isTouchFirst()) {
+    return
   }
+  const data = location.search + location.hash
+  location.replace(opensOnPhonePage(data) ? `phone.html${data}` : window.penpaLink.upstreamAddress(data))
 }
 
 // index.html is no page of the fork's: a link carrying the Penpa+ button's mark goes to upstream's page, any other to edit.html
-// or solve.html, by location.replace so Back does not return here. A phone goes on from there to upstream (forwardPhone).
+// or solve.html, by location.replace so Back does not return here. A phone goes on from there (forwardPhone).
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
 function forwardSolveLink () {
   if (location.protocol === 'file:') {

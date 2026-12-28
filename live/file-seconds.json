@@ -80,7 +80,7 @@
   "live/auto-size.live.mjs": 17,
   "live/thermo-tip.live.mjs": 18,
   "live/board-zoom.live.mjs": 19,
-  "live/solve-forward.live.mjs": 16,
+  "live/solve-forward.live.mjs": 21,
   "live/keys.live.mjs": 16,
   "live/shortcut-sheet.live.mjs": 20,
   "live/chip-click.live.mjs": 18,
