@@ -528,14 +528,28 @@ describe('a finger\'s drag that draws a line', () => {
     assert.deepEqual(inEngine(loadEngine(), dragOnEveryGrid), [])
   })
 
-  it('runs from cell to cell across a corner with the tools that draw slanted lines, through neither cell beside it', () => {
-    // A finger up to a tenth of a cell off the slant.
-    const nearSlant = SAMPLES.filter(([x, y]) => Math.abs(x - y) <= 0.1)
-    assert.ok(nearSlant.length > 3)
+  it('runs from cell to cell across a corner with the tools that draw slanted lines, through neither cell beside it, and beside an edge all the way', () => {
+    const OFF_THE_SLANT = [[0.15, -0.15], [-0.15, 0.15], [0.1, -0.1]]
+    const BESIDE_AN_EDGE = [[0.2, 0.42], [-0.2, -0.4]]
     for (const tool of [['line', '2'], ['special', 'thermo']]) {
-      const path = pathFrom([0, 0], [1, 1])
-      const drawn = tool[0] === 'line' ? segments('line', path) : [`thermo ${path.join(' ')}`]
-      assert.deepEqual(drags(tool, [1, 1], { samples: nearSlant, endsOn: 'cell' }).map((drag) => drag.drawn), nearSlant.map(() => drawn), tool.join(' '))
+      for (const [direction, samples] of [[[1, 1], OFF_THE_SLANT], [[1, 0], BESIDE_AN_EDGE]]) {
+        const path = pathFrom([0, 0], direction)
+        const drawn = tool[0] === 'line' ? segments('line', path) : [`thermo ${path.join(' ')}`]
+        assert.deepEqual(drags(tool, direction, { samples }).map((drag) => drag.drawn), samples.map(() => drawn), `${tool.join(' ')} ${direction}`)
+      }
+    }
+  })
+
+  it('starts in the outer cell from just outside the frame', () => {
+    assert.deepEqual(marksAfter('tents', [at([-0.55, 2], [0, 2], [1, 2])]), [{ line: { '0,2 1,2': 3 } }])
+  })
+
+  it('marks nothing when it comes back to the cell it started in, with Combo, and the next tap marks', () => {
+    for (const [submode, place] of [['hashi', [4, 4]], ['tents', [4, 4]], ['lineox', [4, 4]], ['rassisillai', [4, 4]], ['yajilin', [3.5, 4]], ['akari', [3.5, 4]]]) {
+      const [drawn, tapped] = marksAfter(submode, [choose(COMBO), at([1, 1], [2, 1], [1, 1]), at(place)]).slice(1)
+      assert.deepEqual(Object.keys(drawn).filter((feature) => feature !== 'line'), [], submode)
+      const placesOf = (board) => Object.values(board).flatMap(Object.keys)
+      assert.deepEqual(placesOf(tapped).filter((num) => !placesOf(drawn).includes(num)), [place.join()], submode)
     }
   })
 

@@ -6,7 +6,7 @@ import { PLACES, SAMPLES, tapLanding } from '../test/tap-rule.mjs'
 import { useBrowser } from './page.mjs'
 import { boardLink, openPhone } from './phone-page.mjs'
 
-/* global engine, pu */
+/* global engine, pu, Puzzle */
 
 const browser = useBrowser()
 
@@ -128,6 +128,7 @@ function dragWithEveryToolInPage ({ samples, slanted }) {
     engine.releaseBoard(at(LENGTH))
     return board()
   }
+  Puzzle.prototype.redraw = () => {} // tens of thousands of moves, and nothing looks at the board
   return engine.listTools().filter(({ mode }) => mode !== 'move').flatMap((tool) => {
     engine.setTool({ mode: tool.mode, submode: tool.submode })
     const name = `${tool.mode}/${tool.submode ?? ''}`
