@@ -11,9 +11,12 @@
 
   // The engine sends an edit link on to the Setter page's address.
   function goTo (data) {
-    // A broken query would be read before the new `#` data, so the query goes.
-    history.pushState(null, '', location.pathname + data)
-    location.reload()
+    phoneSheet.closeAll()
+    window.phoneBack.leave(() => {
+      // A broken query would be read before the new `#` data, so the query goes.
+      history.pushState(null, '', location.pathname + data)
+      location.reload()
+    })
   }
 
   // The save finishes before the page is left, since one made on unload alone can lose the race.

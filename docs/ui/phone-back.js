@@ -7,6 +7,8 @@
   // The history entries of ours behind the page, as many as `layers` once `settle` has run.
   let entries = 0
   let isGoingBack = false
+  // What `leave` was given, until history is back where the page started.
+  let afterLeaving = null
 
   function settle () {
     if (isGoingBack) {
@@ -27,11 +29,29 @@
     if (isGoingBack) {
       isGoingBack = false
       settle()
+      goOn()
     } else if (entries > 0) {
       entries--
       layers.pop()?.onBack()
     }
   })
+
+  function goOn () {
+    if (!isGoingBack && afterLeaving) {
+      const go = afterLeaving
+      afterLeaving = null
+      go()
+    }
+  }
+
+  // Gives up every entry of ours and then calls `go`, which leaves the page: a navigation started first would be undone by the
+  // going back, and entries left behind would be Backs that do nothing.
+  function leave (go) {
+    layers.length = 0
+    afterLeaving = go
+    settle()
+    goOn()
+  }
 
   // Calls `onBack` when the solver goes back with this on top. Returns what to call once it has closed some other way.
   function watch (onBack) {
@@ -56,5 +76,5 @@
   // A modal `<dialog>` is its own close watcher where there is one.
   const watchDialog = (onBack) => window.CloseWatcher ? () => {} : watch(onBack)
 
-  window.phoneBack = { watch, watchDialog }
+  window.phoneBack = { watch, watchDialog, leave }
 })()

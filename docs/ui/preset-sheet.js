@@ -2,20 +2,11 @@
 (function () {
   'use strict'
 
-  const { el, undoBar } = window.uiKit
+  const { el, undoBar, icon16, STAR_PATH, TRASH_PATH } = window.uiKit
+  const { iconKey } = window.phoneRows
   const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
   const { findTool } = window.toolGuide
   const { toolPicture } = window.toolPictures
-
-  const STAR_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/></svg>'
-  const DELETE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/></svg>'
-
-  function iconKey (icon, attrs, onPress) {
-    const button = el('button', { type: 'button', class: 'ph-icon', ...attrs })
-    button.innerHTML = icon
-    button.addEventListener('click', onPress)
-    return button
-  }
 
   // `offerUndo(message, label, undo)` is called after a load, which closes the sheet.
   function openPresets (pins, offerUndo) {
@@ -33,13 +24,13 @@
         window.phoneSheet.close()
         loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
       })
-      const star = () => iconKey(STAR_ICON, { 'aria-label': `Favourite ${name}`, 'aria-pressed': String(isStarred(preset)) }, () => {
+      const star = () => iconKey(icon16(STAR_PATH), { 'aria-label': `Favourite ${name}`, 'aria-pressed': String(isStarred(preset)) }, () => {
         toggleStar(preset)
         draw()
         // Its row is a new one, in another group.
         list.querySelector(`[aria-label="${CSS.escape(`Favourite ${name}`)}"]`).focus({ preventScroll: true })
       })
-      const remove = () => iconKey(DELETE_ICON, { 'aria-label': `Delete preset ${name}` }, () => {
+      const remove = () => iconKey(icon16(TRASH_PATH), { 'aria-label': `Delete preset ${name}` }, () => {
         const undoDelete = deletePreset(name)
         draw()
         offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {

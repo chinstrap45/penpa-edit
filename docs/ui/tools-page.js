@@ -4,7 +4,8 @@
 (function () {
   'use strict'
 
-  const { el, undoBar } = window.uiKit
+  const { el, undoBar, icon16, CROSS_PATH } = window.uiKit
+  const { iconKey } = window.phoneRows
   const { toolKey, findTool, placeTool, chipLabel, leavesOf, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
   const { openPresets } = window.presetSheet
@@ -16,19 +17,12 @@
   const svg = (inner, attrs = '') => `<svg viewBox="0 0 16 16" aria-hidden="true" ${attrs}>${inner}</svg>`
   const FOLD_ICON = svg('<path d="M6 3.5l4.5 4.5L6 12.5"/>')
   const PIN_ICON = svg('<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>', 'class="ph-tool-pin"')
-  const CLEAR_ICON = svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>')
+  const CLEAR_ICON = icon16(CROSS_PATH)
   const UP_ICON = svg('<path d="M3.5 10L8 5.5l4.5 4.5"/>')
   const DOWN_ICON = svg('<path d="M3.5 6L8 10.5 12.5 6"/>')
   const UNPIN_ICON = svg('<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>')
 
   const nameOf = (tool) => placeTool(tool).plainName
-
-  function iconKey (icon, label, onPress) {
-    const button = el('button', { type: 'button', class: 'ph-icon', 'aria-label': label })
-    button.innerHTML = icon
-    button.addEventListener('click', onPress)
-    return button
-  }
 
   function textKey (text, onPress) {
     const button = el('button', { type: 'button', class: 'ph-text' }, [text])
@@ -119,7 +113,7 @@
       if (!editRows.has(key)) {
         const name = nameOf(tool)
         const step = (icon, by, word) => {
-          const button = iconKey(icon, `Move ${name} ${word}`, () => {
+          const button = iconKey(icon, { 'aria-label': `Move ${name} ${word}` }, () => {
             pins.move(tool, pins.at(pins.indexOf(tool) + by), by < 0)
             button.focus()
           })
@@ -127,7 +121,7 @@
         }
         const up = step(UP_ICON, -1, 'up')
         const down = step(DOWN_ICON, 1, 'down')
-        const unpin = iconKey(UNPIN_ICON, `Unpin ${name}`, () => pins.remove(tool, offerUnpinned(tool)))
+        const unpin = iconKey(UNPIN_ICON, { 'aria-label': `Unpin ${name}` }, () => pins.remove(tool, offerUnpinned(tool)))
         editRows.set(key, { up, down, node: el('div', { class: 'ph-pin-row', role: 'listitem' }, [toolPicture(tool), nameSpan(name), up, down, unpin]) })
       }
       return editRows.get(key)
@@ -158,7 +152,7 @@
     const search = el('input', {
       type: 'text', class: 'ph-field', 'aria-label': 'Search tools', placeholder: 'Search tools', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search'
     })
-    const clear = iconKey(CLEAR_ICON, 'Clear the search', () => {
+    const clear = iconKey(CLEAR_ICON, { 'aria-label': 'Clear the search' }, () => {
       search.value = ''
       drawFound()
       search.focus()

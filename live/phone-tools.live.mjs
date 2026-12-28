@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -34,7 +34,7 @@ async function openTools (t, names, options) {
 // The desktop page on the same puzzle, in the same browser.
 async function openDesktop (page) {
   const desktop = await page.context().newPage()
-  await desktop.setViewportSize({ width: 1400, height: 900 })
+  await desktop.setViewportSize(DESK_SIZE.viewport)
   await desktop.goto(`${PENPA_ORIGIN}/solve.html${await boardLink(browser(), { size: 9 })}`)
   await desktop.evaluate(() => window.deskReady)
   return desktop
@@ -347,7 +347,6 @@ async function tilePicturesInPage (side) {
   }))
 }
 
-const WCAG_AA_GRAPHIC = 3
 describe('the tools\' pictures', () => {
   it('draw something for every tool, no two the same, and read in both themes', async (t) => {
     const page = await openTools(t, ['Digits'])
@@ -355,13 +354,13 @@ describe('the tools\' pictures', () => {
     await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      await waitForTheme(page, colorScheme === 'dark')
       const pictures = await page.evaluate(tilePicturesInPage, PIXELS)
       assert.equal(pictures.length, await page.evaluate(() => engine.listTools().length))
       assert.deepEqual(pictures.filter(({ pixels }) => /^0*$/.test(pixels)).map(({ name }) => name), [], 'blank')
       const first = new Map(pictures.map(({ name, pixels }) => [pixels, name]))
       assert.deepEqual(pictures.filter(({ name, pixels }) => first.get(pixels) !== name).map(({ name, pixels }) => [name, first.get(pixels)]), [], 'the same')
-      assert.deepEqual(pictures.filter(({ contrast }) => contrast !== null && contrast < WCAG_AA_GRAPHIC).map(({ name, contrast }) => [name, contrast]), [], colorScheme)
+      assert.deepEqual(pictures.filter(({ contrast }) => contrast !== null && contrast < WCAG_GRAPHIC).map(({ name, contrast }) => [name, contrast]), [], colorScheme)
     }
   })
 
@@ -426,7 +425,7 @@ describe('the Tools page\'s look', () => {
     }
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      await waitForTheme(page, colorScheme === 'dark')
       const texts = ['Edit', 'Digits', 'Wall'].map((name) => pinnedSection(page).getByRole('button', { name, exact: true }))
       const ratios = await Promise.all([...texts, foldRow(page, 'Sudoku')].map(textRatio))
       await search(page).fill('line')

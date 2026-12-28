@@ -200,11 +200,19 @@ describe('one finger on a zoomed board', () => {
     const size = await cell(page)
     const lastShown = columns.findLastIndex((x) => x - size / 2 < right)
     const row = 5
+    await page.evaluate(() => {
+      const { releaseBoard } = engine
+      engine.releaseBoard = (place) => {
+        window.released = place
+        return releaseBoard(place)
+      }
+    })
     await touch('touchStart', { x: columns[lastShown] - 2 * size, y: rows[row] })
     await touch('touchMove', { x: right - 1, y: rows[row] })
     await touch('touchMove', { x: right - 1, y: 740 })
     await touch('touchEnd')
     const { bottom } = await page.evaluate(() => document.querySelector('.ph-board').getBoundingClientRect().toJSON())
+    assert.ok(await page.evaluate(() => window.released.y) < bottom, 'the finger lifted off the board, and the release is on it')
     const shaded = await shadedCellIndices(page)
     assert.ok(shaded.length > 3, `it shaded ${shaded}`)
     const hidden = shaded.filter((index) => columns[index % COLUMNS] - size / 2 > right || rows[Math.floor(index / COLUMNS)] - size / 2 > bottom)
@@ -227,6 +235,7 @@ describe('a touch on the phone page that is cut off', () => {
   }, hidden)
   const CUTS = {
     'by the browser': (page, touch) => touch('touchCancel'),
+    'by the page being put away': (page) => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))),
     'by leaving the page, with no end reported': async (page) => {
       await hide(page, true)
       await hide(page, false)

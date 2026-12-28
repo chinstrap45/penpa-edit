@@ -15,6 +15,15 @@
     window.solvePage.paintTheme()
   }
 
+  // The sheets give up their history entries first, or going back over them would undo the navigation.
+  const askNotSaved = () => phoneSheet.ask({
+    ...NOT_SAVED_QUESTION,
+    onConfirm: () => {
+      phoneSheet.closeAll()
+      window.phoneBack.leave(NOT_SAVED_QUESTION.onConfirm)
+    }
+  })
+
   function openSize () {
     const { nodes, show } = window.sizeBoard.createSizeBoard((children) => el('button', { type: 'button', class: 'ph-size-key' }, children))
     show()
@@ -77,7 +86,7 @@
           ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose, { icon: 'vibration' })] : []),
           switchRow('Row and column numbers', boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
         ],
-        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(() => phoneSheet.ask(NOT_SAVED_QUESTION)), { icon: 'open' })],
+        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })],
         [buttonRow('How to', window.phoneHowTo.open, { icon: 'howTo' }), buttonRow('Settings', window.phoneSettings.open, { icon: 'settings' })],
         [again]
       ].map((rows) => el('div', { class: 'ph-menu-group' }, rows)))

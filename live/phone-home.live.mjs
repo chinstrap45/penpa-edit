@@ -9,7 +9,7 @@ import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
 import { addContrastHelpers, openPenpa, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
@@ -90,7 +90,7 @@ describe('the phone page as an app', () => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
     const seen = []
     const check = async (dark) => {
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), dark)
+      await waitForTheme(page, dark)
       seen.push(await themeColour(page))
       assert.equal(seen.at(-1), await pageGround(page))
     }
@@ -174,6 +174,23 @@ describe('a link pasted on the phone page', () => {
     assert.equal(page.url(), from)
     await openKey(page).tap()
     await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Open anyway' }).tap()])
+    await isUp(page)
+    assert.equal(await titleOf(page), 'Nurikabe 5×5')
+  })
+
+  it('opens with no CloseWatcher, as on an iPhone, asked first or not, and one Back returns', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), { setup: (context) => context.addInitScript(() => { delete window.CloseWatcher }) })
+    const from = page.url()
+    await openPaste(page)
+    await pasteAndLoad(page, `https://puzz.link/p?${NURIKABE}`)
+    assert.equal(await titleOf(page), 'Nurikabe 5×5')
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => { history.back() })])
+    await isUp(page)
+    assert.equal(page.url(), from)
+    await page.evaluate(() => engine.setSetting('local_storage', false))
+    await openPaste(page)
+    await paste(page, `https://puzz.link/p?${NURIKABE}`)
+    await Promise.all([page.waitForEvent('load'), sheet(page, 'Progress is not being saved').getByRole('button', { name: 'Open anyway' }).tap()])
     await isUp(page)
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
   })

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { inFirefox, LEFT_OUT, TESTS } from '../live/firefox.mjs'
-import { inWebKit, LEFT_OUT as WEBKIT_LEFT_OUT, TESTS as WEBKIT_TESTS } from '../live/webkit.mjs'
+import { inWebKit, TESTS as WEBKIT_TESTS } from '../live/webkit.mjs'
 import { browserUnderTest } from '../live/page.mjs'
 
 describe('PENPA_BROWSER', () => {
@@ -60,11 +60,7 @@ describe('the WebKit run', () => {
   it('is the phone page\'s live files, but any live/webkit.mjs leaves out, each with a reason', () => {
     const phone = listed('').filter((file) => /^live\/phone[^/]*\.live\.mjs$/.test(file))
     assert.ok(phone.length > 0)
-    for (const [file, reason] of Object.entries(WEBKIT_LEFT_OUT)) {
-      assert.ok(phone.includes(file), `${file} is a phone live file`)
-      assert.equal(typeof reason, 'string', file)
-    }
-    assert.deepEqual(listed('webkit'), phone.filter((file) => !Object.hasOwn(WEBKIT_LEFT_OUT, file)))
+    assert.deepEqual(listed('webkit'), phone)
   })
 
   it('marks a test that cannot run there, in WebKit only, with why', (t) => {

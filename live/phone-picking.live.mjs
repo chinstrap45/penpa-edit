@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, boardCanvasInPage, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, key, layoutInPage, mode, openModes, openPhone, pick, pinch, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, mode, openModes, openPhone, pick, pinch, place, sheet, sheetCount, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -22,7 +22,6 @@ async function open (t, { size = 9, rows, first = 'Digits' } = {}) {
   return { page, touch }
 }
 
-const isPicking = (page) => place(page, 'Done').isVisible()
 // The selected cells as `row,column`.
 const selected = (page) => page.evaluate(() => {
   const { rows, columns } = engine.getGridAxes()
@@ -30,12 +29,6 @@ const selected = (page) => page.evaluate(() => {
   return engine.getMarkedAxes().cells.map(({ column, row }) => `${nearest(rows, row)},${nearest(columns, column)}`).sort()
 })
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
-
-async function hold (page, touch, row, column) {
-  await touch('touchStart', await centreOfCell(page, row, column))
-  await settleTo(() => isPicking(page), true)
-  await touch('touchEnd')
-}
 
 const PICKED = ['1,1', '5,6']
 async function pickTwo (page, touch) {
@@ -134,7 +127,7 @@ describe('a held cell on the phone page', () => {
 
   it('is no hold once the finger drags to another cell, nor in a mode that selects no cells', async (t) => {
     const { page, touch } = await open(t)
-    const outlastHold = () => page.waitForTimeout(600) // longer than a hold: nothing starts
+    const outlastHold = async () => page.waitForTimeout(await page.evaluate(() => 2 * window.boardTouch.HOLD_MS)) // longer than a hold: nothing starts
     await touch('touchStart', await centreOfCell(page, 4, 4))
     await touch('touchMove', await centreOfCell(page, 4, 6))
     await outlastHold()
@@ -296,6 +289,18 @@ describe('the phone page\'s vibration', () => {
     assert.equal(await choice(page, 'Every tap').isChecked(), true, 'the choice is kept')
   })
 
+  it('is not asked for before the first tap, which a browser refuses with an error', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+    // A script run by the test counts as a tap's, so what the browser says of taps so far is stubbed.
+    assert.deepEqual(await page.evaluate(() => {
+      const calls = []
+      navigator.vibrate = (ms) => calls.push(ms)
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { hasBeenActive: false } })
+      window.vibration.tick('hold')
+      return calls
+    }), [])
+  })
+
   it('is not offered by a browser that cannot vibrate', async (t) => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), {
       setup: (context) => context.addInitScript(() => { delete Navigator.prototype.vibrate })
@@ -315,7 +320,7 @@ describe('the line that says a cell can be held', () => {
     await hint(page).waitFor()
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      await waitForTheme(page, colorScheme === 'dark')
       const ratio = await textRatio(hint(page))
       assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
     }

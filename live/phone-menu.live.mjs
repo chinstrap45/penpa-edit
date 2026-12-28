@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
 
@@ -18,18 +18,11 @@ const open = async (t, fields = { size: 9 }) => openPhone(t, browser(), await bo
 const row = (page, title, name) => sheet(page, title).getByRole('button', { name, exact: true })
 const isShown = (page, title) => sheet(page, title).isVisible()
 const back = pressBack
-const isPicking = (page) => page.evaluate(() => engine.isPicking())
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
 
 async function openMenu (page) {
   await place(page, 'Menu').tap()
   await sheet(page, 'Menu').waitFor()
-}
-
-async function hold (page, touch, r, c) {
-  await touch('touchStart', await centreOfCell(page, r, c))
-  await settleTo(() => isPicking(page), true)
-  await touch('touchEnd')
 }
 
 describe('Back in the phone page\'s menu', () => {
@@ -94,7 +87,7 @@ describe('the sheets of the phone page\'s menu', () => {
     }
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      await waitForTheme(page, colorScheme === 'dark')
       await check('Menu', `Menu, ${colorScheme}`)
       const ratios = await Promise.all((await icons.all()).map(textRatio))
       assert.ok(Math.min(...ratios) >= WCAG_GRAPHIC, `${colorScheme} icons: ${ratios}`)
@@ -148,6 +141,8 @@ describe('the phone page\'s menu', () => {
     assert.equal(await sheetCount(page), 0)
     assert.equal(await boardShown(), false)
     assert.equal(await page.evaluate(() => engine.getTimer().paused), true)
+    // The engine refuses a finger and an erase on a covered board, whatever a page shows over it.
+    assert.deepEqual(await page.evaluate(() => [engine.pressBoard({ x: 100, y: 200 }), engine.startPicking({ x: 100, y: 200 }), engine.clearCells()]), [false, false, false])
     await openMenu(page)
     assert.deepEqual(await Promise.all([SIZE, 'Restart', 'Settings'].map((name) => row(page, 'Menu', name).isDisabled())), [true, true, false])
     await pauseRow('Resume').tap()

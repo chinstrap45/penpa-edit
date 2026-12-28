@@ -8,9 +8,7 @@ export function inWebKitRun (name = process.env.PENPA_BROWSER) {
 
 const PHONE_FILE = /^live\/phone[^/]*\.live\.mjs$/
 
-export const LEFT_OUT = {}
-
-export const webKitFiles = (files) => files.filter((file) => PHONE_FILE.test(file) && !Object.hasOwn(LEFT_OUT, file))
+export const webKitFiles = (files) => files.filter((file) => PHONE_FILE.test(file))
 
 // Each a test, by the key its file passes to `inWebKit`: `skip` for one that cannot run there, `todo` for a known failure.
 export const TESTS = {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, makeNumberSolveLink, PHONE_HEIGHTS, readClipboard, setTool, shadedCellIndices, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, centreOfCell, checkLayout, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -49,7 +49,7 @@ describe('a trial and the board\'s size', () => {
       })
       for (const height of PHONE_HEIGHTS) {
         await page.setViewportSize({ width: 412, height })
-        await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height)
+        await waitForBar(page, height)
         await afterChange(page)
         const before = await boardNow(page)
         await tapTry(page)
@@ -68,7 +68,7 @@ describe('a trial and the board\'s size', () => {
           checkLayout({ ...layout, top: box.y + box.height }, where)
           for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme })
-            await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+            await waitForTheme(page, colorScheme === 'dark')
             const ratios = await Promise.all([strip(page).getByText('Trial 1'), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map(textRatio))
             assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
           }
@@ -237,7 +237,7 @@ describe('the Try panel', () => {
     const ground = () => page.evaluate(() => getComputedStyle(document.querySelector('.ph-bar')).backgroundColor)
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
-      await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+      await waitForTheme(page, colorScheme === 'dark')
       const plain = await ground()
       await tapTry(page)
       assert.notEqual(await ground(), plain, colorScheme)

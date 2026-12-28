@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, PHONE_HEIGHTS, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, cellSize, centreOfCell, openPhone, pinch, place, shade, sheet, sheetCount, touchOf, useTool } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, openPhone, pinch, place, shade, sheet, sheetCount, touchOf, useTool, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -77,7 +77,7 @@ describe('the numbers on the phone page at rest', () => {
         const found = []
         for (const height of PHONE_HEIGHTS) {
           await page.setViewportSize({ width: 412, height })
-          await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height)
+          await waitForBar(page, height)
           await afterChange(page)
           found.push({ height, ...await page.evaluate(numbersInPage) })
         }
@@ -114,7 +114,7 @@ describe('the numbers on the phone page at rest', () => {
     const sizes = []
     for (const height of PHONE_HEIGHTS.toReversed()) {
       await page.setViewportSize({ width: 412, height })
-      await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height)
+      await waitForBar(page, height)
       await afterChange(page)
       const shown = await page.evaluate(numbersInPage)
       assertNoneCovered(shown, `33x33, 412x${height}`)

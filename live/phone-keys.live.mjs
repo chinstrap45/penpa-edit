@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, DESK_SIZE } from './page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -243,10 +243,10 @@ describe('the keys and modes', () => {
         await settleTo(async () => (await modeNames(page)).length, count)
         for (const colorScheme of ['light', 'dark']) {
           await page.emulateMedia({ colorScheme })
-          await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), colorScheme === 'dark')
+          await waitForTheme(page, colorScheme === 'dark')
           for (const height of PHONE_HEIGHTS) {
             await page.setViewportSize({ width: 412, height })
-            await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height)
+            await waitForBar(page, height)
             await afterChange(page)
             const layout = await page.evaluate(layoutInPage)
             const where = `${count} modes, ${colorScheme}, 412x${height}`
@@ -295,7 +295,7 @@ describe('a held mode', () => {
     await page.mouse.move(x + 10, y + 10)
     await page.mouse.down()
     await page.mouse.move(x + 10, y + 40)
-    await page.waitForTimeout(600) // longer than a hold: nothing opens
+    await page.waitForTimeout(await page.evaluate(() => 2 * window.boardTouch.HOLD_MS)) // longer than a hold: nothing opens
     await page.mouse.up()
     assert.equal(await sheetCount(page), 0)
   })
@@ -326,7 +326,7 @@ describe('a held mode', () => {
     await key(page, 'blue').tap()
     await settleTo(() => page.evaluate(() => window.pinList.list.snapshot().find(({ mode: name }) => name === 'surface').style), 5)
     const desktop = await page.context().newPage()
-    await desktop.setViewportSize({ width: 1400, height: 900 })
+    await desktop.setViewportSize(DESK_SIZE.viewport)
     await desktop.goto(`${PENPA_ORIGIN}/solve.html${await boardLink(browser(), { size: 10, rows: 20 })}`)
     await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Sudoku Corner', 'Surface', 'Stars'])
     assert.equal(await desktop.evaluate(() => window.pinList.list.at(2).style), 5, 'with the colour chosen on the phone')

@@ -3,9 +3,9 @@
 (function () {
   'use strict'
 
-  const { el } = window.uiKit
+  const { el, icon16, CROSS_PATH } = window.uiKit
 
-  const CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>'
+  const CLOSE_ICON = icon16(CROSS_PATH)
 
   function isOutside ({ clientX: x, clientY: y }, node) {
     const { left, right, top, bottom } = node.getBoundingClientRect()

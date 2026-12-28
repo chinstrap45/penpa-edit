@@ -626,7 +626,7 @@
         const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
         return Object.freeze({ mark, ...drawn })
       })
-      versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO })] : marks))
+      versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO, isCombo: true })] : marks))
     }
     return versionLists.get(key)
   }

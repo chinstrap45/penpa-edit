@@ -1,7 +1,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, undoBar } = window.uiKit
+  const { el, onDeskReady, undoBar, STAR_PATH, TRASH_PATH } = window.uiKit
   const { toolKey } = window.toolGuide
   const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
 
@@ -9,8 +9,6 @@
   const STAR_KEY = 'Enter'
   const DELETE_KEY = 'Delete'
 
-  const STAR_ICON = '<path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/>'
-  const TRASH_ICON = '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/>'
   const ICON_ATTRS = 'width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"'
 
   const icon = (inner) => `<svg ${ICON_ATTRS}>${inner}</svg>`
@@ -160,10 +158,10 @@
         if (preset.isPuzzleDefaults) {
           return []
         }
-        const starButton = entryButton('ui-entry-star', `Favourite ${preset.name}`, STAR_KEY, icon(STAR_ICON), () => star(preset))
+        const starButton = entryButton('ui-entry-star', `Favourite ${preset.name}`, STAR_KEY, icon(STAR_PATH), () => star(preset))
         starButton.setAttribute('aria-pressed', String(isStarred(preset)))
         return preset.saved
-          ? [starButton, entryButton('ui-entry-delete', `Delete preset ${preset.name}`, DELETE_KEY, icon(TRASH_ICON), () => deleteSaved(preset))]
+          ? [starButton, entryButton('ui-entry-delete', `Delete preset ${preset.name}`, DELETE_KEY, icon(TRASH_PATH), () => deleteSaved(preset))]
           : [starButton]
       },
       onPick: ({ preset }) => {

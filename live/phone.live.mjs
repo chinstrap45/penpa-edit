@@ -5,7 +5,7 @@ import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
-import { BOARDS, boardLink, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
@@ -113,7 +113,7 @@ describe('the board on the phone page', () => {
         for (const height of PHONE_HEIGHTS) {
           await page.setViewportSize({ width: 412, height })
           const where = `${colorScheme}, 412x${height}`
-          await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height, where)
+          await waitForBar(page, height, where)
           await afterChange(page)
           const { drawn, cell, grid, scrolls, ground } = await page.evaluate(fitInPage)
           const { board, keys, bar, places } = await page.evaluate(boxesInPage)
@@ -219,6 +219,17 @@ describe('the rules on the phone page', () => {
     assert.ok(await rules.locator('.ph-sheet-body').evaluate((node) => node.scrollHeight > node.clientHeight), 'the text scrolls')
     await rules.getByRole('button', { name: 'Close' }).tap()
     await settleTo(() => sheet(page, 'Menu').isVisible(), true)
+  })
+
+  it('open, and the page works, where storage takes no more', async (t) => {
+    const page = await open(t, await madeUp(), {
+      setup: (context) => context.addInitScript(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') }
+      })
+    })
+    await sheet(page, 'Made up').getByRole('button', { name: 'Close' }).tap()
+    await settleTo(() => sheetCount(page), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('boot-failed')), false)
   })
 
   it('do not open for a puzzle that has none', async (t) => {

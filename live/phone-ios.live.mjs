@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, useBrowser } from './page.mjs'
-import { boardLink, centreOfCell, key, openPhone, phoneLink, place, pressBack, sheet, sheetCount, touchOf } from './phone-page.mjs'
+import { boardLink, hold, isPicking, key, openPhone, phoneLink, place, pressBack, sheet, sheetCount, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -13,16 +13,9 @@ const browser = useBrowser()
 const open = async (t, options) => openPhone(t, browser(), await boardLink(browser(), { size: 9 }), options)
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
 const isOnTools = (page) => page.getByRole('region', { name: 'Tools', exact: true }).isVisible()
-const isPicking = (page) => place(page, 'Done').isVisible()
 
 // As on an iPhone, whichever browser runs the test.
 const noCloseWatcher = (context) => context.addInitScript(() => { delete window.CloseWatcher })
-
-async function hold (page, touch, row, column) {
-  await touch('touchStart', await centreOfCell(page, row, column))
-  await settleTo(() => isPicking(page), true)
-  await touch('touchEnd')
-}
 
 describe('going back with no CloseWatcher, as on an iPhone', () => {
   it('closes a sheet, then the menu under it, then picking, then Tools, one at a time', async (t) => {

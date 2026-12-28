@@ -32,6 +32,14 @@
   const iconOf = (icon) => (icon ? [iconNode(icon)] : [])
   const nameNode = (label) => el('span', { class: 'ph-row-name' }, [label])
 
+  // A button that shows `icon`, a whole <svg>, and is named by `attrs`.
+  function iconKey (icon, attrs, onPress) {
+    const button = el('button', { type: 'button', class: 'ph-icon', ...attrs })
+    button.innerHTML = icon
+    button.addEventListener('click', onPress)
+    return button
+  }
+
   function buttonRow (label, onPress, { icon, isDanger = false } = {}) {
     const row = el('button', { type: 'button', class: isDanger ? 'ph-row is-discard' : 'ph-row' }, [...iconOf(icon), nameNode(label)])
     row.addEventListener('click', onPress)
@@ -71,5 +79,5 @@
     return [copy, told]
   }
 
-  window.phoneRows = { iconNode, buttonRow, switchRow, choiceRow, selectRow, replayRows }
+  window.phoneRows = { iconNode, iconKey, buttonRow, switchRow, choiceRow, selectRow, replayRows }
 })()

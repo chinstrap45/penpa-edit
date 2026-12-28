@@ -34,7 +34,12 @@
 
   function openRulesOnce () {
     if (hasRules(engine.getInfo().rules) && localStorage.getItem(rulesSeenKey()) === null) {
-      localStorage.setItem(rulesSeenKey(), '1')
+      // Best effort, as the last puzzle's address is: with storage full the rules show at each opening.
+      try {
+        localStorage.setItem(rulesSeenKey(), '1')
+      } catch (error) {
+        console.warn('the rules could not be marked as seen:', error)
+      }
       openRules()
     }
   }

@@ -73,6 +73,18 @@ export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
   return { x: columns[c], y: rows[r] }
 }, [row, column])
 
+export const isPicking = (page) => place(page, 'Done').isVisible()
+
+// A finger held on a cell until picking starts, and lifted.
+export async function hold (page, touch, row, column) {
+  await touch('touchStart', await centreOfCell(page, row, column))
+  await settleTo(() => isPicking(page), true)
+  await touch('touchEnd')
+}
+
+export const waitForTheme = (page, isDark) => settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), isDark)
+export const waitForBar = (page, height, where) => settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height, where)
+
 export async function tapCell (page, row, column) {
   const { x, y } = await centreOfCell(page, row, column)
   await page.touchscreen.tap(x, y)
