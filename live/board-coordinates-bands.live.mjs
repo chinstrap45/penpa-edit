@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { readRecording } from './recordings.mjs'
-import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -25,11 +25,11 @@ const assertBandsNow = async (page, message, edges) => assertBandsMatch(await pa
 async function assertBandsPlain (page, colour, message) {
   const style = await page.addStyleTag({ content: '.ui-grid-coordinate { visibility: hidden !important }' })
   const { bands } = await page.evaluate(bandsInPage)
-  for (const [edge, b] of Object.entries(bands)) {
-    // A pixel in from each side, since a band's edge may lie inside a pixel.
-    const clip = { x: Math.ceil(b.left) + 1, y: Math.ceil(b.top) + 1, width: Math.floor(b.right - b.left) - 3, height: Math.floor(b.bottom - b.top) - 3 }
-    const colours = new Set((await screenshotPixels(page, clip)).map((pixel) => pixel.join()))
-    assert.deepEqual([...colours], [colour.join()], `${message}: the ${edge} band is plain gutter`)
+  // A pixel in from each side, since a band's edge may lie inside a pixel.
+  const clips = Object.values(bands).map((b) => ({ x: Math.ceil(b.left) + 1, y: Math.ceil(b.top) + 1, width: Math.floor(b.right - b.left) - 3, height: Math.floor(b.bottom - b.top) - 3 }))
+  const colours = await screenshotColours(page, clips)
+  for (const [i, edge] of Object.keys(bands).entries()) {
+    assert.deepEqual(colours[i].map(([pixel]) => pixel.join()), [colour.join()], `${message}: the ${edge} band is plain gutter`)
   }
   await style.evaluate((node) => node.remove())
 }
@@ -60,6 +60,14 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       await context.close()
     })
   }
+
+  // Outside the image the pixels read black, the dark theme's gutter, so a band read there would pass.
+  it('refuses to read a box that leaves the screenshot', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { width } = page.viewportSize()
+    await assert.rejects(screenshotColours(page, [{ x: width - 5, y: 0, width: 10, height: 10 }]), /leaves the/)
+    await context.close()
+  })
 
   it('has its bands in place as a Settings switch is flipped, before another frame', async () => {
     const { context, page } = await openZoomed()

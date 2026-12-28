@@ -73,7 +73,8 @@ export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
 export const MAX_CLEARANCE_PX = 15
 export const GUTTER_TINT = [228, 225, 216]
 
-async function pixelsOfPngInPage (base64) {
+// A rect's colours are counted here, since handing its pixels back takes longer than the screenshot itself (#1100).
+async function pixelsOrColourCountsInPage ({ base64, rects }) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
   await image.decode()
@@ -82,22 +83,46 @@ async function pixelsOfPngInPage (base64) {
   canvas.height = image.height
   const context = canvas.getContext('2d')
   context.drawImage(image, 0, 0)
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
-  const pixels = []
-  for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
-  return pixels
+  const pixelsOf = ({ x, y, width, height }) => {
+    // getImageData answers transparent black outside the image.
+    if (x < 0 || y < 0 || x + width > canvas.width || y + height > canvas.height) throw new Error(`crop ${x},${y} ${width}x${height} leaves the ${canvas.width}x${canvas.height} screenshot`)
+    const { data } = context.getImageData(x, y, width, height)
+    const pixels = []
+    for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
+    return pixels
+  }
+  if (!rects) return pixelsOf({ x: 0, y: 0, width: canvas.width, height: canvas.height })
+  return rects.map((rect) => {
+    const counts = new Map()
+    for (const pixel of pixelsOf(rect)) {
+      const key = pixel.join()
+      if (!counts.has(key)) counts.set(key, [pixel, 0])
+      counts.get(key)[1]++
+    }
+    return [...counts.values()]
+  })
 }
 
-export const screenshotPixels = async (page, clip) => page.evaluate(pixelsOfPngInPage, (await page.screenshot({ clip })).toString('base64'))
+const readPng = (page, png, rects) => page.evaluate(pixelsOrColourCountsInPage, { base64: png.toString('base64'), rects })
 
-// The contrast of a digit against what is drawn behind it, from the pixels of its box: the ground is the colour most
-// pixels have and the digit the pixel that differs most from it.
-function contrastOf (pixels) {
-  const counts = new Map()
-  for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
-  const ground = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
+// A clip in part pixels is rounded by the browser's own screenshot.
+export const screenshotPixels = async (page, clip) => readPng(page, await page.screenshot({ clip }))
+
+// The colours of each box, all from one screenshot, since a screenshot for each of many small boxes is slow. The boxes are in
+// the viewport and in whole CSS pixels.
+export async function screenshotColours (page, boxes) {
+  const x = Math.min(...boxes.map((box) => box.x))
+  const y = Math.min(...boxes.map((box) => box.y))
+  const clip = { x, y, width: Math.max(...boxes.map((box) => box.x + box.width)) - x, height: Math.max(...boxes.map((box) => box.y + box.height)) - y }
+  return readPng(page, await page.screenshot({ clip, scale: 'css' }), boxes.map((box) => ({ ...box, x: box.x - x, y: box.y - y })))
+}
+
+// The contrast of a digit against what is drawn behind it, from the colours of its box: the ground is the colour most
+// pixels have and the digit the colour that differs most from it.
+function contrastOf (colours) {
+  const [ground] = [...colours].sort((x, y) => y[1] - x[1])[0]
   const { ratio } = contrastHelpersInPage()
-  return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
+  return { ratio: Math.max(...colours.map(([colour]) => ratio(ground, colour))), ground }
 }
 
 export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
@@ -118,14 +143,14 @@ export async function shownLabels (page) {
   return labels.filter((l, i) => shown[i] && isInside(l, view))
 }
 
+// The pixels wholly inside a box in part pixels, so a crop never takes in what is drawn beside it.
+const pixelsInside = ({ left, top, right, bottom }) => ({ x: Math.ceil(left), y: Math.ceil(top), width: Math.floor(right) - Math.ceil(left), height: Math.floor(bottom) - Math.ceil(top) })
+
 export async function drawnContrasts (page, wanted) {
   const labels = wanted ?? await page.evaluate(labelsInPage)
-  const contrasts = []
-  for (const { text, axis, side, left, top, right, bottom } of labels) {
-    const pixels = await screenshotPixels(page, { x: left, y: top, width: right - left, height: bottom - top })
-    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...contrastOf(pixels) })
-  }
-  return contrasts
+  if (!labels.length) return []
+  const colours = await screenshotColours(page, labels.map(pixelsInside))
+  return labels.map(({ text, axis, side }, i) => ({ label: `${axis} ${text} on the ${side} side`, ...contrastOf(colours[i]) }))
 }
 
 export async function showTheme (page, theme) {
