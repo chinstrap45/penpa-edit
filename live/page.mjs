@@ -416,7 +416,7 @@ export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
 
-// By Penpa+'s own calls: the engine page has no Engine API.
+// By Penpa+'s own calls: the engine page has no Bridge.
 export function useCompositeInPage (submode) {
   pu.mode_set('combi')
   pu.subcombimode(submode)

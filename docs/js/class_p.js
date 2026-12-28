@@ -8696,7 +8696,7 @@ class Puzzle {
     return { solved: this.sol_flag === 1, newly_solved, title: Identity.solveTitle || '', message }
   }
 
-  // caneff: the engine API listens for a solve by replacing this.
+  // caneff: the Bridge listens for a solve by replacing this.
   solved_notice (verdict) {
   }
 

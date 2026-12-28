@@ -28,7 +28,7 @@ const PUZZLE_CALL_KINDS = Object.freeze({
 // throw. A call is `{ kind, name, args, puzzle, kinds }`; `kinds` holds the kind of every call made inside it too, so a press that wrote an
 // edit says so. A call made from inside another is never reported alone, and Penpa+'s own replay (`undo(true)`, `redo(true)`, or any call
 // while `puzzle.replay` is on) is reported only to a subscriber with `replay: true`.
-// MVP gap: patches Puzzle's methods until the engine API reports changes.
+// Patches Puzzle's methods, since Penpa+ reports no changes of its own.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const PuzzleCalls = (function () {
   // A grid class that defines a hooked method itself (`key_arrow` differs by grid) shadows the one on Puzzle, so it is hooked too.
