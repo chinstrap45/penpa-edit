@@ -63,6 +63,7 @@ describe('solve.html with no puzzle data', () => {
       await bare.page.getByRole('region', { name: 'Board' }).waitFor()
       await bare.page.evaluate(() => engine.ready)
       assert.equal(await bare.page.evaluate(() => location.hash), hash)
+      assert.equal(bare.page.url().includes('?'), false, 'the address has no query, empty or not')
       assert.equal(await bare.page.getByRole('textbox', { name: 'Puzzle link' }).count(), 0, 'the box is gone')
     })
   }

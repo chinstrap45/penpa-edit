@@ -1091,9 +1091,7 @@
     }
     // Saved first, so the puzzle open now is not lost to the reload; the link then boots as a puzzle of its own, with a new id.
     await SavedPuzzles.whenWritten()
-    // A broken query would be read before the new `#` data, so the query goes.
-    history.pushState(null, '', location.pathname + data)
-    location.reload()
+    window.penpaLink.openHere(data)
     return null
   }
 

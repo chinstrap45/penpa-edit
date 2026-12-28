@@ -10,12 +10,12 @@ const browser = useBrowser()
 const BROKEN = '#m=edit&p=!!!notbase64'
 
 async function openBroken (t, { welcomeSeen = true } = {}) {
-  const { context, page } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
+  const { context, page, dialogs } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
   t.after(() => context.close())
   if (welcomeSeen) {
     await page.evaluate(() => settingsStore.set('welcomeSeen', true))
   }
-  return { page, box: page.getByRole('textbox', { name: 'Edit link' }), error: page.getByRole('alert') }
+  return { page, dialogs, box: page.getByRole('textbox', { name: 'Edit link' }), error: page.getByRole('alert') }
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -51,6 +51,17 @@ describe('a broken edit link on edit.html', () => {
       assert.notEqual(await page.evaluate(() => settingsStore.get('welcomeSeen')), true)
     })
   }
+
+  it('keeps its own address when the setter stays at the browser\'s leave prompt over a pasted link', async (t) => {
+    const link = 'https://chinstrap45.github.io/penpa-edit/edit.html' + await editLinkOfNewBoard(browser(), { columns: 4 })
+    const { page, box, dialogs } = await openBroken(t)
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    const address = page.url()
+    await box.fill(link)
+    await button(page, 'Open').click()
+    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    assert.equal(page.url(), address)
+  })
 
   it('opens a pasted edit link, and refuses a solve link', async (t) => {
     const link = 'https://chinstrap45.github.io/penpa-edit/edit.html' + await editLinkOfNewBoard(browser(), { columns: 4 })
