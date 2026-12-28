@@ -4,7 +4,7 @@
   'use strict'
 
   const { el } = window.uiKit
-  const { toolKey, placeTool } = window.toolGuide
+  const { toolKey, placeTool, chipLabel } = window.toolGuide
 
   // Every picture is drawn on this square.
   const UNITS = 24
@@ -155,8 +155,8 @@
     'number/7': 'Notes',
     'number/3': 'Quarter number',
     'number/9': 'Side number',
-    'combi/numfl': 'Flick numbers',
-    'combi/alfl': 'Flick letters',
+    'combi/numfl': 'Flick number',
+    'combi/alfl': 'Flick letter',
 
     'combi/blwh': 'Circles',
     'combi/battleship': 'Ships',
@@ -225,9 +225,9 @@
     'move/1': 'Move all'
   }
 
-  const SYLLABLES = Object.fromEntries(['di-ag-o-nal', 'mid-dle', 'mid-point', 'nor-mal', 'quar-ter', 'tri-an-gle', 'tri-an-gles', 'di-a-mond', 'hexa-gon', 'in-equal-i-ty', 'poly-omi-no',
-    'neigh-bors', 'com-pass', 'poly-gon', 'poly-hex', 'mag-nets', 'num-ber', 'num-bers', 'seg-ment', 'graph-ic', 'cor-ner', 'cir-cle', 'cir-cles', 'ar-row', 'ar-rows', 'let-ters',
-    'help-er', 'in-side', 'col-our', 'ther-mo', 'dig-its', 'kak-uro', 'sym-bol', 'out-line'].map((parts) => [parts.replaceAll('-', ''), parts]))
+  const SYLLABLES = Object.fromEntries(['di-ag-o-nal', 'mid-point', 'quar-ter', 'tri-an-gle', 'tri-an-gles', 'di-a-mond', 'hexa-gon', 'in-equal-i-ty', 'poly-omi-no',
+    'neigh-bors', 'com-pass', 'poly-gon', 'poly-hex', 'mag-nets', 'num-ber', 'num-bers', 'seg-ment', 'graph-ic', 'cor-ner', 'cir-cle', 'cir-cles', 'ar-row', 'ar-rows', 'let-ter',
+    'help-er', 'in-side', 'ther-mo', 'dig-its', 'kak-uro', 'out-line'].map((parts) => [parts.replaceAll('-', ''), parts]))
   // The words that may be too wide, with a soft hyphen where a dictionary breaks them: CSS says where one may show.
   const hyphenated = (name) => name.replace(/[A-Za-z]+/g, (word) => {
     let from = 0
@@ -239,8 +239,10 @@
   })
 
   const toolName = (tool) => PHONE_NAMES[toolKey(tool)] ?? placeTool(tool).plainName
+  // Penpa+'s name, where it is another. A symbol has none: its label is the desktop pages' wording, and may be another tool's name here.
+  const penpaName = (tool) => tool.mode === 'symbol' || chipLabel(tool) === toolName(tool) ? null : chipLabel(tool)
   // The name to show where a line is short: its words may break, and a mark at its end never starts a line alone.
   const wrappingName = (tool) => hyphenated(toolName(tool)).replace(/ (?=[×•]$)/, '\u00a0')
 
-  window.toolPictures = { toolPicture, groupPicture, toolName, wrappingName }
+  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrappingName }
 })()

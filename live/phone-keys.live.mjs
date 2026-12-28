@@ -288,6 +288,12 @@ describe('a held mode', () => {
     assert.deepEqual(await modeNames(page), ['Digits', 'Corner'])
   })
 
+  it('shows one name for a symbol, whose label on the desktop pages is another tool\'s name here', async (t) => {
+    const page = await open(t, ['Digits', 'Star'])
+    await hold(page, 'Star')
+    await page.getByRole('dialog', { name: 'Star', exact: true }).getByRole('button', { name: 'Unpin' }).waitFor()
+  })
+
   it('is no hold once the pointer has moved away', async (t) => {
     const page = await open(t, ['Digits', 'Corner'])
     const { x, y } = await mode(page, 'Digits').boundingBox()

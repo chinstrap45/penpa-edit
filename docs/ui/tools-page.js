@@ -6,10 +6,10 @@
 
   const { el, undoBar, icon16, CROSS_PATH } = window.uiKit
   const { iconKey } = window.phoneRows
-  const { toolKey, findTool, chipLabel, leavesOf, leafNamed, searchTools } = window.toolGuide
+  const { toolKey, findTool, leavesOf, leafNamed, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
   const { openPresets } = window.presetSheet
-  const { toolPicture, groupPicture, toolName, wrappingName } = window.toolPictures
+  const { toolPicture, groupPicture, toolName, penpaName, wrappingName } = window.toolPictures
 
   // The tools whose pictures a folded group's row shows.
   const PREVIEWS = 4
@@ -161,8 +161,7 @@
 
     // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
     function resultOf ([{ tool }, { oldName }]) {
-      const label = chipLabel(tool)
-      const more = oldName ? `Penpa+: ${oldName}` : label === toolName(tool) ? null : label
+      const more = oldName ? `Penpa+: ${oldName}` : penpaName(tool)
       return toolButton(tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
     }
 

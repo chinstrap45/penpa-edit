@@ -1,14 +1,14 @@
 // The first pins beside the keypad, in one column or two, and the tool in use where it is none of them. A tap picks one, a tap on the
-// one in use opens or closes its choices in the keypad, and a hold shows Penpa+'s name for it and Unpin, or Pin.
+// one in use opens or closes its choices in the keypad, and a hold shows its names and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, undoBar } = window.uiKit
-  const { findTool, toolKey, toolCall, toolRef, chipLabel } = window.toolGuide
+  const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
   const { inkOn, styleSample } = window.stylePictures
-  const { toolPicture, toolName, wrappingName } = window.toolPictures
+  const { toolPicture, toolName, penpaName, wrappingName } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
@@ -24,10 +24,7 @@
     let drawn = ''
 
     const nameOf = (pin) => toolName(findTool(tools, pin))
-    function bothNamesOf (pin) {
-      const label = chipLabel(findTool(tools, pin))
-      return label === nameOf(pin) ? label : `${nameOf(pin)}: ${label}`
-    }
+    const bothNamesOf = (pin) => [nameOf(pin), penpaName(findTool(tools, pin))].filter(Boolean).join(': ')
 
     function unpin (pin) {
       const at = pins.indexOf(pin)

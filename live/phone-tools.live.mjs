@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, refuseStorageInPage, savedSetting, SETTINGS_KEY, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, centreOfCell, key, layoutInPage, mode, modeNames, modes, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -177,11 +177,13 @@ describe('a tool on the Tools page', () => {
 })
 
 // Every tool, by its key: the names it has shown and spoken on its tile, on its row in a search for the tile's name and on its key while
-// pinned, and whether that key has room for its name.
+// pinned, the second name of that row, and whether the key has room for the name, idle and in use.
 async function namesInPage (pinsAtOnce) {
-  const { toolKey, toolRef } = window.toolGuide
+  const { toolKey, toolRef, toolCall } = window.toolGuide
   const shownOn = (node) => node.querySelector('.ph-tool-name, .ph-mode-name').textContent.replaceAll('\u00ad', '').replaceAll('\u00a0', ' ')
   const namesOn = (node) => node ? [shownOn(node), node.ariaLabel] : ['no row']
+  const hasRoomOn = (node) => node.querySelector('.ph-mode-name').checkVisibility()
+  const drawn = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   const field = document.querySelector('.ph-tools input')
   const tools = engine.listTools()
   const inUse = toolRef(engine.getTool())
@@ -191,19 +193,24 @@ async function namesInPage (pinsAtOnce) {
     field.value = shownOn(tile)
     field.dispatchEvent(new Event('input'))
     const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === shownOn(tile))
-    return [key, { names: [...namesOn(tile), ...namesOn(row)] }]
+    return [key, { names: [...namesOn(tile), ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
   }))
   engine.setTool(inUse)
   for (let i = 0; i < tools.length; i += pinsAtOnce) {
     const pins = tools.slice(i, i + pinsAtOnce)
     window.pinList.list.replace(pins.map(toolRef))
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const keys = document.querySelectorAll('.ph-mode')
+    await drawn()
+    const keys = [...document.querySelectorAll('.ph-mode')]
     pins.forEach((pin, at) => {
-      const tool = found.get(toolKey(pin))
-      tool.names.push(...namesOn(keys[at]))
-      tool.hasRoom = keys[at].querySelector('.ph-mode-name').checkVisibility()
+      found.get(toolKey(pin)).names.push(...namesOn(keys[at]))
+      found.get(toolKey(pin)).hasRoom = hasRoomOn(keys[at])
     })
+    for (const pin of pins) {
+      engine.setTool(toolCall(toolRef(pin)))
+      await drawn()
+      found.get(toolKey(pin)).hasRoomInUse = hasRoomOn(document.querySelector('.ph-mode[aria-pressed="true"]'))
+    }
+    engine.setTool(inUse)
   }
   return [...found].map(([key, tool]) => ({ key, ...tool }))
 }
@@ -218,14 +225,9 @@ describe('a tool\'s name', () => {
     assert.deepEqual(names.filter((all) => new Set(all).size > 1), [], 'several names')
     const first = names.map(([name]) => name)
     assert.deepEqual(first.filter((name, i) => first.indexOf(name) !== i), [], 'the same name twice')
+    assert.deepEqual(tools.filter(({ second }, i) => first.some((name, at) => at !== i && name === second)).map(({ second }) => second), [], 'a second name that is another tool\'s')
     assert.deepEqual(tools.filter(({ hasRoom }) => !hasRoom).map(({ key }) => key), [], 'no room on the key')
-  })
-
-  it('has room on the key of Shade + line in use too, whose strip leaves the least for two lines', async (t) => {
-    const page = await openModes(t, browser(), ['Shade + line'])
-    await modes(page).locator('.ph-strip').waitFor()
-    const { nameless, cutNames, pictureless } = await page.evaluate(layoutInPage)
-    assert.deepEqual({ nameless, cutNames, pictureless }, { nameless: [], cutNames: [], pictureless: [] })
+    assert.deepEqual(tools.filter(({ hasRoomInUse }) => !hasRoomInUse).map(({ key }) => key), [], 'no room on the key in use')
   })
 })
 
@@ -255,9 +257,9 @@ describe('the groups', () => {
 })
 
 describe('the search', () => {
-  it('finds a tool by our name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
+  it('finds a tool by its name and its plain name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const first = { 'corner marks': 'Corner', Surface: 'Shade', cage: 'Cage', candidates: 'Notes', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
+    const first = { 'corner marks': 'Corner', Surface: 'Shade', edges: 'Edges', cage: 'Cage', candidates: 'Notes', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
