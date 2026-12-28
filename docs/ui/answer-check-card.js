@@ -82,6 +82,9 @@
     // The layer list stays as the setter left it, except that a warning not there at the last drawing opens it.
     let isListOpen = false
     let warned = new Set()
+    let isOutlineOn = false
+
+    const readState = () => ({ drawn: engine.getDrawnLayers(), check: engine.getAnswerCheck(), unchecked: engine.getUncheckedMarks().length })
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
@@ -165,9 +168,18 @@
       return button
     }
 
-    function render () {
-      const check = engine.getAnswerCheck()
-      const drawn = engine.getDrawnLayers()
+    function uncheckedLine (count) {
+      const button = el('button', { type: 'button', class: 'ui-answer-show', 'aria-pressed': String(isOutlineOn), 'data-place': 'show' }, ['Show'])
+      button.addEventListener('click', () => {
+        isOutlineOn = !isOutlineOn
+        render()
+      })
+      const text = count === 1 ? "1 mark on the Solution layer isn't checked" : `${count} marks on the Solution layer aren't checked`
+      return el('div', { class: 'ui-answer-unchecked' }, [el('span', {}, [text]), button])
+    }
+
+    function render (read = readState()) {
+      const { drawn, check, unchecked } = read
       if (check.ticked.length > 0) {
         several = check.several
       }
@@ -205,11 +217,13 @@
         isListOpen = !list.open
       })
       const focused = document.activeElement?.dataset?.place
-      drawnSignature = JSON.stringify([drawn, check])
+      drawnSignature = JSON.stringify(read)
+      window.boardView.showOutlines(isOutlineOn ? engine.getUncheckedMarks : null)
       card.body.replaceChildren(
         el('div', { class: 'ui-answer-switch', role: 'group', 'aria-label': 'How many answers' }, [switchButton('One answer', false), switchButton('Several answers', true)]),
         el('p', { class: 'ui-answer-hint' }, [several ? HINTS.several : HINTS.one]),
         el('div', { class: 'ui-answer-status' }, [el('span', {}, [status]), ...(drawn.length ? [tick] : [])]),
+        ...(unchecked ? [uncheckedLine(unchecked)] : []),
         list
       )
       // Drawn afresh, so a keyboard user's place is put back.
@@ -219,12 +233,16 @@
     }
 
     const show = () => {
+      // A closed card has no button to switch the outline off with.
       if (card.node.hidden) {
+        window.boardView.showOutlines(null)
+        drawnSignature = ''
         return
       }
       tickOnce()
-      if (JSON.stringify([engine.getDrawnLayers(), engine.getAnswerCheck()]) !== drawnSignature) {
-        render()
+      const read = readState()
+      if (JSON.stringify(read) !== drawnSignature) {
+        render(read)
       }
     }
 

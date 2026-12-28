@@ -7,7 +7,6 @@ import {
 } from './page.mjs'
 import { boardLink, BOARDS, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
-import { inWebKitRun } from './webkit.mjs'
 
 const browser = useBrowser()
 
@@ -252,12 +251,13 @@ describe('the phone page\'s menu', () => {
       const texts = page.locator('.ph-sheet-title, .ph-row, .ph-choice, .ph-bar [data-place="menu"]')
       return Promise.all((await texts.all()).map(textRatio))
     }
+    // Safari and Firefox cannot vibrate, and the menu then has no Vibration row with its three choices.
+    const canVibrate = await page.evaluate(() => typeof navigator.vibrate === 'function')
     for (const [name, dark] of [['Dark', true], ['Light', false]]) {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      // A browser that cannot vibrate, as Safari, has no vibration row and its three choices.
-      assert.equal(found.length, inWebKitRun() ? 16 : 20)
+      assert.equal(found.length, canVibrate ? 20 : 16)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()

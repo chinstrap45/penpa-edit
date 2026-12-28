@@ -218,6 +218,23 @@ class Puzzle {
     ['mine', 'sun_moon', v => v === 4 || v === 5, 'I']
   ]
 
+  // caneff: each store of the Solution layer an answer check reads, with the layers a mark of it belongs to. Akari and mines share
+  // one symbol, told apart by value.
+  static ANSWER_STORES = [
+    ['surface', () => ['surface']],
+    ['number', () => ['number']],
+    ['numberS', () => ['number']],
+    ['line', () => ['line']],
+    ['lineE', () => ['edge']],
+    ['wall', () => ['wall']],
+    ['symbol', ([value, name]) => {
+      if (name === 'square_LL') return ['square']
+      const boxes = Puzzle.ANSWER_SYMBOLS.filter(([, symbol]) => symbol === name)
+      const counting = boxes.filter(([, , counts]) => counts(value))
+      return (counting.length ? counting : boxes).map(([box]) => box)
+    }]
+  ]
+
   // caneff: what a page supplies the engine (#1002, #924): `connect(puzzle)` gives a new puzzle its `canvas`, `ctx` and `obj`, sets
   // the settings' fields on it and listens for its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle
   // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `pickColour(colour)` and
@@ -1850,12 +1867,14 @@ class Puzzle {
     return none_and && !this.multisolution
   }
 
-  get_surface_solution (surface_exact) {
+  // caneff: `account(store, key)` hears of every mark the answer compares, or leaves out because the puzzle gives it (#823)
+  get_surface_solution (surface_exact, account) {
     const solution = []
     const pu = this.pu_a
     for (const i in pu.surface) {
       // Exact surface colors
       if (surface_exact) {
+        account?.('surface', i)
         // Make the solution slightly smaller by adding multicolor directly into the parent array
         if (Array.isArray(pu.surface[i])) { solution.push([parseInt(i), ...pu.surface[i]]) } else { solution.push([parseInt(i), pu.surface[i]]) }
         continue
@@ -1865,14 +1884,16 @@ class Puzzle {
 
       if (this.pu_q.surface[i] && (accepted_shades.includes(this.pu_q.surface[i]))) {
         // ignore the shading if already in problem mode
+        account?.('surface', i)
       } else if (accepted_shades.includes(pu.surface[i])) {
         solution.push(i)
+        account?.('surface', i)
       }
     }
     return solution
   }
 
-  get_line_solution (line_ignore, line_exact) {
+  get_line_solution (line_ignore, line_exact, account) {
     const pu = this.pu_a
     const solution = []
 
@@ -1883,6 +1904,7 @@ class Puzzle {
       if (line_exact) {
         if (i.includes(',')) {
           solution.push(i + ',' + l)
+          account?.(type, i)
         }
         return
       }
@@ -1891,13 +1913,15 @@ class Puzzle {
       // original puzzle in any of a few specific styles)
       const lq = this.pu_q[type][i]
       if (line_ignore && lq && this.ignored_line_types[lq]) {
+        account?.(type, i)
         return
       }
 
       // Look for green or double lines, or if the user has ignored styles,
       // double or anything-but-double (making sure that this is an actual
       // segment and not an X or something)
-      if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(','))) { solution.push(i + ',1') } else if (l === 30) { solution.push(i + ',2') }
+      if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(','))) { solution.push(i + ',1') } else if (l === 30) { solution.push(i + ',2') } else return
+      account?.(type, i)
     }
 
     for (const i in pu.line) {
@@ -1917,7 +1941,7 @@ class Puzzle {
     return solution
   }
 
-  get_edge_solution (edge_ignore, edge_exact) {
+  get_edge_solution (edge_ignore, edge_exact, account) {
     const pu = this.pu_a
     const solution = []
     // Make a helper function to add an individual line segment based on the options chosen
@@ -1927,6 +1951,7 @@ class Puzzle {
       if (edge_exact) {
         if (i.includes(',')) {
           solution.push(i + ',' + l)
+          account?.(type, i)
         }
         return
       }
@@ -1934,13 +1959,17 @@ class Puzzle {
       if (edge_ignore) {
         // ignore the edge if its on the border (suitable for araf, pentominous type of puzzles)
         if ((this.frame[i] && this.frame[i] === 2) ||
-                    (this.pu_q[type][i] && this.pu_q[type][i] === 2)) { return }
+                    (this.pu_q[type][i] && this.pu_q[type][i] === 2)) {
+          account?.(type, i)
+          return
+        }
       }
 
       // Look for green or double edges, or if the user has ignored styles,
       // double or anything-but-double (making sure that this is an actual
       // segment and not an X or something)
-      if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(','))) { solution.push(i + ',1') } else if (l === 30) { solution.push(i + ',2') }
+      if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(','))) { solution.push(i + ',1') } else if (l === 30) { solution.push(i + ',2') } else return
+      account?.(type, i)
     }
 
     for (var i in pu.lineE) { check_edge(i, 'lineE') }
@@ -1991,6 +2020,8 @@ class Puzzle {
                 // ignore given edges
               } else {
                 solution.push(imp_edge + ',1')
+                account?.('surface', present_cell)
+                account?.('surface', right_cell)
               }
             }
           }
@@ -2003,6 +2034,8 @@ class Puzzle {
                 // ignore given edges
               } else {
                 solution.push(imp_edge + ',1')
+                account?.('surface', present_cell)
+                account?.('surface', down_cell)
               }
             }
           }
@@ -2013,7 +2046,7 @@ class Puzzle {
     return [...new Set(solution)]
   }
 
-  get_number_solution () {
+  get_number_solution (account) {
     const output = []
     const entered = (number) => number[1] === 2 || number[1] === 8 || number[1] === 9 || number[1] === 10 // Green, light blue, dark blue or red
     const normal = (number) => number[2] === '1' || number[2] === '5' || number[2] === '6' || number[2] === '10' // Normal, M, S or L
@@ -2021,7 +2054,11 @@ class Puzzle {
     for (const i in this.pu_a.number) {
       const given = this.pu_q.number[i]
       // (Black) and (Normal or L) in Problem mode are ignored
-      if (given && given[1] === 1 && (given[2] === '1' || given[2] === '10')) continue
+      if (given && given[1] === 1 && (given[2] === '1' || given[2] === '10')) {
+        account?.('number', i)
+        continue
+      }
+      const count = output.length
       const number = this.pu_a.number[i]
       // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
       if (number[2] === '7') {
@@ -2043,6 +2080,7 @@ class Puzzle {
       } else if (tags.includes('non-alphanumeric') && entered(number) && normal(number)) {
         output.push(i + ',' + number[0])
       }
+      if (output.length > count) account?.('number', i)
     }
 
     // Tight Fit Sudoku
@@ -2051,26 +2089,34 @@ class Puzzle {
         const number = this.pu_a.numberS[i]
         if ((!isNaN(number[0]) || !number[0].match(/[^A-Za-z]+/)) && entered(number)) {
           output.push(i + ',' + number[0])
+          account?.('numberS', i)
         }
       }
     }
     return output
   }
 
-  get_wall_solution () {
-    return Object.keys(this.pu_a.wall).filter(i => this.pu_a.wall[i] === 3)
+  get_wall_solution (account) {
+    const walls = Object.keys(this.pu_a.wall).filter(i => this.pu_a.wall[i] === 3)
+    walls.forEach(i => account?.('wall', i))
+    return walls
   }
 
-  get_square_solution () {
-    return Object.keys(this.pu_a.symbol).filter(i => this.pu_a.symbol[i][0] === 2 && this.pu_a.symbol[i][1] === 'square_LL')
+  get_square_solution (account) {
+    const squares = Object.keys(this.pu_a.symbol).filter(i => this.pu_a.symbol[i][0] === 2 && this.pu_a.symbol[i][1] === 'square_LL')
+    squares.forEach(i => account?.('symbol', i))
+    return squares
   }
 
-  get_symbol_solution (asks, entry) {
+  get_symbol_solution (asks, entry, account) {
     const output = []
     for (const i in this.pu_a.symbol) {
       const [value, name] = this.pu_a.symbol[i]
       for (const [box, symbol, counts, letter] of Puzzle.ANSWER_SYMBOLS) {
-        if (name === symbol && asks(box) && counts(value)) output.push(entry(i, value, box, letter))
+        if (name === symbol && asks(box) && counts(value)) {
+          output.push(entry(i, value, box, letter))
+          account?.('symbol', i)
+        }
       }
     }
     return output
@@ -2078,31 +2124,31 @@ class Puzzle {
 
   // caneff: One answer returns six lists (shading, line, edge, wall, number, symbol), from every layer when no box is ticked;
   // Several answers returns one list per ticked box. The two count symbols, lines and shading differently.
-  make_solution () {
+  make_solution (account) {
     const checkall = this.checkall_status()
     const has = (box) => this.answer_check.has('sol_' + box)
     const collect = (box, ignore) => {
       switch (box) {
         case 'surface':
-          return this.get_surface_solution(false)
+          return this.get_surface_solution(false, account)
         case 'surface_exact':
-          return this.get_surface_solution(true)
+          return this.get_surface_solution(true, account)
         case 'number':
-          return this.get_number_solution()
+          return this.get_number_solution(account)
         case 'loopline':
-          return this.get_line_solution(ignore, false)
+          return this.get_line_solution(ignore, false, account)
         case 'loopline_exact':
-          return this.get_line_solution(ignore, true)
+          return this.get_line_solution(ignore, true, account)
         case 'loopedge':
-          return this.get_edge_solution(ignore, false)
+          return this.get_edge_solution(ignore, false, account)
         case 'loopedge_exact':
-          return this.get_edge_solution(ignore, true)
+          return this.get_edge_solution(ignore, true, account)
         case 'wall':
-          return this.get_wall_solution()
+          return this.get_wall_solution(account)
         case 'square':
-          return this.get_square_solution()
+          return this.get_square_solution(account)
         default:
-          return this.get_symbol_solution(other => other === box, (i, value) => box === 'math' ? i + ',' + value : i)
+          return this.get_symbol_solution(other => other === box, (i, value) => box === 'math' ? i + ',' + value : i, account)
       }
     }
 
@@ -2133,8 +2179,23 @@ class Puzzle {
     if (asks('number')) {
       sol[4] = collect('number')
     }
-    sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + ',' + (box === 'star' ? 1 : value) + letter)
+    sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + ',' + (box === 'star' ? 1 : value) + letter, account)
     return sol.map(list => list.sort())
+  }
+
+  // caneff: the Solution layer's marks in a ticked layer that no reader takes or leaves to a given, as `[store, key]` (#823)
+  unchecked_marks () {
+    const accounted = new Set()
+    this.make_solution((store, key) => accounted.add(`${store} ${key}`))
+    const ticked = new Set(this.answer_check_ticked(this.multisolution).map((id) => {
+      const box = id.replace(/^sol_(or_)?/, '').replace(/_exact$/, '')
+      return { loopline: 'line', ignoreloopline: 'line', loopedge: 'edge', ignoreborder: 'edge' }[box] ?? box
+    }))
+    // A cell whose last candidate was taken off keeps an entry that draws nothing.
+    const blank = (store, mark) => store === 'number' && mark[2] === '7' && !mark[0].includes(1)
+    return Puzzle.ANSWER_STORES.flatMap(([store, layersOf]) => Object.entries(this.pu_a[store] ?? {})
+      .filter(([key, mark]) => !blank(store, mark) && layersOf(mark).some((layer) => ticked.has(layer)) && !accounted.has(`${store} ${key}`))
+      .map(([key]) => [store, key]))
   }
 
   // caneff: from this version One answer leaves given edges out with `sol_ignoreborder` unticked too
