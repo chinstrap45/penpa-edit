@@ -1,4 +1,10 @@
-// The public names (GLOSSARY.md, Public names) are the `data-*` names outside scripts read the solve page and the Setter page by.
+// The public names (GLOSSARY.md) are the `data-*` names outside scripts read the solve page and the Setter page by, one per part of the page.
+// A name says what the part is, never what a reader does with it. They are set when the desk is built, so a reader looks for them after `window.deskReady`.
+// They are:
+// - `data-dialog="settings"`: the Settings dialog. (`data-dialog="close"` on a dialog's button is Web Awesome's own, and is not a public name.)
+// - `data-tab="<section>"` and `data-tab-panel="<section>"`: a Settings section's tab and its panel, the section's title in lower case (`board`, `checking`, `progress`, `setter` on the Setter page only, `page`, `keyboard`, `about`).
+// - `data-bar="top"`: the controls at the page's top right. `data-button="settings"`: their Settings (gear) button. `data-button="help"`: their ? button.
+// - `data-part="<id>"`: the parts of Penpa+'s page the pages keep, named by their ids: `timer`, `puzzleinfo`, `stop_watch`, `ruletext`, `puzzle-container`, `saveinfotitle`, `saveinforules`. None is shown. The last two hold the puzzle's title and rules, and `#saveinfoauthor` (no public name) its author. Penpa+'s controls (`header`, `tool-container`, `tool-holder`, `float-key`) are not on these pages (#923), and its `btnarea` and `timerpanel` (pzpr's) never were.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
