@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, PHONE_HEIGHTS, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, cellSize, centreOfCell, openPhone, pinch, place, shade, sheet, switchNumbers, touchOf, useTool, waitForBar } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, openPhone, overlaps, pinch, place, shade, sheet, switchNumbers, touchOf, useTool, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -39,7 +39,6 @@ function numbersInPage () {
 }
 
 const middle = ({ left, top, right, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 })
-const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 const textsOf = (numbers, axis) => numbers.filter((n) => n.axis === axis).map((n) => Number(n.text))
 const upTo = (count) => Array.from({ length: count }, (_, i) => i + 1)
 

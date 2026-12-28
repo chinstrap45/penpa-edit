@@ -57,7 +57,7 @@
       }
     }
 
-    // Never under a moving finger.
+    // It stays where it is until every finger has lifted.
     function settleCheck () {
       if (!isTouched) {
         placeCheck()
@@ -90,9 +90,11 @@
         isShown = isPicking
         check.hidden = !isPicking
         isPicking ? start() : end()
+        // Also under the finger whose hold has just begun the picking.
         placeCheck()
+      } else {
+        settleCheck()
       }
-      settleCheck()
       if (isPicking && !isHintDone) {
         endHint()
       }

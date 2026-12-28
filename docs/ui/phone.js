@@ -65,7 +65,7 @@
 
   function mountTools (tools, pins) {
     const spot = place('tools')
-    const faces = { tools: spot.innerHTML, board: BOARD_FACE }
+    const toolsFace = spot.innerHTML
     const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
       engine.setTool({ mode, submode })
       showBoard()
@@ -74,7 +74,7 @@
 
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
-      spot.innerHTML = isTools ? faces.board : faces.tools
+      spot.innerHTML = isTools ? BOARD_FACE : toolsFace
       renderBar()
       tryPlace.render()
     }

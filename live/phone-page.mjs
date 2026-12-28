@@ -179,6 +179,7 @@ export function layoutInPage () {
   }
 }
 
+export const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 export const LEAST_KEY_PX = 45
 const LEAST_GAP_PX = 6
 const OVER_BAR_PX = 10

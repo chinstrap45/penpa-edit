@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, boardCanvasInPage, PHONE_HEIGHTS, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, mode, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, switchNumbers, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, boardCanvasInPage, newBoardSolveLink, PHONE_HEIGHTS, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, mode, openModes, openPhone, overlaps, pick, pickingCheck, pinch, place, sheet, sheetCount, switchNumbers, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -153,13 +153,12 @@ describe('the check over the grid', () => {
     const [{ x, y }, half] = [await centreOfCell(page, row, column), await cellSize(page) / 2]
     return { left: x - half, top: y - half, right: x + half, bottom: y + half }
   }
-  const isOver = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   const countOf = (page) => pickingCheck(page).innerText()
 
   async function assertClearOf (page, row, column, where) {
     const [check, cell, board] = [await boxOf(pickingCheck(page)), await cellBox(page, row, column), await boardBox(page)]
     const said = `${where}: the check at ${JSON.stringify(check)}, the cell at ${JSON.stringify(cell)}`
-    assert.equal(isOver(check, cell), false, said)
+    assert.equal(overlaps(check, cell), false, said)
     assert.ok(check.bottom - check.top >= FULL_HEIGHT_PX, said)
     assert.ok(check.top >= board.top && check.bottom <= board.bottom && check.left >= board.left && check.right <= board.right, `${said}, the board at ${JSON.stringify(board)}`)
     return check
@@ -173,7 +172,7 @@ describe('the check over the grid', () => {
         const middle = Math.floor(columns / 2)
         const centre = Math.floor(rows / 2)
         const corners = [[0, 0], [0, columns - 1], [rows - 1, 0], [rows - 1, columns - 1]]
-        const isUnder = async (cell) => isOver(await boxOf(pickingCheck(page)), await cellBox(page, ...cell))
+        const isUnder = async (cell) => overlaps(await boxOf(pickingCheck(page)), await cellBox(page, ...cell))
         async function tapAndLook (cell) {
           await tapCell(page, ...cell)
           await assertClearOf(page, ...cell, `cell ${cell}`)
@@ -227,7 +226,7 @@ describe('the check over the grid', () => {
     await touch('touchStart', await centreOfCell(page, 8, 1))
     await touch('touchMove', await centreOfCell(page, 8, 4))
     await settleTo(() => countOf(page), '5')
-    assert.ok(isOver(before, await cellBox(page, 8, 4)), 'the finger is under it')
+    assert.ok(overlaps(before, await cellBox(page, 8, 4)), 'the finger is under it')
     assert.deepEqual(await boxOf(pickingCheck(page)), before)
     await touch('touchEnd')
     await settleTo(() => selected(page), ['0,0', '8,1', '8,2', '8,3', '8,4'])
@@ -255,13 +254,54 @@ describe('the check over the grid', () => {
     await pinch(touch, at, { times: 2 })
     await assertClearOf(page, 10, 5, 'zoomed')
     const [check, cell] = [await boxOf(pickingCheck(page)), await centreOfCell(page, 10, 5)]
-    assert.equal(isOver(check, await boxOf(place(page, 'Fit'))), false, 'it is off Fit')
+    assert.equal(overlaps(check, await boxOf(place(page, 'Fit'))), false, 'it is off Fit')
     await pinch(touch, at, { by: { x: (check.left + check.right) / 2 - cell.x, y: (check.top + check.bottom) / 2 - cell.y } })
-    assert.ok(isOver(check, await cellBox(page, 10, 5)), 'the cell was scrolled to where the check stood')
+    assert.ok(overlaps(check, await cellBox(page, 10, 5)), 'the cell was scrolled to where the check stood')
     await assertClearOf(page, 10, 5, 'scrolled')
     await place(page, 'Fit').tap()
     await afterChange(page)
     await assertClearOf(page, 10, 5, 'fitted')
+  })
+
+  it('moves with the last cell when a row is added over it, and with the edge of a zoomed board that a lower screen cuts', async (t) => {
+    const { page, touch } = await open(t, { size: 10, rows: 20 })
+    await hold(page, touch, 1, 5)
+    const lastTop = () => page.evaluate(() => engine.getPicked().last.top)
+    const before = await cellBox(page, 1, 5)
+    assert.equal(await lastTop(), before.top)
+    await page.evaluate(() => engine.changeSize('top', 1))
+    await afterChange(page)
+    // An added row is outside the grid's own, which keep their numbers.
+    const after = await cellBox(page, 1, 5)
+    assert.notEqual(after.top, before.top)
+    assert.equal(await lastTop(), after.top)
+    await assertClearOf(page, 1, 5, 'a row added')
+    await pinch(touch, await centreOfCell(page, 1, 5), { times: 2 })
+    await page.setViewportSize({ width: 412, height: 620 })
+    await settleTo(async () => (await boxOf(pickingCheck(page))).bottom <= (await boardBox(page)).bottom, true)
+    await assertClearOf(page, 1, 5, 'a lower screen')
+  })
+
+  it('stands clear of an edge, in a puzzle where edges can be picked', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser(), ['Sudoku Normal'], undefined, true))
+    await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+    const touch = await touchOf(page)
+    await hold(page, touch, 5, 2)
+    const { x, y } = await centreOfCell(page, 5, 2)
+    const edge = { x: x + await cellSize(page) / 2, y }
+    await page.touchscreen.tap(edge.x, edge.y)
+    await settleTo(() => countOf(page), '2')
+    const { bottom } = await boxOf(pickingCheck(page))
+    assert.ok(bottom < edge.y - await cellSize(page) / 2, `the check ends at ${bottom}, the edge is at ${edge.y}`)
+  })
+
+  it('is gone while the board is paused, and there again after', async (t) => {
+    const { page, touch } = await open(t)
+    await pickTwo(page, touch)
+    await page.evaluate(() => engine.pauseTimer())
+    await settleTo(() => isPicking(page), false)
+    await page.evaluate(() => engine.startTimer())
+    await settleTo(() => isPicking(page), true)
   })
 
   it('counts the cells of a second finger\'s taken back drag no more, and stands clear of the one picked before it', async (t) => {
