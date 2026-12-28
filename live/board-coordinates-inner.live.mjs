@@ -347,20 +347,20 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('shows an X whole over a number of two digits, whose ink its arms cross, in the default grey (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 12, rows: 12, ring: 0 })
     await saveSetting(page, 'coordinatesInk', undefined)
-    // The largest, whose 12 is wide and low enough for an arm to cross the foot of the 2.
+    // The largest, whose 12 beside its row is wide enough for an arm to cross the foot of the 2.
     await saveSetting(page, 'coordinatesSize', 24)
     await page.reload()
     await waitForDesk(page)
     await showTheme(page, 'dark')
     await zoomIn(page)
-    // To the board's right end, with its top edge at rest.
-    await page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); body.scrollTo(body.scrollWidth, 0) })
+    // To the board's bottom, with its left edge at rest.
+    await page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); body.scrollTo(0, body.scrollHeight) })
     await afterChange(page)
     const cross = await page.evaluate(() => {
-      const cell = pu.point[pu.centerlist[11]]
-      const at = { x: cell.x, y: cell.y - pu.size / 2 }
+      const cell = pu.point[pu.centerlist.at(-12)]
+      const at = { x: cell.x - pu.size / 2, y: cell.y }
       const canvas = pu.canvas.getBoundingClientRect()
-      return { name: 'top', id: pu.point.findIndex((p) => Math.abs(p.x - at.x) < 1 && Math.abs(p.y - at.y) < 1), x: canvas.left + at.x, y: canvas.top + at.y, cell: pu.size }
+      return { name: 'left', id: pu.point.findIndex((p) => Math.abs(p.x - at.x) < 1 && Math.abs(p.y - at.y) < 1), x: canvas.left + at.x, y: canvas.top + at.y, cell: pu.size }
     })
     await putCrosses(page, [cross])
     await assertCrossesShow(page, [cross], 'over 12')
