@@ -549,7 +549,8 @@ describe('the Setter page\'s Answer check card', () => {
     await digit(NUMBER_CELL, 1)
     await settleTo(skippedText, ONE_SKIPPED)
     const puzzle = () => page.evaluate(() => ({
-      links: engine.getLinks(), undo: engine.getState().historyLength, image: document.getElementById('canvas').toDataURL()
+      // Not the replay link, which holds the time.
+      links: [engine.getLinks().edit, engine.getLinks().solve], undo: engine.getState().historyLength, image: document.getElementById('canvas').toDataURL()
     }))
     const before = await puzzle()
     await showButton().focus()

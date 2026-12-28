@@ -18,8 +18,8 @@
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
   // How far an outline stands off its mark's box, and the least it is wide or high, round a point or along a straight line.
-  const OUTLINE_PAD_PX = 3
-  const OUTLINE_MIN_PX = 14
+  const OUTLINE_PAD_PX = 4
+  const OUTLINE_MIN_PX = 20
 
   let body = null
   let fitArea = null
