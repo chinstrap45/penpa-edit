@@ -73,9 +73,8 @@ export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
 export const MAX_CLEARANCE_PX = 15
 export const GUTTER_TINT = [228, 225, 216]
 
-// Without `rects`, every pixel of the image. With them, each one's colours as `[colour, how many pixels]`, counted here since
-// handing the pixels themselves back takes longer than the screenshot (#1100).
-async function pixelsOfPngInPage ({ base64, rects }) {
+// A rect's colours are counted here, since handing its pixels back takes longer than the screenshot itself (#1100).
+async function pixelsOrColourCountsInPage ({ base64, rects }) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
   await image.decode()
@@ -104,18 +103,18 @@ async function pixelsOfPngInPage ({ base64, rects }) {
   })
 }
 
-const pixelsOfPng = (page, png, rects) => page.evaluate(pixelsOfPngInPage, { base64: png.toString('base64'), rects })
+const readPng = (page, png, rects) => page.evaluate(pixelsOrColourCountsInPage, { base64: png.toString('base64'), rects })
 
 // A clip in part pixels is rounded by the browser's own screenshot.
-export const screenshotPixels = async (page, clip) => pixelsOfPng(page, await page.screenshot({ clip }))
+export const screenshotPixels = async (page, clip) => readPng(page, await page.screenshot({ clip }))
 
-// The colours of each box, all from one screenshot: a screenshot costs far more than the pixels it holds. The boxes are in
-// the viewport and in whole CSS pixels, one image pixel each.
+// The colours of each box, all from one screenshot, since a screenshot for each of many small boxes is slow. The boxes are in
+// the viewport and in whole CSS pixels.
 export async function screenshotColours (page, boxes) {
   const x = Math.min(...boxes.map((box) => box.x))
   const y = Math.min(...boxes.map((box) => box.y))
   const clip = { x, y, width: Math.max(...boxes.map((box) => box.x + box.width)) - x, height: Math.max(...boxes.map((box) => box.y + box.height)) - y }
-  return pixelsOfPng(page, await page.screenshot({ clip }), boxes.map((box) => ({ ...box, x: box.x - x, y: box.y - y })))
+  return readPng(page, await page.screenshot({ clip, scale: 'css' }), boxes.map((box) => ({ ...box, x: box.x - x, y: box.y - y })))
 }
 
 // The contrast of a digit against what is drawn behind it, from the colours of its box: the ground is the colour most

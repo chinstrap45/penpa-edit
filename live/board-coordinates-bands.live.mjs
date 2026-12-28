@@ -61,6 +61,14 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     })
   }
 
+  // Outside the image the pixels read black, the dark theme's gutter, so a band read there would pass.
+  it('refuses to read a box that leaves the screenshot', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { width } = page.viewportSize()
+    await assert.rejects(screenshotColours(page, [{ x: width - 5, y: 0, width: 10, height: 10 }]), /leaves the/)
+    await context.close()
+  })
+
   it('has its bands in place as a Settings switch is flipped, before another frame', async () => {
     const { context, page } = await openZoomed()
     await scrollBoard(page, 0.5, 0.5)
