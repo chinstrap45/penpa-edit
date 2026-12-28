@@ -762,8 +762,10 @@ describe('a preset or favourite the storage refuses', () => {
     await listed()
 
     await deletePreset(page, 'Other')
-    await told('delete')
+    await notice.waitFor()
+    // Before the notice is dismissed: that closes the list, which clears a Deleted line.
     assert.equal(await undoLine(page).getByText(/Deleted/).count(), 0)
+    await told('delete')
     await page.keyboard.press('Escape')
     await closed(page)
     await listed()
