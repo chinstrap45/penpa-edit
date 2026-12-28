@@ -120,7 +120,8 @@ describe('the bars between the columns', () => {
     near((await readColumns(page)).left, LEFT_COLUMN_MIN_PX, 'the left column')
     await dragColumnBar(page, 'right', -FAR_PX)
     const widest = await readDesk(page)
-    near(columns(widest).board, BOARD_MIN_PX, 'the Board')
+    // The least width grows with the text scale, a little over 1 in a window this tall.
+    near(columns(widest).board, 250, 'the Board')
     assert.deepEqual(dockedFaults(widest), [])
   })
 

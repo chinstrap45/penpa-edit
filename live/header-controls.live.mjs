@@ -6,7 +6,7 @@ import {
   allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
   narrowBoard, openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, setTheme, shadeManyInPage, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, columnBar, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, BOARD_MIN_PX, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -477,22 +477,51 @@ describe('the page\'s controls', () => {
     })
   }
 
-  for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
-    it(`keep the header's controls and the pick prompt clear of one another in a Board dragged to its least width on the ${name}, each a 24px target`, async () => {
-      const page = await open()
-      await flipSettingsSwitch(page, 'Show board coordinates')
-      await dragColumnBar(page, 'right', -FAR_PX)
-      if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
-      await page.evaluate(fillHeaderInPage)
-      assert.deepEqual((await placesOf(page)).boardLeft, left)
-      assert.deepEqual((await placesOf(page)).boardRight, ['View'])
-      await assertHeaderFits(page, 'the least width')
-      const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
-      assert.deepEqual(small, [])
-      if (name === 'Setter page') await assertSwitchTargets(page)
-      await assertPickPromptFits(page)
-    })
+  // The Board's least width at text scale 1, and at the greatest.
+  const BOARD_LEAST_PX = [[LAPTOP, BOARD_MIN_PX], [LARGEST, 540]]
+
+  // With every card inside the window, clear of the others.
+  async function assertBoardWidth (page, width) {
+    const { desk, cards } = await readDesk(page)
+    assertNear(cards.Board.w, width, 'the Board')
+    const cut = Object.keys(cards).filter((name) => cards[name] && (cards[name].x < desk.x || cards[name].x + cards[name].w > desk.x + desk.w))
+    assert.deepEqual([cut, overlappingCards(cards)], [[], []])
   }
+
+  for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
+    for (const [viewport, least] of BOARD_LEAST_PX) {
+      it(`keep the header's controls and the pick prompt clear of one another in a Board dragged to its least width, ${least}px, on the ${name} at ${viewport.width}x${viewport.height}, each a 24px target`, async () => {
+        const page = await open({ viewport })
+        await flipSettingsSwitch(page, 'Show board coordinates')
+        await dragColumnBar(page, 'right', -FAR_PX)
+        if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
+        await page.evaluate(fillHeaderInPage)
+        await assertHeaderFits(page, 'the least width')
+        await assertBoardWidth(page, least)
+        assert.deepEqual((await placesOf(page)).boardLeft, left)
+        assert.deepEqual((await placesOf(page)).boardRight, ['View'])
+        const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
+        assert.deepEqual(small, [])
+        if (name === 'Setter page') await assertSwitchTargets(page)
+        await assertPickPromptFits(page)
+      })
+    }
+  }
+
+  it('fit a Board saved narrower than its least width, which opens at it and follows the text scale', async () => {
+    const page = await openSolve({ viewport: LARGEST })
+    const room = LARGEST.width - 4 * DESK_MARGIN_PX - BOARD_MIN_PX
+    await saveSetting(page, 'layout', { left: 1000, right: room - 1000, board: BOARD_MIN_PX, deskWidth: LARGEST.width, byHand: ['left', 'right'] })
+    await page.reload()
+    await waitForDesk(page)
+    await page.evaluate(fillHeaderInPage)
+    await assertHeaderFits(page, 'the saved Board')
+    await assertBoardWidth(page, 540)
+    // Text scale 1.5, in a desk as wide, so nothing is measured again.
+    await page.setViewportSize({ width: LARGEST.width, height: 1440 })
+    await assertBoardWidth(page, 360)
+    await assertHeaderFits(page, 'the shorter window')
+  })
 
   // The space between each pair of neighbours in the Board header, left to right, measured between what is drawn: an icon, a word, a
   // digit, a divider or the layer switch's border.

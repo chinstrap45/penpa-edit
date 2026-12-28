@@ -56,6 +56,7 @@ export const LEFT_COLUMN_NARROW_MIN_PX = 200
 export const RIGHT_COLUMN_NARROW_MIN_PX = 260
 // desk.js's width of a column whose shown cards are all folded, at text scale 1.
 export const FOLDED_COLUMN_PX = 150
+// At text scale 1.
 export const BOARD_MIN_PX = 240
 // desk.js's mark of a layout whose widths it need not measure again.
 export const MEASURE_VERSION = 2
