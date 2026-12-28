@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
-import { PLACES, SAMPLES, tapLanding } from './tap-rule.mjs'
+import { LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -399,14 +399,11 @@ describe('a finger\'s tap', () => {
   })
 })
 
-// Runs in the engine: from each place of `samples`, in cells from a cell's centre, two drags over the same path with a tool, two cells
-// far in `direction`, in steps as long as board-touch.js makes them. With `endsOn` the drag ends on the centre of the "cell" there, or
-// on the "corner" two along from the one nearest its start. Returns what each start drew and what the second drag left, as `feature` and
-// the points in cells from that centre.
-function dragFromEverywhere ({ tool: [mode, submode], mark, samples, direction: [across, down], endsOn }) {
-  const STEP = 0.25
-  const LENGTH = 2
+// Runs in the engine: each of `paths`, places in cells from a cell's centre, dragged twice with a tool. Returns what each drew and what the
+// second drag left, as `feature` and the points in cells from that centre.
+function dragAlongPaths ({ tool, mark, paths }) {
   pu.redraw = () => {} // thousands of moves, and nothing looks at the board
+  const [mode, submode] = tool.split('/')
   pu.mode.qa = 'pu_a'
   pu.mode_set(mode)
   pu.mode.pu_a[mode] = [submode, 3]
@@ -416,37 +413,34 @@ function dragFromEverywhere ({ tool: [mode, submode], mark, samples, direction: 
   const nameOf = (num) => [pu.point[num].x - centre.x, pu.point[num].y - centre.y].map((px) => Math.round(px / pu.size * 2) / 2 + 0).join()
   const board = () => {
     const lines = ['line', 'lineE', 'symbol', 'surface'].flatMap((feature) => Object.keys(pu.pu_a[feature]).map((key) => `${feature} ${key.split(',').map(nameOf).sort().join(' ')}`))
-    const paths = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe'].flatMap((feature) => pu.pu_a[feature].filter((path) => path.length).map((path) => `${feature} ${path.map(nameOf).join(' ')}`))
-    return [...lines, ...paths].sort()
+    const drawn = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe'].flatMap((feature) => pu.pu_a[feature].filter((path) => path.length).map((path) => `${feature} ${path.map(nameOf).join(' ')}`))
+    return [...lines, ...drawn].sort()
   }
-  const drag = ([dx, dy]) => {
-    const send = (action, far) => {
-      const part = endsOn ? far / LENGTH : 0
-      const off = (at) => at * (1 - part) + (endsOn === 'corner' ? Math.sign(at) * 0.5 : 0) * part
-      const [x, y] = [centre.x + (off(dx) + across * far) * pu.size, centre.y + (off(dy) + down * far) * pu.size]
+  const drag = (places) => {
+    const send = (action, place) => {
+      const [x, y] = [centre.x + place[0] * pu.size, centre.y + place[1] * pu.size]
       pu.fingerevent(action, x, y, pu.finger_point(action, x, y, pu.nearest_on_grid(x, y, pu.type, true)))
     }
     pu.start_finger()
-    send('down_left', 0)
-    for (let far = STEP; far <= LENGTH; far += STEP) send('move', far)
-    send('up', LENGTH)
+    send('down_left', places[0])
+    places.slice(1).forEach((place) => send('move', place))
+    send('up', places.at(-1))
   }
-  return samples.map((start) => {
-    drag(start)
+  return paths.map((places) => {
+    drag(places)
     const drawn = board()
-    drag(start)
+    drag(places)
     const left = board()
     while (pu.pu_a.command_undo.size()) pu.undo()
     return { drawn, left }
   })
 }
 
-// Runs in the engine: on a board of each grid type, drags with each Composite tool that draws a line, with Combo, from beside every edge of
+// Runs in the engine: on a board of each grid type, drags with each tool of `lineTools` it has, with Combo, from beside every edge of
 // the middle cell to its centre and on to a cell beside it, or from beside every corner to the one next to it. Returns the drags
 // that drew anything but that one segment.
-function dragOnEveryGrid () {
+function dragOnEveryGrid ({ lineTools }) {
   const wrong = []
-  const CELLS = ['linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi']
   for (const gridtype of Object.keys(penpa_modes)) {
     UserSettings.gridtype = gridtype
     pu = make_class(gridtype, { ...newgrid_form(), size1: 6, size2: 6, rotational: 5 })
@@ -454,16 +448,18 @@ function dragOnEveryGrid () {
     pu.pu_q.symbol = {}
     pu.redraw = () => {}
     pu.mode.qa = 'pu_a'
-    pu.mode_set('combi')
     const cell = pu.centerlist[Math.floor(pu.centerlist.length / 2)]
     const beside = pu.point[cell].adjacent.find((num) => pu.centerlist.includes(num))
     const corners = pu.point[cell].surround
     const between = (a, b, part) => ['x', 'y'].map((axis) => pu.point[a][axis] * (1 - part) + pu.point[b][axis] * part)
-    for (const submode of penpa_modes[gridtype].combisub.filter((name) => [...CELLS, 'edgex', 'edgexoi'].includes(name))) {
-      pu.mode.pu_a.combi = [submode, 3]
+    const { combisub, sub } = penpa_modes[gridtype]
+    const has = ([mode, submode]) => mode === 'combi' ? combisub.includes(submode) : sub.includes(mode + submode)
+    for (const [through, mode, submode] of Object.entries(lineTools).flatMap(([through, tools]) => tools.map((tool) => [through, ...tool.split('/')])).filter(([, ...tool]) => has(tool))) {
+      pu.mode_set(mode)
+      pu.mode.pu_a[mode] = [submode, 3]
       pu.type = pu.type_set()
       pu.choose_finger_mark(submode, 'combo')
-      const paths = CELLS.includes(submode)
+      const paths = through === 'cell'
         ? pu.point[cell].neighbor.map((edge) => [[cell, beside], [between(cell, edge, 0.6), between(cell, cell, 0), between(cell, beside, 0.6), between(cell, beside, 1)]])
         : corners.map((corner) => {
           const next = corners.find((num) => pu.point[corner].adjacent.includes(num))
@@ -475,8 +471,12 @@ function dragOnEveryGrid () {
         send('down_left', places[0])
         places.forEach((place) => send('move', place))
         send('up', places.at(-1))
-        const drawn = ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
-        if (drawn.join(' ') !== pu.line_key(...ends)) wrong.push(`${gridtype} ${submode}: ${drawn.join(' ')}, not ${ends}`)
+        const drawn = mode === 'special' ? pu.pu_a[submode].map((path) => path.join()) : ['symbol', 'surface', 'line', 'lineE'].flatMap((feature) => Object.keys(pu.pu_a[feature]))
+        const isHalved = (mode === 'line' && submode === '5') || (mode === 'lineE' && submode === '6')
+        const [a, b] = ends
+        const middle = isHalved && pu.point[a][through === 'cell' ? 'neighbor' : 'edge_to_vertex'].find((edge) => pu.point[edge][through === 'cell' ? 'neighbor' : 'edge_to_vertex'].includes(b))
+        const wanted = mode === 'special' ? [ends.join()] : isHalved ? [pu.line_key(a, middle), pu.line_key(b, middle)] : [pu.line_key(a, b)]
+        if (drawn.sort().join(' ') !== wanted.sort().join(' ')) wrong.push(`${gridtype} ${mode} ${submode}: ${drawn.join(' ')}, not ${wanted.join(' ')}`)
         while (pu.pu_a.command_undo.size()) pu.undo()
       }
     }
@@ -484,59 +484,89 @@ function dragOnEveryGrid () {
   return wrong
 }
 
+// Runs in the engine: a path from cell 5,4 to 6,4, and then a drag on a slant from the cell at its left into the first one's corner.
+// Returns the paths left, as cells.
+function dragBesideAPath (submode) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = [submode, 3]
+  pu.type = pu.type_set()
+  const cell = (x) => pu.conflicts.xy_to_index(x, 4)
+  const names = new Map([4, 5, 6].map((x) => [cell(x), `${x},4`]))
+  pu.pu_a[submode] = [[cell(5), cell(6)]]
+  const { x, y } = pu.point[cell(4)]
+  const send = (action, [across, down]) => {
+    const place = [x + across * pu.size, y + down * pu.size]
+    pu.fingerevent(action, ...place, pu.finger_point(action, ...place, pu.nearest_on_grid(...place, pu.type)))
+  }
+  pu.start_finger()
+  send('down_left', [0.35, 0.2])
+  send('move', [0.6, 0.4])
+  send('up', [0.6, 0.4])
+  return [pu.pu_a[submode].map((path) => path.map((num) => names.get(num)))]
+}
+
+// Runs in the engine: Undo pressed under a finger that has drawn nothing with Line + edge ×, which is then cut off. Returns the × left
+// and whether there is a mark to redo.
+function undoUnderADragCutOff () {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('combi')
+  pu.mode.pu_a.combi = ['linex', 3]
+  pu.type = pu.type_set()
+  const { x, y } = pu.point[pu.conflicts.xy_to_index(4, 4)]
+  const at = x + 0.4 * pu.size
+  pu.finger_tap(at, y, pu.tap_point(at, y))
+  pu.start_finger()
+  pu.fingerevent('down_left', at, y, pu.finger_point('down_left', at, y))
+  pu.undo()
+  pu.take_back_finger()
+  return [Object.keys(pu.pu_a.line).length, pu.pu_a.command_redo.size()]
+}
+
 describe('a finger\'s drag that draws a line', () => {
   const COMBO = 'combo'
-  const marksOf = (submode) => MARKS[submode] ? [...MARKS[submode].map(([mark]) => mark), COMBO] : [undefined]
-  const drags = (tool, direction, options) => inEngine(loadEngine(), dragFromEverywhere, { tool, samples: SAMPLES, direction, ...options })
-  const pathFrom = ([x, y], [across, down]) => [0, 1, 2].map((far) => [x + across * far, y + down * far].join())
-  const segments = (feature, [a, b, c]) => [`${feature} ${[a, b].sort().join(' ')}`, `${feature} ${[b, c].sort().join(' ')}`].sort()
+  const marksOf = (tool) => {
+    const marks = MARKS[tool.split('/')[1]]
+    return marks ? [...marks.map(([mark]) => mark), COMBO] : [undefined]
+  }
+  const drags = (tool, paths, mark) => inEngine(loadEngine(), dragAlongPaths, { tool, paths, mark })
   const DIRECTIONS = [[1, 0], [0, -1]]
+  const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
 
-  // The tools that draw slanted lines pass over a cell's corner, so a drag of theirs that ends in one leaves out the last cell.
-  for (const [mode, submode] of [['line', '1'], ['line', '2'], ...['linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai'].map((name) => ['combi', name])]) {
-    it(`${mode} ${submode}: runs from the cell under the finger, wherever in it that is, with every mark, and the same drag clears it`, () => {
-      for (const mark of marksOf(submode)) {
-        for (const direction of DIRECTIONS) {
-          const drawn = segments('line', pathFrom([0, 0], direction))
-          assert.deepEqual(drags([mode, submode], direction, { mark, endsOn: submode === '2' && 'cell' }), SAMPLES.map(() => ({ drawn, left: [] })), `${mark} ${direction}`)
-        }
-      }
-    })
-  }
-
-  for (const [mode, submode] of [['lineE', '1'], ['lineE', '2'], ['combi', 'edgex'], ['combi', 'edgexoi']]) {
-    it(`${mode} ${submode}: runs from the corner nearest the finger, with every mark, and the same drag clears it`, () => {
-      for (const mark of marksOf(submode)) {
-        for (const direction of DIRECTIONS) {
-          const corner = (start) => start.map((at) => Math.sign(at) * 0.5)
-          assert.deepEqual(drags([mode, submode], direction, { mark, endsOn: submode === '2' && 'corner' }), SAMPLES.map((start) => ({ drawn: segments('lineE', pathFrom(corner(start), direction)), left: [] })), `${mark} ${direction}`)
-        }
-      }
-    })
-  }
-
-  for (const submode of ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe']) {
-    it(`special ${submode}: runs from the cell under the finger, wherever in it that is`, () => {
+  for (const tool of tools) {
+    it(`${tool}: starts at the ${LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'} the finger, wherever in the cell that is, with every mark, slow and fast`, () => {
       for (const direction of DIRECTIONS) {
-        const path = `${submode} ${pathFrom([0, 0], direction).join(' ')}`
-        assert.deepEqual(drags(['special', submode], direction, { endsOn: 'cell' }).map(({ drawn }) => drawn), SAMPLES.map(() => [path]), `${direction}`)
+        const wanted = SAMPLES.map((from) => lineDrawn(tool, from, direction))
+        for (const step of [0.25, 0.04]) {
+          const paths = SAMPLES.map((from) => dragPlaces(tool, from, direction, step))
+          for (const mark of step === 0.25 ? marksOf(tool) : marksOf(tool).slice(-1)) {
+            const got = drags(tool, paths, mark)
+            assert.deepEqual(got.map(({ drawn }) => drawn), wanted, `${mark} ${direction}, ${step} of a cell at a time`)
+            if (isClearedByASecondDrag(tool)) assert.deepEqual(got.flatMap(({ left }) => left), [], `${mark} ${direction}, again`)
+          }
+        }
       }
     })
   }
 
-  it('runs from the cell under the finger, or the corner nearest it, on every grid type', () => {
-    assert.deepEqual(inEngine(loadEngine(), dragOnEveryGrid), [])
+  it('starts at the cell under the finger, or the corner nearest it, on every grid type', () => {
+    assert.deepEqual(inEngine(loadEngine(), dragOnEveryGrid, { lineTools: LINE_TOOLS }), [])
   })
 
-  it('runs from cell to cell across a corner with the tools that draw slanted lines, through neither cell beside it, and beside an edge all the way', () => {
-    const OFF_THE_SLANT = [[0.15, -0.15], [-0.15, 0.15], [0.1, -0.1]]
-    const BESIDE_AN_EDGE = [[0.2, 0.42], [-0.2, -0.4]]
-    for (const tool of [['line', '2'], ['special', 'thermo']]) {
-      for (const [direction, samples] of [[[1, 1], OFF_THE_SLANT], [[1, 0], BESIDE_AN_EDGE]]) {
-        const path = pathFrom([0, 0], direction)
-        const drawn = tool[0] === 'line' ? segments('line', path) : [`thermo ${path.join(' ')}`]
-        assert.deepEqual(drags(tool, direction, { samples }).map((drag) => drag.drawn), samples.map(() => drawn), `${tool.join(' ')} ${direction}`)
+  it('runs from cell to cell across a corner with the tools that draw slanted lines, through neither cell beside it, slow and fast', () => {
+    const OFF_THE_SLANT = [[0, 0], [0.15, -0.15], [-0.15, 0.15], [0.1, -0.1], [0, 0.25]]
+    for (const step of [0.25, 0.04]) {
+      const paths = OFF_THE_SLANT.map((from) => dragPlaces('line/2', from, [1, 1], step))
+      for (const tool of ['line/2', 'special/thermo']) {
+        assert.deepEqual(drags(tool, paths).map(({ drawn }) => drawn), paths.map(() => lineDrawn(tool, [0, 0], [1, 1])), `${tool}, ${step}`)
       }
+    }
+  })
+
+  it('leaves the path of a cell alone when it ends in that cell\'s corner on a slant, and draws nothing', () => {
+    for (const submode of ['thermo', 'arrows']) {
+      const [state] = inEngine(loadEngine(), dragBesideAPath, submode)
+      assert.deepEqual(state, [['5,4', '6,4']], submode)
     }
   })
 
@@ -551,6 +581,10 @@ describe('a finger\'s drag that draws a line', () => {
       const placesOf = (board) => Object.values(board).flatMap(Object.keys)
       assert.deepEqual(placesOf(tapped).filter((num) => !placesOf(drawn).includes(num)), [place.join()], submode)
     }
+  })
+
+  it('leaves no mark when it is cut off after an Undo under it', () => {
+    assert.deepEqual(inEngine(loadEngine(), undoUnderADragCutOff), [0, 1])
   })
 
   it('marks as a tap does when it draws nothing and ends at the place it began, and nothing when it ends at another', () => {

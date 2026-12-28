@@ -151,28 +151,33 @@ const FINGER_TOOLS = {
 const TAP_PLACES = { linex: ['edge'], edgex: ['edge'], linedir: ['edge'], edgexoi: ['cell', 'edge'] }
 // In cells: a finger that lays marks in a drag passes over a corner or an edge unless this near it.
 const FINGER_PASSES_OVER = 0.3
-// The tools whose `type_set` has more places than the ends of the line a finger's drag draws, and hashi, by what the line runs through.
-// Left out: Edge/Aux line, whose drag draws one of two lines by the place it starts on; Wall, centerline and half edge, whose lines end on
-// the middle of an edge.
-const LINE_THROUGH = {
+// caneff: the tools whose line a finger's drag draws from cell to cell or from corner to corner, but for those whose `type_set` has no
+// other places. A `slanted` line also goes to a cell or corner across a corner or a cell; a `halved` one stops at the edges' middles too.
+// Left out: Edge/Aux line, whose drag draws one of two lines by the place it starts on, and Wall, whose line runs from edge to edge.
+const THROUGH_CELLS = { through: 'cell' }
+const THROUGH_CORNERS = { through: 'corner' }
+const SLANTED_PATH = { ...THROUGH_CELLS, slanted: true }
+const LINE_TOOLS = {
   combi: {
-    linex: 'cell',
-    linedir: 'cell',
-    lineox: 'cell',
-    tents: 'cell',
-    akari: 'cell',
-    yajilin: 'cell',
-    rassisillai: 'cell',
-    hashi: 'cell',
-    edgex: 'corner',
-    edgexoi: 'corner'
+    linex: THROUGH_CELLS,
+    linedir: THROUGH_CELLS,
+    lineox: THROUGH_CELLS,
+    tents: THROUGH_CELLS,
+    akari: THROUGH_CELLS,
+    yajilin: THROUGH_CELLS,
+    rassisillai: THROUGH_CELLS,
+    hashi: THROUGH_CELLS,
+    edgex: THROUGH_CORNERS,
+    edgexoi: THROUGH_CORNERS
   },
-  line: { 2: 'cell' },
-  lineE: { 2: 'corner' },
-  special: { thermo: 'cell', nobulbthermo: 'cell', arrows: 'cell', direction: 'cell', squareframe: 'cell' }
+  line: { 2: SLANTED_PATH, 5: { ...THROUGH_CELLS, halved: true } },
+  lineE: { 2: { ...THROUGH_CORNERS, slanted: true }, 6: { ...THROUGH_CORNERS, halved: true } },
+  special: { thermo: SLANTED_PATH, nobulbthermo: SLANTED_PATH, arrows: SLANTED_PATH, direction: SLANTED_PATH, squareframe: SLANTED_PATH }
 }
-// caneff: how far into a cell's corner, in cells along both axes together, a drag that selects cells or draws a slanted line passes over
-// the cell
+// In cells: a finger that has moved less has no direction yet.
+const DIRECTION_MIN = 0.15
+// caneff: how far into a cell's corner, in cells along both axes together, a drag that selects cells passes over the cell,
+// and one that draws a slanted line does if it is slanted itself
 const DRAG_CORNER_LIMIT = 0.65
 
 // caneff: the selection and cursor outlines are blue over a white hairline, with no glow, since red means a cell that breaks a rule
@@ -268,6 +273,7 @@ class Puzzle {
     this.rect_select_base = null
     this.rect_surface_draw = false
     this.select_remove = false
+    this.taken = null // caneff: where a finger was when its line last took a point
     this.tapped = null // caneff: the point a finger's tap acts on, while it does
     this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
     this.surface_remove = false
@@ -3899,7 +3905,7 @@ class Puzzle {
 
   // caneff: the point a finger at x, y acts on: `num`, the nearest the tool in use takes, unless its line or its chosen mark goes elsewhere
   finger_point (mouse_mode, x, y, num) {
-    if (this.line_through()) {
+    if (this.line_tool()) {
       return this.line_point(mouse_mode, x, y, num)
     }
     return this.finger_mark() ? this.mark_point(x, y) : num
@@ -3910,17 +3916,52 @@ class Puzzle {
     return this.nearest_on_grid(x, y, { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges] }[this.finger_mark().at])
   }
 
-  line_through () {
+  line_tool () {
     const { edit_mode } = this.mode[this.mode.qa]
-    return LINE_THROUGH[edit_mode]?.[this.mode[this.mode.qa][edit_mode][0]]
+    return LINE_TOOLS[edit_mode]?.[this.mode[this.mode.qa][edit_mode][0]]
   }
 
-  // The cell or the corner a finger's line goes to: the Drag rule (GLOSSARY.md). A press just outside the frame starts on the grid.
+  // The point a finger's line goes to: the Drag rule (GLOSSARY.md). `this.taken` is where the finger was when the line last took one.
   line_point (mouse_mode, x, y, num) {
+    const { through, slanted, halved } = this.line_tool()
     const [cells, corners] = this.types
-    const nearest = this.nearest_on_grid(x, y, this.line_through() === 'cell' ? cells : corners, mouse_mode !== 'down_left')
-    const is_slanted = this.mode[this.mode.qa].edit_mode !== 'combi'
-    return mouse_mode === 'move' && is_slanted && this.is_in_corner(x, y, nearest) ? num : nearest
+    const nearest = this.nearest_on_grid(x, y, through === 'cell' ? cells : corners)
+    if (mouse_mode === 'move' && this.last !== -1) {
+      if (slanted && this.is_in_corner(x, y, nearest) && (nearest === this.last || !this.is_straight(x, y))) {
+        return this.last
+      }
+      if (halved) {
+        return this.half_line_point(x, y, num, nearest)
+      }
+    }
+    this.taken = { x, y }
+    return nearest
+  }
+
+  // Whether the finger moves along the grid, and not to the cell across a corner.
+  is_straight (x, y) {
+    const [across, down] = [Math.abs(x - this.taken.x), Math.abs(y - this.taken.y)]
+    return Math.hypot(across, down) >= DIRECTION_MIN * this.size && Math.min(across, down) <= Math.max(across, down) / 2
+  }
+
+  // On a square grid only the edges ahead and behind count, so a finger beside another edge all the way draws no half to it. The edge a
+  // drag starts beside and leaves behind does not count either.
+  half_line_point (x, y, num, nearest) {
+    const [across, down] = [x - this.taken.x, y - this.taken.y]
+    if (Math.hypot(across, down) < DIRECTION_MIN * this.size) {
+      return this.last
+    }
+    const { x: middle_x, y: middle_y } = this.point[nearest]
+    const at = Math.abs(across) > Math.abs(down) ? [x, middle_y] : [middle_x, y]
+    const next = this.grid_is_square() ? this.nearest_on_grid(...at, this.type) : num
+    const is_behind = (this.point[next].x - x) * across + (this.point[next].y - y) * down < 0
+    if (next !== nearest && is_behind && this.last === nearest) {
+      return nearest
+    }
+    if (next !== this.last) {
+      this.taken = { x, y }
+    }
+    return next
   }
 
   is_in_corner (x, y, num) {
@@ -3977,7 +4018,7 @@ class Puzzle {
 
   // caneff: a finger in a Composite tool. False where Penpa+'s own code goes on: a drag's line or ship end, and a tap with no chosen mark.
   finger_combi (x, y, num) {
-    if (this.line_through() && this.tapped === null) {
+    if (this.line_tool() && this.tapped === null) {
       return this.finger_line(x, y, num)
     }
     const chosen = this.finger_mark()
@@ -4103,6 +4144,7 @@ class Puzzle {
     if (at === null) {
       return
     }
+    this.first = -1 // a drag cut off is no tap
     this.fingerevent('up', ...at) // every tool leaves its half-drawn state on a release, not all of them on an `out`
     const { layer, undo } = stacks[0]
     while (this[layer].command_undo.size() > undo) {
@@ -5409,6 +5451,7 @@ class Puzzle {
       }
       //* ********SPECIAL CASE of EMPTY ENDS HERE***************
       this[this.mode.qa][arr].pop()
+      if (this.from_finger && num !== this.last) return // caneff: a finger that left its cell and drew nothing clears nothing
       for (let i = this[this.mode.qa][arr].length - 1; i >= 0; i--) {
         if (this[this.mode.qa][arr][i] && this[this.mode.qa][arr][i][0] === num) {
           this.editEntry(arr, i, 0, () => {
@@ -5620,7 +5663,7 @@ class Puzzle {
   /// ///////////////////////
 
   mouse_combi (x, y, num) {
-    if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark; with Combo, the tool's next one
+    if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark, or a line's start and end; with Combo, the tool's next mark
     switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
       case 'linex':
       case 'edgex':

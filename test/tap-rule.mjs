@@ -20,3 +20,38 @@ export function tapLanding ([x, y], places) {
   }
   return (Math.abs(x) > Math.abs(y) ? [side(x), 0] : [0, side(y)]).join()
 }
+
+// The Drag rule (#1220): what a finger's drag of two cells draws from each place of SAMPLES.
+const PATH_SUBMODES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe']
+export const LINE_TOOLS = {
+  cell: ['line/1', 'line/2', 'line/3', 'line/5', ...['linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi'].map((submode) => `combi/${submode}`),
+    ...PATH_SUBMODES.map((submode) => `special/${submode}`)],
+  corner: ['lineE/1', 'lineE/2', 'lineE/3', 'lineE/6', 'combi/edgex', 'combi/edgexoi']
+}
+// Their line also stops at the middle of an edge, so where the drag ends counts.
+const HALVED = ['line/5', 'lineE/6']
+// Their second drag edits the path, lays another, or makes a bridge double.
+export const isClearedByASecondDrag = (tool) => !tool.startsWith('special/') && tool !== 'combi/hashi'
+
+const LENGTH = 2
+const startOf = (tool, from) => LINE_TOOLS.corner.includes(tool) ? from.map((at) => Math.sign(at) * 0.5) : [0, 0]
+const along = ([x, y], [across, down], far) => [x + across * far, y + down * far]
+
+// The places a finger passes, in cells from the centre of the cell it starts in; `step` is board-touch.js's.
+export function dragPlaces (tool, from, direction, step = 0.25) {
+  const end = HALVED.includes(tool) ? startOf(tool, from) : from
+  return Array.from({ length: Math.round(LENGTH / step) + 1 }, (_, i) => {
+    const part = i * step / LENGTH
+    return along(from.map((at, axis) => at * (1 - part) + end[axis] * part), direction, i * step)
+  })
+}
+
+// The board after it: each segment, or the one path, as its `feature` and its points in cells from that centre.
+export function lineDrawn (tool, from, direction) {
+  const [mode, submode] = tool.split('/')
+  const step = HALVED.includes(tool) ? 0.5 : 1
+  const points = Array.from({ length: LENGTH / step + 1 }, (_, i) => along(startOf(tool, from), direction, i * step).join())
+  if (mode === 'special') return [`${submode} ${points.join(' ')}`]
+  const feature = LINE_TOOLS.corner.includes(tool) ? 'lineE' : 'line'
+  return points.slice(1).map((point, i) => `${feature} ${[points[i], point].sort().join(' ')}`).sort()
+}
