@@ -1008,7 +1008,8 @@
 
   // The points of the marks on or beyond the thick frame: a symbol, a number or an X on an edge, corner or small-number point, which
   // Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a cell.
-  // `crosses` are the Xs on the frame itself, each point once, and `others` the rest.
+  // `crosses`, the Xs on the frame itself, holds a point once, though a given and a solver's X, or a Line's and an Edge's, can share it:
+  // two equal openings cut from one cover would close each other.
   function marksOnFrame (frame) {
     const beyond = ({ x, y }) => Math.max(frame.left - x, x - frame.right, frame.top - y, y - frame.bottom)
     const crosses = new Set()
@@ -1018,8 +1019,11 @@
         continue
       }
       for (const [key, value] of Object.entries(feature)) {
-        const point = key.includes(',') ? null : pu.point[key]
-        if (!point || point.type === 0 || beyond(point) < -FRAME_LINE_SLACK_PX) {
+        if (key.includes(',')) {
+          continue
+        }
+        const point = pu.point[key]
+        if (point.type === 0 || beyond(point) < -FRAME_LINE_SLACK_PX) {
           continue
         }
         if ((name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyond(point) <= FRAME_LINE_SLACK_PX) {

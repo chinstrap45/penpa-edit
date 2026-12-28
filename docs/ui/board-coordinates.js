@@ -459,12 +459,12 @@
     for (const band of gutterBands) {
       band.hidden = slideOf[band.dataset.edge] === 0
     }
-    hideCorneredLabels(box)
+    fitLabelsToSlide(box)
   }
 
   // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden. A label on a slid edge is off
   // the X it was cut round, so it is whole again.
-  function hideCorneredLabels (box) {
+  function fitLabelsToSlide (box) {
     const gutter = coordinatesGutter()
     const gutters = {
       top: [box.top + slides.y, box.top + slides.y + gutter],
