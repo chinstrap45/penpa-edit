@@ -1,10 +1,10 @@
 # penpa-edit (caneff's fork of Penpa+)
 
 Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
-The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
+The fork has split from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI is ours and reaches the engine only through the Bridge; `docs/js/class_p.js` is ours and holds the engine alone (`adr/0002-upstream-engine-own-ui.md`).
 The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here, except one marked `ui=penpa`, which the Penpa+ button sent to upstream's site (#906) (Chris,
-2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
+2026-11-09). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
 (Chris, 2026-12-07; the one exception is the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026", Chris, 2026-12-26, #1148), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
 installed copy is known by it) keep it (Chris, 2026-12-03). The label under the phone app's icon is `Penpa` (`Penpa dev` for the dev site), since a phone cuts a long one; the app's full name is the page's (Chris, 2026-12-27). The page's identity only stops naming Swaroop or upstream as its owner,
 with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
@@ -36,8 +36,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it,
   but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824
-  with a touch screen, in both themes. Nothing forwards to it until Chris says so (#1143); it is opened by its own address.
-  Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page for upstream's site
+  with a touch screen, in both themes. An Android phone's solve links go to it (Chris, 2026-12-28, #1143); an iPhone's go to upstream's site until Chris says yes to iPhones, one line in `docs/js/solve_forward.js` (`PHONE_PAGE_AGENT`).
+  Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page, for the Phone page as above or for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
 - **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
   Chris's setter name). Nobody else's real puzzle goes into a test, fixture,
