@@ -63,6 +63,15 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
     background: var(--ph-ground); color: var(--ph-ink); font: 600 16px/1 var(--ph-font); box-shadow: 0 1px 6px oklch(0 0 0 / .3);
 }
 .ph-fit[hidden] { display: none; }
+/* While cells are picked. cell-picking.js says where it stands, by the middle of its top edge. The ring parts it from a cell shaded in its colour. */
+.ph-check {
+    grid-row: 1 / 2; position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; height: 60px; padding: 0 18px; border: 0; border-radius: 30px;
+    transform: translateX(-50%); background: var(--ph-accent); color: var(--ph-on-accent); font: 700 24px/1 var(--ph-font); font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 2px var(--ph-ground), 0 3px 12px oklch(0 0 0 / .45);
+}
+.ph-check[hidden] { display: none; }
+.ph-page .ph-check svg { width: 34px; height: 34px; stroke-width: 2.2; }
+.ph-check:active { filter: brightness(.88); }
 /* Room to scroll the last row out from under Fit. */
 .ph-page:has(.ph-fit:not([hidden])) .ph-board > * { margin-bottom: 60px; }
 
@@ -164,7 +173,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* The Tools page lies over the board and the keys, which keep their place and their sizes under it. */
 .ph-tools { position: absolute; inset: 0 0 var(--ph-bar-room); display: flex; flex-direction: column; background: var(--ph-ground); }
 .ph-tools[hidden] { display: none; }
-.ph-page:is(.is-on-tools, .is-paused) > :is(.ph-board, .ph-keys, .ph-hint, .ph-fit, .ph-numbers) { visibility: hidden; }
+.ph-page:is(.is-on-tools, .is-paused) > :is(.ph-board, .ph-keys, .ph-hint, .ph-fit, .ph-check, .ph-numbers) { visibility: hidden; }
 .ph-tools-search { flex: none; position: relative; padding: 8px 12px; }
 .ph-tools-search .ph-icon { position: absolute; right: 13px; top: 9px; }
 .ph-field {

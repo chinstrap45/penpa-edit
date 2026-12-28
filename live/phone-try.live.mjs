@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, makeNumberSolveLink, PHONE_HEIGHTS, readClipboard, setTool, shadedCellIndices, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, checkLayout, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, isPicking, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -251,7 +251,6 @@ describe('the Try panel', () => {
 
 describe('a trial while cells are picked', () => {
   const picked = (page) => page.evaluate(() => [engine.isPicking(), engine.getMarkedAxes().cells.length])
-  const isDoneShown = (page) => place(page, 'Done').isVisible()
 
   for (const [where, { board, act }] of Object.entries(PLACES)) {
     it(`leaves the picking on through Try, Keep and Discard in ${where}, and Back closes one thing at a time`, async (t) => {
@@ -268,7 +267,7 @@ describe('a trial while cells are picked', () => {
       await startPicking()
       await tapTry(page)
       assert.deepEqual(await picked(page), [true, 2])
-      assert.equal(await isDoneShown(page), true)
+      assert.equal(await isPicking(page), true)
       await tapCell(page, 2, 2)
       assert.deepEqual(await picked(page), [true, 3])
       if (await isInBar(page)) {
@@ -281,7 +280,7 @@ describe('a trial while cells are picked', () => {
       }
       await page.keyboard.press('Escape')
       await settleTo(() => picked(page), [false, 3], 'the next Back ends the picking, with the cells still selected')
-      await settleTo(() => isDoneShown(page), false)
+      await settleTo(() => isPicking(page), false)
 
       await key(page, '5').tap()
       await settleTo(() => typedDigits(page), ['5', '5', '5'])

@@ -65,8 +65,7 @@
 
   function mountTools (tools, pins) {
     const spot = place('tools')
-    const faces = { tools: spot.innerHTML, board: BOARD_FACE, done: cellPicking.DONE_FACE }
-    let shown = 'tools'
+    const toolsFace = spot.innerHTML
     const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
       engine.setTool({ mode, submode })
       showBoard()
@@ -75,17 +74,9 @@
 
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
-      renderSpot()
+      spot.innerHTML = isTools ? BOARD_FACE : toolsFace
       renderBar()
       tryPlace.render()
-    }
-
-    function renderSpot () {
-      const face = engine.isPicking() ? 'done' : isOnTools() ? 'board' : 'tools'
-      if (face !== shown) {
-        shown = face
-        spot.innerHTML = faces[face]
-      }
     }
 
     function showBoard () {
@@ -103,15 +94,13 @@
 
     part('bar').before(page.node)
     spot.addEventListener('click', () => {
-      if (engine.isPicking()) {
-        engine.stopPicking()
-      } else if (isOnTools()) {
+      if (isOnTools()) {
         showBoard()
       } else {
+        engine.stopPicking()
         showTools()
       }
     })
-    engine.on('change', renderSpot)
     spot.disabled = false
   }
 
@@ -211,7 +200,7 @@
     engine.on('change', renderBar)
     engine.on('timer', renderBar)
     renderBar()
-    cellPicking.mount(part('keys'))
+    cellPicking.mount(board, part('keys'), numbers.shownCells)
     vibration.watchTaps(board)
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.

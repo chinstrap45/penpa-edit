@@ -978,12 +978,20 @@
     cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
   ]
 
+  const cellOrPointBox = (id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id))
+
+  // A box in canvas px, in viewport px.
+  function inViewport ({ left, top, right, bottom }) {
+    const origin = boardCanvas().getBoundingClientRect()
+    return { left: origin.left + left, top: origin.top + top, right: origin.left + right, bottom: origin.top + bottom }
+  }
+
   // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
   function ringAround (frame) {
     const [first, last] = cornerCells()
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
-    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
+    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map(cellOrPointBox)
     const box = {
       left: Math.min(frame.left, ...held.map((b) => b.left)),
       top: Math.min(frame.top, ...held.map((b) => b.top)),
@@ -2795,6 +2803,13 @@
       return pu.picks_cells
     },
 
+    // While picking, how many are picked and the box, in viewport px, of the cell a finger was last on (or the edge, in a puzzle
+    // that has them on), whether that press added it or took it out; null while not.
+    getPicked () {
+      boardCanvas()
+      return pu.picks_cells ? { count: pu.selection.length, last: inViewport(cellOrPointBox(pu.last_picked)) } : null
+    },
+
     canPickCells () {
       boardCanvas()
       return selectsManyCells()
@@ -2881,20 +2896,12 @@
     // no cells).
     // MVP gap: the cursor is `pu.cursol`, a point id, and the canvas is drawn 1 CSS px per canvas px (see fixPointerOffset).
     getFocusRect () {
-      const canvas = boardCanvas()
+      boardCanvas()
       const cell = pu.point[pu.cursol]
       if (!cell || cell.type !== 0) {
         return null
       }
-      const box = cellBox(pu.cursol)
-      const origin = canvas.getBoundingClientRect()
-      return {
-        cell: pu.cursol,
-        left: origin.left + box.left,
-        top: origin.top + box.top,
-        right: origin.left + box.right,
-        bottom: origin.top + box.bottom
-      }
+      return { cell: pu.cursol, ...inViewport(cellBox(pu.cursol)) }
     },
 
     // Whether the grid's cells are squares in rows and columns (square, sudoku and kakuro grids): only there does Penpa+
