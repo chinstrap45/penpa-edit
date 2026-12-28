@@ -1,4 +1,4 @@
-// Tampermonkey cannot run headless, so the script is injected at document start; its `@match` and `@run-at` lines are checked in `test/userscript.test.mjs`.
+// Tampermonkey cannot run headless, so the script is injected at document start; `test/userscript.test.mjs` holds its bytes.
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import { FORK_URL, REDIRECT_SCRIPT, UPSTREAM_URL } from '../test/redirect-urls.mjs'

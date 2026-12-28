@@ -2,10 +2,10 @@
 
 Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
 The fork has split from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI is ours and reaches the engine only through the Bridge; `docs/js/class_p.js` is ours and holds the engine alone (`adr/0002-upstream-engine-own-ui.md`).
-The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
+The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermonkey script, Penpa+ Redirect, whose home is `chinstrap45/sudokupad-scripts` (`penpa-redirect.user.js`), sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here, except one marked `ui=penpa`, which the Penpa+ button sent to upstream's site (#906) (Chris,
-2026-11-09). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
-(Chris, 2026-12-07; the one exception is the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026", Chris, 2026-12-26, #1148), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
+2026-11-09). A change to how the fork's links work (a new page, the `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover that moves installed copies to it (Chris, 2026-12-24). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
+(Chris, 2026-12-07; the one exception is the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026", Chris, 2026-12-26, #1148), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the handover userscript's `@name` (an
 installed copy is known by it) keep it (Chris, 2026-12-03). The label under the phone app's icon is `Penpa` (`Penpa dev` for the dev site), since a phone cuts a long one; the app's full name is the page's (Chris, 2026-12-27). The page's identity only stops naming Swaroop or upstream as its owner,
 with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
@@ -26,7 +26,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   only forwards; `docs/engine-test.html` is the live tests' default page, the engine alone, which the site builder leaves out. Every fork setting goes through the settings store,
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
-  deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; `pages.yml` runs it (§ Workflows).
+  deploys: prod at the root, dev under `/dev/` (noindex); `pages.yml` runs it (§ Workflows).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).

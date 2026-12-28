@@ -11,7 +11,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Prod**: the version of the fork's pages that solvers and setters get, at the site's root. It changes only on a **Promotion**.
 - **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`.
 - **Promotion**: moving **Prod** to exactly what **Dev** holds, on Chris's word.
-- **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button.
+- **Redirect script**: Penpa+ Redirect, `penpa-redirect.user.js` in `chinstrap45/sudokupad-scripts`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button. A change to how the fork's links work needs its change there; `userscript/penpa-redirect.user.js` here is a frozen handover.
 
 ## The engine
 
