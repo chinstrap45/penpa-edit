@@ -282,13 +282,13 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border: 1px solid transparent; background-clip: padding-box; }
 .ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19), var(--ui-corner-name-room, 0px)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(var(--ui-coord-gutter), var(--ui-corner-name-room, 0px)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
 .ui-mark-outlines { position: absolute; inset: 0; pointer-events: none; }
 /* The canvas stays white in both themes, so one colour serves. */
 .ui-mark-outline { position: absolute; box-sizing: border-box; border: 2px solid oklch(0.6 0.25 350); border-radius: 4px; box-shadow: 0 0 0 1px oklch(1 0 0); }
-.ui-grid-coordinate, .ui-grid-coordinate-copy { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--ui-coord-size) * var(--ui-text-scale)); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
+.ui-grid-coordinate, .ui-grid-coordinate-copy { position: absolute; transform: translate(-50%, -50%); font-size: var(--ui-coord-size); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
 .ui-grid-coordinate[data-axis="column"] { transform: translate(-50%, calc(-50% + var(--ui-stick-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"] { transform: translate(calc(-50% + var(--ui-stick-x, 0px)), -50%); }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
@@ -300,15 +300,15 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Labels moved in onto the canvas, which stays white in dark, take the light theme's inks. */
 .ui-dark .ui-grid-on-canvas { --ui-gutter-ground: var(--ui-coord-band, oklch(1 0 0)); }
 .ui-dark .ui-grid-on-canvas :is(.ui-grid-coordinate, .ui-grid-corner-name) { color: var(--ui-coord-ink-light); }
-.ui-gutter-divider, .ui-dark .ui-grid-on-canvas .ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
-.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
+.ui-gutter-divider, .ui-dark .ui-grid-on-canvas .ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .22); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .22); }
 .ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
 .ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
 .ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
 .ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
 /* The two lines are centred as one block, and the second keeps its height when empty, so the first stays put. */
-.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
 .ui-grid-corner-unit { font-size: .7em; height: 1em; }
 .ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
 .ui-margin-cover { position: absolute; border-style: solid; border-color: var(--ui-gutter-ground); }

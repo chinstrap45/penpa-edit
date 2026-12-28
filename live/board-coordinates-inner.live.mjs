@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen, contrastHelpersInPage, WCAG_AA_TEXT } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PX, GUTTER_TINT_CSS, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PER_LABEL, labelFontPx, GUTTER_TINT_CSS, bodyViewInPage, gutterPx, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -141,7 +141,8 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       await page.reload()
       await waitForDesk(page)
       const gaps = await gapsToFrame(page)
-      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 2 && gaps[side] <= MAX_CLEARANCE_PX, `${side} labels are ${gaps[side]} px from the frame`)
+      const most = MAX_CLEARANCE_PER_LABEL * await labelFontPx(page)
+      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 2 && gaps[side] <= most, `${side} labels are ${gaps[side]} px from the frame`)
       const { shown, cellPx } = await page.evaluate(boardBoxesInPage)
       const inMargin = { x: Math.round(shown.left + cellPx / 4), y: Math.round(shown.top + cellPx / 4) }
       const [outside, margin] = await Promise.all([{ x: Math.round(shown.left) - 5, y: Math.round(shown.top) - 5 }, inMargin].map(({ x, y }) => screenshotPixels(page, { x, y, width: 1, height: 1 })))
@@ -288,7 +289,9 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       it(`shows a whole X on every side of the frame, moving nothing, and keeps the number under it at WCAG AA (${theme} theme in the ${look}, labels on ${farLabels ? 'four' : 'two'} sides, #1230)`, async () => {
         const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
         await saveSetting(page, 'farLabels', farLabels)
-        if (theme === 'dark') for (const name of ['coordinatesInk', 'coordinatesSize', 'coordinatesBold', 'coordinatesBand']) await saveSetting(page, name, undefined)
+        if (theme === 'dark') for (const name of ['coordinatesInk', 'coordinatesBold', 'coordinatesBand']) await saveSetting(page, name, undefined)
+        // A small label stands near enough the frame for an X's arms to reach its number.
+        await saveSetting(page, 'coordinatesLabelPercent', 20)
         await saveSetting(page, 'theme', theme)
         await page.reload()
         await waitForDesk(page)
@@ -349,7 +352,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     const { context, page } = await openBoard({ columns: 12, rows: 12, ring: 0 })
     await saveSetting(page, 'coordinatesInk', undefined)
     // The largest, whose 12 beside its row is wide enough for an arm to cross the foot of the 2.
-    await saveSetting(page, 'coordinatesSize', 24)
+    await saveSetting(page, 'coordinatesLabelPercent', 125)
     await page.reload()
     await waitForDesk(page)
     await showTheme(page, 'light')
@@ -396,7 +399,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     assert.equal(await crossCount(page), 2, 'the Xs are on the board')
     await assertBandAsWithNoX('top')
     // The top edge at rest and column 1's number under the left band.
-    await scrollBy((await firstColumn()).cx - GUTTER_PX / 2 - view.left, -6)
+    await scrollBy((await firstColumn()).cx - await gutterPx(page) / 2 - view.left, -6)
     await putCrosses(page, places)
     assert.equal((await page.evaluate(isShownInPage))[0], false, 'the number of column 1 is hidden in the corner')
     await assertBandAsWithNoX('left')
@@ -486,7 +489,8 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       await waitForDesk(page)
       assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the margin is not cropped')
       const gaps = await gapsToFrame(page)
-      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 0 && gaps[side] <= 8, `${side} labels are ${gaps[side]} px from the frame`)
+      const most = MAX_CLEARANCE_PER_LABEL * await labelFontPx(page)
+      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 0 && gaps[side] <= most, `${side} labels are ${gaps[side]} px from the frame`)
       const inks = await page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).color))])
       assert.deepEqual(inks, ['rgb(138, 138, 138)'])
       await context.close()
@@ -515,7 +519,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   it('never leaves a label straddling the board\'s edge, where the margin is narrower than the gutter (#939)', async () => {
     const { context, page } = await openLongRules()
-    await saveSetting(page, 'coordinatesSize', 24)
+    await saveSetting(page, 'coordinatesLabelPercent', 125)
     await page.reload()
     await waitForDesk(page)
     await openView(page)
@@ -740,16 +744,17 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await scrollThird(page)
     const view = await page.evaluate(bodyViewInPage)
     const labels = await page.evaluate(labelsInPage)
-    const column = labels.find((l) => l.axis === 'column' && l.side === 'start' && l.cx > view.left + GUTTER_PX && l.cx < view.right)
-    const row = labels.find((l) => l.axis === 'row' && l.side === 'start' && l.cy > view.top + GUTTER_PX && l.cy < view.bottom)
+    const gutter = await gutterPx(page)
+    const column = labels.find((l) => l.axis === 'column' && l.side === 'start' && l.cx > view.left + gutter && l.cx < view.right)
+    const row = labels.find((l) => l.axis === 'row' && l.side === 'start' && l.cy > view.top + gutter && l.cy < view.bottom)
     assert.ok(column && row, 'a column label and a row label are in view')
-    assert.ok(column.top >= view.top - SLACK_PX && column.top <= view.top + GUTTER_PX + SLACK_PX, `column ${column.text} sits at the card's top edge: ${column.top} vs ${view.top}`)
-    assert.ok(row.left >= view.left - SLACK_PX && row.left <= view.left + GUTTER_PX + SLACK_PX, `row ${row.text} sits at the card's left edge: ${row.left} vs ${view.left}`)
-    const farColumn = labels.find((l) => l.axis === 'column' && l.side === 'end' && l.cx > view.left + GUTTER_PX && l.cx < view.right)
-    const farRow = labels.find((l) => l.axis === 'row' && l.side === 'end' && l.cy > view.top + GUTTER_PX && l.cy < view.bottom)
+    assert.ok(column.top >= view.top - SLACK_PX && column.top <= view.top + gutter + SLACK_PX, `column ${column.text} sits at the card's top edge: ${column.top} vs ${view.top}`)
+    assert.ok(row.left >= view.left - SLACK_PX && row.left <= view.left + gutter + SLACK_PX, `row ${row.text} sits at the card's left edge: ${row.left} vs ${view.left}`)
+    const farColumn = labels.find((l) => l.axis === 'column' && l.side === 'end' && l.cx > view.left + gutter && l.cx < view.right)
+    const farRow = labels.find((l) => l.axis === 'row' && l.side === 'end' && l.cy > view.top + gutter && l.cy < view.bottom)
     assert.ok(farColumn && farRow, 'a far column label and a far row label are in view')
-    assert.ok(farColumn.bottom <= view.bottom + SLACK_PX && farColumn.bottom >= view.bottom - GUTTER_PX - SLACK_PX, `column ${farColumn.text} sits at the card's bottom edge: ${farColumn.bottom} vs ${view.bottom}`)
-    assert.ok(farRow.right <= view.right + SLACK_PX && farRow.right >= view.right - GUTTER_PX - SLACK_PX, `row ${farRow.text} sits at the card's right edge: ${farRow.right} vs ${view.right}`)
+    assert.ok(farColumn.bottom <= view.bottom + SLACK_PX && farColumn.bottom >= view.bottom - gutter - SLACK_PX, `column ${farColumn.text} sits at the card's bottom edge: ${farColumn.bottom} vs ${view.bottom}`)
+    assert.ok(farRow.right <= view.right + SLACK_PX && farRow.right >= view.right - gutter - SLACK_PX, `row ${farRow.text} sits at the card's right edge: ${farRow.right} vs ${view.right}`)
     await context.close()
   })
 })

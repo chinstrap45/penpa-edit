@@ -77,7 +77,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 ## Board coordinates
 
-- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down; a band names a place, not a cell.
+- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. Their size is a percent of half a drawn cell, at most 64 px. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down; a band names a place, not a cell.
 - **Blank ring**: the empty, unframed cells between a square grid's thick frame and the grid's edge, which the solve page crops, as deep as it is empty on all four sides, unless told not to.
 - **Gutter band**: the plain strip under the **Board coordinates** where the board is scrolled under them.
 - **Selection band**: the highlight behind the labels of the rows and columns the selection spans, or the last press in a tool that selects no cells.

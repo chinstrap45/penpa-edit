@@ -678,7 +678,7 @@ export const OLD_GUTTER_TINT = '#e4e1d8'
 // written against it; `look: 'new'` opens at the quiet defaults instead. It goes in the context's storage state, since an init script loses kept
 // state over a reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
-  [COORDINATE_KEYS.size]: '19',
+  [COORDINATE_KEYS.size]: '11',
   [COORDINATE_KEYS.ink]: '"page-text"',
   [COORDINATE_KEYS.band]: JSON.stringify(OLD_GUTTER_TINT),
   [COORDINATE_KEYS.bold]: '1',

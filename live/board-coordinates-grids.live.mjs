@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
-import { SWITCH, MAX_CLEARANCE_PX, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
+import { SWITCH, MAX_CLEARANCE_PER_LABEL, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, gutterPx, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -42,6 +42,9 @@ async function assertBands (page, columns, rows) {
   check('row', Array.from({ length: rows }, (_, i) => String(i + 1)), (l) => l.cy, area.top, area.bottom, (l) => l.right - canvas.left)
 }
 
+// The least gap a label's box leaves to the grid, per px of its font: a gutter of 30/19 leaves 0.29 above a column label's box.
+const MIN_CLEARANCE_PER_LABEL = 5 / 19
+
 describe('board coordinates on a square-cell grid', () => {
   it('are off by default', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
@@ -66,16 +69,17 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
-  it('draw at 19 px, clear of the grid but close to it, whatever Penpa+\'s canvas margin (#1200)', async () => {
+  it('draw at 0.3 of the cell, clear of the grid but close to it, whatever Penpa+\'s canvas margin (#1200)', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => getComputedStyle(n).fontSize))
-    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 19 px at text scale 1')
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => parseFloat(getComputedStyle(n).fontSize)))
     const cells = Object.values((await readCells(page)).cells)
+    const font = 0.3 * (cells[0].right - cells[0].left)
+    assert.ok(sizes.length === 36 && sizes.every((px) => Math.abs(px - font) <= 0.1), `every label is ${font} px: ${sizes}`)
     const [gridTop, gridLeft] = [Math.min(...cells.map((c) => c.top)), Math.min(...cells.map((c) => c.left))]
     for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
       const clearance = l.axis === 'column' ? gridTop - l.bottom : gridLeft - l.right
-      assert.ok(clearance >= MIN_CLEARANCE_PX && clearance <= MAX_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the grid, wanted ${MIN_CLEARANCE_PX} to ${MAX_CLEARANCE_PX}`)
+      assert.ok(clearance >= MIN_CLEARANCE_PER_LABEL * font && clearance <= MAX_CLEARANCE_PER_LABEL * font, `${l.axis} ${l.text} is ${clearance} px from the grid at ${font} px`)
     }
     await context.close()
   })
@@ -147,11 +151,6 @@ describe('board coordinates on a grid that is not square', () => {
   }
 })
 
-// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the grid: a 19 px label centred
-// in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
-const LABEL_PX = 19
-const MIN_CLEARANCE_PX = 5
-
 async function alongBoard (page) {
   const { canvas } = await readCells(page)
   const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
@@ -162,18 +161,19 @@ async function assertSticky (page, before) {
   const view = await page.evaluate(bodyViewInPage)
   const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
   const along = await alongBoard(page)
+  const gutter = await gutterPx(page)
   assert.equal(labels.length, before.length, 'the same labels are drawn')
   let shown = 0
   labels.forEach((l, i) => {
     assert.ok(Math.abs(along[i] - before[i]) <= SLACK_PX, `${l.axis} ${l.text} keeps its place along the board: ${along[i]} vs ${before[i]}`)
     const isColumn = l.axis === 'column'
     // A label the card's far edge cuts across is part of the board scrolled past it, so only whole ones are in view along the board.
-    const inView = isColumn ? l.cx >= view.left + GUTTER_PX && l.right <= view.right : l.cy >= view.top + GUTTER_PX && l.bottom <= view.bottom
+    const inView = isColumn ? l.cx >= view.left + gutter && l.right <= view.right : l.cy >= view.top + gutter && l.bottom <= view.bottom
     if (!inView) return
     shown++
     assert.ok(l.left >= view.left - SLACK_PX && l.right <= view.right + SLACK_PX && l.top >= view.top - SLACK_PX && l.bottom <= view.bottom + SLACK_PX, `${l.axis} ${l.text} is inside the card's visible area`)
-    if (isColumn) assert.ok(l.top <= view.top + GUTTER_PX + SLACK_PX, `column ${l.text} sits at the card's top edge: ${l.top} vs ${view.top}`)
-    else assert.ok(l.left <= view.left + GUTTER_PX + SLACK_PX, `row ${l.text} sits at the card's left edge: ${l.left} vs ${view.left}`)
+    if (isColumn) assert.ok(l.top <= view.top + gutter + SLACK_PX, `column ${l.text} sits at the card's top edge: ${l.top} vs ${view.top}`)
+    else assert.ok(l.left <= view.left + gutter + SLACK_PX, `row ${l.text} sits at the card's left edge: ${l.left} vs ${view.left}`)
   })
   assert.ok(shown >= 2, 'some labels are in view')
 }
@@ -209,6 +209,7 @@ describe('board coordinates dividers', () => {
   it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
+    await setSize(page, 140)
     const lines = await page.evaluate(dividersInPage)
     const { cells } = await readCells(page)
     const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
@@ -227,14 +228,15 @@ describe('board coordinates dividers', () => {
     const drawnSides = (await page.evaluate(labelsInPage)).map((l) => l.side)
     assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), [...new Set(drawnSides)].sort(), 'every side drawn has dividers, and no other')
     assert.deepEqual([...new Set(lines.map((d) => d.events))], ['none'], 'a press goes through a divider')
-    assert.deepEqual([...new Set(lines.map((d) => d.colour))], ['oklch(0 0 0 / 0.06)'], 'black at 6% in light')
+    assert.deepEqual([...new Set(lines.map((d) => d.colour))], ['oklch(0 0 0 / 0.22)'], 'black at 22% in light')
     await showTheme(page, 'dark')
-    assert.deepEqual([...new Set((await page.evaluate(dividersInPage)).map((d) => d.colour))], ['oklch(1 0 0 / 0.06)'], 'white at 6% in dark')
+    assert.deepEqual([...new Set((await page.evaluate(dividersInPage)).map((d) => d.colour))], ['oklch(1 0 0 / 0.22)'], 'white at 22% in dark')
     await context.close()
   })
 
   it('show on all four sides when the labels are, and not on a 9x9 at any size', async () => {
     const wide = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' } })
+    await setSize(wide.page, 140)
     assert.deepEqual([...new Set((await wide.page.evaluate(dividersInPage)).map((d) => d.side))].sort(), ['end', 'start'])
     await wide.context.close()
     const hex = await openSolvePage(browser(), await boardLink({ columns: 20, rows: 20, gridtype: 'hex' }), { served: true })
@@ -243,9 +245,9 @@ describe('board coordinates dividers', () => {
     await hex.context.close()
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    for (const px of [8, 11, 15, 19, 24]) {
-      await setSize(page, px)
-      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${px} px has none`)
+    for (const percent of [20, 60, 100, 140]) {
+      await setSize(page, percent)
+      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${percent}% has none`)
     }
     await context.close()
   })
@@ -253,6 +255,7 @@ describe('board coordinates dividers', () => {
   it('are decided once for the board: a crowded axis divides the other axis too, on each side drawn', async () => {
     for (const storage of [{ [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' }, { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sidesV1]: 'off' }]) {
       const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 9 }), { served: true, look: 'new', storage })
+      await setSize(page, 140)
       const lines = await page.evaluate(dividersInPage)
       const sides = storage[COORDINATE_KEYS.sides] ? ['end', 'start'] : ['start']
       for (const axis of ['column', 'row']) {
@@ -274,19 +277,19 @@ describe('board coordinates dividers', () => {
       const gap = (axis) => {
         const own = [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => n.getBoundingClientRect())
         const size = parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize)
-        return Math.min(...own.slice(1).map((r, i) => (axis === 'column' ? r.left - own[i].right : r.top - own[i].bottom))) < size * 0.25
+        return Math.min(...own.slice(1).map((r, i) => (axis === 'column' ? r.left - own[i].right : r.top - own[i].bottom))) < size * 0.4
       }
       return { column: gap('column'), row: gap('row') }
     })
     const seen = new Set()
-    for (let px = 8; px <= 24; px++) {
-      await setSize(page, px)
+    for (let percent = 20; percent <= 140; percent += 5) {
+      await setSize(page, percent)
       const { column, row } = await crowds()
       const lines = await page.evaluate(dividersInPage)
       const counts = ['column', 'row'].map((axis) => lines.filter((d) => d.axis === axis).length)
       seen.add(`${column}/${row}`)
-      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
-      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
+      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
+      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
     }
     assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
     await context.close()

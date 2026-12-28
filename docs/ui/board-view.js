@@ -98,12 +98,13 @@
     coordinates.draw()
     for (let pass = 0; pass < FIT_PASSES; pass++) {
       const room = bodyRoom()
-      const w = room.w - BOARD_FRAME_PX - coordinates.room()
-      const h = room.h - BOARD_FRAME_PX - coordinates.room()
+      const w = room.w - BOARD_FRAME_PX
+      const h = room.h - BOARD_FRAME_PX
       if (w < MIN_FIT_BOX_PX || h < MIN_FIT_BOX_PX) {
         return
       }
-      cellPx = fittedPx = engine.fitBoard(w, h)
+      // The gutters follow the cell, so the engine asks for their room at each size it tries.
+      cellPx = fittedPx = engine.fitBoard(w, h, coordinates.room)
       // The fit crops the board again, which can change the depth.
       fittedCells = engine.getState().croppedCells
       const after = bodyRoom()

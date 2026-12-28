@@ -5,7 +5,7 @@ import { describe, it, afterEach } from 'node:test'
 import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, gutterPx, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -129,10 +129,11 @@ describe('the dividers between crowded labels (#706)', () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
+    await setSize(page, 140)
     assert.ok(await count() > 0)
-    await setSize(page, 8)
+    await setSize(page, 20)
     await settleTo(count, 0, 'a small size removes them')
-    await setSize(page, 24)
+    await setSize(page, 140)
     await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
     await context.close()
   })
@@ -170,9 +171,10 @@ describe('the labels of a zoomed and scrolled board', () => {
     const view = await page.evaluate(bodyViewInPage)
     const far = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'end')
     assert.equal(far.length, 18)
+    const gutter = await gutterPx(page)
     for (const l of far) {
-      if (l.axis === 'column') assert.ok(l.bottom <= view.bottom + SLACK_PX && l.bottom >= view.bottom - GUTTER_PX - SLACK_PX, `column ${l.text} sits at the card's bottom edge: ${l.bottom} vs ${view.bottom}`)
-      else assert.ok(l.right <= view.right + SLACK_PX && l.right >= view.right - GUTTER_PX - SLACK_PX, `row ${l.text} sits at the card's right edge: ${l.right} vs ${view.right}`)
+      if (l.axis === 'column') assert.ok(l.bottom <= view.bottom + SLACK_PX && l.bottom >= view.bottom - gutter - SLACK_PX, `column ${l.text} sits at the card's bottom edge: ${l.bottom} vs ${view.bottom}`)
+      else assert.ok(l.right <= view.right + SLACK_PX && l.right >= view.right - gutter - SLACK_PX, `row ${l.text} sits at the card's right edge: ${l.right} vs ${view.right}`)
     }
     await context.close()
   })
@@ -294,18 +296,19 @@ describe('the board coordinates\' look (#694)', () => {
     const { context, page } = await open({ [KEYS.coordinates]: '1' })
     const look = await readLook(page)
     assert.deepEqual(look.sides, ['end', 'start'])
-    assert.equal(look.fontSize, 19)
+    const cell = await page.evaluate(() => engine.getGridArea().cellWidth)
+    assert.ok(Math.abs(look.fontSize - 0.5 * cell) < 0.01, `the old 19px is 100%: ${look.fontSize}`)
     assert.equal(look.color, 'rgb(17, 24, 39)')
     assert.equal(look.weight, '700')
     assert.equal(look.ground, OLD_GUTTER)
-    assert.equal(look.gutter, 30)
+    assert.equal(look.gutter, Math.round(look.fontSize * 30 / 19))
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEYS.coordinates), null, 'the old key is gone')
     await showTheme(page, 'dark')
     assert.equal((await readLook(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
-    await page.evaluate(() => window.boardView.setLook('size', 14))
+    await page.evaluate(() => window.boardView.setLook('size', 75))
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 14, 'a change sticks and the step does not run again')
+    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 75, 'a change sticks and the step does not run again')
     await context.close()
   })
 
@@ -314,13 +317,14 @@ describe('the board coordinates\' look (#694)', () => {
     await flipSettingsSwitch(page, SWITCH)
     await openSettings(page)
     await showSection(page, 'Page')
-    const size = page.locator('wa-dialog[open] wa-select[label="Coordinate font size"]')
-    await size.evaluate((node) => {
-      node.value = '15'
-      node.dispatchEvent(new Event('change'))
-    })
-    await settleTo(async () => (await readLook(page)).fontSize, 15, 'the size applies')
-    assert.equal(await savedSetting(page, 'coordinatesSize'), 15)
+    const size = page.getByRole('slider', { name: 'Coordinate font size' })
+    const before = (await readLook(page)).fontSize
+    await size.fill('125')
+    await settleTo(async () => (await readLook(page)).fontSize > before, true, 'the size applies')
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 125)
+    await size.locator('xpath=..').getByRole('button', { name: 'Default' }).click()
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), null, 'Default leaves the setting out')
+    assert.equal(await size.inputValue(), '60')
     const keys = ['coordinatesInk', 'coordinatesBand', 'coordinatesHighlight']
     for (const [i, label] of FIELDS.entries()) {
       const picker = page.locator(`wa-dialog[open] input[aria-label="${label}"]`)
@@ -364,6 +368,8 @@ describe('the Board coordinates button and its menu (#695)', () => {
   it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {
     opened = await open(ON)
     const { page } = opened
+    // A large label's gutter is more than the px a whole-pixel cell leaves spare.
+    await setSize(page, 140)
     await openMenuByArrow(page)
     const two = page.getByRole('button', { name: '2 sides', exact: true })
     const four = page.getByRole('button', { name: '4 sides', exact: true })

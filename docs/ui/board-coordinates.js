@@ -3,7 +3,7 @@
   'use strict'
 
   const { el, readStored, readSetting, visibleBox } = window.uiKit
-  const { LABEL_SIZES_PX: SIZE_CHOICES, PAGE_TEXT_INK } = settingsStore
+  const { LABEL_SIZE_RANGE, PAGE_TEXT_INK } = settingsStore
 
   const OPTIONS = {
     coordinates: { byDefault: false, redo: 'refit' },
@@ -15,13 +15,19 @@
     cornerName: { byDefault: false, redo: 'refit' },
     letters: { byDefault: false, redo: 'refit' }
   }
-  // desk.css multiplies a label's size by the page's text scale.
-  const SIZE_HINT = 'Label size at normal page size'
+  const LABEL_MAX_PX = 64
+  // 30 px of gutter for a 19 px label.
+  const GUTTER_PER_LABEL = 30 / 19
+  const SIZE_HINT = `Label size: 100% is half a cell, and at most ${LABEL_MAX_PX} px`
+  const isLabelSize = (v) => {
+    const { min, max, step } = LABEL_SIZE_RANGE
+    return Number.isInteger(v) && v >= min && v <= max && (v - min) % step === 0
+  }
   const QUIET_INK = { light: '#8a8a8a', dark: '#f3f4f6' }
   const TEXT_INK = { light: '#111827', dark: '#f3f4f6' }
   const isColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
   const LOOK = {
-    size: { setting: 'coordinatesSize', fallback: 11, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in px' },
+    size: { setting: 'coordinatesLabelPercent', fallback: 60, isValid: isLabelSize, what: 'a label size in percent' },
     ink: { setting: 'coordinatesInk', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
     band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#ffffff' },
     highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#e5e7eb' }
@@ -73,7 +79,6 @@
   let sizePreview = null
 
   function showLook () {
-    body.style.setProperty('--ui-coord-size', `${sizePreview ?? getLook('size')}px`)
     for (const theme of ['light', 'dark']) {
       body.style.setProperty(`--ui-coord-ink-${theme}`, inkColour(theme))
     }
@@ -87,6 +92,15 @@
         body.style.setProperty(property, colour)
       }
     }
+  }
+
+  // The labels' size follows the cell drawn now.
+  function sizeLabels () {
+    const percent = sizePreview ?? getLook('size')
+    const px = Math.min(LABEL_MAX_PX, engine.getGridArea().cellWidth * percent / 200)
+    body.style.setProperty('--ui-coord-size', `${px}px`)
+    // Whole, so the bands and the board stay on whole pixels.
+    body.style.setProperty('--ui-coord-gutter', `${Math.round(px * GUTTER_PER_LABEL)}px`)
   }
 
   // The gutter follows the size, so a size change refits the board.
@@ -110,6 +124,26 @@
 
   const resetLook = (name) => setLook(name, LOOK[name].fallback)
 
+  // A slider for the label size, with its percent beside it: previewed while dragged, saved on release.
+  function sizeControl (label) {
+    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': label, title: SIZE_HINT, ...LABEL_SIZE_RANGE })
+    const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
+    const say = () => {
+      readout.textContent = `${slider.value}%`
+      slider.setAttribute('aria-valuetext', readout.textContent)
+    }
+    slider.addEventListener('input', () => {
+      say()
+      previewSize(Number(slider.value))
+    })
+    slider.addEventListener('change', () => setLook('size', Number(slider.value)))
+    const show = () => {
+      slider.value = String(getLook('size'))
+      say()
+    }
+    return { slider, readout, show }
+  }
+
   // `cellPx()` is the drawn cell size; `refit()` fits the board again unless the solver zoomed it. `showLabels`, where the page has
   // one, draws the labels in place of this file: called with `{ columns, rows }`, each a list of `{ at, text }` in viewport px, or null.
   let board = null
@@ -131,7 +165,13 @@
   }
 
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
-  const coordinatesRoom = () => coordinatesGutter() * (isWanted('farLabels') ? 2 : 1)
+  // What the gutters take of the board's box at the cell size drawn now.
+  function coordinatesRoom () {
+    if (boardBox.classList.contains('ui-coordinates-on')) {
+      sizeLabels()
+    }
+    return coordinatesGutter() * (isWanted('farLabels') ? 2 : 1)
+  }
 
   // So a band is one to two cells wide whatever the grid's shape.
   const BAND_CELLS = 1.5
@@ -260,6 +300,7 @@
       endPick()
       return
     }
+    sizeLabels()
     let grid = readLabels()
     // A pick draws a shade that follows the pointer, so it always draws afresh.
     if (!picking && drawnStamp !== null && drawnStamp === stampOf(grid, placeLayer(grid.axes))) {
@@ -405,7 +446,7 @@
     snapSelectionBands()
   }
 
-  const DIVIDER_CROWD = 0.25
+  const DIVIDER_CROWD = 0.4
 
   // Before the labels, so the selection band paints over the lines.
   function drawDividers () {
@@ -844,11 +885,9 @@
       resetRange,
       pickRefusal,
       withOrigin,
-      SIZE_CHOICES,
-      SIZE_HINT,
+      sizeControl,
       getLook,
       setLook,
-      previewSize,
       pickerColour,
       lookStateName,
       resetLook,

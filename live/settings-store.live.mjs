@@ -57,7 +57,7 @@ const MIGRATED = {
   coordinatesBold: true,
   cornerName: true,
   letters: true,
-  coordinatesSize: 14,
+  coordinatesLabelPercent: 75,
   coordinatesInk: '#112233',
   coordinatesBand: '#445566',
   coordinatesHighlight: '#778899',
@@ -108,7 +108,7 @@ describe('the settings store (#826)', () => {
 
   it('takes a v1-only machine\'s size in percent and its labels on all four sides', async () => {
     const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-size-v1': '80' })
-    assert.equal(await savedSetting(page, 'coordinatesSize'), 15, '80% of 19px')
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 80, '80% of 19px is 15px, which is 80%')
     assert.equal(await savedSetting(page, 'farLabels'), true)
     await context.close()
   })
@@ -116,7 +116,7 @@ describe('the settings store (#826)', () => {
   it('keeps the labels on two sides for a v1-only machine that had turned the far ones off', async () => {
     const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' })
     assert.equal(await savedSetting(page, 'farLabels'), null)
-    assert.equal(await savedSetting(page, 'coordinatesSize'), 19, 'the old look')
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 100, 'the old look')
     await context.close()
   })
 

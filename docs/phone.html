@@ -291,14 +291,31 @@
           // UPGRADES[n] turns a version n store's settings into version n + 1's.
           const UPGRADES = {}
 
-          // At text scale 1.
-          const LABEL_SIZES_PX = Array.from({ length: 17 }, (_, i) => 8 + i)
+          // A label's size, in percent of half a drawn cell.
+          const LABEL_SIZE_RANGE = Object.freeze({ min: 20, max: 140, step: 5 })
+          // A size saved in px or in the older percent was of a 19px label.
+          const SIZE_BASE_PX = 19
           const PAGE_TEXT_INK = 'page-text'
 
           const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
           // A later version may change the shape, so its number alone tells.
           const isNewer = (value) => isObject(value) && Number.isInteger(value.version) && value.version > VERSION
+
+          function percentOfPx (px) {
+            const { min, max, step } = LABEL_SIZE_RANGE
+            return Math.min(max, Math.max(min, Math.round(px * 100 / SIZE_BASE_PX / step) * step))
+          }
+
+          // `coordinatesSize` was the label size in px. It goes, so a px value copied in from another store is never read as a percent.
+          function convertSize ({ coordinatesSize: px, ...settings }) {
+            if (Number.isFinite(px)) {
+              settings.coordinatesLabelPercent ??= percentOfPx(px)
+            } else if (px !== undefined) {
+              console.warn('The setting coordinatesSize does not hold a label size in px: the size starts at the default.')
+            }
+            return settings
+          }
 
           function upgrade (store) {
             if (!isObject(store) || !isObject(store.settings) || !Number.isInteger(store.version) || store.version < 1 || isNewer(store)) {
@@ -308,7 +325,7 @@
             for (let version = store.version; version < VERSION; version++) {
               settings = UPGRADES[version](settings)
             }
-            return { version: VERSION, settings }
+            return { version: VERSION, settings: convertSize(settings) }
           }
 
           function stored () {
@@ -379,8 +396,8 @@
           const SIZE_PERCENT_KEY = 'chinstrap-solve-coordinates-size-v1'
           const SIZE_CONVERTED_KEY = 'chinstrap-solve-coordinates-size-converted-v1'
           const LOOK_MIGRATED_KEY = 'chinstrap-solve-coordinates-look-migrated-v1'
-          // A size in percent was of a 19px label.
-          const SIZE_PERCENT_BASE_PX = 19
+          // The sizes in px the old control could save.
+          const OLD_SIZE_PX = { min: 8, max: 24 }
           const SIZE_PERCENT_CHOICES = Array.from({ length: 21 }, (_, i) => 20 + i * 5)
           // Each switch: its key, the string it held, and what holding that string meant.
           const OLD_SWITCHES = {
@@ -449,15 +466,15 @@
             if (old(SIZE_CONVERTED_KEY) === null) {
               const percent = oldJson(SIZE_PERCENT_KEY)
               if (SIZE_PERCENT_CHOICES.includes(percent)) {
-                const px = Math.round(percent * SIZE_PERCENT_BASE_PX / 100)
-                settings.coordinatesSize = Math.min(Math.max(px, LABEL_SIZES_PX[0]), LABEL_SIZES_PX.at(-1))
+                const px = Math.round(percent * SIZE_BASE_PX / 100)
+                settings.coordinatesSize = Math.min(Math.max(px, OLD_SIZE_PX.min), OLD_SIZE_PX.max)
               } else if (percent !== undefined) {
                 console.warn(`${SIZE_PERCENT_KEY} does not hold a label size in percent: the size starts at the default.`)
               }
             }
             // A browser that had the coordinates on before their look was adjustable keeps that look: 19px bold on all four sides.
             if (old(LOOK_MIGRATED_KEY) === null && old(COORDINATES_KEY) !== null) {
-              settings.coordinatesSize ??= SIZE_PERCENT_BASE_PX
+              settings.coordinatesSize ??= SIZE_BASE_PX
               settings.coordinatesInk ??= PAGE_TEXT_INK
               settings.coordinatesBand ??= '#e4e1d8'
               settings.coordinatesBold = true
@@ -521,7 +538,7 @@
             cookies.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
           }
 
-          window.settingsStore = { read, write, upgrade, get, set, isNewer, hasNewerStore, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
+          window.settingsStore = { read, write, upgrade, get, set, isNewer, hasNewerStore, VERSION, LABEL_SIZE_RANGE, PAGE_TEXT_INK }
 
           // For as long as an old key is left: a refused write keeps them all, and a later one can make the store without them.
           // A setting put back to its default since has no value in the store, so it takes the old one.
@@ -530,9 +547,18 @@
               return
             }
             const store = read()
-            store.settings = { ...fromOldKeys(), ...store.settings }
+            store.settings = convertSize({ ...fromOldKeys(), ...store.settings })
             write(store)
             OLD_KEYS.forEach((key) => localStorage.removeItem(key))
+          }
+
+          // Written at once, so the size in px is converted one time.
+          function writeConvertedSize () {
+            const { value } = stored()
+            const store = upgrade(value)
+            if (store && value.settings.coordinatesSize !== undefined) {
+              write(store)
+            }
           }
 
           // A refused move of the old keys does not stop the cookies', which is smaller and may fit.
@@ -541,6 +567,7 @@
           } finally {
             readCookiesIn()
           }
+          writeConvertedSize()
         })()
     </script>
     <script>

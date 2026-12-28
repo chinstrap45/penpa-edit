@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { newBoardSolveLink, openSolvePage, useBrowser } from '../live/page.mjs'
 import { deletePreset, savePreset } from '../live/pin-card.mjs'
-import { loadScripts, memoryStorage } from './ui-sandbox.mjs'
+import { loadScripts, memoryStorage, plain } from './ui-sandbox.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
@@ -93,6 +93,38 @@ describe('an old key left beside a store', () => {
     assert.deepEqual(JSON.parse(storage.getItem('chinstrap-settings')).settings, { theme: 'light', welcomeSeen: true })
     assert.equal(storage.getItem('chinstrap-solve-theme-v1'), null)
     assert.equal(storage.getItem('chinstrap-solve-tour-v1'), null)
+  })
+})
+
+describe('a label size saved in px', () => {
+  const KEY = 'chinstrap-settings'
+  const load = (settings, storage = memoryStorage({ [KEY]: JSON.stringify({ version: 1, settings }) })) => {
+    const { sandbox } = loadScripts(['js/settings_store.js'], { localStorage: storage, document: { cookie: '' } })
+    return { store: sandbox.settingsStore, storage, saved: () => JSON.parse(storage.getItem(KEY)).settings }
+  }
+
+  // The percent of half a cell that was the same size on a 38px cell, to the nearest 5, from 20 to 140.
+  for (const [px, percent] of [[8, 40], [11, 60], [19, 100], [24, 125], [2, 20], [40, 140]]) {
+    it(`of ${px} is converted to ${percent}%, under the new name, at load`, () => {
+      assert.deepEqual(load({ coordinatesSize: px }).saved(), { coordinatesLabelPercent: percent })
+    })
+  }
+
+  it('is not converted again by the next load', () => {
+    const { storage } = load({ coordinatesSize: 24 })
+    assert.deepEqual(load(undefined, storage).saved(), { coordinatesLabelPercent: 125 })
+  })
+
+  it('copied in beside a percent loses to it, and goes', () => {
+    assert.deepEqual(load({ coordinatesSize: 24, coordinatesLabelPercent: 45 }).saved(), { coordinatesLabelPercent: 45 })
+  })
+
+  it('leaves a store holding no size with none', () => {
+    assert.deepEqual(load({ theme: 'dark' }).saved(), { theme: 'dark' })
+  })
+
+  it('is converted in an imported settings file', () => {
+    assert.deepEqual(plain(load({}).store.upgrade({ version: 1, settings: { coordinatesSize: 11 } })), { version: 1, settings: { coordinatesLabelPercent: 60 } })
   })
 })
 

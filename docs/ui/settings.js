@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, SIZE_CHOICES, SIZE_HINT, getLook, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
+  const { isWanted, setWanted, sizeControl, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
   const { BOARD_ROWS, CHECKING_ROWS, SOLVE_PROGRESS_ROW, PROGRESS_ROWS, BOARD_OPTIONS: ALL_BOARD_OPTIONS, BRIGHTNESS_LABEL, settingSection, clearProgressRow, settingsFileRow, newTabLink, credits, contactLine } = window.settingRows
 
   const GEAR_ICON = '<circle cx="8" cy="8" r="2.1"/><path d="M6.27 3.41 L6.58 1.66 L9.42 1.66 L9.73 3.41 L10.02 3.54 L11.48 2.51 L13.49 4.52 L12.46 5.98 L12.59 6.27 L14.34 6.58 L14.34 9.42 L12.59 9.73 L12.46 10.02 L13.49 11.48 L11.48 13.49 L10.02 12.46 L9.73 12.59 L9.42 14.34 L6.58 14.34 L6.27 12.59 L5.98 12.46 L4.52 13.49 L2.51 11.48 L3.54 10.02 L3.41 9.73 L1.66 9.42 L1.66 6.58 L3.41 6.27 L3.54 5.98 L2.51 4.52 L4.52 2.51 L5.98 3.54Z"/>'
@@ -143,9 +143,17 @@
       const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
         .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
 
-      const sizeSelect = el('wa-select', { label: 'Coordinate font size', title: SIZE_HINT, size: 's' },
-        SIZE_CHOICES.map((px) => el('wa-option', { value: String(px) }, [`${px} px`])))
-      sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
+      const sizeField = () => {
+        const label = 'Coordinate font size'
+        const { slider, readout, show } = sizeControl(label)
+        const reset = el('wa-button', { size: 's' }, ['Default', el('span', { class: 'ui-sr-only' }, [` ${label}`])])
+        reset.addEventListener('click', () => {
+          resetLook('size')
+          show()
+        })
+        return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), slider, readout, reset]) }
+      }
+      const size = sizeField()
 
       const colourField = (label, lookName) => {
         const picker = el('input', { type: 'color', 'aria-label': label })
@@ -170,7 +178,7 @@
         colourField('Coordinate background colour (light theme)', 'band'),
         colourField('Highlight colour', 'highlight')
       ]
-      subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
+      subSettings.push(...[size.row, ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
       const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
       const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
         optionSwitches.get(name).addEventListener('change', showSubSettings)
@@ -191,7 +199,7 @@
           toggle.disabled = !engine.hasSquareCells()
           toggle.parentElement.title = toggle.disabled ? squareOnly : ''
         }
-        sizeSelect.value = String(getLook('size'))
+        size.show()
         colourFields.forEach(({ show }) => show())
         showSubSettings()
         file.refresh()

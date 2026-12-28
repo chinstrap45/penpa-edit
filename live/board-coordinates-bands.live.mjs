@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { readRecording } from './recordings.mjs'
-import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, gutterPx, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -116,7 +116,8 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     const labels = await page.evaluate(labelsInPage)
     const shown = await page.evaluate(isShownInPage)
     const labelled = new Set(labels.map((l) => EDGE_OF[`${l.axis} ${l.side}`]))
-    const atRest = { top: [layer.top, layer.top + GUTTER_PX], left: [layer.left, layer.left + GUTTER_PX], bottom: [layer.bottom - GUTTER_PX, layer.bottom], right: [layer.right - GUTTER_PX, layer.right] }
+    const gutter = await gutterPx(page)
+    const atRest = { top: [layer.top, layer.top + gutter], left: [layer.left, layer.left + gutter], bottom: [layer.bottom - gutter, layer.bottom], right: [layer.right - gutter, layer.right] }
     const span = (edge) => !bands[edge] ? atRest[edge] : edge === 'top' || edge === 'bottom' ? [bands[edge].top, bands[edge].bottom] : [bands[edge].left, bands[edge].right]
     let hidden = 0
     labels.forEach((l, i) => {
@@ -336,11 +337,11 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await useTool(page, SELECT_TOOL)
     const view = await alignRowUnderTopBand(page)
     const before = await scrollPlace(page)
-    await page.mouse.click((view.left + view.right) / 2, view.top + GUTTER_PX + 8)
+    await page.mouse.click((view.left + view.right) / 2, view.top + await gutterPx(page) + 8)
     await afterFollow(page)
     assert.deepEqual(await scrollPlace(page), before, 'the card does not scroll')
     const cell = await cursorBox(page)
-    assert.ok(cell.top > view.top && cell.top < view.top + GUTTER_PX, 'the pressed cell reaches under the band')
+    assert.ok(cell.top > view.top && cell.top < view.top + await gutterPx(page), 'the pressed cell reaches under the band')
     await context.close()
   })
 
