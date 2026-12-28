@@ -63,6 +63,25 @@ describe('one finger on the phone page', () => {
     }
   })
 
+  it('draws the line of Line + edge × from beside an edge, with no ×, and the same drag takes it away', async (t) => {
+    const { page, touch } = await open(t)
+    await setTool(page, { mode: 'combi', submode: 'linex' })
+    const size = await cell(page)
+    const besideTheEdge = async (column) => {
+      const { x, y } = await centreOfCell(page, 5, column)
+      return { x: x + 0.4 * size, y }
+    }
+    const lines = []
+    for (let drag = 0; drag < 2; drag++) {
+      await touch('touchStart', await besideTheEdge(2))
+      await touch('touchMove', await besideTheEdge(4))
+      await touch('touchEnd')
+      await afterChange(page)
+      lines.push(Object.values((await answer(page)).line))
+    }
+    assert.deepEqual(lines, [[3, 3], []])
+  })
+
   it('shades with one colour only: the second tap clears', async (t) => {
     const { page } = await open(t)
     await shade(page)

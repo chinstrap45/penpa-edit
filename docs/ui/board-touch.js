@@ -7,7 +7,7 @@
   const DRAG_START_PX = 8
   const HOLD_MS = 400
   // The browser reports a fast finger every few cells, so the places between are filled in, this many cells apart: a tool that
-  // also marks edges takes a finger for the cell's over 0.4 of a cell where it passes far from the centre.
+  // draws slanted lines takes a finger for the cell's over 0.4 of a cell where it passes far from the centre.
   const DRAG_STEP_CELLS = 0.25
 
   const placeOf = ({ clientX: x, clientY: y }) => ({ x, y })
