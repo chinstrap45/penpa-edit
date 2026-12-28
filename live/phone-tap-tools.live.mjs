@@ -1,12 +1,12 @@
-// The Tap rule with every tool of the phone page. Live, since the tools and their marks are the engine bridge's to list, which needs a
-// page. A sweep, so nightly: a PR runs a case of each kind in test/engine-finger.test.mjs, and a real tap in live/phone-touch.live.mjs.
+// The Tap rule and the Drag rule with every tool of the phone page. Live, since the tools and their marks are the engine bridge's to list, which needs a
+// page. A sweep, so nightly: a PR runs a case of each kind in test/engine-finger.test.mjs, and a real tap and drag in live/phone-touch.live.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { PLACES, SAMPLES, tapLanding } from '../test/tap-rule.mjs'
+import { LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from '../test/tap-rule.mjs'
 import { useBrowser } from './page.mjs'
 import { boardLink, openPhone } from './phone-page.mjs'
 
-/* global engine, pu */
+/* global engine, pu, Puzzle */
 
 const browser = useBrowser()
 
@@ -97,6 +97,75 @@ describe('a tap on the phone page', () => {
       const landing = TAPS_THAT_MARK_NOTHING[tool] ? () => null : PART_LANDINGS[tool] ?? ((at) => tapLanding(at, places))
       const missed = SAMPLES.filter((at, i) => landings[i] !== landing(at)).length
       return missed ? [`${tool} ${mark} ${isOnEdges ? 'on edges' : ''}: ${missed} of ${SAMPLES.length}, ${landings.slice(0, 8).join(' ')}`] : []
+    })
+    assert.deepEqual(wrong, [])
+  })
+})
+
+// Runs `paths`, by tool, each a list of places in cells from a cell's centre, twice over with each mark the tool lets a finger choose.
+// Returns `[tool, mark, drags]`, a drag as the board after it and after the second, and `others`, the tools with no paths that drew a line
+// from the middle of a cell.
+function dragWithEveryToolInPage (paths) {
+  const { rows, columns } = engine.getGridAxes()
+  const MIDDLE = 4
+  const size = engine.getState().cellSize
+  const { left, top } = engine.getCanvasBox()
+  const nameOf = (num) => [left + pu.point[num].x - columns[MIDDLE], top + pu.point[num].y - rows[MIDDLE]].map((px) => Math.round(px / size * 4) / 4 + 0).join()
+  const PATHS = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe']
+  const board = () => [
+    ...['line', 'lineE', 'wall', 'symbol', 'surface'].flatMap((feature) => Object.keys(pu.pu_a[feature]).map((key) => `${feature} ${key.split(',').map(nameOf).sort().join(' ')}`)),
+    ...PATHS.flatMap((feature) => pu.pu_a[feature].filter((path) => path.length).map((path) => `${feature} ${path.map(nameOf).join(' ')}`))
+  ].sort()
+  const drag = (places) => {
+    const [start, ...rest] = places.map(([x, y]) => ({ x: columns[MIDDLE] + x * size, y: rows[MIDDLE] + y * size }))
+    engine.pressBoard(start)
+    engine.dragBoard(rest)
+    engine.releaseBoard(rest.at(-1))
+    return board()
+  }
+  const takeBack = () => {
+    while (engine.undo()) {
+      // each undo shortens the history, so the loop ends
+    }
+    pu.pu_a.polygon = []
+    pu.drawing = false
+  }
+  Puzzle.prototype.redraw = () => {} // tens of thousands of moves, and nothing looks at the board
+  const others = []
+  const drags = engine.listTools().filter(({ mode }) => mode !== 'move').flatMap((tool) => {
+    engine.setTool({ mode: tool.mode, submode: tool.submode })
+    const name = `${tool.mode}/${tool.submode ?? ''}`
+    if (!paths[name]) {
+      const drawn = drag([[0.1, 0.05], [1.1, 0.05]])
+      if (drawn.some((mark) => /^(line|lineE|wall) \S+ /.test(mark))) others.push(name)
+      takeBack()
+      return []
+    }
+    const names = engine.listMarks(tool).map(({ mark }) => mark)
+    return (names.length ? names : [null]).map((mark) => {
+      if (mark) engine.pickMark(mark)
+      return [name, mark, paths[name].map((places) => {
+        const both = [drag(places), drag(places)]
+        takeBack()
+        return both
+      })]
+    })
+  })
+  return { drags, others }
+}
+
+describe('a drag on the phone page', () => {
+  it('draws the line by one rule with every tool that draws one from cell to cell or corner to corner, and each of its marks', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+    const RIGHT = [1, 0]
+    const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
+    const paths = Object.fromEntries(tools.map((tool) => [tool, SAMPLES.map((from) => dragPlaces(tool, from, RIGHT))]))
+    const { drags, others } = await page.evaluate(dragWithEveryToolInPage, paths)
+    assert.deepEqual([...new Set(drags.map(([tool]) => tool))].sort(), tools.sort(), 'the tools dragged with')
+    assert.deepEqual(others, ['wall/', 'combi/edgesub'], 'the tools whose line starts at the nearest place they have')
+    const wrong = drags.flatMap(([tool, mark, both]) => {
+      const missed = SAMPLES.filter((from, i) => both[i][0].join() !== lineDrawn(tool, from, RIGHT).join() || (isClearedByASecondDrag(tool) && both[i][1].length)).length
+      return missed ? [`${tool} ${mark}: ${missed} of ${SAMPLES.length}, ${both.slice(0, 3).map(([drawn]) => drawn.join(' + ')).join(' | ')}`] : []
     })
     assert.deepEqual(wrong, [])
   })

@@ -11,9 +11,6 @@ let releaseSudokuHold = null;
 let fingerOnBoard = null;
 let tapOnBoard = null;
 
-// caneff: how far into a cell's corner, in cells along both axes together, a selecting drag's move is ignored
-const DRAG_CORNER_LIMIT = 0.65;
-
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
 // Calls `check` with what the mode panel's radio button `id` chooses (`sub_<mode><sub-mode>` or `st_<set><style>`); an id
@@ -262,7 +259,7 @@ onload = async function() {
     }
 
     // caneff: a finger's `down_left`, `hold`, `move` or `up` at a place on the page. It asks for the points the touch path of onDown,
-    // onMove and onUp asks for, whatever device the user agent names, or for the point a tool's chosen mark lands on.
+    // onMove and onUp asks for, whatever device the user agent names, or for the point a tool's line or chosen mark goes to.
     fingerOnBoard = function(mouse_mode, pageX, pageY) {
         const is_press = mouse_mode === "down_left" || mouse_mode === "hold";
         if (is_press) {
@@ -270,9 +267,8 @@ onload = async function() {
         }
         const edit_mode = pu.mode[pu.mode.qa].edit_mode;
         const selects = edit_mode === "sudoku" || (edit_mode === "number" && pu.number_multi_enabled());
-        const cells_only = selects || (edit_mode === "combi" && ["yajilin", "akari"].includes(pu.mode[pu.mode.qa].combi[0]));
-        const is_move = mouse_mode === "move";
-        const { x, y, num: nearest, corner } = coord_point({ pageX, pageY }, is_move && cells_only ? "flex" : "none", is_move && selects ? "move" : "none");
+        const is_selecting_move = selects && mouse_mode === "move";
+        const { x, y, num: nearest, corner } = coord_point({ pageX, pageY }, is_selecting_move ? "flex" : "none", is_selecting_move ? "move" : "none");
         const num = pu.finger_point(mouse_mode, x, y, nearest);
         if (restrict_mouse(num)) {
             if (!is_press) {
@@ -927,8 +923,7 @@ onload = async function() {
         obj.y = y;
         obj.num = num;
         obj.index = pu.point[num].index;
-        obj.corner = eventmode === 'move' && pu.grid_is_square() &&
-            Math.abs(x - pu.point[num].x) + Math.abs(y - pu.point[num].y) > DRAG_CORNER_LIMIT * pu.size;
+        obj.corner = eventmode === 'move' && pu.is_in_corner(x, y, num);
         return obj;
     }
 
