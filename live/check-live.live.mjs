@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { FORK_URL, REDIRECT_SCRIPT } from '../test/redirect-urls.mjs'
+import { FORK_URL } from '../test/redirect-urls.mjs'
 import { checkFiles, checkPuzzles, checkReloads, expectedSite, movedBranches, siteFiles, sitesOf } from './check-live.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
 import { serveDocs, stubNetwork, useBrowser } from './page.mjs'
@@ -81,9 +81,9 @@ test('a mismatch at the root or under /dev/ names the file and the site', async 
   const root = pathToFileURL(`${out}/`)
   const good = await serve(t, {}, root)
   assert.deepEqual(await checkFiles({ sites: sitesOf(good, root), waitSeconds: 0 }), [])
-  const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old', 'dev/penpa-redirect.user.js': null }, root)
+  const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old' }, root)
   assert.deepEqual(await checkFiles({ sites: sitesOf(bad, root), waitSeconds: 0 }),
-    ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs', 'dev: penpa-redirect.user.js answers HTTP 404'])
+    ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs'])
 })
 
 async function twoBranches (t) {
@@ -106,7 +106,6 @@ async function twoBranches (t) {
   await mkdir(origin)
   git(origin, 'init', '-q')
   await put('live/build-site.mjs', await readFile(new URL('build-site.mjs', import.meta.url), 'utf8'))
-  await put('userscript/penpa-redirect.user.js', await readFile(REDIRECT_SCRIPT, 'utf8'))
   await commit('main')
   git(origin, 'checkout', '-qb', 'dev')
   await commit('dev')
