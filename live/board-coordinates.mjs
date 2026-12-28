@@ -63,14 +63,16 @@ export function bodyViewInPage () {
   return { left, top, right: left + body.clientWidth, bottom: top + body.clientHeight, scrollsX: body.scrollWidth - body.clientWidth, scrollsY: body.scrollHeight - body.clientHeight }
 }
 
-// The gutter's width with the old look's 19 px labels, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
-// than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
-export const GUTTER_PX = 30
+// The gutter's width now. A label whose centre is nearer the card's edge than this lies under the other axis's labels, or is
+// clipped by the card, so only the labels beyond it are checked against the card.
+export const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
+export const gutterPx = (page) => page.evaluate(gutterInPage)
 
 // The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
 export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
-// The most a 19 px label's box leaves to the grid it stands against: a one-digit row label is narrower than its gutter.
-export const MAX_CLEARANCE_PX = 15
+// The most a label's box leaves to the grid it stands against, per px of its font: a one-digit row label is narrower than its gutter.
+export const MAX_CLEARANCE_PER_LABEL = 15 / 19
+export const labelFontPx = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize))
 export const GUTTER_TINT = [228, 225, 216]
 
 // A rect's colours are counted here, since handing its pixels back takes longer than the screenshot itself (#1100).
@@ -131,7 +133,9 @@ export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coord
 export const bandsInPage = () => {
   const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
   const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
-  return { layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
+  // Read here: this function's source is sent to the page on its own.
+  const gutter = document.querySelector('.ui-coordinates-on') && parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
+  return { gutter, layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
 }
 
 export const isInside = (box, view, slack = 0) => box.left >= view.left - slack && box.top >= view.top - slack && box.right <= view.right + slack && box.bottom <= view.bottom + slack
@@ -222,20 +226,20 @@ export async function scrollBoard (page, fx, fy) {
   await afterChange(page)
 }
 
-function expectedBands (view, layer, edges = EDGES) {
+function expectedBands (view, layer, gutter, edges = EDGES) {
   const seen = { left: Math.max(view.left, layer.left), top: Math.max(view.top, layer.top), right: Math.min(view.right, layer.right), bottom: Math.min(view.bottom, layer.bottom) }
   const covers = { top: view.top > layer.top, left: view.left > layer.left, bottom: view.bottom < layer.bottom, right: view.right < layer.right }
   const boxes = {
-    top: { ...seen, bottom: seen.top + GUTTER_PX },
-    left: { ...seen, right: seen.left + GUTTER_PX },
-    bottom: { ...seen, top: seen.bottom - GUTTER_PX },
-    right: { ...seen, left: seen.right - GUTTER_PX }
+    top: { ...seen, bottom: seen.top + gutter },
+    left: { ...seen, right: seen.left + gutter },
+    bottom: { ...seen, top: seen.bottom - gutter },
+    right: { ...seen, left: seen.right - gutter }
   }
   return Object.fromEntries(edges.filter((edge) => covers[edge]).map((edge) => [edge, boxes[edge]]))
 }
 
-export function assertBandsMatch ({ layer, bands }, view, message, edges) {
-  const expected = expectedBands(view, layer, edges)
+export function assertBandsMatch ({ layer, bands, gutter }, view, message, edges) {
+  const expected = expectedBands(view, layer, gutter, edges)
   assert.deepEqual(Object.keys(bands).sort(), Object.keys(expected).sort(), `${message}: the edges with a band`)
   for (const [edge, box] of Object.entries(expected)) {
     for (const side of EDGES) assert.ok(Math.abs(bands[edge][side] - box[side]) <= SLACK_PX, `${message}: the ${edge} band's ${side} is ${bands[edge][side]}, wanted ${box[side]}`)
@@ -255,7 +259,7 @@ export async function alignRowUnderTopBand (page) {
 export async function acrossTopBand (page) {
   const view = await alignRowUnderTopBand(page)
   const { cells } = await readCells(page)
-  const under = { x: (view.left + view.right) / 2, y: view.top + GUTTER_PX / 2 }
+  const under = { x: (view.left + view.right) / 2, y: view.top + await gutterPx(page) / 2 }
   const cellAt = ({ x, y }) => Object.entries(cells).find(([, c]) => c.left <= x && x < c.right && c.top <= y && y < c.bottom)
   const [, cell] = cellAt(under)
   const along = { x: under.x + 2 * (cell.right - cell.left), y: under.y }
@@ -345,7 +349,7 @@ export async function assertRowNumbers (page, columns, rows) {
   assert.deepEqual(far('column'), bandNames(columns), 'the column letters repeat at the bottom')
 }
 
-export const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
+export const setSize = (page, percent) => page.evaluate((p) => window.boardView.setLook('size', p), percent)
 
 const sorted = (set) => [...set].sort((a, b) => a - b)
 

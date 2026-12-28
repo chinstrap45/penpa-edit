@@ -36,7 +36,8 @@ describe('board coordinates, one solver\'s walk', () => {
     await settleTo(() => texts(page, 'column'), numbers(1, 9), 'top labels 1 to 9')
     assert.deepEqual(await texts(page, 'column', 'end'), [], 'two sides by default')
     const look = await labelLook(page)
-    assert.equal(look.size, 11)
+    const half = await page.evaluate(() => engine.getGridArea().cellWidth / 2)
+    assert.ok(Math.abs(look.size - 0.6 * half) < 0.01, `60% of half a cell: ${look.size} of ${half}`)
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
 

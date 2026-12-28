@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, labelFontPx, gutterInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -548,7 +548,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   it('sets the name bold in the labels\' colour, 62% of their size when that fits', async () => {
     const { context, page } = await open()
-    await page.evaluate(() => window.boardView.setLook('size', 23))
+    await page.evaluate(() => window.boardView.setLook('size', 100))
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
     const read = await page.evaluate(() => {
@@ -597,7 +597,6 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
-  const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
   const scaleAndSize = (page, scale, size) => page.evaluate(({ scale, size }) => {
     document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', scale)
     window.boardView.setLook('size', size)
@@ -609,10 +608,10 @@ describe('the corner name of the selected cells (#699)', () => {
       await flipSettingsSwitch(page, SWITCH)
       await useTool(page, SELECT_TOOL)
       for (const scale of [1, 2]) {
-        for (const size of [8, 11, 24]) {
-          const base = size * scale * 30 / 19
-          const setting = `labels ${size}px, scale ${scale}`
+        for (const size of [20, 60, 140]) {
+          const setting = `labels ${size}%, scale ${scale}`
           await scaleAndSize(page, String(scale), size)
+          const base = Math.round(await labelFontPx(page) * 30 / 19)
           assert.ok(Math.abs(await page.evaluate(gutterInPage) - base) < 0.1, `${setting}: the gutter with the name off is ${await page.evaluate(gutterInPage)}px, not ${base}`)
           await flipSettingsSwitch(page, CORNER_SWITCH)
           for (const [cells, expected] of [[[[columns, columns]], `r${columns}c${columns}`], [cellsOf(columns, columns * columns), `${columns * columns} cells`]]) {
@@ -641,7 +640,7 @@ describe('the corner name of the selected cells (#699)', () => {
   it('keeps the board inside its card when the gutter widens', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await page.evaluate(() => window.boardView.setLook('size', 60))
     await flipSettingsSwitch(page, CORNER_SWITCH)
     await settleTo(() => page.evaluate(() => { const body = document.querySelector('.ui-card-board .ui-body'); return [body.scrollWidth - body.clientWidth, body.scrollHeight - body.clientHeight] }), [0, 0], 'no scrollbar')
     await context.close()
@@ -650,7 +649,7 @@ describe('the corner name of the selected cells (#699)', () => {
   it('keeps the labels on their cells when the gutter widens on a zoomed board, which is not refitted', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await page.evaluate(() => window.boardView.setLook('size', 60))
     await zoomIn(page)
     // Read before and right after the switch in one task, so no later redraw hides a stale place.
     const { before, after } = await page.evaluate(() => {
@@ -669,7 +668,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   it('keeps the gutter still while a pick\'s preview relabels under the pointer', async () => {
     const { context, page } = await open()
-    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await page.evaluate(() => window.boardView.setLook('size', 60))
     const first = await labelled(page, 'column', '1')
     const last = await labelled(page, 'column', '9')
     const row = await labelled(page, 'row', '3')
@@ -689,7 +688,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   it('stays inside the corner square on a zoomed, scrolled board', async () => {
     const { context, page } = await open()
-    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await page.evaluate(() => window.boardView.setLook('size', 60))
     await zoomIn(page)
     await scrollThird(page)
     await select(page, [[2, 3], [2, 7], [6, 7]])
@@ -753,7 +752,7 @@ describe('the corner name of the selected cells (#699)', () => {
 describe('the labels are drawn again when what they were drawn from changes (#1038)', () => {
   const changes = {
     // At these sizes the corner name's room holds the gutter, so a new size or a slightly new text scale moves no label.
-    'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 14)),
+    'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 40)),
     // On the desk, not the root: a layout pass of the page writes its own scale on the root.
     'text scale': (page) => page.evaluate(() => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', '1.01')),
     bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
@@ -768,7 +767,7 @@ describe('the labels are drawn again when what they were drawn from changes (#10
   for (const [what, change] of Object.entries(changes)) {
     it(`draws the labels again after a change of ${what} alone`, async () => {
       const { context, page } = await openCornerNamed(browser())
-      await page.evaluate(() => window.boardView.setLook('size', 11))
+      await page.evaluate(() => window.boardView.setLook('size', 20))
       await selectCell(page, 5, 3)
       await keepNodes(page)
       await change(page)

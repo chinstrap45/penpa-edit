@@ -674,11 +674,12 @@ export const COORDINATE_KEYS = {
 // The light theme's coordinate gutter as the old look saved it.
 export const OLD_GUTTER_TINT = '#e4e1d8'
 
-// What a browser that had the coordinates on before the look was adjustable saw, under its pre-settings-store keys. Most coordinate checks were
-// written against it; `look: 'new'` opens at the quiet defaults instead. It goes in the context's storage state, since an init script loses kept
+// The colours, weight and sides a browser that had the coordinates on before the look was adjustable saw, under its
+// pre-settings-store keys, at the default size and not its 19 px, which converts to labels larger than these checks are for.
+// `look: 'new'` opens at the quiet defaults instead. It goes in the context's storage state, since an init script loses kept
 // state over a reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
-  [COORDINATE_KEYS.size]: '19',
+  [COORDINATE_KEYS.size]: '11',
   [COORDINATE_KEYS.ink]: '"page-text"',
   [COORDINATE_KEYS.band]: JSON.stringify(OLD_GUTTER_TINT),
   [COORDINATE_KEYS.bold]: '1',

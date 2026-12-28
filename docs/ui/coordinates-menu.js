@@ -3,7 +3,7 @@
   'use strict'
 
   const { el, addTooltip, managePopover, onDeskReady, showPressed, stepFocus } = window.uiKit
-  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
+  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, sizeControl, setLook, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
   const ICON = '<svg width="16" height="16" viewBox="-0.5 -0.5 17 17" aria-hidden="true">' +
@@ -16,9 +16,6 @@
   const HOLD_MS = 500
   const SETTINGS_SECTION = 'Page'
   const SETTINGS_SWITCH = 'coordinates'
-
-  const [SIZE_MIN, SIZE_MAX] = [SIZE_CHOICES[0], SIZE_CHOICES.at(-1)]
-  const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
 
   onDeskReady(({ view }) => {
     const toggle = el('wa-button', { class: 'ui-icon-button ui-row-toggle ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
@@ -40,8 +37,7 @@
     const sides = groupRow('Sides', twoSides, fourSides)
 
     const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Colour' })
-    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP })
-    const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
+    const { slider, readout, show: showSize } = sizeControl('Size')
     const colourRow = el('div', { class: 'ui-coordinates-row' }, [name('Colour'), swatch])
     const sizeRow = el('div', { class: 'ui-coordinates-row' }, [name('Size'), slider, readout])
 
@@ -72,8 +68,7 @@
       }
       press(showOn, showOff, isWanted('coordinates'))
       press(twoSides, fourSides, !isWanted('farLabels'))
-      slider.value = String(getLook('size'))
-      readout.textContent = `${slider.value} px`
+      showSize()
       swatch.value = pickerColour('ink')
       swatch.title = `Colour: ${lookStateName('ink')}. The default colour is set in More settings.`
       // The picks and their Resets say why they are off, under the rows and on each button.
@@ -153,12 +148,6 @@
       showMenu()
     }
 
-    slider.addEventListener('input', () => {
-      const px = Number(slider.value)
-      readout.textContent = `${px} px`
-      previewSize(px)
-    })
-    slider.addEventListener('change', () => setLook('size', Number(slider.value)))
     slider.addEventListener('pointerdown', () => {
       // The release hands the keyboard back to the page, so the digit keys reach the puzzle.
       window.addEventListener('pointerup', () => setTimeout(() => slider.blur()), { once: true, capture: true })

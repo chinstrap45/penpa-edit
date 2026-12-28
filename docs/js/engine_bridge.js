@@ -3099,13 +3099,16 @@
       return rows.map((y) => origin.top + y)
     },
 
-    fitBoard (w, h) {
+    // `reserved()` is the px the page takes out of the box's width, and out of its height, round a board at the size drawn now;
+    // it grows with the size.
+    fitBoard (w, h, reserved = () => 0) {
       requirePositiveNumber('fitBoard', 'w', w)
       requirePositiveNumber('fitBoard', 'h', h)
       const canvas = boardCanvas()
       const fits = () => {
         const r = visibleBoardSize(canvas)
-        return r.width <= w + FIT_TOLERANCE_PX && r.height <= h + FIT_TOLERANCE_PX
+        const taken = reserved()
+        return r.width + taken <= w + FIT_TOLERANCE_PX && r.height + taken <= h + FIT_TOLERANCE_PX
       }
       cropBlankRing()
       const drawn = visibleBoardSize(canvas)
@@ -3113,12 +3116,13 @@
         throw new Error('engine.fitBoard: the board is not drawn')
       }
       // Every size tried below is a draw of the board, so a fit of the same board into the same box as the last one tries none.
-      const fitOf = (size) => [w, h, UserSettings.displaysize, size.width, size.height, pu.gridtype, pu.nx, pu.ny].join()
+      const fitOf = (size) => [w, h, reserved(), UserSettings.displaysize, size.width, size.height, pu.gridtype, pu.nx, pu.ny].join()
       if (fitOf(drawn) === lastFit) {
         return UserSettings.displaysize
       }
       // `pu.size` is the cell size the canvas is drawn at, which `UserSettings.displaysize` need not be.
-      let px = Math.floor(Math.min(w / (drawn.width / pu.size), h / (drawn.height / pu.size)))
+      const taken = reserved()
+      let px = Math.floor(Math.min(w / ((drawn.width + taken) / pu.size), h / ((drawn.height + taken) / pu.size)))
       px = Math.min(CELL_SIZE_RANGE.max, Math.max(CELL_SIZE_RANGE.min, px))
       engine.setCellSize(px)
       while (px > CELL_SIZE_RANGE.min && !fits()) {
