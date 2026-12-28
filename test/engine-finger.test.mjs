@@ -331,6 +331,69 @@ describe('a finger\'s press taken back', () => {
   })
 })
 
+// Runs in the engine: `steps` with Polygon, each the corner [x, y] one finger taps or the mouse clicks, `takenBack` for a finger taken
+// back (`undoMidway` with Undo pressed before that), `undo` or `redo`. Returns the answer's polygons as corner cells, and `drawing`.
+function usePolygon ({ by, steps }) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = ['polygon', '']
+  pu.type = pu.type_set()
+  const corners = new Map()
+  const send = (action, num) => {
+    const { x, y } = pu.point[num]
+    if (by === 'finger') return pu.fingerevent(action, x, y, num)
+    pu.mouse_mode = action
+    pu.mouseevent(x, y, num)
+  }
+  for (const { corner, takenBack, undoMidway, undo, redo } of steps) {
+    if (undo) pu.undo()
+    else if (redo) pu.redo()
+    else {
+      const num = pu.point[pu.conflicts.xy_to_index(...corner)].surround[0]
+      corners.set(num, corner.join(''))
+      if (by === 'finger') pu.start_finger()
+      else send('move', num)
+      send('down_left', num)
+      if (undoMidway) pu.undo()
+      if (takenBack) pu.take_back_finger()
+      else send('up', num)
+    }
+  }
+  return { polygons: Object.values(pu.pu_a.polygon).map((polygon) => polygon.map((num) => corners.get(num))), drawing: pu.drawing }
+}
+
+describe('a press on Polygon after undo or redo took the open polygon', () => {
+  const [a, b, c, d] = [[2, 2], [5, 2], [5, 5], [2, 5]].map((corner) => ({ corner }))
+  const undo = { undo: true }
+  const redo = { redo: true }
+  const draw = (by, steps) => inEngine(loadEngine(), usePolygon, { by, steps })
+
+  for (const by of ['finger', 'mouse']) {
+    it(`starts a new polygon after Undo, by ${by}`, () => {
+      assert.deepEqual(draw(by, [a, b, undo, c]), { polygons: [['55', '55']], drawing: true })
+    })
+
+    it(`starts a new polygon after Undo and Redo, and leaves the redone one, by ${by}`, () => {
+      const redone = draw(by, [a, b, undo, redo])
+      assert.deepEqual(draw(by, [a, b, undo, redo, c]), { polygons: [...redone.polygons, ['55', '55']], drawing: true })
+    })
+
+    it(`starts a new polygon after Undo, and adds nothing to the closed one before it, by ${by}`, () => {
+      const closed = draw(by, [a, b, c, a]).polygons
+      assert.deepEqual(draw(by, [a, b, c, a, d, b, undo, c]), { polygons: [...closed, ['55', '55']], drawing: true })
+    })
+  }
+
+  it('draws a polygon with no Undo as before, closed by a click on its first corner', () => {
+    assert.deepEqual(draw('mouse', [a, b, c, a]), { polygons: [['22', '22', '52', '55']], drawing: false })
+  })
+
+  it('starts a new polygon after a finger that Undo was pressed under is taken back', () => {
+    const got = draw('finger', [a, b, { ...c, undoMidway: true, takenBack: true }, d])
+    assert.deepEqual(got, { polygons: [['25', '25']], drawing: true })
+  })
+})
+
 // Runs in the engine: `steps` with Sudoku's digits, each the cells one finger passes through (`hold` where it was held first, `takenBack`
 // in place of its release), a digit to `type`, or `stop`. Returns after each the selected cells, whether it still picks, and how many digits.
 function pickCells ({ steps }) {

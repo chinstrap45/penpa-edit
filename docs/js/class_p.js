@@ -2311,6 +2311,8 @@ class Puzzle {
     const done_col = a_col && [...a_col]
 
     if (num === -1 && LIST_FEATURES.includes(arr)) {
+      // caneff: an open polygon is the list's last, which this step takes off or buries, so the next press starts a new one (#1216)
+      if (arr === 'polygon') this.drawing = false
       if (undoing) {
         if (this[store][arr].length > 0) {
           push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())
@@ -4021,7 +4023,12 @@ class Puzzle {
     }
     Object.assign(this, fields)
     if (polygon) {
-      this[layer].polygon[this[layer].polygon.length - 1] = polygon
+      // caneff: an Undo pressed mid-drag took the open polygon, so nothing is left to restore (#1216)
+      if (this[layer].command_undo.size() < stacks[0].undo) {
+        this.drawing = false
+      } else {
+        this[layer].polygon[this[layer].polygon.length - 1] = polygon
+      }
     }
     this.redraw()
   }
