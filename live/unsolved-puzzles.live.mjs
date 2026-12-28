@@ -97,6 +97,21 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual(history, { canUndo: true, canRedo: true })
   })
 
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a row', async (t) => {
+    const opened = await openSolvePage(browser(), await titledLink(TITLE, AUTHOR))
+    t.after(() => opened.context.close())
+    const { page, dialogs } = opened
+    await setTool(page, { mode: 'number', submode: '1' })
+    await typeDigit(page, DIGIT_CELL, '7')
+    await saveNow(page)
+    await toPastePage(page)
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    const address = page.url()
+    await rows(page).first().click()
+    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    assert.equal(page.url(), address)
+  })
+
   it('opens a puzzle that came from a link with a `?` query', async (t) => {
     const link = await titledLink(TITLE, AUTHOR)
     const { context, page } = await openSolvePage(browser(), `?${link.slice(1)}`)

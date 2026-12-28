@@ -98,19 +98,18 @@ window.penpaLink = (() => {
     return param(data, 'p') === undefined ? null : '#' + parameterText(data)
   }
 
-  // Opens a link's `#` data in this tab by loading a page, never by pushing the address first: where the solver stays at the browser's leave
+  // Opens a link's `#` data in this tab by loading a page, never by pushing the address first: where the leave is refused at the browser's
   // prompt, the address still names the open puzzle. The query goes, since a broken one would be read before the data. An address that differs
   // only after the `#` would load nothing, so there the new one takes an empty query, which the loaded page drops.
   function openHere (data) {
-    const samePage = new URL(location.pathname, location.href).href === location.href.split('#')[0]
-    location.assign(location.pathname + (samePage ? '?' : '') + data)
+    location.assign(location.pathname + (location.search === '' ? '?' : '') + data)
   }
 
   return { openHere, MARK, param, isMarked, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
-// The empty query `openHere` leaves.
-if (window.location?.href.split('#')[0].endsWith('?')) {
+// The empty query `openHere` leaves. A real query that ends in `?` is a link's, and stays. live/penpa-link.mjs runs this file with no location.
+if (window.location?.search === '' && location.href.split('#')[0].endsWith('?')) {
   history.replaceState(null, '', location.pathname + location.hash)
 }
 

@@ -42,6 +42,18 @@ describe('solve.html with no puzzle data', () => {
     assert.equal(await bare.page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
   })
 
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
+    const { context, page, dialogs } = await openPenpa(browser(), '', { solve: true })
+    t.after(() => context.close())
+    const box = page.getByRole('textbox', { name: 'Puzzle link' })
+    await box.waitFor()
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    const address = page.url()
+    await pasteAndOpen({ box, open: page.getByRole('button', { name: 'Open' }) }, `${FORK}solve.html${AKARI_SOLVE}`)
+    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    assert.equal(page.url(), address)
+  })
+
   const ANSWER = '&a=VcIxDQAACANBLz8zsSDmU/82OpOcskfGJwU='
   for (const [host, link, hash] of [
     ['upstream host', `${UPSTREAM}${AKARI_SOLVE}`, AKARI_SOLVE],
