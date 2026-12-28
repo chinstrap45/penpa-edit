@@ -61,7 +61,9 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
 
 ## Release
 
-13. **The Redirect script's `@version`:** `test/userscript.test.mjs` enforces the raise.
+13. **The Redirect script** lives in `chinstrap45/sudokupad-scripts`. A change to how the fork's links work (a new page, the
+    `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover:
+    `test/userscript.test.mjs` pins its bytes.
 
 ## Upstream files
 

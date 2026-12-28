@@ -28,8 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      # The Redirect script's test reads the script as the default branch (dev) has it, to require a version bump.
-      - run: git fetch --no-tags --depth=1 origin +HEAD:refs/remotes/origin/HEAD
       # The .gitattributes test reads upstream/master's file list, to keep its files unmarked.
       - run: bash .github/scripts/fetch-upstream.sh
       - uses: ./.github/actions/setup-tests

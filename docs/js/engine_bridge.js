@@ -202,6 +202,13 @@
     return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
   }
 
+  const unionOf = (boxes) => ({
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom))
+  })
+
   function cellBox (id) {
     const corners = pu.point[id].surround.map((s) => pu.point[s])
     const xs = corners.map((p) => p.x)
@@ -992,12 +999,7 @@
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
     const held = [...pointsUsed(givens), ...pointsUsed(entries)].map(cellOrPointBox)
-    const box = {
-      left: Math.min(frame.left, ...held.map((b) => b.left)),
-      top: Math.min(frame.top, ...held.map((b) => b.top)),
-      right: Math.max(frame.right, ...held.map((b) => b.right)),
-      bottom: Math.max(frame.bottom, ...held.map((b) => b.bottom))
-    }
+    const box = unionOf([frame, ...held])
     return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
 
@@ -2123,6 +2125,19 @@
       return SavedPuzzles.keep()
     },
 
+    // The Solution layer's marks the answer check skips, one box each in viewport px: a cell's, or the one round the ends of a
+    // line or edge (flat for a straight one) or round a point.
+    // MVP gap: a mark's key names its points in `pu.point`, one or two ids, with `E` after one written over an edge.
+    getUncheckedMarks () {
+      boardCanvas()
+      requireSetterPage('getUncheckedMarks')
+      return pu.unchecked_marks().map(([, key]) => {
+        const ids = key.split(',').map((id) => parseInt(id, 10))
+        // Two ids are the ends of a line, whose outline is round the line and not the cells it joins.
+        return inViewport(unionOf(ids.map(ids.length === 2 ? pointBox : cellOrPointBox)))
+      })
+    },
+
     // The layers drawn on the Solution layer that an answer check can compare, as keys, in the order of `drawn` below.
     // MVP gap: reads `pu.pu_a`, its symbols as `make_solution` collects them.
     getDrawnLayers () {
@@ -3018,21 +3033,15 @@
     // not square. `cellWidth` is the side of a square of the mean cell's area, since `pu.size` is a cell's width on some grid types only.
     // MVP gap: it reads `pu.centerlist`, so a cell Box mode has taken out of the list at the grid's edge shrinks the box.
     getGridArea () {
-      const origin = boardCanvas().getBoundingClientRect()
-      const boxes = pu.centerlist.map(cellBox)
+      boardCanvas()
+      const { left, top, right, bottom } = inViewport(unionOf(pu.centerlist.map(cellBox)))
       const cellArea = (id) => {
         const corners = pu.point[id].surround.map((s) => pu.point[s])
         const twiceArea = corners.reduce((sum, p, i) => { const q = corners[(i + 1) % corners.length]; return sum + p.x * q.y - q.x * p.y }, 0)
         return Math.abs(twiceArea) / 2
       }
       const meanArea = pu.centerlist.reduce((sum, id) => sum + cellArea(id), 0) / pu.centerlist.length
-      return {
-        left: origin.left + Math.min(...boxes.map((b) => b.left)),
-        top: origin.top + Math.min(...boxes.map((b) => b.top)),
-        right: origin.left + Math.max(...boxes.map((b) => b.right)),
-        bottom: origin.top + Math.max(...boxes.map((b) => b.bottom)),
-        cellWidth: Math.sqrt(meanArea)
-      }
+      return { left, top, right, bottom, cellWidth: Math.sqrt(meanArea) }
     },
 
     // The y, in viewport px, of the first canvas row at or above the grid's top that holds drawn ink, such as the outer half of a

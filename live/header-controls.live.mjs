@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
+  afterChange, allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
   narrowBoard, openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, setTheme, shadeManyInPage, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, columnBar, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -477,22 +477,54 @@ describe('the page\'s controls', () => {
     })
   }
 
-  for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
-    it(`keep the header's controls and the pick prompt clear of one another in a Board dragged to its least width on the ${name}, each a 24px target`, async () => {
-      const page = await open()
-      await flipSettingsSwitch(page, 'Show board coordinates')
-      await dragColumnBar(page, 'right', -FAR_PX)
-      if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
-      await page.evaluate(fillHeaderInPage)
-      assert.deepEqual((await placesOf(page)).boardLeft, left)
-      assert.deepEqual((await placesOf(page)).boardRight, ['View'])
-      await assertHeaderFits(page, 'the least width')
-      const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
-      assert.deepEqual(small, [])
-      if (name === 'Setter page') await assertSwitchTargets(page)
-      await assertPickPromptFits(page)
-    })
+  // The Board's least width at text scale 1, and at the greatest.
+  const BOARD_LEAST_PX = [[LAPTOP, BOARD_MIN_PX], [LARGEST, BOARD_MIN_PX * TEXT_SCALE_MAX]]
+
+  // The Board as narrow as it goes, with every card inside the window, clear of the others.
+  async function assertBoardAtLeast (page, width) {
+    const desk = await readDesk(page)
+    assertNear(desk.cards.Board.w, width, 'the Board')
+    assert.deepEqual([cardsOutside(desk), overlappingCards(desk.cards)], [[], []])
+    assert.equal(await page.locator('.ui-card-board').evaluate((node) => getComputedStyle(node).minWidth), `${width}px`, 'the style sheet\'s least width')
+    const bar = columnBar(page, 'right')
+    assert.equal(await bar.getAttribute('aria-valuenow'), await bar.getAttribute('aria-valuemax'), 'the right column has no more room to take')
   }
+
+  for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
+    for (const [viewport, least] of BOARD_LEAST_PX) {
+      it(`keep the header's controls and the pick prompt clear of one another in a Board dragged to its least width, ${least}px, on the ${name} at ${viewport.width}x${viewport.height}, each a 24px target`, async () => {
+        const page = await open({ viewport })
+        await flipSettingsSwitch(page, 'Show board coordinates')
+        await dragColumnBar(page, 'right', -FAR_PX)
+        if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
+        await page.evaluate(fillHeaderInPage)
+        await assertHeaderFits(page, 'the least width')
+        await assertBoardAtLeast(page, least)
+        assert.deepEqual((await placesOf(page)).boardLeft, left)
+        assert.deepEqual((await placesOf(page)).boardRight, ['View'])
+        const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
+        assert.deepEqual(small, [])
+        if (name === 'Setter page') await assertSwitchTargets(page)
+        await assertPickPromptFits(page)
+      })
+    }
+  }
+
+  it('fit a Board saved narrower than its least width, which opens at it and follows the text scale', async () => {
+    const page = await openSolve({ viewport: LARGEST })
+    const room = LARGEST.width - 4 * DESK_MARGIN_PX - BOARD_MIN_PX
+    await saveSetting(page, 'layout', { left: 1000, right: room - 1000, board: BOARD_MIN_PX, deskWidth: LARGEST.width, byHand: ['left', 'right'] })
+    await page.reload()
+    await waitForDesk(page)
+    await page.evaluate(fillHeaderInPage)
+    await assertHeaderFits(page, 'the saved Board')
+    await assertBoardAtLeast(page, BOARD_MIN_PX * TEXT_SCALE_MAX)
+    // The desk stays as wide, so nothing is measured again.
+    const height = 1440
+    await page.setViewportSize({ width: LARGEST.width, height })
+    await assertBoardAtLeast(page, BOARD_MIN_PX * height / TEXT_SCALE_FROM.height)
+    await assertHeaderFits(page, 'the shorter window')
+  })
 
   // The space between each pair of neighbours in the Board header, left to right, measured between what is drawn: an icon, a word, a
   // digit, a divider or the layer switch's border.
@@ -572,6 +604,8 @@ describe('the page\'s controls', () => {
       // Undo and Redo both enabled, so both take the focus.
       await page.evaluate(shadeManyInPage, 2)
       await page.evaluate(() => engine.undo())
+      // The buttons are enabled a frame later.
+      await afterChange(page)
       await controlButton(page, 'Undo').focus()
       for (const next of rest) {
         await page.keyboard.press('Tab')

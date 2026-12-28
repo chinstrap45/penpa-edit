@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo, readDesk } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -8,6 +8,7 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 
 const DESKTOP = { width: 1920, height: 1000 }
+const LARGEST = { width: 3840, height: 2160 }
 const LAPTOP_NARROW = { width: 1280, height: 800 }
 // Narrower than `DESKTOP` by less than one side column widened to `WIDE_COLUMN_PX` can give.
 const MIDDLE = { width: 1700, height: 950 }
@@ -120,7 +121,7 @@ describe('the bars between the columns', () => {
     near((await readColumns(page)).left, LEFT_COLUMN_MIN_PX, 'the left column')
     await dragColumnBar(page, 'right', -FAR_PX)
     const widest = await readDesk(page)
-    near(columns(widest).board, BOARD_MIN_PX, 'the Board')
+    near(columns(widest).board, BOARD_MIN_PX * DESKTOP.height / TEXT_SCALE_FROM.height, 'the Board')
     assert.deepEqual(dockedFaults(widest), [])
   })
 
@@ -324,6 +325,21 @@ describe('the bars between the columns', () => {
     await assertNoBlank(page)
     await pressInView(page, 'Fit')
     assert.deepEqual(await readColumns(page), fitted)
+  })
+
+  it('fits a zoomed-out grid beside wide columns into a narrower window whose text is large', async () => {
+    const page = await open(LARGEST)
+    const [left, board] = [1400, 700]
+    await saveSetting(page, 'layout', { left, right: LARGEST.width - 4 * DESK_MARGIN_PX - left - board, board, deskWidth: LARGEST.width, byHand: ['left', 'right'] })
+    await page.reload()
+    await waitForDesk(page)
+    // A grid narrower than the Board's least width.
+    await page.evaluate(() => window.boardView.zoomBoardTo(16))
+    const width = 3400
+    await page.setViewportSize({ width, height: LARGEST.height })
+    const desk = await readDesk(page)
+    near(desk.cards.Board.w, BOARD_MIN_PX * width / TEXT_SCALE_FROM.width, 'the Board')
+    assert.deepEqual(cardsOutside(desk), [])
   })
 
   it('drops the dragged widths on Reset layout', async () => {

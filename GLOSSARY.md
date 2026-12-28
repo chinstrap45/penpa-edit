@@ -11,7 +11,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Prod**: the version of the fork's pages that solvers and setters get, at the site's root. It changes only on a **Promotion**.
 - **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`.
 - **Promotion**: moving **Prod** to exactly what **Dev** holds, on Chris's word.
-- **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button.
+- **Redirect script**: Penpa+ Redirect, `penpa-redirect.user.js` in `chinstrap45/sudokupad-scripts`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button. A change to how the fork's links work needs its change there; `userscript/penpa-redirect.user.js` here is a frozen handover.
 
 ## The engine
 
@@ -46,7 +46,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Reading card**: a side **Card** that is read (Rules, Mouse, Answer check, an **Added card**) and scrolls inside when its column is short of room.
 - **Added card**: a side **Card** another script puts on the **Desk**, which knows nothing of what it shows.
 - **Rules card**: the side **Card** headed by the puzzle's title and author, with the rules under them. It folds but never closes.
-- **Answer check card**: the Setter page's **Card** that sets the answer check: which layers of the solution a solve is compared on.
+- **Answer check card**: the Setter page's **Card** that sets the answer check: which layers of the solution a solve is compared on. It says how many marks in a compared layer are still not compared, and can outline them on the board.
 - **Fold**: shrinking a side **Card** to its title bar, and back. Not closing it.
 - **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**.
 - **Cards menu**: the menu that shows or hides each **Card** but the Board and Rules, and resets the layout.

@@ -20,7 +20,6 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DOCS = new URL('../docs/', import.meta.url)
 const SITE = 'https://chinstrap45.github.io/penpa-edit/'
 const BRANCHES = ['main', 'dev']
-const DEV_SCRIPT = 'penpa-redirect.user.js'
 // A setting written before the page's scripts run has to carry dev's key prefix there, so dev's host, path and prefix are
 // read from the script that owns them, run as on a page that is not dev.
 function devStorage () {
@@ -77,7 +76,7 @@ export async function expectedSite (repo, out) {
     const [main, dev] = await Promise.all(BRANCHES.map(async (branch, i) => {
       const tree = join(work, branch)
       await mkdir(tree)
-      const paths = branch === 'dev' ? ['docs', 'userscript', 'live/build-site.mjs'] : ['docs']
+      const paths = branch === 'dev' ? ['docs', 'live/build-site.mjs'] : ['docs']
       git(repo, 'archive', `--output=${tree}.tar`, commits[i], '--', ...paths)
       const unpacked = spawnSync('tar', ['-xf', `${tree}.tar`, '-C', tree], { encoding: 'utf8' })
       if (unpacked.status !== 0) throw new Error(`tar: ${(unpacked.error?.message ?? unpacked.stderr).trim()}`)
@@ -100,7 +99,7 @@ export function movedBranches (repo, commits) {
 export function sitesOf (url, built) {
   return [
     { name: 'prod', url, docs: built },
-    { name: 'dev', url: `${url}dev/`, docs: new URL('dev/', built), also: [DEV_SCRIPT] }
+    { name: 'dev', url: `${url}dev/`, docs: new URL('dev/', built) }
   ]
 }
 
@@ -117,7 +116,7 @@ async function compare ({ name, url, docs }, file) {
 }
 
 const filesOf = async (sites) =>
-  (await Promise.all(sites.map(async (site) => [...await siteFiles(site.docs), ...site.also ?? []].map((file) => [site, file])))).flat()
+  (await Promise.all(sites.map(async (site) => (await siteFiles(site.docs)).map((file) => [site, file])))).flat()
 
 // GitHub Pages takes a few minutes to serve a merge.
 export async function checkFiles ({ sites, waitSeconds = 600, retrySeconds = 15, log = () => {} }) {
