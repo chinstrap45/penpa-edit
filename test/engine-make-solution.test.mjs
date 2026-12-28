@@ -62,3 +62,57 @@ function matches () {
 describe('make_solution', () => {
   it('collects each answer check\'s marks', matches)
 })
+
+// What the Answer check card says about each mode, asked of `check_solution`. `answer` and `solve` are marks on the
+// Solution layer, `given` on the Problem layer: `[layer, list, cells, value]`, the cells by their place in `centerlist`.
+function verdictInEngine ({ ticked, given = [], answer, solve }) {
+  create_newboard('square', { size1: 8, size2: 8, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
+  pu.redraw()
+  const put = ([layer, list, cells, value]) => { pu[layer][list][cells.map((i) => pu.centerlist[i]).join(',')] = value }
+  const empty = () => Object.fromEntries(['surface', 'number', 'numberS', 'symbol', 'line', 'lineE', 'wall'].map((list) => [list, {}]))
+  given.forEach((mark) => put(['pu_q', ...mark]))
+  Object.assign(pu.pu_a, empty())
+  answer.forEach((mark) => put(['pu_a', ...mark]))
+  pu.answer_check = new Set(ticked)
+  pu.checkall_status()
+  const made = pu.make_solution()
+  pu.solution = pu.multisolution ? made : JSON.stringify(made)
+  Object.assign(pu.pu_a, empty())
+  solve.forEach((mark) => put(['pu_a', ...mark]))
+  pu.sol_flag = 0
+  return pu.check_solution().solved
+}
+
+describe('the answer check, as the Answer check card says it', () => {
+  const solved = (given) => inEngine(loadEngine(), verdictInEngine, given)
+  const number = ['number', [1], ['7', 2, '1']]
+  const shade = ['surface', [2], 1]
+  const arrow = (value) => ['symbol', [3], [value, 'arrow_S', 2]]
+  const sign = (value) => ['symbol', [4], [value, 'math', 2]]
+  const line = (style) => ['line', [1, 2], style]
+
+  it('passes a solve matching any one ticked layer with Several answers, and takes them all with One answer', () => {
+    const answer = [number, shade]
+    assert.equal(solved({ ticked: ['sol_or_number', 'sol_or_surface'], answer, solve: [shade] }), true)
+    assert.equal(solved({ ticked: ['sol_number', 'sol_surface'], answer, solve: [shade] }), false)
+  })
+
+  it('counts a symbol\'s variant with One answer only, and a maths sign\'s with both', () => {
+    assert.equal(solved({ ticked: ['sol_arrow'], answer: [arrow(1)], solve: [arrow(2)] }), false)
+    assert.equal(solved({ ticked: ['sol_or_arrow'], answer: [arrow(1)], solve: [arrow(2)] }), true)
+    assert.equal(solved({ ticked: ['sol_or_math'], answer: [sign(2)], solve: [sign(3)] }), false)
+  })
+
+  it('skips a ticked layer with nothing in it with Several answers, and wants it empty with One answer', () => {
+    assert.equal(solved({ ticked: ['sol_or_number', 'sol_or_wall'], answer: [number], solve: [] }), false)
+    assert.equal(solved({ ticked: ['sol_number', 'sol_wall'], answer: [number], solve: [number, ['wall', [5, 6], 3]] }), false)
+  })
+
+  it('ignores a given line with Several answers, unless exact line styles are matched', () => {
+    const given = [line(2)]
+    const marks = { given, answer: [line(3), number], solve: [] }
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline'], solve: [] }), false, 'an answer of given lines only is empty')
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'], solve: [line(3)] }), true)
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'], solve: [] }), false)
+  })
+})
