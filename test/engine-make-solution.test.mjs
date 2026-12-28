@@ -109,10 +109,9 @@ describe('the answer check, as the Answer check card says it', () => {
   })
 
   it('ignores a given line with Several answers, unless exact line styles are matched', () => {
-    const given = [line(2)]
-    const marks = { given, answer: [line(3), number], solve: [] }
-    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline'], solve: [] }), false, 'an answer of given lines only is empty')
-    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'], solve: [line(3)] }), true)
-    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'], solve: [] }), false)
+    const other = ['line', [9, 10], 3]
+    const marks = { given: [line(2)], answer: [line(3), other], solve: [other] }
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline'] }), true)
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'] }), false)
   })
 })
