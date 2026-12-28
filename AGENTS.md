@@ -16,7 +16,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
   where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
-  § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
+  § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. The driver shows no conflict where it drops upstream's change to an owned file, so read those diffs by hand. The PR lands with a merge commit, never a squash, which would bring every change up again at the next merge (#1209). Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
   stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
@@ -45,7 +45,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   or picture. A test that needs a real link form encodes a made-up puzzle in
   that form. (Chris, 2026-12-23: "only use chinstrap puzzles or simulated
   ones".) One exception: the puzz.link cases inherited from Penpa+
-  (`test/public/puzz_link_parser.js`) and what is made from them stay. A
+  (`test/public/example_urls.js`) and what is made from them stay. A
   recorded solve of one of those boards does not. (Chris, 2026-12-23.)
 
 ## Agent skills

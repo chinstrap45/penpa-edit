@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -7,6 +7,16 @@ import { pathToFileURL } from 'node:url'
 const UPSTREAM_REF = 'upstream/master'
 // A tar of `docs/` is tens of megabytes (fonts, images).
 const ARCHIVE_MAX_BYTES = 1 << 29
+
+// Penpa+ 3.2.5 throws on every page opened from a link: `onload` reads the texts of the language before `load` has found the browser's (#1209).
+// The unpacked copy starts in English, so a test still fails on any other error of its page. Gone from a later Penpa+, this throws: drop it.
+const NO_LANGUAGE = '_language: null,'
+function startInEnglish (docs) {
+  const settings = join(docs, 'js', 'settings.js')
+  const code = readFileSync(settings, 'utf8')
+  if (!code.includes(NO_LANGUAGE)) throw new Error(`upstream's settings.js has no \`${NO_LANGUAGE}\`: drop startInEnglish`)
+  writeFileSync(settings, code.replace(NO_LANGUAGE, "_language: 'EN',"))
+}
 
 export function unpackUpstreamDocs () {
   try {
@@ -20,6 +30,7 @@ export function unpackUpstreamDocs () {
   const dir = mkdtempSync(join(tmpdir(), 'upstream-docs-'))
   try {
     execFileSync('tar', ['-x', '-C', dir], { input: archive })
+    startInEnglish(join(dir, 'docs'))
   } catch (e) {
     rmSync(dir, { recursive: true, force: true })
     throw e

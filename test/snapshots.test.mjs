@@ -1,4 +1,4 @@
-// The puzzle list and the snapshot's shape are upstream's (`test/public/puzz_link_parser.js`), read from that file so an upstream
+// The puzzle list is upstream's (`test/public/example_urls.js`), and so is the snapshot's shape; the list is read from that file so an upstream
 // merge that adds a puzzle adds its test here. A snapshot is never written: a missing file fails its test.
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
@@ -14,7 +14,7 @@ describe('puzz.link import snapshots', () => {
 
   it('boots with no page error or console.error', () => {})
 
-  it('reads a puzzle from puzz_link_parser.js for every snapshot file', () => {
+  it('reads a puzzle from example_urls.js for every snapshot file', () => {
     const files = readdirSync(SNAPSHOTS).filter((f) => f.startsWith('puzzlink_')).sort()
     assert.deepEqual(cases.map(({ name }) => snapshotName(name)).sort(), files)
   })
