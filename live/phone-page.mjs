@@ -73,13 +73,23 @@ export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
   return { x: columns[c], y: rows[r] }
 }, [row, column])
 
-export const isPicking = (page) => place(page, 'Done').isVisible()
+// The check over the grid that ends picking.
+export const pickingCheck = (page) => page.getByRole('button', { name: /^Done, \d+ cells? picked$/ })
+export const isPicking = (page) => pickingCheck(page).isVisible()
 
 // A finger held on a cell until picking starts, and lifted.
 export async function hold (page, touch, row, column) {
   await touch('touchStart', await centreOfCell(page, row, column))
   await settleTo(() => isPicking(page), true)
   await touch('touchEnd')
+}
+
+export async function switchNumbers (page) {
+  await place(page, 'Menu').tap()
+  await sheet(page, 'Menu').getByRole('switch', { name: 'Row and column numbers' }).tap()
+  await page.keyboard.press('Escape')
+  await settleTo(() => sheetCount(page), 0)
+  await afterChange(page)
 }
 
 export const waitForTheme = (page, isDark) => settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), isDark)
@@ -93,17 +103,17 @@ export async function tapCell (page, row, column) {
 
 export const MODES = {
   Digits: 'sudoku/1',
-  'Corner marks': 'sudoku/2',
-  'Shade cells': 'surface/',
-  'Line + edge ×': 'combi/linex',
+  Corner: 'sudoku/2',
+  Shade: 'surface/',
+  'Line ×': 'combi/linex',
   Number: 'number/1',
-  Stars: 'symbol/star',
-  Thermometer: 'special/thermo',
+  Star: 'symbol/star',
+  Thermo: 'special/thermo',
   Wall: 'wall/',
-  'Colour selected cells': 'multicolor/'
+  Colours: 'multicolor/'
 }
 // Tools with more than one mark on the keypad.
-const MARK_MODES = { 'Stars + ×': 'combi/star', 'Ship pieces + water': 'combi/battleship', 'Shade + line': 'combi/yajilin' }
+const MARK_MODES = { Stars: 'combi/star', Ships: 'combi/battleship', 'Shade + line': 'combi/yajilin' }
 export const toolOf = (name) => {
   const [mode, submode] = { ...MODES, ...MARK_MODES }[name].split('/')
   return { mode, submode: submode || null, style: null }
@@ -128,7 +138,7 @@ export async function openModes (t, browser, names, { board = { size: 9 }, ...op
 export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
 export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
 export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
-// A mode's button is named by the mode, and what a tap on it opens after a comma; the name it shows may be shorter.
+// A mode's button is named by the mode, and what a tap on it opens after a comma.
 export const mode = (page, name) => modes(page).locator(`.ph-mode:is([aria-label="${name}"], [aria-label^="${name}, tap for "])`)
 export const modeNames = (page) => modes(page).locator('.ph-mode').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel.split(', tap for ')[0]))
 
@@ -169,6 +179,7 @@ export function layoutInPage () {
   }
 }
 
+export const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 export const LEAST_KEY_PX = 45
 const LEAST_GAP_PX = 6
 const OVER_BAR_PX = 10

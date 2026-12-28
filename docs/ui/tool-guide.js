@@ -568,6 +568,15 @@
 
   const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
 
+  // A leaf for a page that shows the tool as `name`: a search finds it by that too, and its plain name is one the row hides.
+  const leafNamed = (leaf, name) => ({
+    ...leaf,
+    text: `${leaf.text} ${name.toLowerCase()}`,
+    looseText: `${leaf.looseText} ${squash(name)}`,
+    shownNames: [leaf.label, name],
+    hiddenNames: [...leaf.shownNames, ...leaf.hiddenNames]
+  })
+
   // The `leaves` a search finds, as a map to `{ score, oldName }`: the lowest score is the best match, and `oldName` is the Penpa+ name
   // that explains a match the tool's own label does not hold, null where it does. Null for a search with no word in it.
   function searchTools (leaves, text) {
@@ -648,5 +657,5 @@
     ]
   }
 
-  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, leafNamed, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

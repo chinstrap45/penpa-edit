@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, boardCanvasInPage, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, mode, openModes, openPhone, pick, pinch, place, sheet, sheetCount, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, boardCanvasInPage, newBoardSolveLink, PHONE_HEIGHTS, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, mode, openModes, openPhone, overlaps, pick, pickingCheck, pinch, place, sheet, sheetCount, switchNumbers, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -14,8 +14,8 @@ const browser = useBrowser()
 
 const hint = (page) => page.getByText('Hold a cell to pick more than one')
 
-async function open (t, { size = 9, rows, first = 'Digits' } = {}) {
-  const page = await openModes(t, browser(), ['Digits', 'Corner marks', 'Shade cells', 'Colour selected cells'], { board: { size, rows } })
+async function open (t, { size = 9, rows, first = 'Digits', contextOptions } = {}) {
+  const page = await openModes(t, browser(), ['Digits', 'Corner', 'Shade', 'Colours'], { board: { size, rows }, contextOptions })
   const touch = await touchOf(page)
   await pick(page, first)
   await page.evaluate(() => { navigator.vibrate = (ms) => { (window.vibrations ??= []).push(ms) } })
@@ -56,7 +56,7 @@ describe('a held cell on the phone page', () => {
   })
 
   it('puts two corner marks in a row in every picked cell', async (t) => {
-    const { page, touch } = await open(t, { first: 'Corner marks' })
+    const { page, touch } = await open(t, { first: 'Corner' })
     await pickTwo(page, touch)
     await key(page, '1').tap()
     await key(page, '2').tap()
@@ -101,7 +101,7 @@ describe('a held cell on the phone page', () => {
     await hold(page, touch, 4, 4)
     const thick = await blues()
     assert.ok(thin > 0 && thick > thin * 1.5, `${thick} blue pixels, ${thin} before`)
-    await place(page, 'Done').tap()
+    await pickingCheck(page).tap()
     await settleTo(blues, thin)
   })
 
@@ -134,7 +134,7 @@ describe('a held cell on the phone page', () => {
     assert.equal(await isPicking(page), false)
     await touch('touchEnd')
     await settleTo(() => selected(page), ['4,4', '4,5', '4,6'])
-    await pick(page, 'Shade cells')
+    await pick(page, 'Shade')
     await touch('touchStart', await centreOfCell(page, 4, 4))
     await outlastHold()
     assert.equal(await isPicking(page), false)
@@ -142,12 +142,188 @@ describe('a held cell on the phone page', () => {
   })
 })
 
+describe('the check over the grid', () => {
+  const FULL_HEIGHT_PX = 56
+  const boxOf = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox()
+    return { left: x, top: y, right: x + width, bottom: y + height }
+  }
+  const boardBox = (page) => boxOf(page.getByRole('region', { name: 'Board' }))
+  const cellBox = async (page, row, column) => {
+    const [{ x, y }, half] = [await centreOfCell(page, row, column), await cellSize(page) / 2]
+    return { left: x - half, top: y - half, right: x + half, bottom: y + half }
+  }
+  const countOf = (page) => pickingCheck(page).innerText()
+
+  async function assertClearOf (page, row, column, where) {
+    const [check, cell, board] = [await boxOf(pickingCheck(page)), await cellBox(page, row, column), await boardBox(page)]
+    const said = `${where}: the check at ${JSON.stringify(check)}, the cell at ${JSON.stringify(cell)}`
+    assert.equal(overlaps(check, cell), false, said)
+    assert.ok(check.bottom - check.top >= FULL_HEIGHT_PX, said)
+    assert.ok(check.top >= board.top && check.bottom <= board.bottom && check.left >= board.left && check.right <= board.right, `${said}, the board at ${JSON.stringify(board)}`)
+    return check
+  }
+
+  for (const height of PHONE_HEIGHTS) {
+    for (const [name, board] of Object.entries({ '6x6': { size: 6 }, '9x9': { size: 9 }, '10x20': { size: 10, rows: 20 }, '10x3': { size: 10, rows: 3 } })) {
+      it(`has the count and never covers the cell last picked on a ${name} at 412x${height}`, async (t) => {
+        const { page, touch } = await open(t, { ...board, contextOptions: { viewport: { width: 412, height } } })
+        const [columns, rows] = [board.size, board.rows ?? board.size]
+        const middle = Math.floor(columns / 2)
+        const centre = Math.floor(rows / 2)
+        const corners = [[0, 0], [0, columns - 1], [rows - 1, 0], [rows - 1, columns - 1]]
+        const isUnder = async (cell) => overlaps(await boxOf(pickingCheck(page)), await cellBox(page, ...cell))
+        async function tapAndLook (cell) {
+          await tapCell(page, ...cell)
+          await assertClearOf(page, ...cell, `cell ${cell}`)
+          assert.equal(await countOf(page), String((await selected(page)).length))
+        }
+        await hold(page, touch, rows - 1, middle)
+        await assertClearOf(page, rows - 1, middle, 'held')
+        for (const cell of [[0, middle], [centre, middle], [rows - 2, middle], [1, middle - 1], [rows - 1, middle - 1]]) {
+          // A tap on a cell under the check would end the picking: one elsewhere, or right beside it, moves it off.
+          for (const step of [[centre, middle], ...corners, [rows - 1, middle - 2], [rows - 1, middle - 3], [rows - 1, Math.max(0, middle - 4)]]) {
+            if (await isUnder(cell) && !await isUnder(step)) await tapAndLook(step)
+          }
+          assert.equal(await isUnder(cell), false, `the check can be moved off ${cell}`)
+          await tapAndLook(cell)
+        }
+      })
+    }
+  }
+
+  it('stands at the middle of the grid\'s bottom edge, and at the top edge while the last cell is under or right beside it', async (t) => {
+    const { page, touch } = await open(t)
+    const half = async () => {
+      const [check, board] = [await boxOf(pickingCheck(page)), await boardBox(page)]
+      assert.ok(Math.abs(check.left + check.right - board.left - board.right) <= 4, 'in the middle')
+      return (check.top + check.bottom) / 2 > (board.top + board.bottom) / 2 ? 'bottom' : 'top'
+    }
+    await hold(page, touch, 8, 4)
+    assert.equal(await half(), 'top')
+    for (const [row, column, want] of [[4, 4, 'bottom'], [8, 2, 'top'], [8, 0, 'bottom'], [6, 4, 'top'], [5, 4, 'bottom'], [0, 4, 'bottom']]) {
+      await tapCell(page, row, column)
+      assert.equal(await half(), want, `${row},${column}`)
+    }
+  })
+
+  it('reads on its ground in both themes', async (t) => {
+    const { page, touch } = await open(t)
+    await addContrastHelpers(page)
+    await pickTwo(page, touch)
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await waitForTheme(page, colorScheme === 'dark')
+      const ratio = await textRatio(pickingCheck(page))
+      assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
+    }
+  })
+
+  it('stays where it is while a finger drags under it, picking those cells, and moves off the last one once it lifts', async (t) => {
+    const { page, touch } = await open(t)
+    await hold(page, touch, 0, 0)
+    const before = await boxOf(pickingCheck(page))
+    await touch('touchStart', await centreOfCell(page, 8, 1))
+    await touch('touchMove', await centreOfCell(page, 8, 4))
+    await settleTo(() => countOf(page), '5')
+    assert.ok(overlaps(before, await cellBox(page, 8, 4)), 'the finger is under it')
+    assert.deepEqual(await boxOf(pickingCheck(page)), before)
+    await touch('touchEnd')
+    await settleTo(() => selected(page), ['0,0', '8,1', '8,2', '8,3', '8,4'])
+    await assertClearOf(page, 8, 4, 'lifted')
+  })
+
+  it('keeps a press that starts on it off the board', async (t) => {
+    const { page, touch } = await open(t)
+    await pickTwo(page, touch)
+    const { left, right, top, bottom } = await boxOf(pickingCheck(page))
+    await touch('touchStart', { x: (left + right) / 2, y: (top + bottom) / 2 })
+    await touch('touchMove', await centreOfCell(page, 4, 4))
+    await touch('touchMove', await centreOfCell(page, 2, 2))
+    await touch('touchEnd')
+    await afterChange(page)
+    assert.deepEqual(await selected(page), PICKED)
+    assert.equal(await isPicking(page), true)
+  })
+
+  it('stands on the part of a zoomed board in sight, off the number strips and Fit, and clears the last cell wherever it is scrolled to', async (t) => {
+    const { page, touch } = await open(t, { size: 10, rows: 20 })
+    await switchNumbers(page)
+    await hold(page, touch, 10, 5)
+    const at = await centreOfCell(page, 10, 5)
+    await pinch(touch, at, { times: 2 })
+    await assertClearOf(page, 10, 5, 'zoomed')
+    const [check, cell] = [await boxOf(pickingCheck(page)), await centreOfCell(page, 10, 5)]
+    assert.equal(overlaps(check, await boxOf(place(page, 'Fit'))), false, 'it is off Fit')
+    await pinch(touch, at, { by: { x: (check.left + check.right) / 2 - cell.x, y: (check.top + check.bottom) / 2 - cell.y } })
+    assert.ok(overlaps(check, await cellBox(page, 10, 5)), 'the cell was scrolled to where the check stood')
+    await assertClearOf(page, 10, 5, 'scrolled')
+    await place(page, 'Fit').tap()
+    await afterChange(page)
+    await assertClearOf(page, 10, 5, 'fitted')
+  })
+
+  it('moves with the last cell when a row is added over it, and with the edge of a zoomed board that a lower screen cuts', async (t) => {
+    const { page, touch } = await open(t, { size: 10, rows: 20 })
+    await hold(page, touch, 1, 5)
+    const lastTop = () => page.evaluate(() => engine.getPicked().last.top)
+    const before = await cellBox(page, 1, 5)
+    assert.equal(await lastTop(), before.top)
+    await page.evaluate(() => engine.changeSize('top', 1))
+    await afterChange(page)
+    // An added row is outside the grid's own, which keep their numbers.
+    const after = await cellBox(page, 1, 5)
+    assert.notEqual(after.top, before.top)
+    assert.equal(await lastTop(), after.top)
+    await assertClearOf(page, 1, 5, 'a row added')
+    await pinch(touch, await centreOfCell(page, 1, 5), { times: 2 })
+    await page.setViewportSize({ width: 412, height: 620 })
+    await settleTo(async () => (await boxOf(pickingCheck(page))).bottom <= (await boardBox(page)).bottom, true)
+    await assertClearOf(page, 1, 5, 'a lower screen')
+  })
+
+  it('stands clear of an edge, in a puzzle where edges can be picked', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser(), ['Sudoku Normal'], undefined, true))
+    await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+    const touch = await touchOf(page)
+    await hold(page, touch, 5, 2)
+    const { x, y } = await centreOfCell(page, 5, 2)
+    const edge = { x: x + await cellSize(page) / 2, y }
+    await page.touchscreen.tap(edge.x, edge.y)
+    await settleTo(() => countOf(page), '2')
+    const { bottom } = await boxOf(pickingCheck(page))
+    assert.ok(bottom < edge.y - await cellSize(page) / 2, `the check ends at ${bottom}, the edge is at ${edge.y}`)
+  })
+
+  it('is gone while the board is paused, and there again after', async (t) => {
+    const { page, touch } = await open(t)
+    await pickTwo(page, touch)
+    await page.evaluate(() => engine.pauseTimer())
+    await settleTo(() => isPicking(page), false)
+    await page.evaluate(() => engine.startTimer())
+    await settleTo(() => isPicking(page), true)
+  })
+
+  it('counts the cells of a second finger\'s taken back drag no more, and stands clear of the one picked before it', async (t) => {
+    const { page, touch } = await open(t)
+    await hold(page, touch, 8, 4)
+    const start = await centreOfCell(page, 2, 2)
+    await touch('touchStart', start)
+    await touch('touchMove', await centreOfCell(page, 2, 5))
+    await settleTo(() => countOf(page), '5')
+    await touch('touchStart', await centreOfCell(page, 2, 5), start)
+    await touch('touchEnd')
+    await settleTo(() => countOf(page), '1')
+    await assertClearOf(page, 8, 4, 'taken back')
+  })
+})
+
 describe('picking on the phone page ends', () => {
   const WAYS = {
     'a digit': (page) => key(page, '5').tap(),
     Erase: (page) => key(page, 'Erase').tap(),
-    Done: (page) => place(page, 'Done').tap(),
-    'another mode': (page) => pick(page, 'Corner marks'),
+    'the check over the grid': (page) => pickingCheck(page).tap(),
+    'another mode': (page) => pick(page, 'Corner'),
     // The browser's close request, which Android's Back sends too.
     Back: (page) => page.keyboard.press('Escape'),
     'a real keyboard\'s digit': (page) => page.keyboard.press('5')
@@ -165,7 +341,7 @@ describe('picking on the phone page ends', () => {
   }
 
   it('on a colour for the picked cells', async (t) => {
-    const { page, touch } = await open(t, { first: 'Colour selected cells' })
+    const { page, touch } = await open(t, { first: 'Colours' })
     await pickTwo(page, touch)
     await key(page, 'blue').tap()
     await settleTo(() => isPicking(page), false)
@@ -264,7 +440,7 @@ describe('the phone page\'s vibration', () => {
       await choice(page, name).tap()
       await closeSheet(page)
       assert.deepEqual(await during(() => hold(page, touch, 1, 1)), held, `${name}: a held cell`)
-      await place(page, 'Done').tap()
+      await pickingCheck(page).tap()
       await settleTo(() => isPicking(page), false)
       assert.deepEqual(await during(async () => {
         await tapCell(page, 2, 2)
@@ -276,7 +452,7 @@ describe('the phone page\'s vibration', () => {
         await page.touchscreen.tap(x + width / 2, y + height / 2)
       }), [], `${name}: a disabled button`)
       assert.deepEqual(await during(async () => {
-        const { x, y } = await mode(page, 'Corner marks').boundingBox()
+        const { x, y } = await mode(page, 'Corner').boundingBox()
         await touch('touchStart', { x: x + 10, y: y + 10 })
         await page.getByRole('dialog').waitFor()
         await touch('touchEnd')
@@ -313,7 +489,7 @@ describe('the phone page\'s vibration', () => {
 
 describe('the line that says a cell can be held', () => {
   it('is there from the first digit mode until the first hold, moves and covers no key, and never comes back', async (t) => {
-    const { page, touch } = await open(t, { size: 10, rows: 20, first: 'Shade cells' })
+    const { page, touch } = await open(t, { size: 10, rows: 20, first: 'Shade' })
     await addContrastHelpers(page)
     assert.equal(await hint(page).count(), 0)
     await pick(page, 'Digits')
@@ -332,12 +508,12 @@ describe('the line that says a cell can be held', () => {
     await hold(page, touch, 1, 1)
     await settleTo(() => hint(page).count(), 0)
     assert.deepEqual(await page.evaluate(layoutInPage), withHint)
-    await place(page, 'Done').tap()
+    await pickingCheck(page).tap()
     await settleTo(() => isPicking(page), false)
     assert.equal(await hint(page).count(), 0)
     await page.reload()
     await page.evaluate(() => window.phoneReady)
-    await pick(page, 'Corner marks')
+    await pick(page, 'Corner')
     await afterChange(page)
     assert.equal(await hint(page).count(), 0)
   })
