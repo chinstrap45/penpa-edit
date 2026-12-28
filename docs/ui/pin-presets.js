@@ -3,7 +3,7 @@
 
   const { el, floatingNotice, noticeStack, onDeskReady, undoBar, STAR_PATH, TRASH_PATH } = window.uiKit
   const { toolKey } = window.toolGuide
-  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onSaveFailed } = window.presetList
+  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
 
   const SAVE_LABEL = 'Save pins…'
   const STAR_KEY = 'Enter'
@@ -25,9 +25,15 @@
   }
 
   onDeskReady(({ root, cards }) => {
-    // Told at each refused change, since each is one the solver asked for; one notice serves them all.
+    // Said at each refused change, since each is one the solver asked for, until a later one is stored.
     let failure = null
-    onSaveFailed(() => {
+    onWrite((isStored) => {
+      if (isStored) {
+        if (failure) {
+          failure.node.hidden = true
+        }
+        return
+      }
       if (!failure) {
         failure = floatingNotice()
         noticeStack(root).append(failure.node)
@@ -80,16 +86,16 @@
       if (saveName.disabled) {
         return
       }
-      const undoReplace = savePreset(name, window.pinList.list.snapshot())
+      const saved = savePreset(name, window.pinList.list.snapshot())
       // Refused: the form stays, with its name, to try again.
-      if (undoReplace === undefined) {
+      if (!saved) {
         return
       }
       // An undo for an earlier delete would put the older preset of that name over this one.
       undoRow.clear()
-      if (undoReplace) {
+      if (saved.putBack) {
         showUndo(`Replaced “${name}”.`, `Undo replace of ${name}`, () => {
-          undoReplace()
+          saved.putBack()
           picker.redraw()
         })
       }

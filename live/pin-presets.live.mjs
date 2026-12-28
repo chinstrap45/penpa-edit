@@ -771,6 +771,22 @@ describe('a preset or favourite the storage refuses', () => {
     await listed()
   }))
 
+  it('says so when an Undo is refused, in one notice, and leaves what is stored', inPinnedPage(async (page) => {
+    await savePreset(page, 'Mine')
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
+    await savePreset(page, 'Mine')
+    await undoLine(page).getByText(/Replaced/).waitFor()
+    const replaced = await savedSetting(page, 'pinPresets')
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
+    const notice = page.getByRole('alert').filter({ hasText: REFUSED })
+    await undoLine(page).getByRole('button', { name: 'Undo replace of Mine' }).click()
+    await notice.waitFor()
+    assert.deepEqual(await savedSetting(page, 'pinPresets'), replaced)
+    await savePreset(page, 'New')
+    await nameField(page).press('Escape')
+    assert.equal(await notice.count(), 1, 'a second refusal adds no second notice')
+  }))
+
   it('says so when the Undo of a delete is refused, and leaves the preset deleted', inPinnedPage(async (page) => {
     await savePreset(page, 'Mine')
     await deletePreset(page, 'Mine')
@@ -778,6 +794,16 @@ describe('a preset or favourite the storage refuses', () => {
     await undoLine(page).getByRole('button', { name: 'Undo delete of Mine' }).click()
     await page.getByRole('alert').filter({ hasText: REFUSED }).waitFor()
     assert.equal(await savedSetting(page, 'pinPresets'), null)
+  }))
+
+  it('takes the message down once a later save is stored', inPinnedPage(async (page) => {
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY, until: 'once' })
+    await savePreset(page, 'Mine')
+    const notice = page.getByRole('alert').filter({ hasText: REFUSED })
+    await notice.waitFor()
+    await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await notice.waitFor({ state: 'hidden' })
+    assert.deepEqual(await savedSetting(page, 'pinPresets').then((presets) => presets.map((p) => p.name)), ['Mine'])
   }))
 })
 

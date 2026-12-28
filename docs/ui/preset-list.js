@@ -36,9 +36,10 @@
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
   const savedPresets = () => readSetting('pinPresets', isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
-  let tellSaveFailed = () => {}
-  const onSaveFailed = (listener) => { tellSaveFailed = listener }
-  // One write for the settings it takes, so a refusal leaves all of them as they were. False when the browser refused it.
+  let tellWrite = () => {}
+  // `listener(isStored)` after each write, refused or not.
+  const onWrite = (listener) => { tellWrite = listener }
+  // One write for the settings it takes, so a refusal leaves all of them as they were.
   function write (settings) {
     const store = settingsStore.read()
     Object.assign(store.settings, settings)
@@ -49,9 +50,10 @@
         throw err
       }
       console.warn('presets could not be saved:', err)
-      tellSaveFailed()
+      tellWrite(false)
       return false
     }
+    tellWrite(true)
     return true
   }
   // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
@@ -96,24 +98,23 @@
     }
   }
 
-  // The saved presets with `preset` back in its place.
   function savedWith (preset, index) {
     const others = savedPresets().filter((p) => p.name !== preset.name)
     others.splice(index, 0, preset)
     return others
   }
 
-  // Returns the function that puts back the preset of that name it replaced, null when there was none, or undefined when refused.
+  // Null when refused. `putBack` restores the preset of that name it replaced, and is null when there was none.
   function savePreset (name, tools) {
     const all = savedPresets()
     const index = all.findIndex((p) => p.name === name)
     if (!write({ pinPresets: [...all.filter((p) => p.name !== name), { name, tools }] })) {
-      return undefined
+      return null
     }
-    return index < 0 ? null : () => write({ pinPresets: savedWith(all[index], index) })
+    return { putBack: index < 0 ? null : () => write({ pinPresets: savedWith(all[index], index) }) }
   }
 
-  // Returns the function that puts the preset back, its star with it, or undefined when refused.
+  // Returns the function that puts the preset back, its star with it.
   function deletePreset (name) {
     const all = savedPresets()
     const index = all.findIndex((p) => p.name === name)
@@ -121,10 +122,10 @@
     const starred = starredKeys()
     const others = all.filter((p) => p.name !== name)
     if (!write({ pinPresets: others.length ? others : undefined, pinPresetStars: starred.filter((k) => k !== key) })) {
-      return undefined
+      return null
     }
     return () => write({ pinPresets: savedWith(all[index], index), ...(starred.includes(key) && { pinPresetStars: [...starredKeys(), key] }) })
   }
 
-  window.presetList = { BUILT_IN, presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onSaveFailed }
+  window.presetList = { BUILT_IN, presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite }
 })()

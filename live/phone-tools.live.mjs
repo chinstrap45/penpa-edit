@@ -317,7 +317,6 @@ describe('Presets', () => {
     const note = sheet(page, 'Presets').getByRole('alert')
     const refused = async (what) => {
       await note.getByText('Your presets are not being saved in this browser: its storage is full or blocked.').waitFor()
-      assert.equal(await note.isVisible(), true, what)
       assert.deepEqual(await stored(), before, `${what}: storage is unchanged`)
       assert.deepEqual(await inGroup('Your presets'), ['Mine'], `${what}: the list is unchanged`)
       await note.evaluate((node) => node.remove())
@@ -332,6 +331,19 @@ describe('Presets', () => {
     await inSheet(page, 'Delete preset Mine').tap()
     await refused('delete')
     assert.equal(await inSheet(page, 'Undo delete of Mine').count(), 0)
+  })
+
+  it('takes the refusal note down once a later save is stored', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await button(page, 'Presets').tap()
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY, until: 'once' })
+    await sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' }).fill('Mine')
+    await inSheet(page, 'Save').tap()
+    const note = sheet(page, 'Presets').getByRole('alert')
+    await note.waitFor()
+    await inSheet(page, 'Save').tap()
+    await note.waitFor({ state: 'detached' })
+    assert.equal(await inSheet(page, 'Undo save of Mine').count(), 1)
   })
 
   it('undoes a save over one of the same name', async (t) => {
