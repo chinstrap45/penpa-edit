@@ -139,12 +139,12 @@
   // The styles whose width set_line_style already takes from `pu.size`: 13 (bold dash) and 17 (a wall's bold dash).
   const CELL_SIZED_LINE_STYLES = new Set([13, 17])
   const FRAME_GROWTH_SHARE = 0.5
+  const lineGrowth = () => Math.max(1, pu.size / PENPA_NORMAL_CELL_SIZE)
   const penpaSetLineStyle = window.set_line_style
   window.set_line_style = function (ctx, type) {
     penpaSetLineStyle.apply(this, arguments)
     if (ctx === pu.ctx && !CELL_SIZED_LINE_STYLES.has(type)) {
-      const growth = Math.max(1, pu.size / PENPA_NORMAL_CELL_SIZE) - 1
-      ctx.lineWidth *= 1 + growth * (pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
+      ctx.lineWidth *= 1 + (lineGrowth() - 1) * (pu.drawing_frame ? FRAME_GROWTH_SHARE : 1)
     }
   }
 
@@ -1003,15 +1003,39 @@
     return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
 
-  // The points of the marks on or beyond the thick frame: a symbol, a number or an x on an edge, corner or small-number point, which
+  const CROSS_STYLE = 98
+  // Penpa+ draws an X's diagonal arms 0.2 of a cell long, in a 1 px line (`lineGrowth` widens it) with square ends; the canvas blurs its edge.
+  const CROSS_ARM_CELLS = 0.2
+  const CROSS_BLUR_PX = 1
+
+  // The points of the marks on or beyond the thick frame: a symbol, a number or an X on an edge, corner or small-number point, which
   // Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a cell.
+  // `crosses`, the Xs on the frame itself, holds a point once, though a given and a solver's X, or a Line's and an Edge's, can share it:
+  // two equal openings cut from one cover would close each other.
   function marksOnFrame (frame) {
-    const isOnOrBeyond = ({ x, y }) => x <= frame.left + FRAME_LINE_SLACK_PX || x >= frame.right - FRAME_LINE_SLACK_PX ||
-      y <= frame.top + FRAME_LINE_SLACK_PX || y >= frame.bottom - FRAME_LINE_SLACK_PX
-    return [pu.pu_q, pu.pu_a].flatMap((entries) => Object.entries(entries))
-      .filter(([name, feature]) => feature && !name.startsWith('command_') && !Array.isArray(feature))
-      .flatMap(([, feature]) => Object.keys(feature).filter((key) => !key.includes(',')).map((id) => pu.point[id]))
-      .filter((point) => point.type !== 0 && isOnOrBeyond(point))
+    const beyond = ({ x, y }) => Math.max(frame.left - x, x - frame.right, frame.top - y, y - frame.bottom)
+    const crosses = new Set()
+    const others = []
+    for (const [name, feature] of [pu.pu_q, pu.pu_a].flatMap((entries) => Object.entries(entries))) {
+      if (!feature || name.startsWith('command_') || Array.isArray(feature)) {
+        continue
+      }
+      for (const [key, value] of Object.entries(feature)) {
+        if (key.includes(',')) {
+          continue
+        }
+        const point = pu.point[key]
+        if (point.type === 0 || beyond(point) < -FRAME_LINE_SLACK_PX) {
+          continue
+        }
+        if ((name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyond(point) <= FRAME_LINE_SLACK_PX) {
+          crosses.add(point)
+        } else {
+          others.push(point)
+        }
+      }
+    }
+    return { crosses: [...crosses], others }
   }
 
   // The thick frame a blank ring is measured round, or null on a grid that is not square or has none.
@@ -2964,7 +2988,8 @@
 
     // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
     // canvas px, the smallest of the four sides; 0 on a grid with no such frame. It is at least Penpa+'s own margin of half a cell,
-    // unless an entry reaches into that: a mark on the frame takes half a cell round its point, whatever its drawn size. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
+    // unless an entry reaches into that: a mark on the frame takes half a cell round its point, whatever its drawn size, but for an X
+    // (`getFrameCrosses`), which takes nothing. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
     getFrameGap () {
       const frame = ringFrame()
       if (!frame) {
@@ -2972,13 +2997,20 @@
       }
       const { box } = ringAround(frame)
       const { width, height } = boardCanvas().getBoundingClientRect()
-      const marks = marksOnFrame(frame)
+      const marks = marksOnFrame(frame).others
       const reach = cellWidth() / 2
       const [left, top, right, bottom] = [
         Math.min(box.left, ...marks.map(({ x }) => x - reach)), Math.min(box.top, ...marks.map(({ y }) => y - reach)),
         Math.max(box.right, ...marks.map(({ x }) => x + reach)), Math.max(box.bottom, ...marks.map(({ y }) => y + reach))
       ]
       return Math.max(0, Math.min(left, top, width - right, height - bottom) - croppedPx)
+    },
+
+    // The box, in viewport px, each X on the thick frame is drawn in.
+    getFrameCrosses () {
+      const frame = ringFrame()
+      const reach = (CROSS_ARM_CELLS * pu.size + lineGrowth()) * Math.SQRT1_2 + CROSS_BLUR_PX
+      return (frame ? marksOnFrame(frame).crosses : []).map(({ x, y }) => inViewport({ left: x - reach, top: y - reach, right: x + reach, bottom: y + reach }))
     },
 
     // The rows and columns the board marks, as `getGridAxes` gives them, each once: those the selection touches in a tool that
