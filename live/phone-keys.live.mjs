@@ -1,14 +1,14 @@
 // The phone page's keypad and pinned modes, by touch. Live, since Node lays out no page, holds no finger down and opens no second page on
 // what the first one saved.
 import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { before, describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, DESK_SIZE } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, modes, MODES, openModes, openPhoneOnBoard, phoneLink, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
-/* global engine */
+/* global engine, Puzzle, pu */
 
 const browser = useBrowser()
 const open = (t, names, options) => openModes(t, browser(), names, options)
@@ -201,7 +201,7 @@ describe('a second tap on the mode in use', () => {
   it('opens the colours of Digits, and choosing one brings the keys back with the strip in that colour', async (t) => {
     const page = await open(t, ['Digits', 'Shade'])
     await pick(page, 'Digits')
-    const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node).backgroundColor, node.classList.contains('is-open')])
+    const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node.querySelector('.ph-colour')).backgroundColor, node.classList.contains('is-open')])
     await mode(page, 'Digits').tap()
     await settleTo(() => spoken(page, 'Digits'), 'Digits, tap for the keys')
     assert.equal((await strip())[1], true, 'the arrow is turned')
@@ -375,6 +375,46 @@ describe('a tool in use that is not pinned', () => {
     await settleTo(() => page.evaluate(() => window.pinList.list.length), 3)
     await pick(page, names[0])
     assert.deepEqual(await modeNames(page), [...names.slice(0, 2), names[8]])
+  })
+})
+
+describe('with no pins, the modes', () => {
+  const openChecking = (t, checks, pins = []) => openPhoneOnBoard(t, browser(), linkOf.get(checks.join()), {
+    setup: (context) => context.addInitScript((stored) => localStorage.setItem('chinstrap.pins-last', stored), JSON.stringify({ pins: pins.map(toolOf), colours: {} }))
+  })
+  const linkOf = new Map()
+  const CHECKS = [
+    [['sol_loopedge_exact'], ['Edges']],
+    [['sol_or_loopline', 'sol_or_number'], ['Line', 'Digits', 'Number']],
+    [['sol_surface', 'sol_star', 'sol_ignoreborder'], ['Shade', 'Stars']],
+    [[], []]
+  ]
+  before(async () => {
+    for (const [checks] of CHECKS) linkOf.set(checks.join(), await phoneLink(browser(), { checks }))
+  })
+
+  it('are the tools that draw what the answer check compares, and the tool in use', async (t) => {
+    for (const [checks, names] of CHECKS) {
+      const page = await openChecking(t, checks)
+      await page.evaluate(() => engine.setTool({ mode: 'special', submode: 'thermo' }))
+      await settleTo(async () => (await modeNames(page)).toSorted(), [...names, 'Thermo'].toSorted(), checks.join())
+    }
+  })
+
+  it('are no guess once a mode is pinned', async (t) => {
+    const page = await openChecking(t, ['sol_loopedge_exact'], ['Shade'])
+    await useTool(page, 'Shade')
+    await settleTo(() => modeNames(page), ['Shade'])
+  })
+
+  it('have a tool for every layer an answer check can compare', async (t) => {
+    const page = await openChecking(t, ['sol_loopedge_exact'])
+    const missing = await page.evaluate(() => Puzzle.ANSWER_CHECK_BOXES.filter((id) => !id.includes('ignore')).filter((id) => {
+      pu.answer_check = new Set([id])
+      engine.setTool({ mode: 'special', submode: 'thermo' })
+      return !window.modeColumn.answerTools(engine.listTools()).length
+    }))
+    assert.deepEqual(missing, [])
   })
 })
 

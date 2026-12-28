@@ -1,20 +1,42 @@
-// The first pins beside the keypad, in one column or two, the edge line where the puzzle's answer is drawn with it, and the tool in use where it is none of them. A tap picks one, a tap on the
+// The first pins beside the keypad, in one column or two, or with no pins the tools its answer check calls for, and the tool in use where it is none of them. A tap picks one, a tap on the
 // one in use opens or closes its choices in the keypad, and a hold shows its names and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, undoBar } = window.uiKit
-  const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
+  const { findTool, toolKey, toolCall, toolRef, toolOfKey } = window.toolGuide
   const { createFollower } = window.pinList
   const { styleSample } = window.stylePictures
   const { toolPicture, toolName, penpaName, wrappingName } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
-  const EDGE_LINE = { mode: 'lineE', submode: '1' }
+  // For each layer an answer check compares, the tools that draw its marks. Digits writes one figure in a cell, Number more.
+  const ANSWER_TOOLS = {
+    surface: ['surface/'],
+    number: ['sudoku/1', 'number/1'],
+    loopline: ['line/1'],
+    loopedge: ['lineE/1'],
+    wall: ['wall/'],
+    square: ['symbol/square_LL'],
+    circle: ['combi/blwh'],
+    tri: ['combi/shaka'],
+    arrow: ['combi/arrowS'],
+    math: ['combi/magnets'],
+    battleship: ['combi/battleship'],
+    tent: ['combi/tents'],
+    star: ['combi/star'],
+    akari: ['combi/akari'],
+    mine: ['combi/mines']
+  }
   const { HOLD_MS, DRAG_START_PX } = window.boardTouch
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
+
+  // A layer or a tool this grid has no use for is left out.
+  function answerTools (tools) {
+    return engine.getCheckedLayers().flatMap((layer) => ANSWER_TOOLS[layer] ?? []).map(toolOfKey).filter((tool) => findTool(tools, tool))
+  }
 
   function createModeColumn (tools, pins, keypad) {
     const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
@@ -147,13 +169,8 @@
       if (removed) {
         places.splice(removed.at, 0, removed.pin)
       }
-      const shown = places.slice(0, PLACES)
-      const isShown = (tool) => shown.some((place) => toolKey(place) === toolKey(tool))
-      const edgeLine = findTool(tools, EDGE_LINE)
-      if (edgeLine && shown.length < PLACES && !isShown(edgeLine) && engine.checksEdgeLines()) {
-        shown.push(toolRef(edgeLine))
-      }
-      if (findTool(tools, current) && !isShown(current)) {
+      const shown = (places.length ? places : answerTools(tools)).slice(0, PLACES)
+      if (findTool(tools, current) && !shown.some((place) => toolKey(place) === toolKey(current))) {
         shown[Math.min(shown.length, PLACES - 1)] = toolRef(current)
       }
       const removedKey = removed && toolKey(removed.pin)
@@ -171,5 +188,5 @@
     return { node, draw }
   }
 
-  window.modeColumn = { createModeColumn, PLACES }
+  window.modeColumn = { createModeColumn, answerTools, PLACES }
 })()

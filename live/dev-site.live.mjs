@@ -136,6 +136,17 @@ describe('the dev mark', () => {
     assert.equal(y + height, page.viewportSize().height)
   })
 
+  it('collapses on the phone page to a chip clear of the bar, on a phone that keeps room under it for itself', async (t) => {
+    const { open } = await openSite(t)
+    const page = await open(`${DEV}phone.html${AKARI_SOLVE}`)
+    await page.evaluate(() => window.phoneReady)
+    await page.addStyleTag({ content: ':root { --ph-safe-bottom: 24px !important; }' })
+    await page.getByRole('button', { name: 'Hide the dev strip' }).click()
+    const box = await page.locator('.dev-chip').boundingBox()
+    const bar = await page.locator('.ph-bar').boundingBox()
+    assert.ok(box.y + box.height <= bar.y, `the chip ends at ${box.y + box.height}, the bar starts at ${bar.y}`)
+  })
+
   it('collapses to a corner chip that outlasts a reload, and the chip brings the strip back', async (t) => {
     const { open } = await openSite(t)
     const page = await openSolve(open, DEV)

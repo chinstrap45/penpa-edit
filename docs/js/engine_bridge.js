@@ -2112,10 +2112,12 @@
       return link.slice(link.indexOf('#'))
     },
 
-    // Whether the puzzle's answer check compares lines drawn on edges, so the solver needs an edge tool.
-    checksEdgeLines () {
+    // The layers the puzzle's answer check compares (`loopedge`, `number`, ...), as Penpa+'s boxes name them, whether One answer or
+    // Several and exact or not; none with no answer check.
+    getCheckedLayers () {
       boardCanvas()
-      return ['sol_loopedge_exact', 'sol_loopedge', 'sol_or_loopedge_exact', 'sol_or_loopedge'].some((id) => pu.answer_check.has(id))
+      const layers = Puzzle.ANSWER_CHECK_BOXES.filter((id) => pu.answer_check.has(id)).map((id) => id.replace(/^sol_(or_)?/, '').replace(/_exact$/, ''))
+      return [...new Set(layers)]
     },
 
     // `ticked` is the id of each ticked box, as Penpa+'s answer check table names them (`sol_*` for One answer, `sol_or_*` for Several
