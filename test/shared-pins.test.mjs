@@ -120,9 +120,9 @@ describe('a page with no desk', () => {
       const names = (title) => presetGroups().find((group) => group.title === title).presets.map((preset) => preset.name)
       const stored = () => JSON.parse(localStorage.getItem(key)).settings
       const seen = { favourites: names('Favourites'), yours: names('Your presets') }
-      const undoReplace = savePreset('First', [WALL])
+      const { putBack } = savePreset('First', [WALL])
       seen.replaced = stored().pinPresets
-      undoReplace()
+      putBack()
       seen.unreplaced = stored().pinPresets
       const undoDelete = deletePreset('Second')
       seen.deleted = stored()
@@ -138,7 +138,7 @@ describe('a page with no desk', () => {
       unreplaced: [first, second],
       deleted: { pinPresets: [first], pinPresetStars: ['built-in:Akari'] },
       restored: settings,
-      newName: null
+      newName: { putBack: null }
     })
   })
 

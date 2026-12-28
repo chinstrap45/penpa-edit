@@ -36,11 +36,29 @@
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
   const savedPresets = () => readSetting('pinPresets', isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
-  const writePresets = (presets) => settingsStore.set('pinPresets', presets.length ? presets : undefined)
+  let tellWrite = () => {}
+  // `listener(isStored)` after each write, refused or not.
+  const onWrite = (listener) => { tellWrite = listener }
+  // One write for the settings it takes, so a refusal leaves all of them as they were.
+  function write (settings) {
+    const store = settingsStore.read()
+    Object.assign(store.settings, settings)
+    try {
+      settingsStore.write(store)
+    } catch (err) {
+      if (!(err instanceof DOMException)) {
+        throw err
+      }
+      console.warn('presets could not be saved:', err)
+      tellWrite(false)
+      return false
+    }
+    tellWrite(true)
+    return true
+  }
   // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
   const starredKeys = () => readSetting('pinPresetStars', isListOf((key) => typeof key === 'string'), [], 'favourites')
     .filter((key) => !key.startsWith(BUILT_IN_PREFIX) || BUILT_IN.some(([, name]) => builtInKey(name) === key))
-  const writeStars = (keys) => settingsStore.set('pinPresetStars', keys)
   const BUILT_IN_PREFIX = 'built-in:'
   const builtInKey = (name) => `${BUILT_IN_PREFIX}${name}`
   const savedKey = (name) => `saved:${name}`
@@ -56,7 +74,7 @@
 
   function toggleStar ({ key }) {
     const starred = starredKeys()
-    writeStars(starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key])
+    write({ pinPresetStars: starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key] })
   }
 
   // Each preset is in one group: a favourite leaves its own. A group may hold none.
@@ -80,18 +98,20 @@
     }
   }
 
-  function restoreSaved (preset, index) {
+  function savedWith (preset, index) {
     const others = savedPresets().filter((p) => p.name !== preset.name)
     others.splice(index, 0, preset)
-    writePresets(others)
+    return others
   }
 
-  // Returns the function that puts back the preset of that name it replaced, or null when there was none.
+  // Null when refused. `putBack` restores the preset of that name it replaced, and is null when there was none.
   function savePreset (name, tools) {
     const all = savedPresets()
     const index = all.findIndex((p) => p.name === name)
-    writePresets([...all.filter((p) => p.name !== name), { name, tools }])
-    return index < 0 ? null : () => restoreSaved(all[index], index)
+    if (!write({ pinPresets: [...all.filter((p) => p.name !== name), { name, tools }] })) {
+      return null
+    }
+    return { putBack: index < 0 ? null : () => write({ pinPresets: savedWith(all[index], index) }) }
   }
 
   // Returns the function that puts the preset back, its star with it.
@@ -100,15 +120,12 @@
     const index = all.findIndex((p) => p.name === name)
     const key = savedKey(name)
     const starred = starredKeys()
-    writePresets(all.filter((p) => p.name !== name))
-    writeStars(starred.filter((k) => k !== key))
-    return () => {
-      restoreSaved(all[index], index)
-      if (starred.includes(key)) {
-        writeStars([...starredKeys(), key])
-      }
+    const others = all.filter((p) => p.name !== name)
+    if (!write({ pinPresets: others.length ? others : undefined, pinPresetStars: starred.filter((k) => k !== key) })) {
+      return null
     }
+    return () => write({ pinPresets: savedWith(all[index], index), ...(starred.includes(key) && { pinPresetStars: [...starredKeys(), key] }) })
   }
 
-  window.presetList = { BUILT_IN, presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar }
+  window.presetList = { BUILT_IN, presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite }
 })()

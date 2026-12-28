@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, refuseStorageInPage, savedSetting, SETTINGS_KEY, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
@@ -300,6 +300,50 @@ describe('Presets', () => {
     await settleTo(() => pinLabels(desktop), ['Akari', 'Surface'])
     await choosePreset(desktop, 'Mine')
     await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Wall'])
+  })
+
+  it('says a refused save, star or delete is not saved, in the sheet, and lists what is stored', async (t) => {
+    const page = await openTools(t, ['Digits', 'Wall'])
+    await button(page, 'Presets').tap()
+    const name = sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' })
+    await name.fill('Mine')
+    await inSheet(page, 'Save').tap()
+    const stored = () => Promise.all([savedSetting(page, 'pinPresets'), savedSetting(page, 'pinPresetStars')])
+    const inGroup = (title) => sheet(page, 'Presets').getByRole('region', { name: title }).locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
+    await settleTo(() => inGroup('Your presets'), ['Mine'])
+    const before = await stored()
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
+
+    const note = sheet(page, 'Presets').getByRole('alert')
+    const refused = async (what) => {
+      await note.getByText('Your presets are not being saved in this browser: its storage is full or blocked.').waitFor()
+      assert.deepEqual(await stored(), before, `${what}: storage is unchanged`)
+      assert.deepEqual(await inGroup('Your presets'), ['Mine'], `${what}: the list is unchanged`)
+      await note.evaluate((node) => node.remove())
+    }
+
+    await name.fill('New')
+    await inSheet(page, 'Save').tap()
+    await refused('save')
+    assert.equal(await name.inputValue(), 'New', 'the name is kept to try again')
+    await inSheet(page, 'Favourite Mine').tap()
+    await refused('star')
+    await inSheet(page, 'Delete preset Mine').tap()
+    await refused('delete')
+    assert.equal(await inSheet(page, 'Undo delete of Mine').count(), 0)
+  })
+
+  it('takes the refusal note down once a later save is stored', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await button(page, 'Presets').tap()
+    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY, until: 'once' })
+    await sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' }).fill('Mine')
+    await inSheet(page, 'Save').tap()
+    const note = sheet(page, 'Presets').getByRole('alert')
+    await note.waitFor()
+    await inSheet(page, 'Save').tap()
+    await note.waitFor({ state: 'detached' })
+    assert.equal(await inSheet(page, 'Undo save of Mine').count(), 1)
   })
 
   it('undoes a save over one of the same name', async (t) => {

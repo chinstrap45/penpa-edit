@@ -4,7 +4,7 @@
 
   const { el, undoBar, icon16, STAR_PATH, TRASH_PATH } = window.uiKit
   const { iconKey } = window.phoneRows
-  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
+  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
   const { findTool } = window.toolGuide
   const { toolPicture } = window.toolPictures
 
@@ -32,6 +32,9 @@
       })
       const remove = () => iconKey(icon16(TRASH_PATH), { 'aria-label': `Delete preset ${name}` }, () => {
         const undoDelete = deletePreset(name)
+        if (!undoDelete) {
+          return
+        }
         draw()
         offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
           undoDelete()
@@ -54,13 +57,17 @@
     form.addEventListener('submit', (e) => {
       e.preventDefault()
       const name = field.value.trim()
-      const undoReplace = savePreset(name, pins.snapshot())
-      const undoSave = undoReplace ?? (() => deletePreset(name))
+      const saved = savePreset(name, pins.snapshot())
+      // Refused: the field keeps its name, to try again.
+      if (!saved) {
+        return
+      }
+      const undoSave = saved.putBack ?? (() => deletePreset(name))
       field.value = ''
       field.blur()
       showSavable()
       draw()
-      offer.show(`${undoReplace ? 'Replaced' : 'Saved'} “${name}”.`, `Undo save of ${name}`, () => {
+      offer.show(`${saved.putBack ? 'Replaced' : 'Saved'} “${name}”.`, `Undo save of ${name}`, () => {
         undoSave()
         draw()
       })
@@ -68,7 +75,16 @@
 
     showSavable()
     draw()
-    window.phoneSheet.open('Presets', [form, list, el('div', { class: 'ph-offer' }, [offer.node])])
+    // At the sheet's foot, which stays in sight: the sheet hides the page's own note.
+    const foot = el('div', { class: 'ph-offer' }, [offer.node])
+    onWrite((isStored) => {
+      // A new node at each refusal, so each one is announced.
+      foot.querySelector('[role=alert]')?.remove()
+      if (!isStored) {
+        foot.prepend(el('p', { class: 'ph-sheet-note', role: 'alert' }, ['Your presets are not being saved in this browser: its storage is full or blocked.']))
+      }
+    })
+    window.phoneSheet.open('Presets', [form, list, foot])
   }
 
   window.presetSheet = { openPresets }
