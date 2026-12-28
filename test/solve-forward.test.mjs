@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import vm from 'node:vm'
 import { readPenpaLink } from '../live/penpa-link.mjs'
 
 const link = readPenpaLink()
@@ -152,5 +153,28 @@ describe('the link origin, `o` (#828)', () => {
     const hash = link.withOrigin('https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=1,1', origin)
     assert.equal(hash, 'https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=2,3')
     assert.deepEqual(originOf(hash.slice(hash.indexOf('?'))), origin)
+  })
+})
+
+describe('the empty query `openHere` leaves (#1205)', () => {
+  const script = readFileSync(new URL('../docs/js/solve_forward.js', import.meta.url), 'utf8')
+  const PATH = '/penpa-edit/solve.html'
+  // The addresses the script replaces its own with, as it loads at `rest` after the path.
+  function replacedOnLoad (rest) {
+    const url = new URL(`https://x.test${PATH}${rest}`)
+    const location = { href: url.href, search: url.search, pathname: url.pathname, hash: url.hash }
+    const replaced = []
+    vm.runInNewContext(script, { URL, location, window: { location }, history: { replaceState: (state, title, address) => replaced.push(address) } })
+    return replaced
+  }
+
+  it('is dropped', () => {
+    assert.deepEqual(replacedOnLoad('?#m=solve&p=abc'), [`${PATH}#m=solve&p=abc`])
+  })
+
+  it('is not a query that ends in `?`, which stays with its puzzle', () => {
+    for (const rest of ['?m=solve&p=abc?', '?m=solve&p=abc&utm=x?', '??', '?m=solve&p=abc?#m=edit']) {
+      assert.deepEqual(replacedOnLoad(rest), [], rest)
+    }
   })
 })

@@ -4,11 +4,6 @@
 
   const { DIALOG, el, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
 
-  function openData (data) {
-    history.pushState(null, '', location.pathname + data)
-    location.reload()
-  }
-
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
     const section = el('section', { class: 'ui-unsolved', 'aria-labelledby': 'unsolved-heading', hidden: '' })
@@ -23,7 +18,7 @@
       author: puzzle.author,
       changed: puzzle.changed,
       thumbnail: () => unsolved.thumbnail(puzzle.hash),
-      onOpen: () => openData(puzzle.data),
+      onOpen: () => window.penpaLink.openHere(puzzle.data),
       onDelete: async (name) => {
         try {
           const putBack = await unsolved.remove(puzzle.hash)
@@ -174,8 +169,7 @@
       error.textContent = engine.notALinkMessage
       error.hidden = data !== null
       if (data !== null) {
-        // A broken query would be read before the new `#` data, so the query goes.
-        openData(data)
+        window.penpaLink.openHere(data)
       }
     })
     const column = el('div', { class: 'ui-paste-column' }, [form])

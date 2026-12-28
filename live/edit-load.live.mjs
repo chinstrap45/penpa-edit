@@ -54,6 +54,15 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
   })
 
+  it('keeps the address of the open puzzle when the setter stays at the browser\'s leave prompt', async () => {
+    const otherLink = await editLinkWithGiven(6)
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    const address = page.url()
+    await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${otherLink}`)
+    await settleTo(() => opened.dialogs.length, 1, 'the browser asked')
+    assert.equal(page.url(), address)
+  })
+
   // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), but its Load URL cannot read one, so the board is checked against the link's.
   it('opens a Penpa+ link with no m as a new entry, in Edit mode', async () => {
     await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${NO_M_LINK}`)
