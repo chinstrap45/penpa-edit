@@ -244,6 +244,7 @@ class Puzzle {
     this.rect_surface_draw = false
     this.select_remove = false
     this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
+    this.last_picked = null // caneff: the point a finger was last on while it picks
     this.surface_remove = false
     this.corner_table = [] // Table for quick lookup for cage drawing. First coordinate is cell, second is vertex
     this.types = [[0], [1], [2, 3, 4], [6], [5]] // In order: cells, vertices, edges, corners, compass
@@ -1133,6 +1134,9 @@ class Puzzle {
     this.cursolS = translate_fn(this.cursolS)
     if (this.last_press !== null) {
       this.last_press = translate_fn(this.last_press)
+    }
+    if (this.last_picked !== null) {
+      this.last_picked = translate_fn(this.last_picked)
     }
     this.freelinecircle_g[0] = translate_fn(this.freelinecircle_g[0])
     this.freelinecircle_g[1] = translate_fn(this.freelinecircle_g[1])
@@ -3798,10 +3802,10 @@ class Puzzle {
       const { command_undo, command_redo, command_replay } = this[layer]
       return { layer, undo: command_undo.size(), redo: command_redo, replay: command_replay.size() }
     })
-    const { cursol, cursolS, last_press, drawing, picks_cells } = this
+    const { cursol, cursolS, last_press, drawing, picks_cells, last_picked } = this
     // An open polygon takes a tap's corner with no undo entry.
     const polygon = drawing && this[this.mode.qa].polygon.at(-1)?.slice()
-    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells }, at: null }
+    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells, last_picked }, at: null }
   }
 
   // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Surface has the chosen
@@ -3819,6 +3823,7 @@ class Puzzle {
     this.mouse_click = 0
     this.mouse_click_last = 1
     this.before_finger.at = [x, y, num]
+    if (this.picks_cells) { this.last_picked = num }
     this.from_finger = true
     try {
       this.mouseevent(x, y, num, this.picks_cells)

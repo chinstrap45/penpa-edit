@@ -2784,6 +2784,26 @@
       return pu.picks_cells
     },
 
+    // While picking, how many are picked and the box, in viewport px, of the cell a finger was last on, whether that press added it
+    // or took it out; null while not.
+    getPicked () {
+      const canvas = boardCanvas()
+      if (!pu.picks_cells) {
+        return null
+      }
+      const origin = canvas.getBoundingClientRect()
+      const point = pu.point[pu.last_picked]
+      const reach = cellWidth() / 2
+      // An edge can be picked too, in a puzzle that has them on, and has no box of its own.
+      const { left, top, right, bottom } = point.type === 0
+        ? cellBox(pu.last_picked)
+        : { left: point.x - reach, top: point.y - reach, right: point.x + reach, bottom: point.y + reach }
+      return {
+        count: pu.selection.length,
+        last: { left: origin.left + left, top: origin.top + top, right: origin.left + right, bottom: origin.top + bottom }
+      }
+    },
+
     canPickCells () {
       boardCanvas()
       return selectsManyCells()

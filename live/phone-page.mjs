@@ -73,13 +73,23 @@ export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
   return { x: columns[c], y: rows[r] }
 }, [row, column])
 
-export const isPicking = (page) => place(page, 'Done').isVisible()
+// The check over the grid that ends picking.
+export const pickingCheck = (page) => page.getByRole('button', { name: /^Done, \d+ cells? picked$/ })
+export const isPicking = (page) => pickingCheck(page).isVisible()
 
 // A finger held on a cell until picking starts, and lifted.
 export async function hold (page, touch, row, column) {
   await touch('touchStart', await centreOfCell(page, row, column))
   await settleTo(() => isPicking(page), true)
   await touch('touchEnd')
+}
+
+export async function switchNumbers (page) {
+  await place(page, 'Menu').tap()
+  await sheet(page, 'Menu').getByRole('switch', { name: 'Row and column numbers' }).tap()
+  await page.keyboard.press('Escape')
+  await settleTo(() => sheetCount(page), 0)
+  await afterChange(page)
 }
 
 export const waitForTheme = (page, isDark) => settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), isDark)
