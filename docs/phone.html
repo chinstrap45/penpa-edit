@@ -170,8 +170,8 @@
           // solve (`l=solvedup`, load() in general.js).
           const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
-          // A replay link is a solve link with the replay in `r`; only upstream's site has a player.
-          const isReplayLink = (data) => param(data, 'r') !== undefined
+          // By load()'s own test in general.js. The fork has no replay player, and upstream's site has one.
+          const isReplayLink = (data) => Boolean(param(data, 'r')) && !param(data, 'r').includes('penpaerror')
           const isSolveLink = (data) => param(data, 'p') !== undefined && !isEditLink(data) && !isReplayLink(data)
 
           // The page of ours a link opens on: edit.html for an edit link, solve.html for any other (none: its Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file the page loads.
@@ -246,15 +246,14 @@
 
         const isTouchFirst = () => matchMedia('(pointer: coarse)').matches
 
-        // The phones the phone page is open to, by user agent: a tablet's has no `Mobile`. For iPhones, add /iPhone/ on Chris's word (#1143).
-        const PHONE_PAGE_AGENTS = [/Android.*Mobile/]
+        // The phones the phone page is open to: a tablet's user agent has no `Mobile`. For iPhones, make it /Android.*Mobile|iPhone/ on Chris's word (#1143).
+        const PHONE_PAGE_AGENT = /Android.*Mobile/
 
-        const opensOnPhonePage = (data) => PHONE_PAGE_AGENTS.some((agent) => agent.test(navigator.userAgent)) &&
+        const opensOnPhonePage = (data) => PHONE_PAGE_AGENT.test(navigator.userAgent) &&
           window.penpaLink.isSolveLink(data) && !window.penpaLink.isMarked(data)
 
-        // A touch-first screen (a phone or tablet, not a narrow desktop window) leaves the desktop pages: a solve link on a phone in
-        // PHONE_PAGE_AGENTS for the phone page, anything else for upstream's page, marked. By location.replace, so Back does not return here. A page
-        // over file:// stays, and so does one in a frame (the Review page frames solve.html and edit.html).
+        // The desktop pages are not made for a touch-first screen (a phone or tablet, not a narrow desktop window). By location.replace, so Back does
+        // not return here. The Review page frames solve.html and edit.html, so a framed page stays.
         // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
         function forwardPhone () {
           if (location.protocol === 'file:' || window.self !== window.top || !isTouchFirst()) {

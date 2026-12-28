@@ -175,7 +175,7 @@ describe('where a page sends a touch-first screen', () => {
 
   for (const name of ['androidPhone', 'androidFirefoxPhone']) {
     it(`is the phone page for a solve link on ${name}`, () => {
-      for (const data of [SOLVE, '?m=solve&p=a+b', '?fbclid=1#m=solve&p=abc', '#m=edit&p=abc&l=solvedup']) {
+      for (const data of [SOLVE, '?m=solve&p=a+b', '?fbclid=1#m=solve&p=abc', '#m=edit&p=abc&l=solvedup', `${SOLVE}&r=`, `${SOLVE}&q=1&r=penpaerror-replayisblank`]) {
         assert.equal(leavesFor(data, USER_AGENTS[name]), `phone.html${data}`)
       }
     })

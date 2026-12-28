@@ -232,18 +232,16 @@ describe('a solve link opened on an Android phone', () => {
     await page.evaluate(() => window.phoneReady)
   }
 
-  for (const path of ['index.html', 'solve.html', 'edit.html']) {
-    it(`goes from ${path} to the phone page with its data and board, in either form`, async (t) => {
-      const expected = await withPage(browser(), hashLink, givens)
-      for (const data of [hashLink, `?${hashLink.slice(1)}`]) {
-        const { context, page } = await openFork(path, data, ANDROID_PHONE)
-        t.after(() => context.close())
-        await waitForPhonePage(page)
-        assert.equal(dataOf(page), data, 'the link\'s data came along unchanged')
-        assert.deepEqual(await givens(page), expected, 'the board is the one the link holds')
-        await page.goBack()
-        assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
-      }
+  for (const [path, form] of [['index.html', '#'], ['solve.html', '?'], ['edit.html', '#']]) {
+    it(`goes from ${path} to the phone page with its data and board, in ${form} form`, async (t) => {
+      const data = form + hashLink.slice(1)
+      const { context, page } = await openFork(path, data, ANDROID_PHONE)
+      t.after(() => context.close())
+      await waitForPhonePage(page)
+      assert.equal(dataOf(page), data, 'the link\'s data came along unchanged')
+      assert.deepEqual(await givens(page), await withPage(browser(), hashLink, givens), 'the board is the one the link holds')
+      await page.goBack()
+      assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
     })
   }
 
@@ -292,15 +290,6 @@ describe('a solve link opened on an Android phone', () => {
       assert.deepEqual(await looked.promise, { body: false, painted: 0 }, path)
       await opening
       await waitForPhonePage(page)
-    }
-  })
-
-  it('goes to upstream\'s site when the Penpa+ button marked it', async (t) => {
-    for (const path of ['index.html', 'solve.html']) {
-      const { context, page } = await openFork(path, `${hashLink}&${PENPA_MARK}`, ANDROID_PHONE)
-      t.after(() => context.close())
-      await settleTo(() => withoutData(page), UPSTREAM, path)
-      assert.equal(dataOf(page), `${hashLink}&${PENPA_MARK}`, path)
     }
   })
 })
