@@ -7,7 +7,7 @@ import { afterChange, shadedCellIndices, useBrowser } from './page.mjs'
 import { cellSize as cell, centreOfCell, openPhoneToTouch, pinch, place, shade, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
-/* global engine */
+/* global engine, pu */
 
 const browser = useBrowser()
 
@@ -82,6 +82,37 @@ describe('one finger on the phone page', () => {
     await page.touchscreen.tap(20, y)
     await tapCell(page, 5, 5)
     await settleTo(() => shadedCellIndices(page), [55])
+  })
+})
+
+describe('a tap on the phone page', () => {
+  it('puts the × of Line + edge × on the nearest edge from near a cell\'s centre, and takes it away again', async (t) => {
+    const { page } = await open(t, { size: 9 })
+    await setTool(page, { mode: 'combi', submode: 'linex' })
+    const { x, y } = await centreOfCell(page, 4, 4)
+    const nearCentre = async () => {
+      await page.touchscreen.tap(x + 5, y + 2)
+      await afterChange(page)
+      return page.evaluate(() => Object.entries(pu.pu_a.line).map(([edge, mark]) => [pu.point[edge].neighbor.map((cell) => pu.point[cell].x), mark]))
+    }
+    const { columns, left } = await page.evaluate(() => ({ ...engine.getGridAxes(), left: engine.getCanvasBox().left }))
+    const marked = (await nearCentre()).map(([cells, mark]) => [cells.map((at) => Math.round(at + left)), mark])
+    assert.deepEqual(marked, [[[4, 5].map((column) => Math.round(columns[column])), 98]])
+    assert.deepEqual(await nearCentre(), [])
+  })
+
+  it('marks no cell outside the frame with Shade + line', async (t) => {
+    const { page } = await open(t, { size: 9 })
+    const shaded = await page.evaluate(() => {
+      engine.setTool({ mode: 'combi', submode: 'yajilin' })
+      engine.pickMark('combo')
+      const { rows, columns } = engine.getGridAxes()
+      return [-1, 0].map((column) => {
+        engine.tapBoard({ x: columns[0] + column * engine.getState().cellSize, y: rows[4] })
+        return Object.keys(pu.pu_a.surface).length
+      })
+    })
+    assert.deepEqual(shaded, [0, 1], 'and the cell inside it')
   })
 })
 
