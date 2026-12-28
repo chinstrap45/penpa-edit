@@ -97,7 +97,7 @@ export const MODES = {
   Shade: 'surface/',
   'Line ×': 'combi/linex',
   Number: 'number/1',
-  'Star shapes': 'symbol/star',
+  Star: 'symbol/star',
   Thermo: 'special/thermo',
   Wall: 'wall/',
   Colours: 'multicolor/'

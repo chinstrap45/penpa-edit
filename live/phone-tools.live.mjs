@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, refuseStorageInPage, savedSetting, SETTINGS_KEY, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { boardLink, centreOfCell, key, layoutInPage, mode, modeNames, modes, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -211,7 +211,7 @@ async function namesInPage (pinsAtOnce) {
 describe('a tool\'s name', () => {
   it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async (t) => {
     const page = await openTools(t, ['Number'])
-    // Number is in use, so its key's label says what a second tap opens. One place is left for it.
+    // Number is in use: it takes the eighth place, and its label says what a second tap opens.
     const tools = await page.evaluate(namesInPage, 7)
     assert.equal(tools.length, await page.evaluate(() => engine.listTools().length))
     const names = tools.map(({ names }) => names.map((name) => name.split(', tap for ')[0]))
@@ -219,6 +219,13 @@ describe('a tool\'s name', () => {
     const first = names.map(([name]) => name)
     assert.deepEqual(first.filter((name, i) => first.indexOf(name) !== i), [], 'the same name twice')
     assert.deepEqual(tools.filter(({ hasRoom }) => !hasRoom).map(({ key }) => key), [], 'no room on the key')
+  })
+
+  it('has room on the key of Shade + line in use too, whose strip leaves the least for two lines', async (t) => {
+    const page = await openModes(t, browser(), ['Shade + line'])
+    await modes(page).locator('.ph-strip').waitFor()
+    const { nameless, cutNames, pictureless } = await page.evaluate(layoutInPage)
+    assert.deepEqual({ nameless, cutNames, pictureless }, { nameless: [], cutNames: [], pictureless: [] })
   })
 })
 
@@ -250,7 +257,7 @@ describe('the groups', () => {
 describe('the search', () => {
   it('finds a tool by our name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const first = { 'corner marks': 'Corner', Surface: 'Shade', cage: 'Cage', candidates: 'Candidates', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
+    const first = { 'corner marks': 'Corner', Surface: 'Shade', cage: 'Cage', candidates: 'Notes', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)

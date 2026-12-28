@@ -97,8 +97,8 @@ describe('the keypad', () => {
   })
 
   it('has a shape\'s versions in its squares, places the one chosen and erases it', async (t) => {
-    const page = await open(t, ['Star shapes'])
-    await pick(page, 'Star shapes')
+    const page = await open(t, ['Star'])
+    await pick(page, 'Star')
     await key(page, 'Version 2').tap()
     await settleTo(() => key(page, 'Version 2').getAttribute('aria-pressed'), 'true')
     await tapCell(page, 1, 1)
@@ -187,9 +187,9 @@ describe('the marks of a combined tool', () => {
 
 describe('a second tap on the mode in use', () => {
   it('is shown and spoken on a mode with choices only', async (t) => {
-    const page = await open(t, ['Digits', 'Number', 'Shade', 'Line ×', 'Star shapes'])
+    const page = await open(t, ['Digits', 'Number', 'Shade', 'Line ×', 'Star'])
     const strips = () => modes(page).locator('.ph-strip').count()
-    const WORDS = { Digits: ', tap for colour', Number: ', tap for style and orientation', Shade: '', 'Line ×': '', 'Star shapes': ', tap for style' }
+    const WORDS = { Digits: ', tap for colour', Number: ', tap for style and orientation', Shade: '', 'Line ×': '', Star: ', tap for style' }
     for (const [name, words] of Object.entries(WORDS)) {
       await pick(page, name)
       await settleTo(() => spoken(page, name), name + words)
@@ -277,7 +277,7 @@ describe('the keys and modes', () => {
 })
 
 describe('a held mode', () => {
-  it('shows its name, Penpa+'s and Unpin, and stays unpicked', async (t) => {
+  it('shows its name, Penpa+\'s and Unpin, and stays unpicked', async (t) => {
     const page = await open(t, ['Digits', 'Corner'])
     await pick(page, 'Digits')
     await hold(page, 'Corner')
@@ -301,7 +301,7 @@ describe('a held mode', () => {
   })
 
   it('unpins, with an Undo in its own place that covers no key and moves none, and the desktop page has the same pins', async (t) => {
-    const names = ['Digits', 'Corner', 'Shade', 'Wall', 'Star shapes']
+    const names = ['Digits', 'Corner', 'Shade', 'Wall', 'Star']
     const page = await open(t, names, { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
     const before = await page.evaluate(layoutInPage)
@@ -316,7 +316,7 @@ describe('a held mode', () => {
       const { left, top, right, bottom } = node.getBoundingClientRect()
       return { left, top, right, bottom }
     }), gone)
-    assert.deepEqual(await modeNames(page), ['Digits', 'Shade', 'Wall', 'Star shapes'])
+    assert.deepEqual(await modeNames(page), ['Digits', 'Shade', 'Wall', 'Star'])
     await undo.tap()
     await settleTo(() => modeNames(page), names)
     await settleTo(() => undo.count(), 0)
@@ -394,7 +394,7 @@ describe('the pinned modes', () => {
     const page = await open(t, Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') } })
-    await unpin(page, 'Star shapes')
+    await unpin(page, 'Star')
     await page.getByRole('alert').getByText('Your pinned modes are not being saved in this browser.').waitFor()
     await afterChange(page)
     const layout = await page.evaluate(layoutInPage)

@@ -1,14 +1,14 @@
 // The first pins beside the keypad, in one column or two, and the tool in use where it is none of them. A tap picks one, a tap on the
-// one in use opens or closes its choices in the keypad, and a hold shows its full name and Unpin, or Pin.
+// one in use opens or closes its choices in the keypad, and a hold shows Penpa+'s name for it and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, undoBar } = window.uiKit
-  const { findTool, toolKey, toolCall, toolRef, chipTooltip, placeTool } = window.toolGuide
+  const { findTool, toolKey, toolCall, toolRef, chipLabel } = window.toolGuide
   const { createFollower } = window.pinList
   const { inkOn, styleSample } = window.stylePictures
-  const { toolPicture, shortName } = window.toolPictures
+  const { toolPicture, toolName, wrappingName } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
@@ -23,8 +23,11 @@
     let removed = null
     let drawn = ''
 
-    const nameOf = (pin) => placeTool(findTool(tools, pin)).plainName
-    const fullNameOf = (pin) => chipTooltip(findTool(tools, pin), true)
+    const nameOf = (pin) => toolName(findTool(tools, pin))
+    function bothNamesOf (pin) {
+      const label = chipLabel(findTool(tools, pin))
+      return label === nameOf(pin) ? label : `${nameOf(pin)}: ${label}`
+    }
 
     function unpin (pin) {
       const at = pins.indexOf(pin)
@@ -45,7 +48,7 @@
           pins.toggle(pin)
         }
       })
-      window.phoneSheet.open(fullNameOf(pin), [button])
+      window.phoneSheet.open(bothNamesOf(pin), [button])
     }
 
     function onHold (button, act) {
@@ -107,7 +110,7 @@
       const behind = isCurrent ? keypad.choicesBehind() : null
       const tool = findTool(tools, pin)
       const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent), 'aria-label': nameOf(pin) }, [
-        el('span', { class: 'ph-mode-face' }, [toolPicture(tool), el('span', { class: 'ph-mode-name' }, [shortName(tool)])])
+        el('span', { class: 'ph-mode-face' }, [toolPicture(tool), el('span', { class: 'ph-mode-name' }, [wrappingName(tool)])])
       ])
       if (behind) {
         const isOpen = keypad.isChoosing()

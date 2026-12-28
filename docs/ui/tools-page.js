@@ -6,10 +6,10 @@
 
   const { el, undoBar, icon16, CROSS_PATH } = window.uiKit
   const { iconKey } = window.phoneRows
-  const { toolKey, findTool, placeTool, chipLabel, leavesOf, searchTools } = window.toolGuide
+  const { toolKey, findTool, chipLabel, leavesOf, leafNamed, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
   const { openPresets } = window.presetSheet
-  const { toolPicture, groupPicture, tileName } = window.toolPictures
+  const { toolPicture, groupPicture, toolName, wrappingName } = window.toolPictures
 
   // The tools whose pictures a folded group's row shows.
   const PREVIEWS = 4
@@ -22,8 +22,6 @@
   const DOWN_ICON = svg('<path d="M3.5 6L8 10.5 12.5 6"/>')
   const UNPIN_ICON = svg('<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>')
 
-  const nameOf = (tool) => placeTool(tool).plainName
-
   function textKey (text, onPress) {
     const button = el('button', { type: 'button', class: 'ph-text' }, [text])
     button.addEventListener('click', onPress)
@@ -32,13 +30,13 @@
 
   // `groups` is a `toolTree`. `onPick` is called with the tool picked.
   function createToolsPage (groups, pins, onPick) {
-    const leaves = groups.flatMap(leavesOf)
+    const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool)))
     const tools = leaves.map(({ tool }) => tool)
     const offer = undoBar()
     let isEditing = false
     let hasOpened = false
 
-    const offerUnpinned = (tool) => (undo) => offer.show(`Unpinned ${nameOf(tool)}.`, `Undo unpin of ${nameOf(tool)}`, undo)
+    const offerUnpinned = (tool) => (undo) => offer.show(`Unpinned ${toolName(tool)}.`, `Undo unpin of ${toolName(tool)}`, undo)
 
     function toolButton (tool, children, spoken) {
       const button = el('button', { type: 'button', class: 'ph-tool' }, children)
@@ -47,7 +45,7 @@
       function show () {
         button.setAttribute('aria-pressed', String(isEditing ? pins.has(tool) : toolKey(tool) === toolKey(engine.getTool())))
         if (isEditing) {
-          button.setAttribute('aria-label', `Pin ${nameOf(tool)}`)
+          button.setAttribute('aria-label', `Pin ${toolName(tool)}`)
         } else {
           button.setAttribute('aria-label', spoken)
         }
@@ -57,7 +55,7 @@
     }
 
     const nameSpan = (text) => el('span', { class: 'ph-tool-name' }, [text])
-    const tile = (tool, picture) => toolButton(tool, [picture, nameSpan(tileName(tool))], nameOf(tool))
+    const tile = (tool, picture) => toolButton(tool, [picture, nameSpan(wrappingName(tool))], toolName(tool))
 
     const grouped = []
     const allPictures = (tools) => tools.map(toolPicture)
@@ -111,7 +109,7 @@
     function editRow (tool) {
       const key = toolKey(tool)
       if (!editRows.has(key)) {
-        const name = nameOf(tool)
+        const name = toolName(tool)
         const step = (icon, by, word) => {
           const button = iconKey(icon, { 'aria-label': `Move ${name} ${word}` }, () => {
             pins.move(tool, pins.at(pins.indexOf(tool) + by), by < 0)
@@ -164,8 +162,8 @@
     // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
     function resultOf ([{ tool }, { oldName }]) {
       const label = chipLabel(tool)
-      const more = oldName ? `Penpa+: ${oldName}` : label === nameOf(tool) ? null : label
-      return toolButton(tool, [toolPicture(tool), nameSpan(nameOf(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], nameOf(tool))
+      const more = oldName ? `Penpa+: ${oldName}` : label === toolName(tool) ? null : label
+      return toolButton(tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
     }
 
     function drawFound () {
