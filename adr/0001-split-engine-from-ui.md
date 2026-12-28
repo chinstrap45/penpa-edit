@@ -71,5 +71,4 @@ interim step). The engine split follows under the safety net, and the bridge is 
   prototype (#1114) drew the phone layout over the finished desktop page, which showed empty desktop cards for seconds first.
 - **What both pages need is shared, not copied**: where a `docs/ui/` file mixes logic with desktop drawing, the logic moves to
   a file both load.
-- **An Android phone's solve links go to the phone page** (Chris, 2026-12-28, #1143). iPhones still go to upstream's site, as above, until
-  Chris says yes to them. Tablets, edit links, replay links and a page with no link keep going there.
+- **Phones still go to upstream's site**, as above, until Chris says the page is ready (#1143). Tablets and edit links keep going there.
