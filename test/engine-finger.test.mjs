@@ -332,11 +332,14 @@ describe('a finger\'s press taken back', () => {
 })
 
 // Runs in the engine: `steps` with Polygon, each the corner [x, y] one finger taps or the mouse clicks, `takenBack` for a finger taken
-// back (`undoMidway` with Undo pressed before that), `undo` or `redo`. Returns the answer's polygons as corner cells, and `drawing`.
+// back (`undoMidway` with Undo pressed before that), a `hover` of the mouse, a `layer` to go to, `undo` or `redo`. Returns the answer's
+// polygons as corner cells, and `drawing`.
 function usePolygon ({ by, steps }) {
-  pu.mode.qa = 'pu_a'
-  pu.mode_set('special')
-  pu.mode.pu_a.special = ['polygon', '']
+  for (const layer of ['pu_q', 'pu_a']) {
+    pu.mode.qa = layer
+    pu.mode_set('special')
+    pu.mode[layer].special = ['polygon', '']
+  }
   pu.type = pu.type_set()
   const corners = new Map()
   const send = (action, num) => {
@@ -345,12 +348,18 @@ function usePolygon ({ by, steps }) {
     pu.mouse_mode = action
     pu.mouseevent(x, y, num)
   }
-  for (const { corner, takenBack, undoMidway, undo, redo } of steps) {
+  const at = (corner) => {
+    const num = pu.point[pu.conflicts.xy_to_index(...corner)].surround[0]
+    corners.set(num, corner.join(''))
+    return num
+  }
+  for (const { corner, takenBack, undoMidway, hover, layer, undo, redo } of steps) {
     if (undo) pu.undo()
     else if (redo) pu.redo()
+    else if (layer) pu.mode.qa = layer
+    else if (hover) send('move', at(hover))
     else {
-      const num = pu.point[pu.conflicts.xy_to_index(...corner)].surround[0]
-      corners.set(num, corner.join(''))
+      const num = at(corner)
       if (by === 'finger') pu.start_finger()
       else send('move', num)
       send('down_left', num)
@@ -360,6 +369,33 @@ function usePolygon ({ by, steps }) {
     }
   }
   return { polygons: Object.values(pu.pu_a.polygon).map((polygon) => polygon.map((num) => corners.get(num))), drawing: pu.drawing }
+}
+
+// Runs in the engine: a Line drag along a row, with Undo of a closed polygon pressed after its press. Returns the lines drawn.
+function undoPolygonUnderLineDrag () {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('special')
+  pu.mode.pu_a.special = ['polygon', '']
+  pu.type = pu.type_set()
+  const send = (action, num) => {
+    pu.mouse_mode = action
+    pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
+  }
+  const corner = (x, y) => pu.point[pu.conflicts.xy_to_index(x, y)].surround[0]
+  for (const num of [corner(2, 2), corner(5, 2), corner(2, 2)]) {
+    send('move', num)
+    send('down_left', num)
+    send('up', num)
+  }
+  pu.mode_set('line')
+  pu.mode.pu_a.line = ['1', 3]
+  pu.type = pu.type_set()
+  const [first, ...rest] = [2, 3, 4].map((x) => pu.conflicts.xy_to_index(x, 6))
+  send('down_left', first)
+  pu.undo()
+  rest.forEach((num) => send('move', num))
+  send('up', rest.at(-1))
+  return Object.keys(pu.pu_a.line).length
 }
 
 describe('a press on Polygon after undo or redo took the open polygon', () => {
@@ -373,9 +409,10 @@ describe('a press on Polygon after undo or redo took the open polygon', () => {
       assert.deepEqual(draw(by, [a, b, undo, c]), { polygons: [['55', '55']], drawing: true })
     })
 
-    it(`starts a new polygon after Undo and Redo, and leaves the redone one, by ${by}`, () => {
-      const redone = draw(by, [a, b, undo, redo])
-      assert.deepEqual(draw(by, [a, b, undo, redo, c]), { polygons: [...redone.polygons, ['55', '55']], drawing: true })
+    it(`starts a new polygon after Undo and Redo, and leaves the redone one with the corners it was given, by ${by}`, () => {
+      const redone = by === 'mouse' ? ['22', '52'] : ['22', '22', '52']
+      const hovered = by === 'mouse' ? [{ hover: d.corner }] : []
+      assert.deepEqual(draw(by, [a, b, ...hovered, undo, redo, c]), { polygons: [redone, ['55', '55']], drawing: true })
     })
 
     it(`starts a new polygon after Undo, and adds nothing to the closed one before it, by ${by}`, () => {
@@ -383,6 +420,23 @@ describe('a press on Polygon after undo or redo took the open polygon', () => {
       assert.deepEqual(draw(by, [a, b, c, a, d, b, undo, c]), { polygons: [...closed, ['55', '55']], drawing: true })
     })
   }
+
+  const [problem, solution] = [{ layer: 'pu_q' }, { layer: 'pu_a' }]
+
+  it('starts a new polygon after a Redo while the other layer has one open', () => {
+    const closed = draw('mouse', [a, b, c, a]).polygons
+    const got = draw('mouse', [a, b, c, a, undo, problem, a, solution, redo, d])
+    assert.deepEqual(got, { polygons: [...closed, ['25', '25']], drawing: true })
+  })
+
+  it('takes no corner off a closed polygon that is undone while the other layer has one open', () => {
+    const closed = draw('mouse', [a, b, c, a]).polygons
+    assert.deepEqual(draw('mouse', [a, b, c, a, problem, a, solution, undo, redo]).polygons, closed)
+  })
+
+  it('leaves a Line drag going when an Undo takes a polygon under it', () => {
+    assert.equal(inEngine(loadEngine(), undoPolygonUnderLineDrag), 2)
+  })
 
   it('draws a polygon with no Undo as before, closed by a click on its first corner', () => {
     assert.deepEqual(draw('mouse', [a, b, c, a]), { polygons: [['22', '52', '55']], drawing: false })
