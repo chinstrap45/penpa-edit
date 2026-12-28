@@ -90,7 +90,7 @@
         isShown = isPicking
         check.hidden = !isPicking
         isPicking ? start() : end()
-        // Also under the finger whose hold has just begun the picking.
+        // Now, though the finger whose hold began the picking is still down.
         placeCheck()
       } else {
         settleCheck()
@@ -105,8 +105,8 @@
       }
     }
 
+    // Penpa+'s clock makes a change every second, so a zoomed board whose box alone has changed is caught up with too.
     engine.on('change', draw)
-    new ResizeObserver(settleCheck).observe(board)
     for (const type of ['touchstart', 'touchend', 'touchcancel']) {
       board.addEventListener(type, (e) => {
         isTouched = [...e.touches].some((touch) => board.contains(touch.target))
