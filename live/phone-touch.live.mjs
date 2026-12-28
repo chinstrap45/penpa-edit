@@ -188,8 +188,8 @@ describe('a tap on the phone page', () => {
       return page.evaluate(() => Object.entries(pu.pu_a.line).map(([edge, mark]) => [pu.point[edge].neighbor.map((cell) => pu.point[cell].x), mark]))
     }
     const { columns, left } = await page.evaluate(() => ({ ...engine.getGridAxes(), left: engine.getCanvasBox().left }))
-    const [[cells, mark], ...others] = await nearCentre()
-    assert.deepEqual([cells.map((at) => Math.round(at + left)), mark, others], [[4, 5].map((column) => Math.round(columns[column])), 98, []])
+    const marked = (await nearCentre()).map(([cells, mark]) => [cells.map((at) => Math.round(at + left)), mark])
+    assert.deepEqual(marked, [[[4, 5].map((column) => Math.round(columns[column])), 98]])
     assert.deepEqual(await nearCentre(), [])
   })
 })
