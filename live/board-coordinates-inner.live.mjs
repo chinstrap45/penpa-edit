@@ -352,7 +352,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await page.reload()
     await waitForDesk(page)
     await showTheme(page, 'dark')
-    await zoomIn(page)
+    await pressInView(page, 'Zoom in', 30)
     // To the board's bottom, with its left edge at rest.
     await page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); body.scrollTo(0, body.scrollHeight) })
     await afterChange(page)
