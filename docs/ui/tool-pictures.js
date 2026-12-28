@@ -1,10 +1,10 @@
-// The picture of each tool and of each group of tools, and the names short enough to stand under one, for the phone page.
+// The picture of each tool and of each group of tools, and each tool's one name, for the phone page.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el } = window.uiKit
-  const { toolKey, placeTool } = window.toolGuide
+  const { toolKey, placeTool, chipLabel } = window.toolGuide
 
   // Every picture is drawn on this square.
   const UNITS = 24
@@ -125,68 +125,109 @@
   const toolPicture = (tool) => pictureOf(drawnTool(tool))
   const groupPicture = ({ key }) => pictureOf(svg(GROUPS[key]))
 
-  // Where the plain name is too long for a tile's lines.
-  const TILE_NAMES = {
-    'multicolor/': 'Colour cells',
-    'line/4': 'Line helper',
-    'lineE/4': 'Edge helper',
+  // A tool's one name on the phone page, where its plain name does not fit a pinned key or is not worded as the tools of its kind are.
+  // A colour comes first (Black bars). Stars, Ships and Circles are the solving marks; the symbols of the same thing are singular.
+  const PHONE_NAMES = {
+    'sudoku/2': 'Corner',
+    'sudoku/3': 'Centre',
+
+    'surface/': 'Shade',
+    'multicolor/': 'Colours',
+    'combi/blpo': 'Shade •',
     'combi/shaka': 'Corner triangles',
-    'combi/linex': 'Line + ×',
-    'combi/lineox': 'Line + ○ ×',
+
+    'line/4': 'Line helper',
+    'combi/linex': 'Line ×',
+    'combi/lineox': 'Line ○ ×',
     'combi/linedir': 'Line + arrows',
     'combi/rassisillai': 'Line + marks',
+
+    'lineE/1': 'Edges',
     'lineE/2': 'Diagonal edge',
     'lineE/3': 'Free edge',
     'lineE/6': 'Midpoint edge',
+    'lineE/4': 'Edge helper',
     'lineE/5': 'Clear edges',
+    'combi/edgex': 'Edges ×',
     'combi/edgexoi': 'Edges + inside',
     'combi/edgesub': 'Edges + helper',
-    'combi/numfl': 'Flick numbers',
-    'combi/alfl': 'Flick letters',
+
+    'number/7': 'Notes',
+    'number/3': 'Quarter number',
+    'number/9': 'Side number',
+    'combi/numfl': 'Flick number',
+    'combi/alfl': 'Flick letter',
+
+    'combi/blwh': 'Circles',
+    'combi/battleship': 'Ships',
+    'combi/star': 'Stars',
+    'combi/tents': 'Tents',
+    'combi/magnets': 'Magnets',
+    'combi/mines': 'Mines',
+    'combi/doublemines': 'Two mines',
+    'combi/akari': 'Bulbs',
+
+    'symbol/arrow_B_B': 'Black fat arrow',
+    'symbol/arrow_B_G': 'Grey fat arrow',
+    'symbol/arrow_B_W': 'White fat arrow',
+    'symbol/arrow_N_B': 'Black thin arrow',
+    'symbol/arrow_N_G': 'Grey thin arrow',
+    'symbol/arrow_N_W': 'White thin arrow',
+    'symbol/arrow_tri_B': 'Black triangle arrow',
+    'symbol/arrow_tri_G': 'Grey triangle arrow',
+    'symbol/arrow_tri_W': 'White triangle arrow',
+    'symbol/arrow_fouredge_B': 'Black edge arrow',
+    'symbol/arrow_fouredge_G': 'Grey edge arrow',
+    'symbol/arrow_fouredge_E': 'Green edge arrow',
+    'symbol/arrow_GP': 'Graphic arrow',
+    'symbol/arrow_GP_C': 'Ringed arrow',
+    'symbol/arrow_Short': 'Short arrow',
+    'symbol/arrow_S': 'Small arrow',
+    'symbol/arrow_cross': 'Cross arrow',
+    'symbol/arrow_eight': '8-way arrow',
+    'symbol/arrow_fourtip': '4-tip arrow',
+    'combi/arrowS': 'Cell arrow',
+
+    'symbol/ox_B': 'Black ○ △ □ ×',
+    'symbol/ox_E': 'Green ○ △ □ ×',
+    'symbol/ox_G': 'Grey ○ △ □ ×',
+    'symbol/line': 'Cell lines',
+    'symbol/bars_B': 'Black bars',
+    'symbol/bars_G': 'Grey bars',
+    'symbol/bars_W': 'White bars',
+    'symbol/tri': 'Corner shapes',
+    'symbol/math': 'Black maths',
+    'symbol/math_G': 'Green maths',
+    'symbol/inequality': 'Inequality',
+    'symbol/degital_B': 'Black segment digit',
+    'symbol/degital_E': 'Green segment digit',
+    'symbol/degital_G': 'Grey segment digit',
+    'symbol/degital_f': 'Outline segment digit',
+
+    'symbol/battleship_B': 'Black ship',
+    'symbol/battleship_G': 'Grey ship',
+    'symbol/battleship_W': 'White ship',
+    'symbol/battleship_B+': 'Black curvy ship',
+    'symbol/battleship_G+': 'Grey curvy ship',
+    'symbol/battleship_W+': 'White curvy ship',
+    'symbol/kakuro': 'Kakuro clue',
+    'symbol/tents': 'Trees, tents',
+    'symbol/star': 'Star',
+    'symbol/sun_moon': 'Sun, moon, bulb',
+    'symbol/sudokumore': 'Arrow sums',
+
     'special/thermo': 'Thermo',
     'special/nobulbthermo': 'Thermo, no bulb',
     'special/arrows': 'Circle arrow',
     'special/squareframe': 'Frame',
     'cage/2': 'Free cage',
-    'move/1': 'Move all',
-    'combi/blwh': 'Circles ○ ●',
-    'combi/battleship': 'Ships',
-    'combi/magnets': 'Magnets',
-    'combi/doublemines': 'Two mines',
-    'combi/arrowS': 'Cell arrows',
-    'symbol/tri': 'Corner shapes',
-    'symbol/inequality': 'Inequality',
-    'symbol/arrow_GP': 'Graphic arrow',
-    'symbol/arrow_GP_C': 'Arrow in circle',
-    'symbol/arrow_Short': 'Short arrow',
-    'symbol/arrow_S': 'Small arrow',
-    'symbol/arrow_eight': '8-way arrows',
-    'symbol/kakuro': 'Kakuro clue',
-    'symbol/tents': 'Trees, tents',
-    'symbol/sudokumore': 'Arrow sums',
-    'symbol/sun_moon': 'Sun, moon, bulb'
-  }
-  // Where a tile's name is too long for a mode's square.
-  const SHORT_NAMES = {
-    'surface/': 'Shade',
-    'multicolor/': 'Colours',
-    'sudoku/2': 'Corner',
-    'sudoku/3': 'Centre',
-    'number/7': 'Cands',
-    'line/2': 'Diagonal',
-    'lineE/1': 'Edges',
-    'combi/linex': 'Line\u00a0×',
-    'combi/blpo': 'Shade\u00a0•',
-    'combi/yajilin': 'Yajilin',
-    'combi/edgex': 'Edges\u00a0×',
-    'combi/star': 'Stars',
-    'combi/akari': 'Bulbs',
-    'combi/tents': 'Tents'
+
+    'move/1': 'Move all'
   }
 
-  const SYLLABLES = Object.fromEntries(['di-ag-o-nal', 'mid-dle', 'mid-point', 'nor-mal', 'quar-ter', 'tri-an-gle', 'tri-an-gles', 'di-a-mond', 'hexa-gon', 'in-equal-i-ty', 'poly-omi-no',
-    'neigh-bors', 'com-pass', 'poly-gon', 'poly-hex', 'mag-nets', 'num-ber', 'num-bers', 'seg-ment', 'graph-ic', 'cor-ner', 'cir-cle', 'cir-cles', 'ar-row', 'ar-rows', 'let-ters',
-    'help-er', 'in-side', 'col-our', 'can-di-dates', 'ther-mo', 'dig-its', 'kak-uro', 'sym-bol', 'bat-tle-ship'].map((parts) => [parts.replaceAll('-', ''), parts]))
+  const SYLLABLES = Object.fromEntries(['di-ag-o-nal', 'mid-point', 'quar-ter', 'tri-an-gle', 'tri-an-gles', 'di-a-mond', 'hexa-gon', 'in-equal-i-ty', 'poly-omi-no',
+    'neigh-bors', 'com-pass', 'poly-gon', 'poly-hex', 'mag-nets', 'num-ber', 'num-bers', 'seg-ment', 'graph-ic', 'cor-ner', 'cir-cle', 'cir-cles', 'ar-row', 'ar-rows', 'let-ter',
+    'help-er', 'in-side', 'ther-mo', 'dig-its', 'kak-uro', 'out-line'].map((parts) => [parts.replaceAll('-', ''), parts]))
   // The words that may be too wide, with a soft hyphen where a dictionary breaks them: CSS says where one may show.
   const hyphenated = (name) => name.replace(/[A-Za-z]+/g, (word) => {
     let from = 0
@@ -197,9 +238,11 @@
     }).join('\u00ad')
   })
 
-  const tileNameOf = (tool) => TILE_NAMES[toolKey(tool)] ?? placeTool(tool).plainName
-  const tileName = (tool) => hyphenated(tileNameOf(tool))
-  const shortName = (tool) => hyphenated(SHORT_NAMES[toolKey(tool)] ?? tileNameOf(tool))
+  const toolName = (tool) => PHONE_NAMES[toolKey(tool)] ?? placeTool(tool).plainName
+  // Penpa+'s name, where it is another. A symbol has none: its label is the desktop pages' wording, and may be another tool's name here.
+  const penpaName = (tool) => tool.mode === 'symbol' || chipLabel(tool) === toolName(tool) ? null : chipLabel(tool)
+  // The name to show where a line is short: its words may break, and a mark at its end never starts a line alone.
+  const wrappingName = (tool) => hyphenated(toolName(tool)).replace(/ (?=[×•]$)/, '\u00a0')
 
-  window.toolPictures = { toolPicture, groupPicture, tileName, shortName }
+  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrappingName }
 })()

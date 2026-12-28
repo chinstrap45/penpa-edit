@@ -149,10 +149,10 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-mode .ph-picture { width: 24px; height: 24px; }
 .ph-mode-name { max-width: 100%; hyphens: none; text-align: center; }
 /* mode-column.js picks these by what fits. */
-.ph-mode.is-tight { font-size: 11px; letter-spacing: -.03em; }
+.ph-mode.is-tight { font-size: 11px; letter-spacing: -.04em; }
 .ph-mode.is-tight .ph-mode-face { gap: 0; }
 .ph-mode.is-tight .ph-picture { width: min(20px, var(--ph-key) * .4); height: min(20px, var(--ph-key) * .4); }
-.ph-mode.is-tight:has(.ph-strip) .ph-picture { width: calc(var(--ph-key) * .35); height: calc(var(--ph-key) * .35); }
+.ph-mode.is-tight:has(.ph-strip) .ph-picture { width: max(14px, var(--ph-key) * .31); height: max(14px, var(--ph-key) * .31); }
 .ph-mode.is-tight .ph-mode-name { hyphens: manual; }
 .ph-mode.is-picture .ph-mode-name { display: none; }
 /* A thicker border would leave the name less room than it has unchosen. */

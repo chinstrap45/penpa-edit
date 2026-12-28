@@ -15,7 +15,7 @@ const browser = useBrowser()
 const hint = (page) => page.getByText('Hold a cell to pick more than one')
 
 async function open (t, { size = 9, rows, first = 'Digits', contextOptions } = {}) {
-  const page = await openModes(t, browser(), ['Digits', 'Corner marks', 'Shade cells', 'Colour selected cells'], { board: { size, rows }, contextOptions })
+  const page = await openModes(t, browser(), ['Digits', 'Corner', 'Shade', 'Colours'], { board: { size, rows }, contextOptions })
   const touch = await touchOf(page)
   await pick(page, first)
   await page.evaluate(() => { navigator.vibrate = (ms) => { (window.vibrations ??= []).push(ms) } })
@@ -56,7 +56,7 @@ describe('a held cell on the phone page', () => {
   })
 
   it('puts two corner marks in a row in every picked cell', async (t) => {
-    const { page, touch } = await open(t, { first: 'Corner marks' })
+    const { page, touch } = await open(t, { first: 'Corner' })
     await pickTwo(page, touch)
     await key(page, '1').tap()
     await key(page, '2').tap()
@@ -134,7 +134,7 @@ describe('a held cell on the phone page', () => {
     assert.equal(await isPicking(page), false)
     await touch('touchEnd')
     await settleTo(() => selected(page), ['4,4', '4,5', '4,6'])
-    await pick(page, 'Shade cells')
+    await pick(page, 'Shade')
     await touch('touchStart', await centreOfCell(page, 4, 4))
     await outlastHold()
     assert.equal(await isPicking(page), false)
@@ -323,7 +323,7 @@ describe('picking on the phone page ends', () => {
     'a digit': (page) => key(page, '5').tap(),
     Erase: (page) => key(page, 'Erase').tap(),
     'the check over the grid': (page) => pickingCheck(page).tap(),
-    'another mode': (page) => pick(page, 'Corner marks'),
+    'another mode': (page) => pick(page, 'Corner'),
     // The browser's close request, which Android's Back sends too.
     Back: (page) => page.keyboard.press('Escape'),
     'a real keyboard\'s digit': (page) => page.keyboard.press('5')
@@ -341,7 +341,7 @@ describe('picking on the phone page ends', () => {
   }
 
   it('on a colour for the picked cells', async (t) => {
-    const { page, touch } = await open(t, { first: 'Colour selected cells' })
+    const { page, touch } = await open(t, { first: 'Colours' })
     await pickTwo(page, touch)
     await key(page, 'blue').tap()
     await settleTo(() => isPicking(page), false)
@@ -452,7 +452,7 @@ describe('the phone page\'s vibration', () => {
         await page.touchscreen.tap(x + width / 2, y + height / 2)
       }), [], `${name}: a disabled button`)
       assert.deepEqual(await during(async () => {
-        const { x, y } = await mode(page, 'Corner marks').boundingBox()
+        const { x, y } = await mode(page, 'Corner').boundingBox()
         await touch('touchStart', { x: x + 10, y: y + 10 })
         await page.getByRole('dialog').waitFor()
         await touch('touchEnd')
@@ -489,7 +489,7 @@ describe('the phone page\'s vibration', () => {
 
 describe('the line that says a cell can be held', () => {
   it('is there from the first digit mode until the first hold, moves and covers no key, and never comes back', async (t) => {
-    const { page, touch } = await open(t, { size: 10, rows: 20, first: 'Shade cells' })
+    const { page, touch } = await open(t, { size: 10, rows: 20, first: 'Shade' })
     await addContrastHelpers(page)
     assert.equal(await hint(page).count(), 0)
     await pick(page, 'Digits')
@@ -513,7 +513,7 @@ describe('the line that says a cell can be held', () => {
     assert.equal(await hint(page).count(), 0)
     await page.reload()
     await page.evaluate(() => window.phoneReady)
-    await pick(page, 'Corner marks')
+    await pick(page, 'Corner')
     await afterChange(page)
     assert.equal(await hint(page).count(), 0)
   })

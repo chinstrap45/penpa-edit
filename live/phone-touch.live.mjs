@@ -86,7 +86,7 @@ describe('one finger on the phone page', () => {
 })
 
 describe('a tap on the phone page', () => {
-  it('puts the × of Line + edge × on the nearest edge from near a cell\'s centre, and takes it away again', async (t) => {
+  it('puts the × of Line × on the nearest edge from near a cell\'s centre, and takes it away again', async (t) => {
     const { page } = await open(t, { size: 9 })
     await setTool(page, { mode: 'combi', submode: 'linex' })
     const { x, y } = await centreOfCell(page, 4, 4)

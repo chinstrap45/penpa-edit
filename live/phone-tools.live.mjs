@@ -42,7 +42,7 @@ async function openDesktop (page) {
 
 describe('the bar on the Tools page', () => {
   it('keeps its five places, reads Board, dims Undo, Redo and Try, and Board goes back', async (t) => {
-    const page = await openModes(t, browser(), ['Shade cells', 'Digits'])
+    const page = await openModes(t, browser(), ['Shade', 'Digits'])
     await tapCell(page, 0, 0)
     await tapCell(page, 1, 1)
     await place(page, 'Undo').tap()
@@ -90,7 +90,7 @@ describe('the bar on the Tools page', () => {
   })
 
   it('hides a Try and its buttons, which are there again on the board', async (t) => {
-    const page = await openModes(t, browser(), ['Shade cells'])
+    const page = await openModes(t, browser(), ['Shade'])
     await tapCell(page, 0, 0)
     await place(page, 'Try').tap()
     const keep = page.getByRole('group', { name: 'Trial' }).getByRole('button', { name: 'Keep', exact: true })
@@ -145,12 +145,12 @@ describe('a tool on the Tools page', () => {
   })
 
   it('is in use on the board after a tap, beside the keys though not pinned, and marks a cell', async (t) => {
-    const page = await openTools(t, ['Digits', 'Shade cells'])
+    const page = await openTools(t, ['Digits', 'Shade'])
     await foldRow(page, 'Symbols and marks').tap()
     await foldRow(page, 'Shapes').tap()
     await button(page, 'Circle M').tap()
     await settleTo(() => toolsPage(page).isVisible(), false)
-    await settleTo(() => modeNames(page), ['Digits', 'Shade cells', 'Circle M'])
+    await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Circle M'])
     assert.equal(await mode(page, 'Circle M').getAttribute('aria-pressed'), 'true')
     await key(page, 'Version 2').tap()
     await tapCell(page, 1, 1)
@@ -160,15 +160,70 @@ describe('a tool on the Tools page', () => {
   })
 
   it('is chosen from the pins with the style it had', async (t) => {
-    const page = await openTools(t, ['Shade cells', 'Digits'])
+    const page = await openTools(t, ['Shade', 'Digits'])
     await place(page, 'Board').tap()
     await key(page, 'blue').tap()
     await place(page, 'Tools').tap()
     await pinnedSection(page).getByRole('button', { name: 'Digits' }).tap()
     await settleTo(() => mode(page, 'Digits').getAttribute('aria-pressed'), 'true')
     await place(page, 'Tools').tap()
-    await pinnedSection(page).getByRole('button', { name: 'Shade cells' }).tap()
+    await pinnedSection(page).getByRole('button', { name: 'Shade' }).tap()
     await settleTo(() => key(page, 'blue').getAttribute('aria-pressed'), 'true')
+  })
+})
+
+// Every tool, by its key: the names it has shown and spoken on its tile, on its row in a search for the tile's name and on its key while
+// pinned, the second name of that row, and whether the key has room for the name, idle and in use.
+async function namesInPage (pinsAtOnce) {
+  const { toolKey, toolRef, toolCall } = window.toolGuide
+  const shownOn = (node) => node.querySelector('.ph-tool-name, .ph-mode-name').textContent.replaceAll('\u00ad', '').replaceAll('\u00a0', ' ')
+  const namesOn = (node) => node ? [shownOn(node), node.ariaLabel] : ['no row']
+  const hasRoomOn = (node) => node.querySelector('.ph-mode-name').checkVisibility()
+  const drawn = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  const field = document.querySelector('.ph-tools input')
+  const tools = engine.listTools()
+  const inUse = toolRef(engine.getTool())
+  const found = new Map([...document.querySelectorAll('.ph-folds .ph-tool')].map((tile) => {
+    tile.click()
+    const key = toolKey(engine.getTool())
+    field.value = shownOn(tile)
+    field.dispatchEvent(new Event('input'))
+    const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === shownOn(tile))
+    return [key, { names: [...namesOn(tile), ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
+  }))
+  engine.setTool(inUse)
+  for (let i = 0; i < tools.length; i += pinsAtOnce) {
+    const pins = tools.slice(i, i + pinsAtOnce)
+    window.pinList.list.replace(pins.map(toolRef))
+    await drawn()
+    const keys = [...document.querySelectorAll('.ph-mode')]
+    pins.forEach((pin, at) => {
+      found.get(toolKey(pin)).names.push(...namesOn(keys[at]))
+      found.get(toolKey(pin)).hasRoom = hasRoomOn(keys[at])
+    })
+    for (const pin of pins) {
+      engine.setTool(toolCall(toolRef(pin)))
+      await drawn()
+      found.get(toolKey(pin)).hasRoomInUse = hasRoomOn(document.querySelector('.ph-mode[aria-pressed="true"]'))
+    }
+    engine.setTool(inUse)
+  }
+  return [...found].map(([key, tool]) => ({ key, ...tool }))
+}
+
+describe('a tool\'s name', () => {
+  it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async (t) => {
+    const page = await openTools(t, ['Number'])
+    // Number is in use: it takes the eighth place, and its label says what a second tap opens.
+    const tools = await page.evaluate(namesInPage, 7)
+    assert.equal(tools.length, await page.evaluate(() => engine.listTools().length))
+    const names = tools.map(({ names }) => names.map((name) => name.split(', tap for ')[0]))
+    assert.deepEqual(names.filter((all) => new Set(all).size > 1), [], 'several names')
+    const first = names.map(([name]) => name)
+    assert.deepEqual(first.filter((name, i) => first.indexOf(name) !== i), [], 'the same name twice')
+    assert.deepEqual(tools.filter(({ second }, i) => first.some((name, at) => at !== i && name === second)).map(({ second }) => second), [], 'a second name that is another tool\'s')
+    assert.deepEqual(tools.filter(({ hasRoom }) => !hasRoom).map(({ key }) => key), [], 'no room on the key')
+    assert.deepEqual(tools.filter(({ hasRoomInUse }) => !hasRoomInUse).map(({ key }) => key), [], 'no room on the key in use')
   })
 })
 
@@ -184,7 +239,7 @@ describe('the groups', () => {
     await foldRow(page, 'Moving things').tap()
     const open = folded.map(([name]) => [name, String(['Sudoku', 'Moving things'].includes(name))])
     assert.deepEqual(await rows(), open)
-    assert.deepEqual(await group(page, 'Sudoku').locator('.ph-tool').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel)), ['Digits', 'Corner marks', 'Centre marks'])
+    assert.deepEqual(await group(page, 'Sudoku').locator('.ph-tool').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel)), ['Digits', 'Corner', 'Centre'])
     await search(page).fill('cage')
     await settleTo(rows, [])
     await button(page, 'Clear the search').tap()
@@ -198,9 +253,9 @@ describe('the groups', () => {
 })
 
 describe('the search', () => {
-  it('finds a tool by our name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
+  it('finds a tool by its name and its plain name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const first = { 'corner marks': 'Corner marks', Surface: 'Shade cells', cage: 'Cage', yajilin: 'Shade + line', center: 'Centre marks', 'helper(x)': 'Line helper ×', 'genre kakuro': 'Kakuro clue box' }
+    const first = { 'corner marks': 'Corner', Surface: 'Shade', edges: 'Edges', cage: 'Cage', candidates: 'Notes', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
@@ -228,26 +283,26 @@ describe('the search', () => {
 
 describe('Edit', () => {
   it('pins, unpins with an Undo and reorders, and the desktop page has the same', async (t) => {
-    const page = await openTools(t, ['Digits', 'Corner marks', 'Wall'])
+    const page = await openTools(t, ['Digits', 'Corner', 'Wall'])
     await button(page, 'Edit').tap()
     await foldRow(page, 'Shading and colour').tap()
-    await button(page, 'Pin Shade cells').tap()
-    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Wall', 'Shade cells'])
-    assert.equal(await button(page, 'Pin Shade cells').getAttribute('aria-pressed'), 'true')
-    await button(page, 'Unpin Corner marks').tap()
-    await settleTo(() => pinnedNames(page), ['Digits', 'Wall', 'Shade cells'])
-    await button(page, 'Undo unpin of Corner marks').tap()
-    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Wall', 'Shade cells'])
+    await button(page, 'Pin Shade').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner', 'Wall', 'Shade'])
+    assert.equal(await button(page, 'Pin Shade').getAttribute('aria-pressed'), 'true')
+    await button(page, 'Unpin Corner').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Wall', 'Shade'])
+    await button(page, 'Undo unpin of Corner').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner', 'Wall', 'Shade'])
     await button(page, 'Unpin Digits').tap()
-    await button(page, 'Move Shade cells up').tap()
-    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Shade cells up', 'the same button moves it again')
-    await button(page, 'Move Shade cells up').tap()
-    await button(page, 'Move Corner marks down').tap()
-    await settleTo(() => pinnedNames(page), ['Shade cells', 'Wall', 'Corner marks'])
-    assert.deepEqual([await button(page, 'Move Shade cells up').isDisabled(), await button(page, 'Move Corner marks down').isDisabled()], [true, true])
+    await button(page, 'Move Shade up').tap()
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Shade up', 'the same button moves it again')
+    await button(page, 'Move Shade up').tap()
+    await button(page, 'Move Corner down').tap()
+    await settleTo(() => pinnedNames(page), ['Shade', 'Wall', 'Corner'])
+    assert.deepEqual([await button(page, 'Move Shade up').isDisabled(), await button(page, 'Move Corner down').isDisabled()], [true, true])
     assert.equal(await toolNow(page), 'sudoku/1', 'a tap while editing chooses no tool')
     await button(page, 'Done').tap()
-    assert.deepEqual(await pinnedNames(page), ['Shade cells', 'Wall', 'Corner marks'])
+    assert.deepEqual(await pinnedNames(page), ['Shade', 'Wall', 'Corner'])
     const desktop = await openDesktop(page)
     await settleTo(() => pinLabels(desktop), ['Surface', 'Wall', 'Sudoku Corner'])
   })
@@ -268,7 +323,7 @@ describe('Presets', () => {
     await button(page, 'Presets').tap()
     await inSheet(page, 'Sudoku with lines and marks').tap()
     await settleTo(() => sheetCount(page), 0)
-    await settleTo(() => pinnedNames(page), ['Digits', 'Corner marks', 'Centre marks', 'Shade cells', 'Line + edge ×'])
+    await settleTo(() => pinnedNames(page), ['Digits', 'Corner', 'Centre', 'Shade', 'Line ×'])
     await button(page, 'Undo load of Sudoku with lines and marks').tap()
     await settleTo(() => pinnedNames(page), ['Digits', 'Wall'])
   })
@@ -408,7 +463,7 @@ describe('the tools\' pictures', () => {
     it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async (t) => {
       const page = await openPhone(t, browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
       await page.evaluate(() => engine.setTool({ mode: 'combi', submode: 'star' }))
-      await settleTo(() => modeNames(page).then((names) => names.at(-1)), 'Stars + ×')
+      await settleTo(() => modeNames(page).then((names) => names.at(-1)), 'Stars')
       await place(page, 'Tools').tap()
       await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
       const bare = await toolsPage(page).locator('.ph-folds .ph-tool').evaluateAll((nodes) => nodes.filter((node) => !node.querySelector('.ph-picture > :is(svg, img)')).map((node) => node.ariaLabel))
@@ -417,7 +472,7 @@ describe('the tools\' pictures', () => {
   }
 
   it('stand on the pins, before a name found, on each group\'s row while it is folded, and on each preset', async (t) => {
-    const page = await openTools(t, ['Digits', 'Stars + ×'])
+    const page = await openTools(t, ['Digits', 'Stars'])
     const count = (within) => within.locator('.ph-picture > :is(svg, img)').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).length)
     assert.equal(await count(pinnedSection(page)), 2)
     const shade = group(page, 'Shading and colour')
@@ -425,7 +480,7 @@ describe('the tools\' pictures', () => {
     assert.deepEqual([await count(shade), await count(sudoku)], [1 + 4, 1 + 3], 'the group\'s own and its first four tools')
     await foldRow(page, 'Sudoku').tap()
     assert.equal(await count(sudoku), 1 + 3, 'the row\'s own and the tiles')
-    assert.deepEqual(await sudoku.locator('.ph-tool-name').allInnerTexts().then((names) => names.map((name) => name.replaceAll('\u00ad', ''))), ['Digits', 'Corner marks', 'Centre marks'])
+    assert.deepEqual(await sudoku.locator('.ph-tool-name').allInnerTexts().then((names) => names.map((name) => name.replaceAll('\u00ad', ''))), ['Digits', 'Corner', 'Centre'])
     await button(page, 'Edit').tap()
     assert.equal(await count(pinnedSection(page)), 2, 'while editing')
     await button(page, 'Done').tap()

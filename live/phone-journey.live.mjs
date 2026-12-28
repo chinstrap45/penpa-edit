@@ -30,14 +30,14 @@ describe('a solve on the phone page', () => {
     await place(page, 'Tools').tap()
     await toolsPage(page).getByRole('button', { name: 'Edit', exact: true }).tap()
     await toolsPage(page).getByRole('group', { name: 'Shading and colour', exact: true }).getByRole('button', { name: 'Shading and colour', exact: true }).tap()
-    const pin = toolsPage(page).getByRole('button', { name: 'Pin Shade cells', exact: true })
+    const pin = toolsPage(page).getByRole('button', { name: 'Pin Shade', exact: true })
     if (await pin.getAttribute('aria-pressed') !== 'true') await pin.tap()
     await settleTo(() => pin.getAttribute('aria-pressed'), 'true')
     await toolsPage(page).getByRole('button', { name: 'Done', exact: true }).tap()
     await toolsPage(page).getByRole('textbox', { name: 'Search tools' }).fill('Digits')
     await toolsPage(page).getByRole('region', { name: 'Found' }).getByRole('button', { name: 'Digits', exact: true }).tap()
     await settleTo(() => toolsPage(page).isVisible(), false)
-    assert.ok((await modeNames(page)).includes('Shade cells'), 'the pinned tool is beside the keys')
+    assert.ok((await modeNames(page)).includes('Shade'), 'the pinned tool is beside the keys')
 
     // Two cells held together, then one tapped alone, which starts a new selection.
     const touch = await touchOf(page)
@@ -56,8 +56,8 @@ describe('a solve on the phone page', () => {
     await settleTo(() => digitsOf(page), ['5', '7', '7'])
 
     // Shade by a drag the browser reports in two events, zoomed in and back out.
-    await mode(page, 'Shade cells').tap()
-    await settleTo(() => mode(page, 'Shade cells').getAttribute('aria-pressed'), 'true')
+    await mode(page, 'Shade').tap()
+    await settleTo(() => mode(page, 'Shade').getAttribute('aria-pressed'), 'true')
     await touch('touchStart', await centreOfCell(page, 8, 0))
     await touch('touchMove', await centreOfCell(page, 8, 3))
     await touch('touchEnd')
