@@ -1,4 +1,4 @@
-// The first pins beside the keypad, in one column or two, and the tool in use where it is none of them. A tap picks one, a tap on the
+// The first pins beside the keypad, in one column or two, the edge line where the puzzle's answer is drawn with it, and the tool in use where it is none of them. A tap picks one, a tap on the
 // one in use opens or closes its choices in the keypad, and a hold shows its names and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
@@ -7,11 +7,12 @@
   const { el, undoBar } = window.uiKit
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
-  const { inkOn, styleSample } = window.stylePictures
+  const { styleSample } = window.stylePictures
   const { toolPicture, toolName, penpaName, wrappingName } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
+  const EDGE_LINE = { mode: 'lineE', submode: '1' }
   const { HOLD_MS, DRAG_START_PX } = window.boardTouch
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
 
@@ -97,8 +98,7 @@
       bar.classList.toggle('is-on-white', Boolean(style?.sample))
       bar.innerHTML = `${style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''}${ARROW}`
       if (style?.swatch) {
-        bar.style.background = style.swatch
-        bar.style.color = inkOn(style.swatch)
+        bar.prepend(el('span', { class: 'ph-colour', style: `background:${style.swatch}` }))
       }
       return bar
     }
@@ -148,7 +148,12 @@
         places.splice(removed.at, 0, removed.pin)
       }
       const shown = places.slice(0, PLACES)
-      if (findTool(tools, current) && !shown.some((place) => toolKey(place) === toolKey(current))) {
+      const isShown = (tool) => shown.some((place) => toolKey(place) === toolKey(tool))
+      const edgeLine = findTool(tools, EDGE_LINE)
+      if (edgeLine && shown.length < PLACES && !isShown(edgeLine) && engine.checksEdgeLines()) {
+        shown.push(toolRef(edgeLine))
+      }
+      if (findTool(tools, current) && !isShown(current)) {
         shown[Math.min(shown.length, PLACES - 1)] = toolRef(current)
       }
       const removedKey = removed && toolKey(removed.pin)
