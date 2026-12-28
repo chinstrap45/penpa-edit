@@ -543,6 +543,30 @@ describe('the Setter page\'s Answer check card', () => {
     assert.equal(await page.locator('.ui-mark-outline').count(), 0)
   })
 
+  it('moves the outlines with a flipped board, and with the coordinates\' gutter while zoomed', async () => {
+    await tickLayers('Shading')
+    await onSolution()
+    await shade(SHADED_CELL, 2)
+    await showButton().click()
+    // Read from the engine's own places, which a flip moves the mark among.
+    const mark = [() => page.evaluate(() => {
+      const { left, top } = document.getElementById('canvas').getBoundingClientRect()
+      const { x, y } = pu.point[Object.keys(pu.pu_a.surface)[0]]
+      return { x: left + x, y: top + y }
+    })]
+    await settleTo(() => outlinesAgainst(mark), true)
+    const before = await mark[0]()
+    await page.evaluate(() => engine.transform('flipHorizontal'))
+    assert.notDeepEqual(await mark[0](), before, 'the flip moved the mark')
+    await settleTo(() => outlinesAgainst(mark), true, 'flipped')
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await settleTo(() => outlinesAgainst(mark), true, 'zoomed')
+    const zoomed = await mark[0]()
+    await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
+    assert.notDeepEqual(await mark[0](), zoomed, 'the gutter moved the board')
+    await settleTo(() => outlinesAgainst(mark), true, 'with the gutter changed')
+  })
+
   it('switches Show by keyboard, says whether it is on, and leaves the puzzle as it was', async () => {
     await tickLayers('Numbers')
     await onSolution()
