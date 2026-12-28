@@ -33,6 +33,11 @@ export const hashOf = (link) => link.slice(link.indexOf('#'))
 // cell shaded on the Problem layer. Made with general.js's `encrypt_data` from that format's text.
 export const NO_M_LINK = '#p=tcwxCoBQDAPQ/R+jc4ZWKYhXKUUUQQRRkDqJd/8UvMIngWR6CkU/gP+cy7Td+yp5jjm63OsJKfYS0ygfzFvUi7WB064='
 
+// In a page: makes the puzzle one of Penpa+'s version `version`, which the links written after it hold.
+export function setVersionInPage (version) {
+  pu.version = version
+}
+
 // In a page: enough to tell NO_M_LINK's board from another.
 export const shadingInPage = () => ({ nx: pu.nx, ny: pu.ny, shaded: Object.keys(pu.pu_q.surface).length })
 
