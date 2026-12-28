@@ -47,6 +47,8 @@
   const LABEL_MATCH_PX = 1
   // Left of the board outside the middle of its thick frame's line: the rest of the line, and a light rim that shows it in dark.
   const FRAME_RIM_PX = 4
+  // Outside anything drawn on the layer.
+  const FAR_PX = 99999
 
   let body = null
   let pickLine = null
@@ -171,7 +173,7 @@
   }
 
   // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off.
-  // Otherwise the layer, and so the labels, move in against what the grid draws. Over blank cells, which can be pressed, they lie on
+  // Otherwise the layer, and so the labels, move in against what the grid draws; an X on the frame shows through `openings`. Over blank cells, which can be pressed, they lie on
   // the canvas, unless the strip would straddle its edge. Penpa+'s own margin of half a cell is `covered` by the gutter instead.
   function placeLayer (axes) {
     const gutter = coordinatesGutter()
@@ -181,17 +183,39 @@
     const gap = isOverCells && frameGap >= gutter ? frameGap : covered
     coordinatesLayer.style.inset = gap ? `${gap}px` : ''
     coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0 && !covered)
-    return { gutter, covered, box: coordinatesLayer.getBoundingClientRect() }
+    const box = coordinatesLayer.getBoundingClientRect()
+    const openings = gap ? engine.getFrameCrosses().map((x) => ({ left: x.left - box.left, top: x.top - box.top, right: x.right - box.left, bottom: x.bottom - box.top })) : []
+    return { gutter, covered, box, openings }
+  }
+
+  // An SVG path of `openings`, given from the layer's corner, for an element whose corner is at `left`, `top` there.
+  const openingsPath = (openings, left, top) => openings.map((o) => `M${o.left - left} ${o.top - top}H${o.right - left}V${o.bottom - top}H${o.left - left}Z`).join('')
+  const clipOutside = (path) => `path(evenodd, "M-${FAR_PX} -${FAR_PX}H${FAR_PX}V${FAR_PX}H-${FAR_PX}Z${path}")`
+
+  // An X stands at the middle of its cell's edge, so on its label's line. The label is cut away there, highlight and all, and a copy
+  // in the light theme's ink is multiplied onto the canvas, so the X shows over the number.
+  function openLabels (openings) {
+    for (const label of drawnLabels) {
+      const { node, axis, at } = label
+      const own = openings.filter((o) => Math.abs((axis === 'column' ? o.left + o.right : o.top + o.bottom) / 2 - at) <= LABEL_MATCH_PX)
+      if (own.length) {
+        const { width, height } = node.getBoundingClientRect()
+        const path = openingsPath(own, parseFloat(node.style.left) - width / 2, parseFloat(node.style.top) - height / 2)
+        label.cut = clipOutside(path)
+        label.copy = el('span', { class: 'ui-grid-coordinate-copy', style: `left:${node.style.left};top:${node.style.top};clip-path:path("${path}")` }, [label.text])
+        coordinatesLayer.append(label.copy)
+      }
+    }
   }
 
   // Everything a label, divider or gutter band depends on; the selection is not part of it.
-  function stampOf ({ axes, rows, labels, drawn }, { gutter, covered, box }) {
+  function stampOf ({ axes, rows, labels, drawn }, { gutter, covered, box, openings }) {
     // Positions are kept from the layer's corner to 1/16 px, so a scrolled board is the same drawing.
     const from = (list, origin) => list.map(({ at, text, band }) => [Math.round((at - origin) * 16), text, band])
     const look = getComputedStyle(coordinatesLayer)
     return JSON.stringify([
       Boolean(axes), Boolean(rows), labels.columns.length, labels.rows.length, from(drawn.columns, box.left), from(drawn.rows, box.top),
-      box.width, box.height, gutter, covered, isWanted('farLabels'), isWanted('cornerName'),
+      box.width, box.height, gutter, covered, openings.map((o) => Object.values(o).map((v) => Math.round(v * 16))), isWanted('farLabels'), isWanted('cornerName'),
       // Size, weight and colours are inline custom properties on the body; the text scale is inherited from the desk's root.
       body.style.cssText, look.getPropertyValue('--ui-text-scale'), look.fontFamily, engine.getShownTheme()
     ])
@@ -252,12 +276,12 @@
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
     const placed = placeLayer(axes)
-    const { gutter, covered, box } = placed
+    const { gutter, covered, box, openings } = placed
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
         class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
       }, [String(text)])
-      drawnLabels.push({ node, axis, side, at: axis === 'column' ? left : top, text: String(text) })
+      drawnLabels.push({ node, axis, side, at: axis === 'column' ? left : top, text: String(text), cut: '', copy: null })
       return node
     }
     const sides = [['start', 0]]
@@ -271,13 +295,15 @@
     gutterBands = edges.map((edge) => el('div', { class: 'ui-gutter-band', 'data-edge': edge }))
     if (covered) {
       const [start, end] = [covered + gutter, covered + (sides.length > 1 ? gutter : 0)]
-      coordinatesLayer.append(el('div', { class: 'ui-margin-cover', style: `inset:-${covered}px;border-width:${start}px ${end}px ${end}px ${start}px` }))
+      const clip = openings.length ? `;clip-path:${clipOutside(openingsPath(openings, -covered, -covered))}` : ''
+      coordinatesLayer.append(el('div', { class: 'ui-margin-cover', style: `inset:-${covered}px;border-width:${start}px ${end}px ${end}px ${start}px${clip}` }))
     }
     // The bands first, so the labels and their selection bands paint over them.
     coordinatesLayer.append(
       ...gutterBands,
       ...sides.flatMap(([side, far]) => drawn.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => drawn.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
+    openLabels(openings)
     if (axes) {
       drawDividers()
     }
@@ -436,7 +462,8 @@
     hideCorneredLabels(box)
   }
 
-  // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden.
+  // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden. A label on a slid edge is off
+  // the X it was cut round, so it is whole again.
   function hideCorneredLabels (box) {
     const gutter = coordinatesGutter()
     const gutters = {
@@ -446,13 +473,17 @@
       right: [box.right + slides.endX - gutter, box.right + slides.endX]
     }
     const banded = new Map(gutterBands.map((band) => [band.dataset.edge, !band.hidden]))
-    for (const { node, axis, side, at } of drawnLabels) {
+    for (const { node, axis, side, at, cut, copy } of drawnLabels) {
       const isColumn = axis === 'column'
       const own = isColumn ? (side === 'start' ? 'top' : 'bottom') : (side === 'start' ? 'left' : 'right')
       const [centre, length] = isColumn ? [box.left + at, node.offsetWidth] : [box.top + at, node.offsetHeight]
       const isCornered = (isColumn ? ['left', 'right'] : ['top', 'bottom']).some((edge) =>
         banded.has(edge) && (banded.get(own) || banded.get(edge)) && centre - length / 2 < gutters[edge][1] && centre + length / 2 > gutters[edge][0])
       node.classList.toggle('ui-grid-coordinate-cornered', isCornered)
+      if (copy) {
+        node.style.clipPath = banded.get(own) ? '' : cut
+        copy.hidden = isCornered || banded.get(own)
+      }
     }
   }
 

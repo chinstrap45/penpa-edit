@@ -1,9 +1,10 @@
 // Its later `describe` blocks test Pick and Pick range and stay here to keep CI's live parts spread.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen } from './page.mjs'
+import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen, contrastHelpersInPage, WCAG_AA_TEXT } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PX, GUTTER_TINT_CSS, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PX, GUTTER_TINT_CSS, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -150,7 +151,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     })
   }
 
-  it('moves the labels off a mark on the frame, and leaves them for a line along it or a corner digit in a cell (#1200)', async () => {
+  it('moves the labels off a digit on the frame, and leaves them for an X on it, a line along it or a corner digit in a cell (#1200, #1230)', async () => {
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
     // Draws one solver's entry on or by the frame, and answers whether the labels stay where they are, then whether they are back.
     const staysWith = (what) => page.evaluate(async (what) => {
@@ -175,8 +176,181 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       return [stays, inset() === rest]
     }, what)
-    for (const what of ['middle', 'corner', 'x']) assert.deepEqual(await staysWith(what), [false, true], `${what}: the labels move off the mark, and back once it is gone`)
-    for (const what of ['line', 'small']) assert.deepEqual(await staysWith(what), [true, true], `${what}: the labels stay`)
+    for (const what of ['middle', 'corner']) assert.deepEqual(await staysWith(what), [false, true], `${what}: the labels move off the mark, and back once it is gone`)
+    for (const what of ['x', 'line', 'small']) assert.deepEqual(await staysWith(what), [true, true], `${what}: the labels stay`)
+    await context.close()
+  })
+
+  // The middles of six frame edges: one on each side, and both edges of the first cell. Point ids and viewport px.
+  const crossPlacesInPage = () => {
+    const canvas = pu.canvas.getBoundingClientRect()
+    const cells = pu.centerlist.map((id) => pu.point[id])
+    const [xs, ys] = ['x', 'y'].map((axis) => [...new Set(cells.map((p) => p[axis]))].sort((a, b) => a - b))
+    const half = (xs[1] - xs[0]) / 2
+    const at = { topCorner: [xs[0], ys[0] - half], leftCorner: [xs[0] - half, ys[0]], top: [xs[2], ys[0] - half], left: [xs[0] - half, ys[2]], bottom: [xs[1], ys.at(-1) + half], right: [xs.at(-1) + half, ys[3]] }
+    return Object.entries(at).map(([name, [x, y]]) => {
+      const id = pu.point.findIndex((p) => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1)
+      if (id === -1) throw new Error(`no point on the ${name} edge`)
+      return { name, id, x: canvas.left + x, y: canvas.top + y, cell: 2 * half }
+    })
+  }
+
+  // A given X on the top and left sides, a solver's on the others.
+  const putCrosses = async (page, places) => {
+    await page.evaluate((places) => {
+      for (const { name, id } of places) (['top', 'left'].includes(name) ? pu.pu_q : pu.pu_a).lineE[id] = 98
+      pu.redraw()
+    }, places)
+    await afterChange(page)
+  }
+
+  const showLayer = (page, isShown) => page.evaluate((isShown) => { document.querySelector('.ui-grid-coordinates').style.visibility = isShown ? '' : 'hidden' }, isShown)
+
+  // The pixels of `clip` as shown, and as the bare canvas has them.
+  async function shownAndBare (page, clip) {
+    const shown = await screenshotPixels(page, clip)
+    await showLayer(page, false)
+    const bare = await screenshotPixels(page, clip)
+    await showLayer(page, true)
+    return { shown, bare }
+  }
+
+  // Penpa+ draws an X's arms 0.2 of a cell long, on the diagonals; the line and its square ends reach past that.
+  const crossReach = (cell) => (0.2 * cell + Math.max(1, cell / 38)) * Math.SQRT1_2
+
+  async function assertCrossesShow (page, places, message) {
+    for (const { name, x, y, cell } of places) {
+      const reach = Math.ceil(crossReach(cell)) + 1
+      const clip = { x: Math.round(x) - reach, y: Math.round(y) - reach, width: 2 * reach, height: 2 * reach }
+      const { shown, bare } = await shownAndBare(page, clip)
+      const inked = bare.flatMap((pixel, i) => (Math.min(...pixel) < 128 ? [i] : []))
+      assert.ok(inked.length > 2 * reach, `${message}: the ${name} X is drawn (${inked.length} pixels)`)
+      const lost = inked.filter((i) => shown[i].some((channel, c) => channel > bare[i][c] + 8))
+      assert.equal(lost.length, 0, `${message}: pixels of the ${name} X that do not show, of ${inked.length}`)
+    }
+  }
+
+  const labelClip = (label) => ({ x: Math.floor(label.left), y: Math.floor(label.top), width: Math.ceil(label.right - label.left), height: Math.ceil(label.bottom - label.top) })
+
+  const labelShots = async (page) => {
+    const shots = []
+    for (const label of await page.evaluate(labelsInPage)) shots.push(await screenshotPixels(page, labelClip(label)))
+    return shots
+  }
+
+  // Each number an X's box reaches reads at AA inside the box, the X's own pixels left out, and is as `before` round it. Returns how many it reaches.
+  async function assertCrossedNumbersReadable (page, places, before) {
+    const { ratio } = contrastHelpersInPage()
+    const labels = await page.evaluate(labelsInPage)
+    let crossed = 0
+    for (const { name, x, y, cell } of places) {
+      const reach = crossReach(cell)
+      for (const [n, label] of labels.entries()) {
+        const depth = [Math.min(label.right, x + reach) - Math.max(label.left, x - reach), Math.min(label.bottom, y + reach) - Math.max(label.top, y - reach)]
+        // Less than this is the blank rim of the label's box.
+        if (Math.min(...depth) < 5) continue
+        crossed++
+        const clip = labelClip(label)
+        const { shown, bare } = await shownAndBare(page, clip)
+        const inside = []
+        shown.forEach((pixel, i) => {
+          const away = Math.max(Math.abs(clip.x + i % clip.width + 0.5 - x), Math.abs(clip.y + Math.floor(i / clip.width) + 0.5 - y))
+          if (away < reach && Math.min(...bare[i]) > 230) inside.push(pixel)
+          // The opening ends within 3 px of the X.
+          if (away > reach + 3) assert.deepEqual(pixel, before[n][i], `the ${label.axis} ${label.text} beside the ${name} X is drawn as it was`)
+        })
+        const ground = inside.reduce((a, b) => (Math.min(...b) > Math.min(...a) ? b : a))
+        const best = Math.max(...inside.map((pixel) => ratio(ground, pixel)))
+        assert.ok(best >= WCAG_AA_TEXT, `the ${label.axis} ${label.text} under the ${name} X has contrast ${best.toFixed(2)} on ${ground}`)
+        assert.ok(Math.min(...ground) > 230, `the ${label.axis} ${label.text} under the ${name} X stands on the canvas's white, not ${ground}`)
+      }
+    }
+    return crossed
+  }
+
+  const shotHash = async (page, clip) => createHash('sha256').update(await page.screenshot({ clip })).digest('hex')
+
+  const placesOf = async (page) => ({ labels: await page.evaluate(labelsInPage), canvas: (await readCells(page)).canvas })
+
+  for (const theme of ['light', 'dark']) {
+    for (const farLabels of [false, true]) {
+      it(`shows a whole X on every side of the frame, moving nothing, and keeps the number under it readable (${theme} theme, labels on ${farLabels ? 'four' : 'two'} sides, #1230)`, async () => {
+        const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+        await saveSetting(page, 'farLabels', farLabels)
+        if (theme === 'dark') await saveSetting(page, 'coordinatesBand', undefined)
+        await saveSetting(page, 'theme', theme)
+        await page.reload()
+        await waitForDesk(page)
+        await showTheme(page, theme)
+        const before = await placesOf(page)
+        const shots = await labelShots(page)
+        const places = await page.evaluate(crossPlacesInPage)
+        await putCrosses(page, places)
+        assert.deepEqual(await placesOf(page), before, 'the labels and the canvas stay where they were')
+        await assertCrossesShow(page, places, 'fitted')
+        const crossed = await assertCrossedNumbersReadable(page, places, shots)
+        assert.ok(crossed >= (farLabels ? 6 : 4), `the Xs reach the numbers: ${crossed}`)
+        await pressInView(page, 'Zoom out', 15)
+        await afterChange(page)
+        await assertCrossesShow(page, await page.evaluate(crossPlacesInPage), 'zoomed out')
+        await context.close()
+      })
+    }
+  }
+
+  it('shows an X in the highlighted column whole, redraws no label while the X stays, and closes the opening on Undo and on a second press (#1230)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    await saveSetting(page, 'coordinatesHighlight', '#ffd0d0')
+    await showTheme(page, 'dark')
+    const shot = async () => shotHash(page, await page.evaluate(() => { const r = document.querySelector('.ui-coordinates-on').getBoundingClientRect(); return { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.width) - 1, height: Math.floor(r.height) - 1 } }))
+    await useTool(page, { mode: 'lineE', submode: '4' })
+    const [top] = (await page.evaluate(crossPlacesInPage)).filter((p) => p.name === 'top')
+    // Marks the column, as the X's own press does.
+    await page.mouse.click(top.x, top.y)
+    await afterChange(page)
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await page.mouse.move(0, 0)
+    await afterChange(page)
+    const before = await shot()
+    const press = async () => { await page.mouse.click(top.x, top.y); await page.mouse.move(0, 0); await afterChange(page) }
+    const crosses = () => page.evaluate(() => Object.values(pu.pu_a.lineE).filter((v) => v === 98).length)
+    await press()
+    assert.equal(await crosses(), 1, 'the press puts an X')
+    assert.ok(await page.locator('.ui-grid-coordinate-selected').count() > 0, 'its column is highlighted')
+    await assertCrossesShow(page, [top], 'highlighted')
+    await keepNodes(page)
+    await page.evaluate(() => pu.redraw())
+    await afterChange(page)
+    const kept = await keptNodes(page)
+    assert.deepEqual([kept.same, kept.added], [kept.labels, 0], 'a redraw with the same X keeps every label')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await page.mouse.move(0, 0)
+    await afterChange(page)
+    assert.equal(await crosses(), 0, 'Undo takes the X')
+    assert.equal(await shot(), before, 'the strip is as it was before the X')
+    await press()
+    await press()
+    assert.equal(await crosses(), 0, 'a second press erases the X')
+    assert.equal(await shot(), before, 'the strip is closed again')
+    await context.close()
+  })
+
+  it('draws a number whole on the gutter band of a scrolled board, whatever X its column has (#1230)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    await showTheme(page, 'dark')
+    await zoomIn(page)
+    // Little enough that the number's place at the board's edge is still in view.
+    const [box, layer] = [await page.evaluate(bodyViewInPage), (await page.evaluate(bandsInPage)).layer]
+    await page.evaluate(([x, y]) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollBy(x, y) }, [layer.left - box.left + 6, layer.top - box.top + 6])
+    await afterChange(page)
+    const { top } = (await page.evaluate(bandsInPage)).bands
+    const view = await page.evaluate(bodyViewInPage)
+    const clip = { x: view.left, y: top.top, width: view.right - view.left, height: top.bottom - top.top }
+    const before = await shotHash(page, clip)
+    const places = (await page.evaluate(crossPlacesInPage)).filter((p) => p.name.startsWith('top'))
+    await putCrosses(page, places)
+    assert.equal(await page.evaluate((ids) => ids.every((id) => pu.pu_a.lineE[id] === 98 || pu.pu_q.lineE[id] === 98), places.map((p) => p.id)), true, 'the Xs are on the board')
+    assert.equal(await shotHash(page, clip), before, 'the band looks as it did with no X')
     await context.close()
   })
 
