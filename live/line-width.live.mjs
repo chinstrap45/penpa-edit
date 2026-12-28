@@ -150,7 +150,7 @@ describe('line widths on solve.html', () => {
     assert.equal(await radiusAt(page, ZOOMED, false), 0, 'points off')
   })
 
-  it(`grow the points of every other \`draw_lattice\` too`, async (t) => {
+  it('grow the points of every other `draw_lattice` too', async (t) => {
     const { context, page } = await openSolvePage(browser(), link, { served: true })
     t.after(() => context.close())
     const { square, ...others } = POINT_RADII
