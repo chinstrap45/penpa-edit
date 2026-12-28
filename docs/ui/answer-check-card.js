@@ -4,19 +4,21 @@
 
   const { el, onDeskReady, readSetting } = window.uiKit
 
-  // `implies`: Penpa+ reads this option's box as the layer's own check.
-  const option = (name, and, or, implies = false) => ({ name, and, or, implies })
+  // Penpa+ reads an option's box as the layer's own check too. `idle`: the option changes nothing, so it is not shown.
+  const option = (name, and, or, idle = () => false) => ({ name, and, or, idle })
   const layer = (key, name, options = [], boxName = key) => ({ key, name, and: `sol_${boxName}`, or: `sol_or_${boxName}`, options })
   const LAYERS = [
-    layer('surface', 'Shading', [option('Match exact colours', 'sol_surface_exact', 'sol_or_surface_exact', true)]),
+    layer('surface', 'Shading', [option('Match exact colours', 'sol_surface_exact', 'sol_or_surface_exact')]),
     layer('number', 'Numbers'),
     layer('line', 'Lines', [
-      option('Match exact line styles', 'sol_loopline_exact', 'sol_or_loopline_exact', true),
+      option('Match exact line styles', 'sol_loopline_exact', 'sol_or_loopline_exact'),
       option('Ignore line segments given in the puzzle', 'sol_ignoreloopline', null)
     ], 'loopline'),
     layer('edge', 'Edges', [
-      option('Match exact edge styles', 'sol_loopedge_exact', 'sol_or_loopedge_exact', true),
-      option('Ignore edges on the grid border and givens', 'sol_ignoreborder', null)
+      option('Match exact edge styles', 'sol_loopedge_exact', 'sol_or_loopedge_exact'),
+      // Penpa+ compares exact styles before it looks at this box.
+      option('Ignore edges on the grid border and givens', 'sol_ignoreborder', null,
+        (check) => check.bordersIgnored || check.ticked.includes('sol_loopedge_exact'))
     ], 'loopedge'),
     ...[['wall', 'Walls'], ['square', 'Squares'], ['circle', 'Circles'], ['tri', 'Corner triangles'], ['arrow', 'Arrows'],
       ['math', 'Maths signs'], ['battleship', 'Battleships'], ['tent', 'Tents'], ['star', 'Stars'], ['akari', 'Lightbulbs'], ['mine', 'Mines']]
@@ -27,10 +29,16 @@
   const TICKED_KEPT = 1000
 
   const DRAWN_WARNING = 'Drawn but not checked: solvers can leave it out.'
-  const EMPTY_WARNING = 'Checked but nothing drawn: every solve must leave it empty.'
+  // Penpa+ skips an empty list with Several answers.
+  const EMPTY_WARNINGS = {
+    one: 'Checked but nothing drawn: every solve must leave it empty.',
+    several: 'Checked but nothing drawn: with Several answers this tick does nothing.'
+  }
   const HINTS = {
     one: 'A solve must match the answer on the Solution layer.',
-    several: 'A solve that matches any of the answers you enter passes.'
+    several: 'A solve passes when any one ticked layer matches, not all of them. Symbols count by cell, whatever the variant ' +
+      '(maths signs keep theirs). Given lines and edges are ignored. A “Match exact” option adds another way to pass; it does not make ' +
+      'the check stricter.'
   }
 
   const column = (several) => (several ? 'or' : 'and')
@@ -38,7 +46,7 @@
 
   const isOn = (layer, ticked, several) => {
     const col = column(several)
-    return ticked.has(layer[col]) || layer.options.some((option) => option.implies && option[col] && ticked.has(option[col]))
+    return ticked.has(layer[col]) || layer.options.some((option) => ticked.has(option[col]))
   }
 
   // The warning on a layer drawn and not checked, or checked with nothing drawn; null on any other.
@@ -47,7 +55,7 @@
     if (isDrawn === isOn(layer, ticked, several)) {
       return null
     }
-    return isDrawn ? DRAWN_WARNING : EMPTY_WARNING
+    return isDrawn ? DRAWN_WARNING : EMPTY_WARNINGS[several ? 'several' : 'one']
   }
 
   const drawnIds = (drawn, several) => new Set(LAYERS.filter((layer) => drawn.includes(layer.key)).map((layer) => layer[column(several)]))
@@ -55,10 +63,13 @@
   function carry (ticked, fromSeveral, toSeveral) {
     const [from, to] = [column(fromSeveral), column(toSeveral)]
     const next = new Set()
-    LAYERS.flatMap(idsOf).forEach((item) => {
-      if (ticked.has(item[from]) && item[to]) {
-        next.add(item[to])
+    LAYERS.forEach((layer) => {
+      const carried = idsOf(layer).filter((item) => ticked.has(item[from]) && item[to]).map((item) => item[to])
+      // A checked layer stays checked where none of its ticked boxes has a counterpart.
+      if (carried.length === 0 && isOn(layer, ticked, fromSeveral)) {
+        carried.push(layer[to])
       }
+      carried.forEach((id) => next.add(id))
     })
     return next
   }
@@ -100,7 +111,7 @@
       return input
     }
 
-    function row (layer, { ticked, drawn }) {
+    function row (layer, { check, ticked, drawn }) {
       const on = isOn(layer, ticked, several)
       const col = column(several)
       const isDrawn = drawn.includes(layer.key)
@@ -120,10 +131,13 @@
         ...(isDrawn ? [el('span', { class: 'ui-answer-drawn', title: 'You drew this on the Solution layer' }, ['drawn'])] : [])
       ])]
       if (on) {
-        layer.options.filter((option) => option[col]).forEach((option) => {
+        layer.options.filter((option) => option[col] && !option.idle(check)).forEach((option) => {
           const input = box(option[col], ticked, (checked) => {
             const next = new Set(ticked)
             checked ? next.add(option[col]) : next.delete(option[col])
+            if (!isOn(layer, next, several)) {
+              next.add(layer[col])
+            }
             apply(next)
             render()
           })
@@ -158,7 +172,7 @@
         several = check.several
       }
       const ticked = new Set(check.ticked)
-      const state = { ticked, drawn }
+      const state = { check, ticked, drawn }
       const used = LAYERS.filter((layer) => drawn.includes(layer.key) || isOn(layer, ticked, several))
       const rest = LAYERS.filter((layer) => !used.includes(layer))
       const count = LAYERS.filter((layer) => isOn(layer, ticked, several)).length
