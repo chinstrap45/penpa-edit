@@ -2106,7 +2106,9 @@
       boardCanvas()
       requireSetterPage('getUncheckedMarks')
       return pu.unchecked_marks().map(([, key]) => {
-        const boxes = String(key).split(',').map((id) => cellOrPointBox(parseInt(id, 10)))
+        const ids = String(key).split(',').map((id) => parseInt(id, 10))
+        // Two ids are the ends of a line, whose outline is round the line and not the cells it joins.
+        const boxes = ids.map(ids.length === 2 ? pointBox : cellOrPointBox)
         return inViewport({
           left: Math.min(...boxes.map((box) => box.left)),
           top: Math.min(...boxes.map((box) => box.top)),
