@@ -74,7 +74,6 @@ function verdictInEngine ({ ticked, given = [], answer, solve }) {
   Object.assign(pu.pu_a, empty())
   answer.forEach((mark) => put(['pu_a', ...mark]))
   pu.answer_check = new Set(ticked)
-  pu.checkall_status()
   const made = pu.make_solution()
   pu.solution = pu.multisolution ? made : JSON.stringify(made)
   Object.assign(pu.pu_a, empty())
@@ -94,12 +93,14 @@ describe('the answer check, as the Answer check card says it', () => {
   it('passes a solve matching any one ticked layer with Several answers, and takes them all with One answer', () => {
     const answer = [number, shade]
     assert.equal(solved({ ticked: ['sol_or_number', 'sol_or_surface'], answer, solve: [shade] }), true)
+    assert.equal(solved({ ticked: ['sol_or_number', 'sol_or_surface'], answer, solve: [number] }), true)
     assert.equal(solved({ ticked: ['sol_number', 'sol_surface'], answer, solve: [shade] }), false)
   })
 
   it('counts a symbol\'s variant with One answer only, and a maths sign\'s with both', () => {
     assert.equal(solved({ ticked: ['sol_arrow'], answer: [arrow(1)], solve: [arrow(2)] }), false)
     assert.equal(solved({ ticked: ['sol_or_arrow'], answer: [arrow(1)], solve: [arrow(2)] }), true)
+    assert.equal(solved({ ticked: ['sol_math'], answer: [sign(2)], solve: [sign(3)] }), false)
     assert.equal(solved({ ticked: ['sol_or_math'], answer: [sign(2)], solve: [sign(3)] }), false)
   })
 
@@ -108,10 +109,11 @@ describe('the answer check, as the Answer check card says it', () => {
     assert.equal(solved({ ticked: ['sol_number', 'sol_wall'], answer: [number], solve: [number, ['wall', [5, 6], 3]] }), false)
   })
 
-  it('ignores a given line with Several answers, unless exact line styles are matched', () => {
+  it('ignores a given line with Several answers, and Match exact line styles only adds a way to pass', () => {
     const other = ['line', [9, 10], 3]
     const marks = { given: [line(2)], answer: [line(3), other], solve: [other] }
     assert.equal(solved({ ...marks, ticked: ['sol_or_loopline'] }), true)
     assert.equal(solved({ ...marks, ticked: ['sol_or_loopline_exact'] }), false)
+    assert.equal(solved({ ...marks, ticked: ['sol_or_loopline', 'sol_or_loopline_exact'] }), true, 'as the card ticks them')
   })
 })

@@ -37,7 +37,8 @@
   const HINTS = {
     one: 'A solve must match the answer on the Solution layer.',
     several: 'A solve passes when any one ticked layer matches, not all of them. Symbols count by cell, whatever the variant ' +
-      '(maths signs keep theirs). Given lines and edges are ignored, unless you match exact styles.'
+      '(maths signs keep theirs). Given lines and edges are ignored. A “Match exact” option adds another way to pass; it does not make ' +
+      'the check stricter.'
   }
 
   const column = (several) => (several ? 'or' : 'and')

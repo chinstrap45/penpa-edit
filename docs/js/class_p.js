@@ -2137,7 +2137,7 @@ class Puzzle {
     return sol.map(list => list.sort())
   }
 
-  // caneff: the Answer check card asks too, so it can leave out a box that changes nothing
+  // caneff: from this version One answer leaves given edges out with `sol_ignoreborder` unticked too
   ignores_borders_unasked () {
     return this.version_gt(2, 26, 20)
   }

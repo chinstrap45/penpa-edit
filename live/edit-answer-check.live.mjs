@@ -294,12 +294,8 @@ describe('the Setter page\'s Answer check card', () => {
   it('leaves the ticks of an edit link that already has an answer check alone when the card first shows it', async () => {
     await drawAnswerUnseen()
     await layerBox(page, 'Shading').uncheck()
-    const { edit } = await links(page)
-    const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
+    const again = await reopen(page)
     try {
-      await waitForDesk(again.page)
-      await card(again.page).waitFor()
-      await openLayers(again.page)
       assert.deepEqual(await ticked(again.page), ['sol_number'])
       assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
     } finally {
@@ -307,18 +303,23 @@ describe('the Setter page\'s Answer check card', () => {
     }
   })
 
+  // The edit link `from` writes now, open with the card showing.
+  async function reopen (from) {
+    const { edit } = await links(from)
+    const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(again.page)
+    await card(again.page).waitFor()
+    await openLayers(again.page)
+    return again
+  }
+
   // The card on the board of the edit link that holds `ids`, ticked by engine calls where the card has no box for it.
   async function openWithCheck (ids, { version } = {}) {
     await page.evaluate(([ids, version]) => {
       if (version) pu.version = version
       return engine.setAnswerCheck({ ticked: ids })
     }, [ids, version])
-    const { edit } = await links(page)
-    const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
-    await waitForDesk(again.page)
-    await card(again.page).waitFor()
-    await openLayers(again.page)
-    return again
+    return reopen(page)
   }
   const borderOption = 'Ignore edges on the grid border and givens'
 
@@ -326,7 +327,7 @@ describe('the Setter page\'s Answer check card', () => {
     await card(page).getByRole('button', { name: 'Several answers' }).click()
     assert.equal(await card(page).locator('.ui-answer-hint').innerText(),
       'A solve passes when any one ticked layer matches, not all of them. Symbols count by cell, whatever the variant (maths signs keep theirs). ' +
-      'Given lines and edges are ignored, unless you match exact styles.')
+      'Given lines and edges are ignored. A “Match exact” option adds another way to pass; it does not make the check stricter.')
   })
 
   it('says a tick on a layer with nothing drawn does nothing with Several answers', async () => {
@@ -379,10 +380,8 @@ describe('the Setter page\'s Answer check card', () => {
     try {
       assert.equal(await optionBox(now.page, borderOption).count(), 0, 'a newer puzzle ignores them by itself')
       await layerBox(now.page, 'Numbers').check()
-      const { edit } = await links(now.page)
-      const after = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
+      const after = await reopen(now.page)
       try {
-        await waitForDesk(after.page)
         assert.deepEqual(await ticked(after.page), ['sol_ignoreborder', 'sol_loopedge', 'sol_number'])
       } finally {
         await after.context.close()

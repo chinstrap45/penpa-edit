@@ -2074,8 +2074,8 @@
 
     // `ticked` is the id of each ticked box, as Penpa+'s answer check table names them (`sol_*` for One answer, `sol_or_*` for Several
     // answers); `several` is whether the check reads as Several answers, as Penpa+ decides it: no One answer box ticked and one
-    // Several box ticked. Nothing ticked is no answer check. `bordersIgnored` is whether this puzzle's check leaves out border and
-    // given edges with `sol_ignoreborder` unticked too.
+    // Several box ticked. Nothing ticked is no answer check. `bordersIgnored` is whether the puzzle's version is one whose One
+    // answer check of plain edge styles leaves out border and given edges with `sol_ignoreborder` unticked too.
     getAnswerCheck () {
       boardCanvas()
       requireSetterPage('getAnswerCheck')
