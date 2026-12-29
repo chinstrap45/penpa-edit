@@ -1,11 +1,13 @@
 // The phone page (docs/phone.html) on a touch screen. Live, since Node lays out no page and closes no sheet.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { FORK_URL } from '../test/redirect-urls.mjs'
 import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   refuseStorageInPage, shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC
 } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, withLastPins } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -586,6 +588,65 @@ describe('a phone page with no puzzle to show', () => {
     const page = await openWithout(t, '')
     await page.getByRole('heading', { name: 'No puzzle here yet' }).waitFor()
     assert.equal(await failure(page).isVisible(), false)
+  })
+
+  // The colour under an element is the first ground painted at or above it.
+  const groundUnder = (page, selector) => page.locator(selector).evaluate((node) => {
+    for (let at = node; at; at = at.parentElement) {
+      const colour = getComputedStyle(at).backgroundColor
+      if (colour !== 'rgba(0, 0, 0, 0)') return colour
+    }
+  })
+
+  for (const [why, query] of [['a broken link', broken['a cut-off link']], ['no link', async () => '']]) {
+    it(`stands on the page's own ground with ${why}, in both themes`, async (t) => {
+      const page = await openWithout(t, await query())
+      await page.getByRole('alert').waitFor()
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme })
+        await waitForTheme(page, colorScheme === 'dark')
+        const ground = await groundUnder(page, '.ph-page')
+        assert.deepEqual([await groundUnder(page, '.ph-message'), await groundUnder(page, '.ph-message-link')], [ground, ground], colorScheme)
+      }
+    })
+  }
+
+  it('leaves an opened puzzle\'s board its white ground in light', async (t) => {
+    const page = await open(t, await madeUp())
+    const seen = []
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await waitForTheme(page, colorScheme === 'dark')
+      seen.push(await groundUnder(page, '.ph-board') === 'oklch(1 0 0)', await groundUnder(page, '.ph-board') === await groundUnder(page, '.ph-page'))
+    }
+    assert.deepEqual(seen, [true, false, false, true])
+  })
+
+  it('keeps the dev strip\'s × clear of its link, each a target of its own, at 412 and 360 px', async (t) => {
+    const docs = new URL('../docs/', import.meta.url)
+    const { context, page } = await openPenpa(browser(), '', {
+      phone: true, served: true, contextOptions: PHONE_SCREEN,
+      url: `${FORK_URL}dev/phone.html`,
+      setup: (ctx) => ctx.route(`${FORK_URL}dev/**`, (route) => route.fulfill({ path: fileURLToPath(new URL(new URL(route.request().url()).pathname.slice('/penpa-edit/dev/'.length), docs)) }))
+    })
+    t.after(() => context.close())
+    for (const width of [412, 360]) {
+      await page.setViewportSize({ width, height: PHONE_HEIGHTS[0] })
+      await afterChange(page)
+      const { link, close, hits } = await page.evaluate(() => {
+        const targets = [document.querySelector('.dev-strip a'), document.querySelector('.dev-strip button')]
+        const [link, close] = targets.map((node) => node.getBoundingClientRect().toJSON())
+        const hits = targets.map((node) => {
+          const { left, top, width, height } = node.getBoundingClientRect()
+          return [left + 1, left + width / 2, left + width - 1].every((x) => document.elementFromPoint(x, top + height / 2) === node)
+        })
+        return { link, close, hits }
+      })
+      assert.ok(close.left - link.right >= 6, `${width}: ${close.left - link.right} px between them`)
+      assert.ok(link.left >= 0 && close.right <= width, `${width}: both on the screen`)
+      assert.ok(close.width >= 44 && Math.min(close.height, link.height) >= 24, `${width}: × ${close.width}x${close.height}, link ${link.height} high`)
+      assert.deepEqual(hits, [true, true], `${width}`)
+    }
   })
 
   it('shows the page\'s failure message, with no rules over it, when one of its scripts does not load', async (t) => {
