@@ -400,7 +400,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-sub { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); }
 .ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: var(--ui-radius-l); background: oklch(0.91 0.012 90); }
-.ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
+/* The gap closes in a narrow column so that the card does not cut the last swatch's mouse mark, which reaches 8px past the swatch less its
+   1px border. The room is the group's width and its own 2px and the card's 12px of padding; six swatches take 168px. */
+.ui-styles.is-grid { column-gap: clamp(0px, (100% + 15px - 176px * var(--ui-text-scale)) / 5, 3px); display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
 .ui-stylebtn { width: calc(28px * var(--ui-text-scale)); height: calc(28px * var(--ui-text-scale)); padding: 3px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-stylebtn svg { display: block; width: 100%; height: 100%; }
 .ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
@@ -409,7 +411,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 /* A mouse on the colour of each click. Its light outer edge shows it on a dark swatch and on the dark card, so it has one look in both themes. */
-.ui-styles:has(.ui-mousemark) { isolation: isolate; }
 .ui-stylebtn:has(.ui-mousemark) { position: relative; }
 .ui-stylebtn .ui-mousemark { position: absolute; z-index: 1; top: calc(-9px * var(--ui-text-scale)); right: calc(-8px * var(--ui-text-scale)); width: calc(15px * var(--ui-text-scale)); height: calc(18px * var(--ui-text-scale)); pointer-events: none; }
 .ui-mouse-edge { fill: none; stroke: oklch(1 0 0); stroke-width: 3.5; }

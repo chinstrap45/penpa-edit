@@ -1,4 +1,4 @@
-// The pictures of a tool's styles and orientations, and of the marks no version pictures. Draws in no card and needs no desk.
+// The pictures of a tool's styles and orientations, of the marks no version pictures, and of the mouse that marks a click's colour. Draws in no card and needs no desk.
 (function () {
   'use strict'
 
@@ -56,7 +56,6 @@
     right: 'M8 2.5C10.5 2.7 12 4.3 12 6.8V8H8Z'
   }
 
-  // A mouse with the named buttons filled.
   const mouseMark = (buttons) => '<svg class="ui-mousemark" viewBox="0 0 15 18" aria-hidden="true">' +
     '<rect class="ui-mouse-edge" x="2" y="2" width="11" height="14" rx="5.5"/><rect class="ui-mouse-body" x="2" y="2" width="11" height="14" rx="5.5"/>' +
     `${buttons.map((button) => `<path class="is-filled" d="${MOUSE_BUTTONS[button]}"/>`).join('')}</svg>`

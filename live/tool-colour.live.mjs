@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, closeSettings, newBoardSolveLink, openPenpa, openSettings, openSolvePage, setTool, showSectionOf, useBrowser, waitForDesk } from './page.mjs'
+import { addContrastHelpers, afterChange, closeSettings, newBoardSolveLink, openPenpa, openSettings, openSolvePage, scaleText, setTheme, setTool, showSection, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { dragColumnBar, moveCard } from './desk-layout.mjs'
 import { cellPixel } from './replay.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
@@ -197,6 +198,7 @@ describe('the click colours of Surface', () => {
   }
   const GREEN = 2
   const BLACK = 4
+  const BLUE = 5
   const RED = 6
 
   for (const edit of [false, true]) {
@@ -222,11 +224,10 @@ describe('the click colours of Surface', () => {
         await setTool(page, { mode: 'surface', style: BLACK })
         await assertMarks(page, [leftMark('black'), rightMark('red')], 'the choice is saved')
 
-        const settings = await openSettings(page)
-        const select = settings.getByRole('combobox', { name: 'Surface second colour' })
-        await showSectionOf(page, settings.locator('wa-select[label="Surface second colour"]'))
-        await select.click()
-        await settings.getByRole('option', { name: 'Blue', exact: true }).click()
+        await openSettings(page)
+        const board = await showSection(page, 'Board')
+        await board.getByRole('combobox', { name: 'Surface second colour' }).click()
+        await board.getByRole('option', { name: 'Blue', exact: true }).click()
         await closeSettings(page)
         await assertMarks(page, [leftMark('black'), rightMark('blue')], 'a change from Settings moves the mark')
 
@@ -263,17 +264,17 @@ describe('the click colours of Surface', () => {
       return { digits: all.length, covered: covered.map((text) => text.textContent), width: box.width, height: box.height, hidden: mark.getAttribute('aria-hidden') }
     })
     try {
-      for (const [style] of await page.evaluate(() => engine.SURFACE_COLOURS)) {
+      // The two-digit swatches, whose digits come nearest the mark.
+      for (const style of [11, 12]) {
         await setTool(page, { mode: 'surface', style })
         await setSecond(page, style)
         await afterChange(page)
         const { digits, covered, hidden } = await measured()
         assert.deepEqual({ digits, covered, hidden }, { digits: 12, covered: [], hidden: 'true' }, `the mark on style ${style}`)
       }
-      const scaleText = (scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
-      await scaleText(1)
+      await scaleText(page, 1)
       const small = await measured()
-      await scaleText(1.5)
+      await scaleText(page, 1.5)
       const large = await measured()
       assert.deepEqual([large.width / small.width, large.height / small.height, large.covered], [1.5, 1.5, []])
     } finally {
@@ -281,17 +282,61 @@ describe('the click colours of Surface', () => {
     }
   })
 
-  it('show the whole mark of a colour whose neighbour is marked too', async () => {
+  it('show the whole mark of a colour whose neighbour is marked too, and leave a press there to the neighbour', async () => {
     const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     try {
       await setTool(page, { mode: 'surface', style: BLACK })
       await assertMarks(page, [leftMark('black'), rightMark('green')])
-      const onTop = await swatch(page, 'black').locator('.ui-mousemark').evaluate((mark) => {
-        mark.style.pointerEvents = 'auto' // so that the page can be asked what is drawn there
-        const { right, top, height } = mark.querySelector('.ui-mouse-body').getBoundingClientRect()
-        return document.elementFromPoint(right - 1, top + height / 2).getAttribute('class')
+      const mark = swatch(page, 'black').locator('.ui-mousemark')
+      // On the mouse's lower right, where it lies over the green swatch.
+      const { x, y, width, height } = await mark.boundingBox()
+      const over = { x: x + width * 0.8, y: y + height * 0.72 }
+      await mark.evaluate((node) => { node.style.pointerEvents = 'auto' }) // so that the page can be asked what is drawn there
+      assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).getAttribute('class'), over), 'ui-mouse-body')
+      await mark.evaluate((node) => node.style.removeProperty('pointer-events'))
+      await page.mouse.click(over.x, over.y)
+      await assertMarks(page, [bothMark('green')])
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('show the whole mark of the last swatch in the narrowest column', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: { width: 1100, height: 768 } } })
+    try {
+      await setTool(page, { mode: 'surface', style: BLACK })
+      await moveCard(page, 'Mode', 'below', 'Mouse')
+      await dragColumnBar(page, 'left', -400)
+      await setSecond(page, BLUE)
+      await assertMarks(page, [leftMark('black'), rightMark('blue')])
+      const { card, past } = await swatch(page, 'blue, right-click colour').locator('.ui-mousemark').evaluate((mark) => {
+        const body = mark.closest('.ui-body')
+        return { card: body.closest('.ui-card').offsetWidth, past: mark.getBoundingClientRect().right - (body.getBoundingClientRect().left + body.clientWidth) }
       })
-      assert.equal(onTop, 'ui-mouse-body')
+      assert.equal(card, 200, 'the column is at its least width')
+      assert.ok(past <= 0, `the mark reaches ${past}px past the card's body`)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('draw the filled button, the outline and the light edge so that each stands out, on the dark card too', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    try {
+      await setTool(page, { mode: 'surface', style: BLACK })
+      await addContrastHelpers(page)
+      await setTheme(page, 'dark')
+      await afterChange(page)
+      const ratios = await swatch(page, 'black').locator('.ui-mousemark').evaluate((mark) => {
+        const { parse, over, ratio } = window.__helpers()
+        const paint = (part, property) => parse(getComputedStyle(mark.querySelector(part))[property])
+        const [edge, outline, body, filled] = [paint('.ui-mouse-edge', 'stroke'), paint('.ui-mouse-body', 'stroke'), paint('.ui-mouse-body', 'fill'), paint('.is-filled', 'fill')]
+        const card = window.__groundOf(mark.closest('.ui-body'), parse, over)
+        return { 'filled button on the mouse': ratio(filled, body), 'outline on the edge': ratio(outline, edge), 'edge on the card': ratio(edge, card) }
+      })
+      for (const [what, ratio] of Object.entries(ratios)) {
+        assert.ok(ratio >= WCAG_GRAPHIC, `${what}: ${ratio.toFixed(2)}`)
+      }
     } finally {
       await context.close()
     }
