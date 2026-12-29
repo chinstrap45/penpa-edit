@@ -1,6 +1,6 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
 import assert from 'node:assert/strict'
-import { afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, puzzleSolveLinkInPage } from './page.mjs'
+import { afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, PHONE_HEIGHTS, puzzleSolveLinkInPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
@@ -209,6 +209,33 @@ export function checkLayout ({ keys, modes, top, bar, scrolls }, where) {
   const tallest = 4 * (side + 1) + 3 * LEAST_GAP_PX + 8 + OVER_BAR_PX > bar - top
   const widest = across * (side + 1) + (across - 1) * LEAST_GAP_PX + 2 * 8 + LEAST_GAP_PX > 412
   assert.ok(tallest || widest, `${where}: ${side} px keys leave room for larger ones`)
+}
+
+// Every key with a name under its picture whose name is not wholly on the key, or touches its picture; and the names.
+export function namedKeysInPage () {
+  const keys = [...document.querySelectorAll('.ph-key.has-name')].map((key) => {
+    const text = document.createRange()
+    text.selectNodeContents(key.querySelector('.ph-key-name'))
+    const [box, words, picture] = [key, text, key.querySelector('.ph-key-picture')].map((part) => part.getBoundingClientRect())
+    const drawn = [...key.querySelectorAll('.ph-key-picture > *')].map((node) => node.getBoundingClientRect())
+    const isWhole = words.left >= box.left + 1 && words.right <= box.right - 1 && words.top >= picture.bottom - 1 && words.bottom <= box.bottom && drawn.every(({ bottom }) => bottom <= picture.bottom + 1)
+    return { name: text.toString().replaceAll('\u00ad', ''), label: key.ariaLabel, isWhole, hasPicture: picture.height >= 14 }
+  })
+  return { names: keys.map(({ name }) => name), labels: keys.map(({ label }) => label), wrong: keys.filter(({ isWhole, hasPicture }) => !isWhole || !hasPicture).map(({ name }) => name) }
+}
+
+// Runs `check(where)` at both heights in both themes.
+export async function inEachLook (page, check) {
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    await waitForTheme(page, colorScheme === 'dark')
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      await afterChange(page)
+      await check(`${colorScheme}, 412x${height}`)
+    }
+  }
 }
 
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)

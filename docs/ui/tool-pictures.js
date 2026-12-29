@@ -1,4 +1,4 @@
-// The picture of each tool and of each group of tools, and each tool's one name, for the phone page.
+// The picture of each tool and of each group of tools, each tool's one name, and the Shape sets, for the phone page.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -227,7 +227,7 @@
 
   const SYLLABLES = Object.fromEntries(['di-ag-o-nal', 'mid-point', 'quar-ter', 'tri-an-gle', 'tri-an-gles', 'di-a-mond', 'hexa-gon', 'in-equal-i-ty', 'poly-omi-no',
     'neigh-bors', 'com-pass', 'poly-gon', 'poly-hex', 'mag-nets', 'num-ber', 'num-bers', 'seg-ment', 'graph-ic', 'cor-ner', 'cir-cle', 'cir-cles', 'ar-row', 'ar-rows', 'let-ter',
-    'help-er', 'in-side', 'ther-mo', 'dig-its', 'kak-uro', 'out-line'].map((parts) => [parts.replaceAll('-', ''), parts]))
+    'help-er', 'arrow-head', 'in-side', 'ther-mo', 'dig-its', 'kak-uro', 'out-line'].map((parts) => [parts.replaceAll('-', ''), parts]))
   // The words that may be too wide, with a soft hyphen where a dictionary breaks them: CSS says where one may show.
   const hyphenated = (name) => name.replace(/[A-Za-z]+/g, (word) => {
     let from = 0
@@ -242,7 +242,41 @@
   // Penpa+'s name, where it is another. A symbol has none: its label is the desktop pages' wording, and may be another tool's name here.
   const penpaName = (tool) => tool.mode === 'symbol' || chipLabel(tool) === toolName(tool) ? null : chipLabel(tool)
   // The name to show where a line is short: its words may break, and a mark at its end never starts a line alone.
-  const wrappingName = (tool) => hyphenated(toolName(tool)).replace(/ (?=[×•]$)/, '\u00a0')
+  const wrapping = (name) => hyphenated(name).replace(/ (?=[×•]$)/, '\u00a0')
+  const wrappingName = (tool) => wrapping(toolName(tool))
 
-  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrappingName }
+  // A Shape set's name here, by its name in the tool tree, where that is not worded as the tools are.
+  const SET_NAMES = { 'Arrow, fat': 'Fat arrow', 'Arrow, thin': 'Thin arrow', 'Arrow, triangle': 'Triangle arrow', 'Edge arrows': 'Edge arrow', 'Maths signs': 'Maths', 'Segment digits': 'Segment digit' }
+  const SIZES = ['XL', 'L', 'M', 'S', 'XS']
+  const MIDDLE_SIZE = 'M'
+
+  // What tells several names apart: each without the words all of them start or end with.
+  function ownWords (names) {
+    const all = names.map((name) => name.split(' '))
+    const shared = (wordAt) => {
+      let count = 0
+      while (all.every((words) => count < words.length - 1 && wordAt(words, count) === wordAt(all[0], count))) {
+        count++
+      }
+      return count
+    }
+    const before = shared((words, i) => words[i])
+    const after = shared((words, i) => words.at(-1 - i))
+    return all.map((words) => words.slice(before, words.length - after).join(' '))
+  }
+
+  // The Shape sets among `tools`, and the one a tool is in. A variant is `{ tool, name }`, and `first` the tool of a set not used yet.
+  function shapeSetsOf (tools) {
+    const byPlace = Map.groupBy(tools.filter((tool) => tool.mode === 'symbol' && placeTool(tool).trail.length > 1), (tool) => placeTool(tool).trail[1])
+    const sets = [...byPlace].filter(([, alike]) => alike.length > 1).map(([place, alike]) => {
+      const names = ownWords(alike.map(toolName))
+      const variants = alike.map((tool, i) => ({ tool, name: names[i] }))
+      const middle = variants.find(({ name }) => name === MIDDLE_SIZE) ?? variants[0]
+      return { name: SET_NAMES[place] ?? place, isSized: names.every((name) => SIZES.includes(name)), variants, first: middle.tool }
+    })
+    const byTool = new Map(sets.flatMap((set) => set.variants.map(({ tool }) => [toolKey(tool), set])))
+    return { sets, setOf: (tool) => byTool.get(toolKey(tool)) }
+  }
+
+  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf }
 })()
