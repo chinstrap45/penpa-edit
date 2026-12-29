@@ -70,6 +70,15 @@ const Identity = {
     html.dev-site.dev-strip-collapsed .dev-chip { display: block; }
     /* The solve page's failure message hides the rest of the body. */
     html.dev-site.boot-failed body > :is(.dev-strip, .dev-chip) { visibility: visible !important; }
+    /* A narrow screen has no room for a × over the line's end, so it takes a place in the line, after the link. */
+    @media (max-width: 480px) {
+      .dev-strip { gap: 8px; }
+      .dev-strip a { align-self: stretch; display: flex; align-items: center; }
+      .dev-strip button { position: static; flex: none; width: 44px; padding: 0; }
+    }
+    @media (max-width: 400px) {
+      .dev-strip { font-size: 11px; }
+    }
   `
   document.head.appendChild(style)
   document.documentElement.classList.add('dev-site')

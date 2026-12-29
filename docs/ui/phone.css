@@ -269,6 +269,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-preset-pictures { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; }
 .ph-preset-pictures .ph-picture { width: 24px; height: 24px; }
 
+/* The board's white ground is for a canvas; a message stands on the page's. */
+.ph-board:has(.ph-message) { background: none; }
 .ph-message { padding: 24px 20px; }
 .ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
 .ph-message p { margin: 0; }
