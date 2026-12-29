@@ -7,7 +7,7 @@
   const TWO_ROWS = 2
   const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel, nameParts, optionGroups } = window.toolGuide
   const { el, onDeskReady, toolNameNodes } = window.uiKit
-  const { inkOn, styleSample, orientationPicture } = window.stylePictures
+  const { inkOn, styleSample, mouseMark, orientationPicture } = window.stylePictures
 
   const MOUSE_BODY_SLACK_PX = 2
 
@@ -293,16 +293,16 @@
         group.style.setProperty('--ui-swatch-columns', String(SWATCHES_IN_TWO_ROWS / TWO_ROWS))
       }
       entries.forEach((s) => {
-        const second = tool.mode === 'surface' && s.style === secondStyle
-        const name = second ? `${s.name}, right-click colour` : s.name
-        const button = pressButton({ class: second ? 'ui-stylebtn is-second' : 'ui-stylebtn', pressed: s.style === style, 'aria-label': name, title: name }, () => {
+        const clicks = tool.mode === 'surface' ? [s.style === style && 'left', s.style === secondStyle && 'right'].filter(Boolean) : []
+        const name = clicks.includes('right') ? `${s.name}, right-click colour` : s.name
+        const button = pressButton({ class: 'ui-stylebtn', pressed: s.style === style, 'aria-label': name, title: name }, () => {
           if (tool.mode === MULTICOLOR_MODE) {
             engine.colourSelection(s.style)
           } else {
             engine.setTool({ mode: tool.mode, submode: tool.submode, style: s.style })
           }
         })
-        button.innerHTML = styleSample(s.name, s.swatch, s.sample, isColour ? s.key : null)
+        button.innerHTML = styleSample(s.name, s.swatch, s.sample, isColour ? s.key : null) + (clicks.length ? mouseMark(clicks) : '')
         if (tool.mode === 'surface') {
           button.addEventListener('contextmenu', (e) => {
             e.preventDefault()
