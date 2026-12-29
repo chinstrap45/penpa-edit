@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, tabTo, readDesk } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
-import { pinChips, pinnedCard } from './pin-card.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, moveCard, SET_MIN_HEIGHT_PX, tabTo, readDesk } from './desk-layout.mjs'
+import { currentTool, linkFromNewBoard, listedTools, loadLink, newBoardSolveLink, openPenpa, setTool, shadedCellIndices, useTool, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
+import { nameField, pinChips, pinnedCard } from './pin-card.mjs'
+import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
+const DESK_1600 = { width: 1600, height: 900 }
 const SHORT = { width: 1920, height: 500 }
 // Its header with a one-line title, and the least of its text.
 const TITLED_RULES_MIN_PX = 94
@@ -33,6 +36,11 @@ async function intoOneColumn (page) {
   await moveCard(page, 'Mode', 'below', 'Pinned')
 }
 
+async function reload (page) {
+  await page.reload()
+  await waitForDesk(page)
+}
+
 describe('the bars between the cards of a column', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
@@ -41,11 +49,6 @@ describe('the bars between the cards of a column', () => {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
     return opened.page
-  }
-
-  async function reload (page) {
-    await page.reload()
-    await waitForDesk(page)
   }
 
   it('makes Rules 80px taller and Mouse 80px shorter by a drag of the bar under Rules, kept through a reload', async () => {
@@ -88,27 +91,12 @@ describe('the bars between the cards of a column', () => {
     near((await heights(page)).Rules, TITLED_RULES_MIN_PX, 'Rules after a reload')
     await dragCardBar(page, 'Rules', FAR_PX)
     const tall = await readDesk(page)
-    near(tall.cards.Mouse.h, MOUSE_MIN_HEIGHT_PX, 'Mouse')
+    near(tall.cards.Mouse.h, SET_MIN_HEIGHT_PX, 'Mouse')
     assert.deepEqual(dockedFaults(tall), [])
     // A height saved past the drag's end would show in a taller window.
     // As wide as the window it was saved in, or the layout would be measured again.
     await page.setViewportSize({ width: LAPTOP.width, height: DESKTOP.height })
     near((await heights(page)).Rules, tall.cards.Rules.h, 'Rules in a taller window')
-  })
-
-  it('shrinks no tool card below its content height, from above or below', async () => {
-    const page = await open()
-    await showRecent(page)
-    const content = await heights(page)
-    await dragCardBar(page, 'Pinned', -FAR_PX)
-    near((await heights(page)).Pinned, content.Pinned, 'Pinned')
-    await dragCardBar(page, 'Mode', -FAR_PX)
-    near((await heights(page)).Mode, content.Mode, 'Mode')
-    await dragCardBar(page, 'Mode', FAR_PX)
-    const tall = await readDesk(page)
-    assert.equal(await overflow(page, 'Recent'), 0)
-    assert.deepEqual(dockedFaults(tall), [])
-    assert.deepEqual(await cutChips(page), [])
   })
 
   it('moves a card bar 10px per arrow key once Tab reaches it, the tool left alone', async () => {
@@ -236,6 +224,221 @@ describe('the bars between the cards of a column', () => {
       await page.getByRole('button', { name: `Unfold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), true)
     }
+  })
+})
+
+const SURFACE = { mode: 'surface', submode: null }
+
+describe('a height set by hand', () => {
+  let opened
+  let page
+  afterEach(async () => { await opened?.context.close() })
+
+  async function openSolve (viewport = DESK_1600) {
+    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
+    opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    page = opened.page
+  }
+
+  async function openSetter () {
+    opened = await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true, contextOptions: { viewport: DESK_1600 } })
+    page = opened.page
+    await waitForDesk(page)
+  }
+
+  // Wheels over the card's body to its end and returns where its last control is, once the body shows all of it.
+  async function wheelToLast (name, control) {
+    const view = await body(page, name).boundingBox()
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
+    await page.mouse.wheel(0, FAR_PX)
+    await settleTo(() => isWholeInCard(control), true, `${name}'s last control is on show`)
+    const box = await control.boundingBox()
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  const isWholeInCard = (control) => control.evaluate((node) => {
+    const view = node.closest('.ui-body').getBoundingClientRect()
+    const box = node.getBoundingClientRect()
+    return box.top >= view.top - 1 && box.bottom <= view.bottom + 1
+  })
+
+  it('makes Mode 100px shorter and Recent 100px taller by a drag of 100px up', async () => {
+    await openSolve()
+    await setTool(page, SURFACE)
+    await showRecent(page)
+    const before = await readDesk(page)
+    await dragCardBar(page, 'Mode', -100)
+    const after = await readDesk(page)
+    near(after.cards.Mode.h, before.cards.Mode.h - 100, 'Mode')
+    near(after.cards.Recent.h, before.cards.Recent.h + 100, 'Recent')
+    assert.deepEqual(dockedFaults(after), [])
+  })
+
+  it('shrinks Pinned, Mode and Recent past their content, the last control of each used by mouse and by keyboard', async () => {
+    await openSolve()
+    for (const tool of (await listedTools(page)).slice(0, 14)) await useTool(page, tool)
+    await useTool(page, SURFACE)
+    await dragCardBar(page, 'Pinned', -FAR_PX)
+    await dragCardBar(page, 'Mode', -FAR_PX)
+    const small = await readDesk(page)
+    near(small.cards.Pinned.h, SET_MIN_HEIGHT_PX, 'Pinned')
+    near(small.cards.Mode.h, SET_MIN_HEIGHT_PX, 'Mode')
+    assert.equal(await cardBar(page, 'Mode').getAttribute('aria-valuemin'), String(SET_MIN_HEIGHT_PX))
+
+    const save = pinnedCard(page).locator('.ui-preset-save')
+    await page.mouse.click(...Object.values(await wheelToLast('Pinned', save)))
+    await nameField(page).waitFor()
+    await pinnedCard(page).getByRole('button', { name: 'Cancel', exact: true }).click()
+    await body(page, 'Pinned').evaluate((node) => { node.scrollTop = 0 })
+    await page.getByRole('button', { name: 'Fold the Pinned card', exact: true }).focus()
+    await tabTo(page, save)
+    assert.equal(await isWholeInCard(save), true, 'Tab scrolled Save pins into view')
+    await page.keyboard.press('Enter')
+    await nameField(page).waitFor()
+
+    const erase = body(page, 'Mode').getByRole('button', { name: 'Erase all my marks', exact: true })
+    const shade = async () => {
+      await clickCell(page, 0)
+      await settleTo(async () => (await shadedCellIndices(page)).length, 1)
+    }
+    await shade()
+    await page.mouse.click(...Object.values(await wheelToLast('Mode', erase)))
+    await settleTo(async () => (await shadedCellIndices(page)).length, 0)
+    await shade()
+    await body(page, 'Mode').evaluate((node) => { node.scrollTop = 0 })
+    await page.getByRole('button', { name: 'Fold the Mode card', exact: true }).focus()
+    await tabTo(page, erase)
+    assert.equal(await isWholeInCard(erase), true, 'Tab scrolled the Erase button into view')
+    await page.keyboard.press('Enter')
+    await settleTo(async () => (await shadedCellIndices(page)).length, 0)
+
+    await dragCardBar(page, 'Mode', FAR_PX)
+    near((await heights(page)).Recent, SET_MIN_HEIGHT_PX, 'Recent')
+    assert.ok(await overflow(page, 'Recent') > 0, 'Recent scrolls')
+    const recent = body(page, 'Recent').locator('.ui-chip')
+    const nowInUse = () => body(page, 'Recent').locator('.ui-chip.is-current .ui-chip-label').textContent()
+    let wanted = await recent.last().locator('.ui-chip-label').textContent()
+    await page.mouse.click(...Object.values(await wheelToLast('Recent', recent.last().locator('.ui-chip-label'))))
+    await settleTo(nowInUse, wanted)
+    wanted = await recent.last().locator('.ui-chip-label').textContent()
+    await body(page, 'Recent').evaluate((node) => { node.scrollTop = 0 })
+    await page.getByRole('button', { name: 'Fold the Recent card', exact: true }).focus()
+    await tabTo(page, recent.last().locator('.ui-chip-main'))
+    assert.equal(await isWholeInCard(recent.last().locator('.ui-chip-main')), true, 'Tab scrolled the last chip into view')
+    await page.keyboard.press('Enter')
+    await settleTo(nowInUse, wanted)
+    assert.deepEqual(dockedFaults(await readDesk(page)), [])
+  })
+
+  it('keeps the set heights through a tool change, a reload and another puzzle, and Reset layout clears them', async () => {
+    await openSolve()
+    const own = await readDesk(page)
+    await showRecent(page)
+    await dragCardBar(page, 'Pinned', -30)
+    await dragCardBar(page, 'Mode', -FAR_PX)
+    const set = await heights(page)
+    const kept = async (what) => {
+      const { Pinned, Mode } = await heights(page)
+      assert.deepEqual({ Pinned, Mode }, { Pinned: set.Pinned, Mode: set.Mode }, what)
+    }
+    for (const tool of [{ mode: 'number', submode: '1' }, SURFACE]) {
+      await useTool(page, tool)
+      await kept(`after ${tool.mode}`)
+    }
+    await reload(page)
+    await showRecent(page)
+    await kept('after a reload')
+    await loadLink(page, await newBoardSolveLink(browser()))
+    await showRecent(page)
+    await kept('after another puzzle')
+    await resetLayoutInSettings(page)
+    const { Pinned, Mode } = await heights(page)
+    near(Pinned, own.cards.Pinned.h, 'Pinned after Reset layout')
+    assert.ok(Mode > set.Mode + 100, `Mode is ${Mode}px`)
+    assert.equal(await overflow(page, 'Mode'), 0)
+  })
+
+  it('shrinks and grows by the keys over the range the bar states', async () => {
+    await openSolve()
+    await showRecent(page)
+    await dragCardBar(page, 'Mode', -FAR_PX)
+    await dragCardBar(page, 'Mode', 15)
+    await cardBar(page, 'Mode').focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp')
+    near((await heights(page)).Mode, SET_MIN_HEIGHT_PX, 'Mode')
+    assert.equal(await cardBar(page, 'Mode').getAttribute('aria-valuenow'), await cardBar(page, 'Mode').getAttribute('aria-valuemin'))
+    const most = Number(await cardBar(page, 'Mode').getAttribute('aria-valuemax'))
+    await dragCardBar(page, 'Mode', FAR_PX)
+    near((await heights(page)).Mode, most, 'Mode')
+    near((await heights(page)).Recent, SET_MIN_HEIGHT_PX, 'Recent')
+  })
+
+  it('leaves a scrolling card above it as tall as it was, not the room the drag freed', async () => {
+    await openSolve(LAPTOP)
+    await intoOneColumn(page)
+    const before = await heights(page)
+    assert.ok(await overflow(page, 'Rules') > 0, 'Rules scrolls')
+    await dragCardBar(page, 'Pinned', -40)
+    const after = await heights(page)
+    near(after.Rules, before.Rules, 'Rules')
+    near(after.Pinned, before.Pinned - 40, 'Pinned')
+    near(after.Mode, before.Mode, 'Mode')
+    near(after.Mouse, before.Mouse + 40, 'Mouse')
+  })
+
+  it('shows every title bar in a window too short for the set heights, and gives the heights back', async () => {
+    await openSolve()
+    await showRecent(page)
+    await dragCardBar(page, 'Pinned', 100)
+    await dragCardBar(page, 'Mode', 60)
+    const tall = await readDesk(page)
+    await page.setViewportSize({ width: DESK_1600.width, height: 340 })
+    const short = await readDesk(page)
+    assert.deepEqual(dockedFaults(short), [])
+    for (const name of ['Pinned', 'Mode', 'Recent']) assert.ok(short.cards[name].h >= SET_MIN_HEIGHT_PX - 1, `${name} is ${short.cards[name].h}px`)
+    await page.setViewportSize(DESK_1600)
+    assert.deepEqual(await readDesk(page), tall)
+  })
+
+  for (const [name, open] of [['solve', openSolve], ['Setter', openSetter]]) {
+    it(`opens and scrolls the tool tree and the Character picker from a shrunk Mode card on the ${name} page`, async () => {
+      await open()
+      await useTool(page, { mode: 'number', submode: '1' })
+      await showRecent(page)
+      await dragCardBar(page, 'Mode', -FAR_PX)
+      near((await heights(page)).Mode, SET_MIN_HEIGHT_PX, 'Mode')
+      const mode = page.getByRole('region', { name: 'Mode', exact: true })
+      const toggle = mode.getByRole('button', { name: 'Characters…' })
+      await toggle.focus()
+      assert.equal(await isWholeInCard(toggle), true, 'focus scrolled the Characters button into view')
+      await toggle.click()
+      const picker = page.getByRole('group', { name: 'Characters', exact: true })
+      await picker.getByRole('button', { name: 'Greek', exact: true }).click()
+      await settleTo(async () => (await picker.boundingBox()).height > 150, true, 'the picker is not cut to the card')
+      await picker.getByRole('button', { name: 'α', exact: true }).click()
+      await page.keyboard.press('Escape')
+
+      await mode.getByRole('combobox', { name: 'Tool' }).click()
+      const tree = mode.getByRole('tree', { name: 'Tools' })
+      await mode.getByRole('button', { name: 'Everything', exact: true }).click()
+      const box = await mode.locator('.ui-list').boundingBox()
+      assert.ok(box.height > 150, `the tree's list is ${box.height}px`)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.wheel(0, 2 * FAR_PX)
+      const last = tree.getByRole('treeitem').last()
+      await settleTo(() => last.evaluate((node) => node.contains(document.elementFromPoint(...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(node.getBoundingClientRect())))), true, 'the tree\'s last tool is on show')
+    })
+  }
+
+  it('shrinks the Setter page\'s Answer check and Mouse cards to their title bar and a row', async () => {
+    await openSetter()
+    const ids = await page.locator('.ui-column-left > section').evaluateAll((nodes) => nodes.filter((node) => node.offsetParent).map((node) => node.getAttribute('aria-label')))
+    assert.deepEqual(ids, ['Rules', 'Mouse', 'Answer check'])
+    const readHeight = (name) => page.getByRole('region', { name, exact: true }).evaluate((node) => node.offsetHeight)
+    await dragCardBar(page, 'Mouse', -FAR_PX)
+    near(await readHeight('Mouse'), SET_MIN_HEIGHT_PX, 'Mouse')
+    await dragCardBar(page, 'Mouse', FAR_PX)
+    near(await readHeight('Answer check'), SET_MIN_HEIGHT_PX, 'Answer check')
   })
 })
 

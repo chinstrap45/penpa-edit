@@ -24,6 +24,8 @@ export const RULES_MIN_HEIGHT_PX = 80
 export const MOUSE_MIN_HEIGHT_PX = 140
 // desk.js's least height of a card another script adds.
 export const ADDED_MIN_HEIGHT_PX = 80
+// The least a resize bar leaves of a card with a one-line title at text scale 1: desk.css's title bar and desk.js's CARD_BODY_MIN_PX.
+export const SET_MIN_HEIGHT_PX = 74
 export const RULES_SHARE = 0.55
 // desk.js's step of a bar per arrow key.
 export const BAR_KEY_STEP_PX = 10

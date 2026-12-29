@@ -33,7 +33,7 @@ import { CARD_GAP_PX } from '../desk-layout.mjs'
 // The keys the first pins show, in order (`SHORTCUT_SLOT_BY_CODE` in docs/ui/pins.js).
 export const PIN_KEYS = ['Z', 'X', 'C', 'V', 'B', 'N']
 const RECENT_CARD = 'Recent'
-// The cards that scroll inside: they take what height the other cards of their column leave.
+// The cards that take what height the other cards of their column leave.
 const READING_CARDS = ['Rules', 'Mouse']
 const MODE_CARD = 'Mode'
 const PINNED_CARD = 'Pinned'

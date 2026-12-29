@@ -20,8 +20,8 @@
   const MEASURE_VERSION = 2
   const BAR_KEY_STEP_PX = 10
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
-  // The least of the rules' text a short column leaves under the card's header, which grows with a long title.
-  const RULES_BODY_MIN_PX = 52
+  // The least of a card's body: a row of pins, or two lines of rules.
+  const CARD_BODY_MIN_PX = 52
   // An added card is a reading card: the desk cannot know how tall its content may grow.
   const ADDED_CARD_MIN_HEIGHT_PX = 80
   // An added card's id is kept to these letters, so a saved layout's unknown ids can be told from stray data.
@@ -35,7 +35,7 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 960 }
   const TEXT_SCALE_MAX = 2.25
   // Each card, in the order the side cards are built and listed. A card with a `side` docks in that column; one with a `minHeight`
-  // is a reading card, which scrolls inside, and a tool card is never cut under its content. `addCard` adds a row.
+  // is a reading card, which scrolls inside, and a tool card is cut under its content only by a height set by hand. `addCard` adds a row.
   const ALL_CARDS = {
     board: { title: 'Board', closeable: false },
     rules: { title: 'Rules', side: 'left', closeable: false, minHeight: 80 },
@@ -460,28 +460,29 @@
       return height && isShown(id) ? height(cards[id].node.offsetWidth) : null
     }
 
-    function leastHeight (id) {
-      const { node } = cards[id]
+    // The least a card takes in a column with no set height.
+    function leastAutoHeight (id) {
+      const { node, head } = cards[id]
       if (isFolded(id)) {
         return node.offsetHeight
       }
       if (id === 'rules') {
-        return Math.max(CARDS.rules.minHeight, cards.rules.head.offsetHeight + RULES_BODY_MIN_PX)
+        return Math.max(CARDS.rules.minHeight, head.offsetHeight + CARD_BODY_MIN_PX)
       }
       if (CARDS[id].minHeight) {
         return CARDS[id].minHeight
       }
       const { flexBasis } = node.style
-      const sized = node.classList.contains('is-sized')
       const fitted = fittedHeight(id)
-      node.classList.remove('is-sized')
       node.style.flex = `0 0 ${fitted === null ? 'auto' : `${fitted}px`}`
       const height = node.offsetHeight
       node.style.flex = ''
       node.style.flexBasis = flexBasis
-      node.classList.toggle('is-sized', sized)
       return height
     }
+
+    // The least a height set by hand leaves of a card, its own or the bottom card's that gives the room.
+    const leastSetHeight = (id) => Math.ceil(cards[id].head.offsetHeight + CARD_BODY_MIN_PX * textScale())
 
     // The bottom card takes the rest of its column, so its set height waits until it is the bottom card no longer.
     function showHeights () {
@@ -493,12 +494,10 @@
         order[side].forEach((id) => {
           const { node } = cards[id]
           const set = setHeight(id)
-          const fitted = fittedHeight(id)
+          const givesRoom = isSized && id === bottom
           node.classList.toggle('is-sized', set !== undefined)
-          if (id === 'mode' && fitted !== null) {
-            node.style.setProperty('--ui-content-height', `${fitted}px`)
-          }
-          const basis = isFolded(id) ? null : set ?? (isSized && id === bottom && CARDS[id].minHeight ? 0 : fitted)
+          node.style.minHeight = set !== undefined || givesRoom ? `${leastSetHeight(id)}px` : ''
+          const basis = isFolded(id) ? null : set ?? (givesRoom ? 0 : fittedHeight(id))
           node.style.flexBasis = basis === null ? '' : `${basis}px`
         })
       })
@@ -507,13 +506,13 @@
     function sizeToContent () {
       const { rules } = cards
       if (isOpen('rules')) {
-        rules.node.style.setProperty('--ui-rules-min-height', `${leastHeight('rules')}px`)
+        rules.node.style.setProperty('--ui-rules-min-height', `${leastAutoHeight('rules')}px`)
         rules.node.style.setProperty('--ui-rules-need', `${rulesCard.height(rules, rules.node.offsetWidth)}px`)
       }
       showHeights()
-      if (isOpen('rules')) {
-        const side = sideOf('rules')
-        const taken = order[side].filter((id) => id !== 'rules' && isShown(id)).reduce((sum, id) => sum + leastHeight(id) + CARD_GAP_PX, 0)
+      const side = sideOf('rules')
+      if (isOpen('rules') && !columns[side].classList.contains('is-sized')) {
+        const taken = order[side].filter((id) => id !== 'rules' && isShown(id)).reduce((sum, id) => sum + leastAutoHeight(id) + CARD_GAP_PX, 0)
         rules.node.style.setProperty('--ui-rules-spare', `${columns[side].clientHeight - taken}px`)
       }
     }
@@ -529,18 +528,19 @@
     function cardRange (id) {
       const bottom = bottomOf(sideOf(id))
       const from = cards[id].node.offsetHeight
-      const give = Math.max(0, cards[bottom].node.offsetHeight - leastHeight(bottom))
-      return { from, least: Math.min(from, leastHeight(id)), most: from + give }
+      const give = Math.max(0, cards[bottom].node.offsetHeight - leastSetHeight(bottom))
+      return { from, least: Math.min(from, leastSetHeight(id)), most: from + give }
     }
 
-    // A reading card above the bottom one that is drawn short of its text keeps its height too, or the room the bottom card gives would go to it.
+    // Every other card above the bottom one that is drawn short of its text or its set height keeps the height it is drawn at, or the room
+    // the drag frees would go to it.
     function grabCardBar (id) {
       const side = sideOf(id)
       const { from, least, most } = cardRange(id)
-      const under = order[side].slice(order[side].indexOf(id) + 1).find(isShown)
-      const isHeld = under && under !== bottomOf(side) && CARDS[under].minHeight && isOpen(under) &&
-        cards[under].body.scrollHeight > cards[under].body.clientHeight
-      const held = isHeld ? { [under]: cards[under].node.offsetHeight } : {}
+      const scrolls = ({ body }) => body.scrollHeight > body.clientHeight
+      const isShort = (other) => heights[other] !== undefined || (CARDS[other].minHeight && scrolls(cards[other]))
+      const held = Object.fromEntries(order[side].filter((other) => other !== id && other !== bottomOf(side) && isOpen(other) && isShort(other))
+        .map((other) => [other, cards[other].node.offsetHeight]))
       return (dy) => {
         const height = Math.round(clamp(from + dy, least, most))
         if (height !== cards[id].node.offsetHeight) {

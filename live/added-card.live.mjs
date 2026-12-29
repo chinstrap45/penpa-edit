@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
+import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, SET_MIN_HEIGHT_PX, steady } from './desk-layout.mjs'
 import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, toggleInCardsMenu, useBrowser, waitForDesk, pointerAway } from './page.mjs'
 
 const browser = useBrowser()
@@ -133,7 +133,7 @@ describe('a card added by another script', () => {
     assert.deepEqual({ ...sizes, height: sizes.height >= ADDED_MIN_HEIGHT_PX }, { height: true, scrolls: true, columnFits: true }, JSON.stringify(sizes))
     const bar = cardBar(page, 'Mouse')
     const [now, most] = await Promise.all(['aria-valuenow', 'aria-valuemax'].map((name) => bar.getAttribute(name)))
-    assert.equal(Number(most) - Number(now), sizes.height - ADDED_MIN_HEIGHT_PX)
+    assert.equal(Number(most) - Number(now), sizes.height - SET_MIN_HEIGHT_PX)
   })
 
   it('refuses an id a built-in card has, or one already added', async () => {
