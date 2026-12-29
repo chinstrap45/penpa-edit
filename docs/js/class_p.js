@@ -6058,6 +6058,7 @@ class Puzzle {
   }
 
   re_combi_blpo (num) {
+    this.drawing_mode = -1 // caneff: a press that changes nothing leaves the drag nothing to draw (#1237)
     if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
       this.set_surface(num, 1, undefined)
       this.drawing_mode = 1
@@ -6065,7 +6066,7 @@ class Puzzle {
       this.remove_surface(num)
       this.set_value('symbol', num, [8, 'ox_B', 2])
       this.drawing_mode = 2
-    } else if (this[this.mode.qa].symbol[num][0] === 8) {
+    } else if (this[this.mode.qa].symbol[num]?.[0] === 8) { // caneff: a cell shaded in another colour may have no symbol (#1237)
       this.remove_value('symbol', num)
       this.drawing_mode = 0
     }
@@ -6073,6 +6074,7 @@ class Puzzle {
   }
 
   re_combi_blpo_downright (num) {
+    this.drawing_mode = -1 // caneff: as on the left press (#1237)
     if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
       this.set_value('symbol', num, [8, 'ox_B', 2])
       this.drawing_mode = 2
