@@ -118,6 +118,7 @@ describe('the docked desk', () => {
     const page = await openWithRecentAlone(LEAVE_RECENT_ON_THE_LEFT)
     await closeCard(page, 'Recent')
     const closed = await readDesk(page)
+    assert.equal(closed.cards.Board.x, DESK_MARGIN_PX)
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await readDesk(page), closed)
