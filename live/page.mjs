@@ -905,6 +905,8 @@ export async function setTheme (page, theme) {
   await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark, `the page is in the ${theme} theme`)
 }
 
+export const scaleText = (page, scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
+
 // A cancelled animation is done too: one whose node leaves the page, as the tool cue does, rejects its `finished`.
 export const animationsDone = (page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
 
