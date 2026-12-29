@@ -87,7 +87,7 @@ export function dockedFaults ({ desk, corner, footer, cards }, { left = LEFT_CAR
     check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, leftColumnBottom({ desk, footer: isLeftColumn ? footer : null }))
     x += cards[names[0]].w + DESK_MARGIN_PX
   }
-  // A right side with no card shown keeps the width of its controls.
+  // A right side with every card closed keeps the width of its controls.
   if (!right.some((name) => cards[name])) x += corner.w + DESK_MARGIN_PX
   check('the right end of the last column', x, desk.x + desk.w)
   return faults

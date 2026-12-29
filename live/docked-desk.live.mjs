@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, LONG_NAMED_PIN, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
+import { CARDS, DESK_MARGIN_PX, dockedFaults, LONG_NAMED_PIN, moveCard, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -67,6 +67,61 @@ describe('the docked desk', () => {
     assert.deepEqual(after.cards.Pinned, before.cards.Pinned)
     assert.equal(after.cards.Mode.y, before.cards.Mode.y)
     assert.ok(after.cards.Mode.h < before.cards.Mode.h, `Mode was ${before.cards.Mode.h}px and is ${after.cards.Mode.h}px`)
+  })
+
+  // The moves that leave Recent alone in its column.
+  const LEAVE_RECENT_ON_THE_RIGHT = [['Pinned', 'above', 'Mouse'], ['Mode', 'above', 'Mouse']]
+  const LEAVE_RECENT_ON_THE_LEFT = [['Recent', 'above', 'Rules'], ['Rules', 'above', 'Pinned'], ['Mouse', 'below', 'Rules']]
+
+  async function openWithRecentAlone (moves) {
+    const page = await open()
+    await showRecent(page)
+    for (const move of moves) await moveCard(page, ...move)
+    return page
+  }
+
+  // The history lasts the visit, so Recent itself has nothing to show after it.
+  async function assertReloadKeepsTheRest (page) {
+    const before = (await readDesk(page)).cards
+    assert.notEqual(before.Recent, null)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await readDesk(page)).cards, { ...before, Recent: null })
+  }
+
+  it('keeps the right column for Recent, alone there, through a reload', async () => {
+    await assertReloadKeepsTheRest(await openWithRecentAlone(LEAVE_RECENT_ON_THE_RIGHT))
+  })
+
+  it('keeps the left column for Recent, alone there, through a reload', async () => {
+    await assertReloadKeepsTheRest(await openWithRecentAlone(LEAVE_RECENT_ON_THE_LEFT))
+  })
+
+  it('keeps a folded Recent\'s narrow column through a reload', async () => {
+    const page = await openWithRecentAlone(LEAVE_RECENT_ON_THE_LEFT)
+    await page.getByRole('button', { name: 'Fold the Recent card' }).click()
+    await assertReloadKeepsTheRest(page)
+  })
+
+  it('gives up Recent\'s column when Recent empties during the visit', async () => {
+    const page = await openWithRecentAlone(LEAVE_RECENT_ON_THE_LEFT)
+    const recent = page.getByRole('region', { name: 'Recent' })
+    while (await recent.isVisible()) await recent.getByRole('button', { name: /^Pin / }).first().click()
+    const board = (await readDesk(page)).cards.Board
+    assert.equal(board.x, DESK_MARGIN_PX)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await readDesk(page)).cards.Board, board)
+  })
+
+  it('gives up the column of a closed Recent on a reload', async () => {
+    const page = await openWithRecentAlone(LEAVE_RECENT_ON_THE_LEFT)
+    await closeCard(page, 'Recent')
+    const closed = await readDesk(page)
+    assert.equal(closed.cards.Board.x, DESK_MARGIN_PX)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await readDesk(page), closed)
   })
 
   it('keeps every card\'s box through a reload after a long-named tool is pinned', async () => {
