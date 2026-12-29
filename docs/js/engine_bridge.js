@@ -296,7 +296,8 @@
     }
     PenpaProgress.tryLoad = async function (hash) {
       const kept = await readProgress.call(this, hash)
-      openedOnProgress = Boolean(kept)
+      // Penpa+ opens the link itself when what was kept is no link.
+      openedOnProgress = Boolean(kept?.includes('&p='))
       return kept
     }
     // Penpa+'s close-time save also makes the browser-history copy, which is not progress and stays. Only saveProgressNow writes progress here.

@@ -65,7 +65,6 @@
     }
   }
 
-  // Returns what opens the presets over the Tools page.
   function mountTools (tools, pins) {
     const spot = place('tools')
     const toolsFace = spot.innerHTML
@@ -105,9 +104,11 @@
       }
     })
     spot.disabled = false
-    return () => {
-      showTools()
-      page.showPresets()
+    return {
+      openPresets () {
+        showTools()
+        page.showPresets()
+      }
     }
   }
 
@@ -203,7 +204,8 @@
       engine.setTool(toolCall(pins.at(0)))
     }
     mountPause()
-    mountKeys(tools, pins, mountTools(tools, pins))
+    const { openPresets } = mountTools(tools, pins)
+    mountKeys(tools, pins, openPresets)
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', phoneMenu.create({ openRules, restart }))

@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { el, undoBar } = window.uiKit
+  const { el, undoBar, icon16 } = window.uiKit
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
   const { styleSample } = window.stylePictures
@@ -14,11 +14,12 @@
   const PLACES_IN_ONE_COLUMN = 4
   const { HOLD_MS, DRAG_START_PX } = window.boardTouch
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
-  const PLUS = '<span class="ph-picture" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>'
+  const PLUS = icon16('<path d="M8 2.5v11M2.5 8h11"/>')
 
   const isAmong = (places, tool) => places.some((place) => toolKey(place) === toolKey(tool))
 
-  // `onAdd` is called by the square that stands in the column while nothing is pinned.
+  const faceOf = (picture, name) => el('span', { class: 'ph-mode-face' }, [picture, el('span', { class: 'ph-mode-name' }, [name])])
+
   function createModeColumn (tools, pins, keypad, onAdd) {
     const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
     const follow = createFollower(pins)
@@ -114,7 +115,7 @@
       const behind = isCurrent ? keypad.choicesBehind() : null
       const tool = findTool(tools, pin)
       const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent), 'aria-label': nameOf(pin) }, [
-        el('span', { class: 'ph-mode-face' }, [toolPicture(tool), el('span', { class: 'ph-mode-name' }, [wrappingName(tool)])])
+        faceOf(toolPicture(tool), wrappingName(tool))
       ])
       if (behind) {
         const isOpen = keypad.isChoosing()
@@ -128,8 +129,9 @@
     }
 
     function addButton () {
-      const button = el('button', { type: 'button', class: 'ph-mode ph-add', 'aria-label': 'Add tools' })
-      button.innerHTML = `<span class="ph-mode-face">${PLUS}<span class="ph-mode-name">Add tools</span></span>`
+      const picture = el('span', { class: 'ph-picture', 'aria-hidden': 'true' })
+      picture.innerHTML = PLUS
+      const button = el('button', { type: 'button', class: 'ph-mode ph-add', 'aria-label': 'Add tools' }, [faceOf(picture, 'Add tools')])
       button.addEventListener('click', onAdd)
       return button
     }
@@ -197,7 +199,9 @@
       const columns = places.length > PLACES_IN_ONE_COLUMN ? 2 : 1
       const shown = [...places.slice(0, PLACES), ...recent.map(({ tool }) => tool)]
       if (room === 0 && findTool(tools, current) && !isAmong(shown, current)) {
-        shown[Math.min(shown.length, columns * PLACES_IN_ONE_COLUMN - 1)] = toolRef(current)
+        const last = Math.min(shown.length, columns * PLACES_IN_ONE_COLUMN - 1)
+        // An Undo there keeps its place.
+        shown[removed && removed.at === last ? last - 1 : last] = toolRef(current)
       }
       const removedKey = removed && toolKey(removed.pin)
       const signature = JSON.stringify([shown.map(toolKey), hasAdd, removedKey, toolKey(current), current.style, keypad.choicesBehind(), keypad.isChoosing()])
