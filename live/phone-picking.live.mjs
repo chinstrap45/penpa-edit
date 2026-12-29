@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, boardCanvasInPage, makeNumberSolveLink, newBoardSolveLink, PHONE_HEIGHTS, savedSetting, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, cellSize, centreOfCell, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -426,8 +426,8 @@ describe('the line that says a cell can be held', () => {
         await waitForBar(page, height)
         await afterChange(page)
         const before = await layoutNow(page)
-        const side = before.keys[0].right - before.keys[0].left
-        assert.ok(side >= LEAST_KEY_PX, `412x${height}: a key is ${side} px`)
+        const room = await page.locator('.ph-hint').boundingBox()
+        checkLayout({ ...before, top: room.y + room.height }, `412x${height}`)
         if (height === PHONE_HEIGHTS[0]) {
           assert.equal(await hint(page).count(), 0, 'no cell is selected yet')
           await tapCell(page, 1, 1)
