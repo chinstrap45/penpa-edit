@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el } = window.uiKit
+  const { el, PAUSE_KEY } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
   const { openPins } = window.pinList
   const { toolTreeSudokuFirst, toolCall } = window.toolGuide
@@ -258,8 +258,11 @@
       tell(window.puzzleActions.PROGRESS_UNREAD)
     }
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
-    // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e) ? 'browser' : cellPicking.onKey(e))
+    // Under a sheet, the Tools page or the pause a key is the browser's: Penpa+ would edit the board behind it. A paused board takes
+    // F4 alone, which Penpa+ resumes on.
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e) || (engine.getTimer().covered && e.key !== PAUSE_KEY)
+      ? 'browser'
+      : cellPicking.onKey(e))
     openRulesOnce()
   }
 

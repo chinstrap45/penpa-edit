@@ -2,7 +2,7 @@
 // is the dear part, so a test asks what it can of the one it has.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, savedSetting, selectedCells, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openMenu, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
@@ -223,6 +223,64 @@ describe('the phone page\'s menu', () => {
     assert.equal(await place(page, 'Tools').isVisible(), true)
     const { seconds, paused } = await page.evaluate(() => engine.getTimer())
     assert.ok(seconds < before && !paused, `the clock is at ${seconds} s, from ${before} s`)
+  })
+
+  it('keeps a real keyboard off the paused board, leaving it F4 and the keys of Resume', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { hasHoldHint: true })
+    const cover = page.getByRole('region', { name: 'Paused' })
+    const resume = cover.getByRole('button', { name: 'Resume' })
+    const isPaused = () => page.evaluate(() => engine.getTimer().paused)
+    const pause = async () => {
+      await openMenu(page)
+      await sheet(page, 'Menu').getByRole('button', { name: /^Pause the clock/ }).tap()
+      await cover.waitFor()
+    }
+    const onBoard = async () => ({
+      digits: await typedDigits(page),
+      selected: await selectedCells(page),
+      ...await page.evaluate(() => {
+        const { historyLength, canRedo } = engine.getState()
+        return { historyLength, canRedo, tool: engine.getTool() }
+      })
+    })
+    await digits(page)
+    await tapCell(page, 0, 0)
+    await page.keyboard.press('5')
+    await page.keyboard.press('6')
+    // So a redo is there to press.
+    await page.keyboard.press('Control+z')
+    await settleTo(() => typedDigits(page), ['5'])
+
+    await pause()
+    const before = await onBoard()
+    for (const pressed of ['7', 'ArrowRight', '3', 'Delete', 'Backspace', 'Control+z', 'Control+y', ' ', 'Enter', 'z']) {
+      await page.evaluate(() => document.activeElement.blur())
+      await page.keyboard.press(pressed)
+      assert.deepEqual(await onBoard(), before, `'${pressed}' on the paused board`)
+    }
+    await page.evaluate(() => window.addEventListener('keydown', (e) => { window.escapePrevented = e.defaultPrevented }))
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => window.escapePrevented), false, 'Escape is the browser\'s')
+    assert.deepEqual(await onBoard(), before, 'Escape on the paused board')
+    // Ten digits are what end the hint.
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press(String(1 + i % 2))
+    }
+    assert.equal(await isPaused(), true)
+
+    for (const pressed of ['Enter', ' ', 'F4']) {
+      if (pressed === 'F4') {
+        await page.evaluate(() => document.activeElement.blur())
+      } else {
+        await resume.focus()
+      }
+      await page.keyboard.press(pressed)
+      await settleTo(isPaused, false, `'${pressed}' resumes`)
+      if (pressed !== 'F4') await pause()
+    }
+    await page.keyboard.press('8')
+    await settleTo(() => typedDigits(page), ['8'])
+    assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
   })
 
   it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved', async (t) => {
