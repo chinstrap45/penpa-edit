@@ -5,7 +5,7 @@ import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   refuseStorageInPage, shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC
 } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, withLastPins } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -454,6 +454,26 @@ describe('the phone page from a keyboard', () => {
       await afterChange(page)
       assert.equal(await focused(page), name)
     }
+  })
+
+  it('has Tab go through a trial\'s strip and the Add tools square in their places on the page, and Enter open the presets', async (t) => {
+    const page = await open(t, await boardLink(browser(), { size: 9 }), { setup: withLastPins([]) })
+    await useTool(page, 'Digits')
+    await place(page, 'Try').tap()
+    await page.getByRole('group', { name: 'Trial' }).waitFor()
+    const wanted = ['Keep', 'Discard', ...'123456789', 'Letters', '0', 'Erase', ...await modeNames(page), 'Try', 'Tools', 'Menu']
+    assert.equal(wanted.at(-4), 'Add tools')
+    await tabTo(page, 'Menu')
+    const back = []
+    for (let i = 1; i < wanted.length; i++) {
+      await page.keyboard.press('Shift+Tab')
+      await afterChange(page)
+      back.unshift(await focused(page))
+    }
+    assert.deepEqual([...back, 'Menu'], wanted)
+    await tabTo(page, 'Add tools')
+    await page.keyboard.press('Enter')
+    await sheet(page, 'Presets').waitFor()
   })
 
   it('outlines the check and Resume, and Shift+Tab leaves the check with picking on', async (t) => {

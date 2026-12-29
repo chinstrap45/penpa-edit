@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, boardCanvasInPage, makeNumberSolveLink, newBoardSolveLink, PHONE_HEIGHTS, savedSetting, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
@@ -28,6 +28,10 @@ const selected = (page) => page.evaluate(() => {
   const nearest = (all, at) => all.reduce((best, value, i) => Math.abs(value - at) < Math.abs(all[best] - at) ? i : best, 0)
   return engine.getMarkedAxes().cells.map(({ column, row }) => `${nearest(rows, row)},${nearest(columns, column)}`).sort()
 })
+const boxOf = async (locator) => {
+  const { x, y, width, height } = await locator.boundingBox()
+  return { left: x, top: y, right: x + width, bottom: y + height }
+}
 const layoutNow = (page) => page.evaluate(layoutInPage)
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
 
@@ -145,10 +149,6 @@ describe('a held cell on the phone page', () => {
 
 describe('the check beside the keys', () => {
   const FULL_HEIGHT_PX = 56
-  const boxOf = async (locator) => {
-    const { x, y, width, height } = await locator.boundingBox()
-    return { left: x, top: y, right: x + width, bottom: y + height }
-  }
   const countOf = (page) => pickingCheck(page).innerText()
   const NAMES = Object.keys(MODES)
   // The names of the keys and modes that the check lies over, by what is under the middle of each.
@@ -474,6 +474,26 @@ describe('the line that says a cell can be held', () => {
       assert.deepEqual(await layoutNow(page), before)
     })
   }
+
+  it('has room between a trial\'s strip and the keys, with the Add tools square in the modes', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { setup: withLastPins([]), hasHoldHint: true })
+    await useTool(page, 'Digits')
+    await place(page, 'Try').tap()
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      await settleTo(async () => (await layoutNow(page)).cutNames, [])
+      const before = await layoutNow(page)
+      await tapCell(page, 1, 1)
+      await hint(page).waitFor()
+      assert.deepEqual(await layoutNow(page), before)
+      const [line, strip] = [await boxOf(page.locator('.ph-hint')), await boxOf(page.getByRole('group', { name: 'Trial' }))]
+      const where = `412x${height}: ${JSON.stringify([line, strip])}`
+      assert.ok(line.top >= strip.bottom && line.bottom <= Math.min(...before.keys.map(({ top }) => top)), where)
+      checkLayout({ ...before, top: line.bottom }, where)
+    }
+    assert.ok((await modeNames(page)).includes('Add tools'))
+  })
 
   it('ends with the first hold, for good in this browser, and gives its room back to the keys', async (t) => {
     const page = await openNew(t, ['Digits', 'Corner'])
