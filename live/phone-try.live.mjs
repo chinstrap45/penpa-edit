@@ -15,7 +15,7 @@ const STRIP_BOARD = { size: 9 }
 const TALL_BOARD = { size: 10, rows: 20 }
 // The boards that leave the keys no room for a strip.
 const TALL = ['10x14', '10x20']
-const WHAT = 'Keep or discard all you do next'
+const TRIAL_RULE = 'Keep or discard all you do next'
 
 async function open (t, board) {
   const page = await openPhone(t, browser(), await boardLink(browser(), board))
@@ -70,7 +70,7 @@ describe('a trial and the board\'s size', () => {
           for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme })
             await waitForTheme(page, colorScheme === 'dark')
-            const ratios = await Promise.all([strip(page).getByText('Trial 1'), strip(page).getByText(WHAT), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map(textRatio))
+            const ratios = await Promise.all([strip(page).getByText('Trial 1'), strip(page).getByText(TRIAL_RULE), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map(textRatio))
             assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
           }
           await stripButton(page, 'Keep').tap()
@@ -205,7 +205,6 @@ describe('Keep and Discard', () => {
   }
 })
 
-// Each text's box, and whether any of it is cut.
 const textBox = (locator) => locator.evaluate((node) => {
   const range = document.createRange()
   range.selectNodeContents(node)
@@ -219,6 +218,7 @@ describe('what a trial does', () => {
     const page = await open(t, board)
     await page.setViewportSize({ width, height })
     await waitForBar(page, height)
+    await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().width), width)
     await afterChange(page)
     return page
   }
@@ -233,7 +233,7 @@ describe('what a trial does', () => {
         assert.deepEqual(await buttonsOf(strip(page)), ['Keep', 'Discard'], title)
         const box = await strip(page).boundingBox()
         assert.equal(box.height, 52, title)
-        const [name, what] = await Promise.all([title, WHAT].map((text) => textBox(strip(page).getByText(text, { exact: true }))))
+        const [name, what] = await Promise.all([title, TRIAL_RULE].map((text) => textBox(strip(page).getByText(text, { exact: true }))))
         const [keep, discard] = await Promise.all(['Keep', 'Discard'].map((text) => stripButton(page, text).boundingBox()))
         assert.equal(what.isCut, false, title)
         assert.ok(what.top >= name.bottom - 1, `${title}: the line is under the trial's name`)
@@ -251,7 +251,7 @@ describe('what a trial does', () => {
       for (const title of ['Trial 1', 'Trial 2']) {
         assert.equal(await isInBar(page), true)
         await tapTry(page)
-        const line = sheet(page, title).getByText(WHAT, { exact: true })
+        const line = sheet(page, title).getByText(TRIAL_RULE, { exact: true })
         assert.equal((await textBox(line)).isCut, false, title)
         assert.ok(await line.isVisible(), title)
         await sheet(page, title).getByRole('button', { name: 'Another Try' }).tap()

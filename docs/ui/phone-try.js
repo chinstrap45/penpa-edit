@@ -6,7 +6,7 @@
 
   const { el } = window.uiKit
   const { createTrialRun } = window.trial
-  const WHAT = 'Keep or discard all you do next'
+  const TRIAL_RULE = 'Keep or discard all you do next'
 
   // `page` holds the sizes phone.css sets, `keys` is the room the strip and the keys share, and `button` is the bar's Try. While `isBoardHidden()`
   // every button is off.
@@ -22,9 +22,9 @@
     }
 
     const depthLabel = el('span', { class: 'ph-trial-depth' })
-    const what = () => el('span', { class: 'ph-trial-what' }, [WHAT])
+    const ruleLine = () => el('span', { class: 'ph-trial-what' }, [TRIAL_RULE])
     const buttons = ONE.map((entry) => actButton(entry, 'ph-trial-act'))
-    const label = el('span', { class: 'ph-trial-label' }, [depthLabel, what()])
+    const label = el('span', { class: 'ph-trial-label' }, [depthLabel, ruleLine()])
     const strip = el('div', { class: 'ph-trial', role: 'group', 'aria-label': 'Trial', hidden: '' }, [label, ...buttons])
     keys.append(strip)
 
@@ -35,7 +35,7 @@
 
     function openPanel () {
       const rows = [...ONE, ...(run.depth > 1 ? ALL : []), ['Another Try', run.try]]
-      window.phoneSheet.open(title(), [what(), ...rows.map(([name, act]) => actButton([name, () => {
+      window.phoneSheet.open(title(), [ruleLine(), ...rows.map(([name, act]) => actButton([name, () => {
         window.phoneSheet.close()
         act()
       }], 'ph-row'))])

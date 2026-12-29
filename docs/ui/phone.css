@@ -91,7 +91,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-trial[hidden] { display: none; }
 .ph-trial-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .ph-trial-depth { font-size: min(15px, 3.64cqw); font-weight: 700; }
-.ph-trial .ph-trial-what { font-size: min(13px, 3.4cqw); }
+.ph-trial-what { font-size: min(13px, 3.4cqw); }
 .ph-sheet .ph-trial-what { display: block; margin-bottom: 8px; color: var(--ph-quiet); font-size: 15px; }
 .ph-trial-act { height: 44px; min-width: min(52px, 12.6cqw); padding: 0 min(8px, 1.9cqw); border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 min(15px, 3.64cqw)/1 var(--ph-font); }
 .ph-trial-act:active { background: color-mix(in oklch, var(--ph-trial-ink) 14%, transparent); }
