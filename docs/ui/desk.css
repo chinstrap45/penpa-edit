@@ -129,7 +129,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
 .ui-resize-bar.is-still { visibility: hidden; }
 /* Short of room, Rules gives first, down to 55% of the column (Chris, 2026-11-17); the tool cards keep their whole content,
-   so no chip is cut (Chris, 2026-12-05). */
+   so no chip is cut (Chris, 2026-12-05), but for a height set by hand, whose least desk.js puts on the card (Chris, 2026-12-29). */
 .ui-column > .ui-card { flex: 0 1 auto; }
 .ui-column > .ui-card:not([hidden], .is-folded):not(:has(~ .ui-card:not([hidden], .is-folded))) { flex-grow: 1; }
 .ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(var(--ui-rules-min-height), min(var(--ui-rules-need, var(--ui-rules-min-height)), 55%, var(--ui-rules-spare, 55%))); }
@@ -137,15 +137,13 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column.is-sized > .ui-card-rules { min-height: var(--ui-rules-min-height); }
 .ui-column > .ui-card-mouse { min-height: var(--ui-mouse-min-height); }
 .ui-column > .ui-card-answer { min-height: var(--ui-answer-min-height); }
-/* With its layer list folded the Answer check card is short: it takes all of its content, and Mouse gives the room. */
-.ui-column > .ui-card-answer:has(.ui-answer-layers:not([open])) { flex-shrink: 0; }
+/* With its layer list folded the Answer check card is short: it takes all of its content, unless its height is set by hand, and Mouse gives the room. */
+.ui-column > .ui-card-answer:not(.is-sized):has(.ui-answer-layers:not([open])) { flex-shrink: 0; }
 .ui-column > .ui-card-added { min-height: var(--ui-added-min-height); }
 .ui-column > .ui-card-pins { flex-shrink: 0; min-height: 110px; }
 .ui-column > .ui-card-mode { flex-shrink: 0; min-height: 170px; }
 .ui-column > .ui-card-recent { flex-shrink: 0; min-height: 56px; }
 .ui-column > .ui-card.is-sized { flex-shrink: 1; }
-.ui-column > :is(.ui-card-pins, .ui-card-recent).is-sized { min-height: min-content; }
-.ui-column > .ui-card-mode.is-sized { min-height: max(170px, var(--ui-content-height, 170px)); }
 .ui-column .ui-body { flex: 1 1 auto; min-height: 0; }
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
 .ui-card.is-folded:not(.is-line-alone) .ui-body { display: none; }

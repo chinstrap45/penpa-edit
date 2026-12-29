@@ -43,13 +43,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Review page**: `docs/gallery.html`: a list of representative puzzles, each opened in a frame at a size the reviewer picks, for going through the solve page and the Setter page by hand.
 - **Desk**: the work area of the solve page and the Setter page, the whole window, holding the **Cards** in a side column, the Board and another side column.
 - **Card**: one panel of the **Desk**: Board, Rules, Mouse, Pinned, Mode, Recent, the Setter page's Answer check, or an **Added card**.
-- **Tool card**: Pinned, Mode or Recent, the side **Cards** that pick a **Tool**. A short column never cuts one under its content (Chris, 2026-12-05).
+- **Tool card**: Pinned, Mode or Recent, the side **Cards** that pick a **Tool**. A short column never cuts one under its content (Chris, 2026-12-05); only a drag of a **Resize bar** does, its own or one above it, and it then scrolls inside (Chris, 2026-12-29).
 - **Reading card**: a side **Card** that is read (Rules, Mouse, Answer check, an **Added card**) and scrolls inside when its column is short of room.
 - **Added card**: a side **Card** another script puts on the **Desk**, which knows nothing of what it shows.
 - **Rules card**: the side **Card** headed by the puzzle's title and author, with the rules under them. It folds but never closes.
 - **Answer check card**: the Setter page's **Card** that sets the answer check: which layers of the solution a solve is compared on. It says how many marks in a compared layer are still not compared, and can outline them on the board.
 - **Fold**: shrinking a side **Card** to its title bar, and back. Not closing it.
-- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**.
+- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**, down to its title bar and about a row of its content.
 - **Cards menu**: the menu that shows or hides each **Card** but the Board and Rules, and resets the layout.
 - **View menu**: the menu in the Board card's header for how the board is shown, there when the header has no room for its buttons.
 - **Actions**: the solve page's icon buttons at its top right for what is not used mid-solve, such as Restart and Save image. Those that do not fit are in its ⋯ menu. Not the UI fuzz's **Action**.
