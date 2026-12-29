@@ -581,7 +581,9 @@ describe('the phone page\'s grounds and dev strip', () => {
 
   it('keeps the dev strip\'s × clear of its link, each a target of its own, at 412 and 360 px', async (t) => {
     const { context, page } = await openPenpa(browser(), '', {
-      phone: true, served: true, contextOptions: PHONE_SCREEN,
+      phone: true,
+      served: true,
+      contextOptions: PHONE_SCREEN,
       url: `${FORK_URL}dev/phone.html`,
       setup: (ctx) => serveDocs(ctx, `${FORK_URL}dev/`)
     })
