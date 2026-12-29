@@ -2,8 +2,8 @@
 // is the dear part, so a test asks what it can of the one it has.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, allowClipboard, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
 
@@ -123,32 +123,37 @@ describe('the sheets of the phone page\'s menu', () => {
 })
 
 describe('the phone page\'s menu', () => {
-  it('ends a polygon begun when it restarts the puzzle, so the next one is drawn', async (t) => {
-    const page = await open(t)
-    const touch = await touchOf(page)
-    const corner = async (row, column) => {
-      const [{ x, y }, half] = [await centreOfCell(page, row, column), await cellSize(page) / 2]
-      return { x: x + half, y: y + half }
-    }
-    const tapCorner = async (row, column) => {
-      const { x, y } = await corner(row, column)
-      await page.touchscreen.tap(x, y)
-      await afterChange(page)
-    }
-    const polygons = () => page.evaluate(() => readEngineState().pu_a.polygon.map((points) => points.length))
-    await page.evaluate(() => engine.setTool({ mode: 'special', submode: 'polygon' }))
-    await tapCorner(1, 1)
-    await settleTo(polygons, [2])
-    await openMenu(page)
-    await row(page, 'Menu', 'Restart').tap()
-    await row(page, RESTART, 'Restart puzzle').tap()
-    await settleTo(polygons, [])
-    // Each move of the finger would throw, which fails the test.
-    await touch('touchStart', await corner(2, 2))
-    await touch('touchMove', await corner(2, 5))
-    await touch('touchEnd')
-    await settleTo(async () => (await polygons()).length, 1)
-  })
+  for (const [height, colorScheme] of [[PHONE_HEIGHTS[0], 'light'], [PHONE_HEIGHTS[1], 'dark']]) {
+    it(`ends a polygon begun when it restarts the puzzle, so the next one is drawn, at 412x${height} in ${colorScheme}`, async (t) => {
+      const page = await open(t)
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      const touch = await touchOf(page)
+      const corner = async (row, column) => {
+        const [{ x, y }, half] = [await centreOfCell(page, row, column), await cellSize(page) / 2]
+        return { x: x + half, y: y + half }
+      }
+      const tapCorner = async (row, column) => {
+        const { x, y } = await corner(row, column)
+        await page.touchscreen.tap(x, y)
+        await afterChange(page)
+      }
+      const polygons = () => page.evaluate(() => readEngineState().pu_a.polygon.map((points) => points.length))
+      await page.evaluate(() => engine.setTool({ mode: 'special', submode: 'polygon' }))
+      await tapCorner(1, 1)
+      await settleTo(polygons, [2])
+      await openMenu(page)
+      await row(page, 'Menu', 'Restart').tap()
+      await row(page, RESTART, 'Restart puzzle').tap()
+      await settleTo(polygons, [])
+      // Each move of the finger would throw, which fails the test.
+      await touch('touchStart', await corner(2, 2))
+      await touch('touchMove', await corner(2, 5))
+      await touch('touchEnd')
+      await settleTo(async () => (await polygons()).length, 1)
+    })
+  }
 
   it('pauses behind a cover and resumes, and Restart asks, then ends the picking and a Try begun on an empty board', async (t) => {
     const page = await open(t)

@@ -31,7 +31,8 @@
 
   // `onTurn` is called when the choices open or close, and `onText` with what a key has entered.
   function createKeypad (tools, onTurn, onText) {
-    const node = el('div', { class: 'ph-pad', role: 'group', 'aria-label': 'Keypad' })
+    // It takes the focus of a key that goes away.
+    const node = el('div', { class: 'ph-pad', role: 'group', 'aria-label': 'Keypad', tabindex: '-1' })
     let tool = null
     let hasLetters = false
     let isChoosing = false
@@ -72,7 +73,7 @@
       return squareKey(text, () => {
         hasLetters = !hasLetters
         draw()
-      }, { label, look: 'is-soft' })
+      }, { label, look: 'is-soft is-swap' })
     }
 
     const phoneKeys = (keyOf, corner) => [...PHONE_ROWS.flat().map(keyOf), corner, keyOf('0'), eraseKey()]
@@ -163,6 +164,19 @@
       })
     }
 
+    const nameOf = (key) => key.matches('.is-swap') ? 'swap' : key.getAttribute('aria-label') ?? key.textContent
+
+    function replaceKeys (keys) {
+      const focused = node.contains(document.activeElement) ? document.activeElement : null
+      const { scrollTop } = node
+      node.replaceChildren(...keys)
+      node.scrollTop = scrollTop
+      if (focused) {
+        const same = [...node.querySelectorAll('button, input')].find((key) => nameOf(key) === nameOf(focused))
+        ;(same ?? node).focus({ preventScroll: true })
+      }
+    }
+
     // Drawn again only when what it shows has changed, or a key would go from under the finger that is on it.
     function draw () {
       const now = findTool(tools, engine.getTool()) ?? null
@@ -186,9 +200,7 @@
       const isAtKeys = !isChoosing && tool !== null && hasKeys(groups)
       node.classList.toggle('is-letters', isAtKeys && hasLetters)
       node.classList.toggle('is-choices', !isAtKeys)
-      const { scrollTop } = node
-      node.replaceChildren(...(!isAtKeys ? choiceGroups(choicesOf(groups)) : takesText ? textKeys() : versions ? versionKeys(versions) : markKeys(marks)))
-      node.scrollTop = scrollTop
+      replaceKeys(!isAtKeys ? choiceGroups(choicesOf(groups)) : takesText ? textKeys() : versions ? versionKeys(versions) : markKeys(marks))
     }
 
     return {

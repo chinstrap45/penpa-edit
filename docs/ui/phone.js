@@ -53,8 +53,16 @@
 
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    place('undo').disabled = !canUndo || isBoardHidden()
-    place('redo').disabled = !canRedo || isBoardHidden()
+    const isOff = { undo: !canUndo || isBoardHidden(), redo: !canRedo || isBoardHidden() }
+    // A button that is switched off loses the focus, so the other one gets it.
+    for (const [name, other] of [['undo', 'redo'], ['redo', 'undo']]) {
+      const hadFocus = place(name) === document.activeElement
+      place(name).disabled = isOff[name]
+      if (hadFocus && isOff[name] && !isOff[other]) {
+        place(other).disabled = false
+        place(other).focus({ preventScroll: true })
+      }
+    }
   }
 
   // The board gives the note its room, so the keys keep theirs.
@@ -183,7 +191,7 @@
   }
 
   // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
-  const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && target.closest?.('button, input') !== null)
+  const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
   function restart () {
     // The history is empty then, so a Try begun with nothing entered would still be on.

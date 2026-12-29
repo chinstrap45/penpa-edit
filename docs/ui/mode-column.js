@@ -157,8 +157,13 @@
       }
       drawn = signature
       node.dataset.columns = shown.length > PLACES_IN_ONE_COLUMN ? 2 : Math.min(1, shown.length)
+      const focusedAt = [...node.children].findIndex((place) => place.contains(document.activeElement))
       node.replaceChildren(...shown.map((pin) => (toolKey(pin) === removedKey ? offer.node : modeButton(pin, toolKey(pin) === toolKey(current)))))
       fitNames()
+      if (focusedAt !== -1) {
+        const place = node.children[Math.min(focusedAt, shown.length - 1)]
+        ;(place.matches('button') ? place : place.querySelector('button')).focus({ preventScroll: true })
+      }
     }
 
     pins.onChange(draw)

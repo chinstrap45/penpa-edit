@@ -28,6 +28,7 @@ const selected = (page) => page.evaluate(() => {
   const nearest = (all, at) => all.reduce((best, value, i) => Math.abs(value - at) < Math.abs(all[best] - at) ? i : best, 0)
   return engine.getMarkedAxes().cells.map(({ column, row }) => `${nearest(rows, row)},${nearest(columns, column)}`).sort()
 })
+const layoutNow = (page) => page.evaluate(layoutInPage)
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
 
 const PICKED = ['1,1', '5,6']
@@ -155,7 +156,6 @@ describe('the check beside the keys', () => {
     const { left, right, top, bottom } = node.getBoundingClientRect()
     return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('.ph-check')
   }).map((node) => (node.ariaLabel ?? node.textContent).split(', ')[0]))
-  const layoutNow = (page) => page.evaluate(layoutInPage)
   const boardNow = (page) => page.evaluate(() => [engine.getState().cellSize, engine.getCanvasBox()])
 
   // The pins, what is on the keypad and what the check may lie over: the last place of the modes, or among the letters the key back to the digits.
@@ -190,11 +190,29 @@ describe('the check beside the keys', () => {
           assert.equal(await countOf(page), String(2 + wanted.length), where)
           await pickingCheck(page).tap()
           await settleTo(() => isPicking(page), false)
-          if (keys === 'letters') await key(page, 'Number keys').tap()
+          if (keys === 'letters') await key(page, 'Number keys').press('Enter')
         }
       }
     })
   }
+
+  it('takes a double tap whole, so the mode or key under it is not pressed', async (t) => {
+    const page = await openModes(t, browser(), NAMES.slice(0, 4))
+    const touch = await touchOf(page)
+    await hold(page, touch, 2, 2)
+    const { left, right, top, bottom } = await boxOf(pickingCheck(page))
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2]
+    await page.touchscreen.tap(x, y)
+    await page.touchscreen.tap(x, y)
+    await afterChange(page)
+    assert.equal(await isPicking(page), false)
+    assert.deepEqual(await mode(page, NAMES[0]).getAttribute('aria-pressed'), 'true')
+    // Once the double tap is over the mode can be pressed again.
+    await settleTo(async () => {
+      await page.touchscreen.tap(x, y)
+      return mode(page, NAMES[3]).getAttribute('aria-pressed')
+    }, 'true')
+  })
 
   it('reads on its ground in both themes', async (t) => {
     const { page, touch } = await open(t)
@@ -409,7 +427,6 @@ describe('the phone page\'s vibration', () => {
 })
 
 describe('the line that says a cell can be held', () => {
-  const layoutNow = (page) => page.evaluate(layoutInPage)
   const openNew = (t, names, options) => openModes(t, browser(), names, { hasHoldHint: true, ...options })
   async function reopen (page) {
     await page.reload()
@@ -491,6 +508,12 @@ describe('the line that says a cell can be held', () => {
     for (const digit of '6789') await page.keyboard.press(digit)
     await afterChange(page)
     assert.equal(await hint(page).count(), 1, 'nine digits')
+    // Keys that type nothing.
+    await page.keyboard.press('Control+1')
+    await page.keyboard.down('9')
+    await page.keyboard.down('9')
+    await page.keyboard.up('9')
+    await key(page, 'Erase').tap()
     await key(page, '1').tap()
     await settleTo(() => hint(page).count(), 0)
     await reopen(page)

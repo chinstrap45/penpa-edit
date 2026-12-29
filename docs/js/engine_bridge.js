@@ -2311,7 +2311,6 @@
       pu.reset_board()
       // A polygon stays open between its corners, and the next one would be added to an array now empty.
       pu.drawing = false
-      pu.last = -1
       pu.selection = []
       pu.redraw()
       unlatchSolved()

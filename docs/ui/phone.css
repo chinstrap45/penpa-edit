@@ -66,8 +66,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 .ph-keys { min-height: 0; overflow: hidden; container-type: size; }
 .ph-note { margin: 0; padding: 8px 16px 0; color: var(--ph-quiet); line-height: 1.25; }
-/* The line's own 14px and the 8px over the keys. The room is there while the line is empty too, so nothing moves as it comes and goes. */
-.ph-hint { height: 12px; margin: 2px 0 0; color: var(--ph-quiet); font: 500 14px/18px var(--ph-font); text-align: center; white-space: nowrap; }
+/* The line stands in room of its own and in the 8px over the keys. That room is there while the line is empty too, so nothing moves as it comes and goes. */
+.ph-hint { box-sizing: border-box; height: var(--ph-hint); margin: 0; padding-top: 2px; color: var(--ph-quiet); font: 500 14px/18px var(--ph-font); text-align: center; white-space: nowrap; }
 .ph-page:has(.ph-hint) { --ph-hint: 14px; }
 .ph-page { --ph-over-keys: calc(var(--ph-note) + var(--ph-hint)); }
 .ph-page.has-trial-strip { --ph-over-keys: calc(var(--ph-note) + var(--ph-hint) + var(--ph-trial-strip)); }
@@ -84,7 +84,9 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-play {
     --ph-gap: 6px; --ph-side: 8px; --ph-over-bar: 10px; --ph-parting: 12px; --ph-mode-columns: 1;
     --ph-tall: calc((100cqh - var(--ph-over-keys) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap)) / 4);
-    --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-parting) - (1 + var(--ph-mode-columns)) * var(--ph-gap)) / (3 + var(--ph-mode-columns))), 1px);
+    /* How many squares stand side by side, and all the spaces between them. */
+    --ph-across: calc(3 + var(--ph-mode-columns)); --ph-spaces: calc((var(--ph-across) - 2) * var(--ph-gap) + var(--ph-parting));
+    --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - var(--ph-spaces)) / var(--ph-across)), 1px);
     position: relative; box-sizing: border-box; height: calc(100cqh - var(--ph-over-keys)); padding: var(--ph-side) var(--ph-side) var(--ph-over-bar);
     display: flex; align-items: center; justify-content: center; gap: var(--ph-parting);
 }
@@ -93,7 +95,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-pad, .ph-choice-keys { grid-template-columns: repeat(3, var(--ph-key)); }
 .ph-pad { box-sizing: border-box; height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
 .ph-pad.is-choices { grid-template-columns: none; grid-auto-rows: max-content; width: calc(3 * var(--ph-key) + 2 * var(--ph-gap)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
-.ph-play:has(.is-letters) { --ph-key: round(down, min(var(--ph-tall), (100cqw - 2 * var(--ph-side) - 6 * var(--ph-gap)) / 7), 1px); }
+.ph-play:has(.is-letters) { --ph-across: 7; --ph-parting: var(--ph-gap); }
 .ph-pad.is-letters { grid-template-columns: repeat(7, var(--ph-key)); }
 .is-letters + .ph-modes, .ph-modes[data-columns="0"] { display: none; }
 .ph-modes { grid-template-columns: repeat(var(--ph-mode-columns), var(--ph-key)); height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
@@ -102,16 +104,14 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* While cells are picked: over the last place of the modes, and on to the screen's edge. Among the letters, which leave no room beside
    them, it is over the key back to the digits. */
 .ph-check {
-    --ph-high: max(56px, var(--ph-key));
-    --ph-beside: calc((100cqw - (3 + var(--ph-mode-columns)) * var(--ph-key) - (1 + var(--ph-mode-columns)) * var(--ph-gap) - var(--ph-parting)) / 2);
-    --ph-beside-letters: calc((100cqw - 7 * var(--ph-key) - 6 * var(--ph-gap)) / 2);
+    --ph-high: max(56px, var(--ph-key)); --ph-beside: calc((100cqw - var(--ph-across) * var(--ph-key) - var(--ph-spaces)) / 2);
     position: absolute; left: calc(100cqw - var(--ph-beside) - var(--ph-key)); right: 6px; height: var(--ph-high);
-    /* Its middle is the lowest row's. */
-    bottom: calc(var(--ph-over-bar) + (100cqh - var(--ph-over-keys) - var(--ph-side) - var(--ph-over-bar) - 3 * var(--ph-gap) - 4 * var(--ph-key)) / 2 - (var(--ph-high) - var(--ph-key)) / 2);
+    /* Its middle is the lowest row's. The squares are in the middle of the height, so half of what they leave is under them. */
+    bottom: calc(var(--ph-over-bar) + 2 * (var(--ph-tall) - var(--ph-key)) - (var(--ph-high) - var(--ph-key)) / 2);
     display: flex; flex-wrap: wrap; align-items: center; place-content: center; gap: 0 8px; padding: 0; border: 0; border-radius: 10px;
     background: var(--ph-accent); color: var(--ph-on-accent); font: 700 22px/1 var(--ph-font); font-variant-numeric: tabular-nums;
 }
-.ph-play:has(.is-letters) .ph-check { left: calc(var(--ph-beside-letters) + 5 * (var(--ph-key) + var(--ph-gap))); right: calc(var(--ph-beside-letters) + var(--ph-key) + var(--ph-gap)); }
+.ph-play:has(.is-letters) .ph-check { left: calc(100cqw - var(--ph-beside) - 2 * var(--ph-key) - var(--ph-gap)); right: calc(var(--ph-beside) + var(--ph-key) + var(--ph-gap)); }
 .ph-check[hidden] { display: none; }
 .ph-page .ph-check svg { width: 28px; height: 28px; stroke-width: 2.2; }
 .ph-check:active { filter: brightness(.88); }
@@ -281,6 +281,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 .ph-page :is(button, input):focus-visible { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
 .ph-page :is(.ph-check, .ph-resume):focus-visible { outline-color: var(--ph-on-accent); }
+.ph-pad:focus-visible { outline: 0; }
 .ph-page .ph-bar button:focus-visible { outline-color: var(--ph-bar-ink); }
 
 .ph-sheet {
