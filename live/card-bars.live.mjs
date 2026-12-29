@@ -400,6 +400,20 @@ describe('a height set by hand', () => {
     assert.deepEqual(await readDesk(page), tall)
   })
 
+  it('moves only the card dragged where a short window draws the set heights short', async () => {
+    await openSolve()
+    await showRecent(page)
+    await dragCardBar(page, 'Pinned', 150)
+    await dragCardBar(page, 'Mode', 100)
+    await page.setViewportSize({ width: DESK_1600.width, height: 400 })
+    const before = await heights(page)
+    await dragCardBar(page, 'Mode', -30)
+    const after = await heights(page)
+    near(after.Pinned, before.Pinned, 'Pinned')
+    near(after.Mode, before.Mode - 30, 'Mode')
+    near(after.Recent, before.Recent + 30, 'Recent')
+  })
+
   for (const [name, open] of [['solve', openSolve], ['Setter', openSetter]]) {
     it(`opens and scrolls the tool tree and the Character picker from a shrunk Mode card on the ${name} page`, async () => {
       await open()
@@ -430,7 +444,7 @@ describe('a height set by hand', () => {
     })
   }
 
-  it('shrinks the Setter page\'s Answer check and Mouse cards to their title bar and a row', async () => {
+  it('shrinks the Setter page\'s Answer check and Mouse cards to their title bar and a row, and a set Answer check in a short window', async () => {
     await openSetter()
     const ids = await page.locator('.ui-column-left > section').evaluateAll((nodes) => nodes.filter((node) => node.offsetParent).map((node) => node.getAttribute('aria-label')))
     assert.deepEqual(ids, ['Rules', 'Mouse', 'Answer check'])
@@ -439,6 +453,14 @@ describe('a height set by hand', () => {
     near(await readHeight('Mouse'), SET_MIN_HEIGHT_PX, 'Mouse')
     await dragCardBar(page, 'Mouse', FAR_PX)
     near(await readHeight('Answer check'), SET_MIN_HEIGHT_PX, 'Answer check')
+    await dragCardBar(page, 'Mouse', -FAR_PX)
+    await moveCard(page, 'Answer check', 'above', 'Mouse')
+    await dragCardBar(page, 'Answer check', 150)
+    const set = await readHeight('Answer check')
+    await page.setViewportSize({ width: DESK_1600.width, height: 400 })
+    const column = page.locator('.ui-column-left')
+    await settleTo(() => column.evaluate((node) => node.scrollHeight - node.clientHeight), 0, 'the column does not scroll')
+    assert.ok(await readHeight('Answer check') < set, 'the set Answer check card gave the room')
   })
 })
 
