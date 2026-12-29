@@ -308,10 +308,11 @@ describe('the UI fuzz rules', () => {
           ['the reload moved Mouse from 15,382 260x506 to 15,350 260x538'])
       })
     })
-    it('holds when Recent, alone in its column, goes and the Board takes its width', () => {
+    it('fails when Recent, alone in its column, goes and the Board takes its width', () => {
       const before = { recent: [pin(null, 'Line > Normal')], cards: [card('Board', 15, 72, 700, 816), card('Recent', 729, 72, 380, 816)], columns: { right: column(729, 380) } }
       const now = { recent: [], cards: [card('Board', 15, 72, 1094, 816), card('Recent', 0, 0, 0, 0, { shown: false })], columns: {} }
-      assert.deepEqual(check('reload-keeps-layout-and-pins', now, { action: action('reload'), before }), [])
+      assert.deepEqual(check('reload-keeps-layout-and-pins', now, { action: action('reload'), before }),
+        ['the reload moved Board from 15,72 700x816 to 15,72 1094x816'])
     })
     it('fails when a reload moves a folded card under the bottom card', () => {
       const cards = (y) => [card('Rules', 15, 72, 260, 778), card('Mouse', 15, y, 260, 28, { folded: true })]

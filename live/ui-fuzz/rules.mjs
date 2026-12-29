@@ -207,9 +207,6 @@ export const RULES = [
       const volatile = { [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged || recentChanged, [RECENT_CARD]: recentChanged }
       const volatileColumns = new Set(cardsBefore.filter((c) => volatile[c.name]).map((c) => c.column))
       const mayChange = (c) => volatile[c.name] || (volatileColumns.has(c.column) && (recentChanged || READING_CARDS.includes(c.name)))
-      // A column that comes or goes with Recent, alone in it, changes every width.
-      const columnsKept = Object.keys(before.columns).join() === Object.keys(now.columns).join()
-      const sides = columnsKept ? ['x', 'y', 'width', 'height'] : ['y', 'height']
       const room = (c) => c?.shown ? c.rect.height + CARD_GAP_PX : 0
       const moved = cardsBefore.flatMap((was, at) => {
         const is = find(cardsNow, was.name)
@@ -218,7 +215,7 @@ export const RULES = [
         const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.every((r) => r.current))
         if (recentFollowsChips && is.shown !== was.shown) return []
         if (!is || is.shown !== was.shown) return [`the reload ${was.shown ? 'closed' : 'opened'} ${was.name}`]
-        if (!was.shown || (!columnsKept && was.column === null)) return []
+        if (!was.shown) return []
         const inColumn = (c) => was.column !== null && c.column === was.column
         const grownAbove = cardsBefore.slice(0, at).filter(inColumn).reduce((sum, c) => sum + room(find(cardsNow, c.name)) - room(c), 0)
         const y = was.rect.y + grownAbove
@@ -232,7 +229,7 @@ export const RULES = [
           ? columnEnd() - under - y
           : mayChange(was) ? is.rect.height : was.rect.height
         const expected = { ...was.rect, y, height }
-        const differs = (want) => sides.some((side) => Math.abs(is.rect[side] - want[side]) > SLACK_PX)
+        const differs = (want) => ['x', 'y', 'width', 'height'].some((side) => Math.abs(is.rect[side] - want[side]) > SLACK_PX)
         return differs(expected) && differs(was.rect) ? [`the reload moved ${was.name} from ${box(was.rect)} to ${box(is.rect)}`] : []
       })
       const pins = (page) => page.pins.map((p) => p.label).join(', ')

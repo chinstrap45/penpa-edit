@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, LONG_NAMED_PIN, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
+import { CARDS, dockedFaults, LONG_NAMED_PIN, moveCard, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -68,6 +68,32 @@ describe('the docked desk', () => {
     assert.equal(after.cards.Mode.y, before.cards.Mode.y)
     assert.ok(after.cards.Mode.h < before.cards.Mode.h, `Mode was ${before.cards.Mode.h}px and is ${after.cards.Mode.h}px`)
   })
+
+  // [where Recent ends up, the moves that leave it alone in that column]
+  const ALONE = [
+    ['right', [['Pinned', 'above', 'Mouse'], ['Mode', 'above', 'Mouse']]],
+    ['left', [['Recent', 'above', 'Rules'], ['Rules', 'above', 'Pinned'], ['Mouse', 'below', 'Rules']]]
+  ]
+  for (const [side, moves] of ALONE) {
+    it(`keeps the ${side} column for Recent when it is alone there, through its arrival and a reload`, async () => {
+      const page = await open()
+      // Recent can be picked up only once it shows.
+      if (side === 'left') await showRecent(page)
+      for (const move of moves) await moveCard(page, ...move)
+      if (side === 'right') {
+        const empty = await readDesk(page)
+        await showRecent(page)
+        assert.deepEqual((await readDesk(page)).cards.Board, empty.cards.Board, 'Recent arriving leaves the Board as it is')
+      }
+      const before = (await readDesk(page)).cards
+      assert.notEqual(before.Recent, null)
+      await page.reload()
+      await waitForDesk(page)
+      const after = (await readDesk(page)).cards
+      // The history lasts the visit, so Recent itself has nothing to show.
+      assert.deepEqual(after, { ...before, Recent: null })
+    })
+  }
 
   it('keeps every card\'s box through a reload after a long-named tool is pinned', async () => {
     const page = await open()

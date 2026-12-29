@@ -28,7 +28,7 @@ function pageStateInPage () {
     }
   })
   const sideOf = (column) => column && (column.classList.contains('ui-column-left') ? 'left' : 'right')
-  // A column with no card shown is off the desk, so it has none.
+  // A column that is off the desk has none.
   const columns = Object.fromEntries([...document.querySelectorAll('.ui-column')].filter((column) => column.offsetParent !== null)
     .map((column) => [sideOf(column), { rect: rect(column), scrollTop: column.scrollTop, scrollHeight: column.scrollHeight, clientHeight: column.clientHeight }]))
   const { chipLabel, nameParts, toolKey } = window.toolGuide
