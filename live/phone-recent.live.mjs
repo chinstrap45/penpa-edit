@@ -2,9 +2,10 @@
 // the list, opens another address and lays the rows out.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, key, openPhone, phoneLink, place, pressBack, shade, sheet, sheetCount, tapCell, waitForBar, waitForTheme } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLink, key, openPhone, phoneLink, place, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inWebKitRun } from './webkit.mjs'
 
 /* global engine, keepThumbnailNow, localforage, SolveProgress, UNSOLVED_INDEX_KEY */
 
@@ -152,6 +153,23 @@ describe('Recent puzzles in the menu', () => {
   })
 })
 
+// A finger draws the page up until `isDone`. The touches made in WebKit scroll nothing, so there a wheel does.
+async function scrollDown (page, from, to, isDone) {
+  const touch = await touchOf(page)
+  await page.mouse.move(from.x, from.y)
+  for (let tries = 0; tries < 10 && !await isDone(); tries++) {
+    if (inWebKitRun()) {
+      await page.mouse.wheel(0, from.y - to.y)
+    } else {
+      await touch('touchStart', from)
+      for (let part = 1; part <= 8; part++) await touch('touchMove', { x: from.x, y: from.y + (to.y - from.y) * part / 8 })
+      await touch('touchEnd')
+    }
+    await afterChange(page)
+  }
+  await settleTo(isDone, true, 'the last row is over the bar')
+}
+
 describe('Recent puzzles with no puzzle open', () => {
   it('are under the box for a link, scroll to the last and open, and are not there while there are none', async (t) => {
     const page = await openPhone(t, browser(), await made({ title: 'First' }))
@@ -170,23 +188,23 @@ describe('Recent puzzles with no puzzle open', () => {
     await goTo(page, await made({ title: 'First' }))
     await shadeAndKeep(page, 1, 2)
     // Rows enough to leave the screen, the real one last.
-    await page.evaluate(async () => {
+    await page.evaluate(async (long) => {
       const [first] = await localforage.getItem(UNSOLVED_INDEX_KEY)
       const progress = await localforage.getItem(SolveProgress.key(first.hash))
-      const others = Array.from({ length: 14 }, (_, i) => ({ ...first, hash: `penpa_made_up_${i}`, title: `Made up ${i}`, changed: first.changed + 100 - i }))
+      const others = Array.from({ length: 14 }, (_, i) => ({ ...first, hash: `penpa_made_up_${i}`, title: `${long} ${i}`, changed: first.changed + 100 - i }))
       for (const { hash } of others) await localforage.setItem(SolveProgress.key(hash), progress)
       await localforage.setItem(UNSOLVED_INDEX_KEY, [...others, first])
-    })
+    }, LONG)
     await openBare()
     await settleTo(() => rows(page).count(), 15)
     assert.equal(await page.getByRole('textbox', { name: 'Puzzle link' }).isVisible(), true)
     const wide = await page.locator('.ph-board, .ph-board *').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().right > 412).map((node) => node.className))
     assert.deepEqual(wide, [], 'nothing is wider than the page')
     const last = rowOf(page, 'First')
-    await last.scrollIntoViewIfNeeded()
     const bar = await page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().top)
-    const { y, height } = await last.boundingBox()
-    assert.ok(y >= 0 && y + height <= bar, `the last row is at ${y}, over the bar at ${bar}`)
+    const end = async () => { const { y, height } = await last.boundingBox(); return y + height }
+    assert.ok(await end() > bar, 'the list is longer than the page')
+    await scrollDown(page, { x: 200, y: bar - 40 }, { x: 200, y: 60 }, async () => await end() <= bar)
     await tapAndLoad(page, last)
     assert.deepEqual([await titleNow(page), await shadedCellIndices(page)], ['First', [8]])
   })

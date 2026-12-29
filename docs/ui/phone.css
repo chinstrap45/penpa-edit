@@ -312,7 +312,6 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
 /* The menu's rows are low enough that Restart, the last, is on the screen as it opens. */
 .ph-menu-group > .ph-row { box-sizing: border-box; min-height: 45px; }
-.ph-menu-group > fieldset.ph-row { padding: 0; }
 button.ph-row:disabled { opacity: .5; }
 .ph-row-icon { flex: none; width: 24px; height: 24px; margin-right: 14px; color: var(--ph-quiet); }
 .is-discard > .ph-row-icon { color: inherit; }
