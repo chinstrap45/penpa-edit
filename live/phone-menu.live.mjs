@@ -95,6 +95,7 @@ describe('the sheets of the phone page\'s menu', () => {
         await row(page, 'Menu', title).tap()
         await sheet(page, title).waitFor()
         await check(title, `${title}, ${colorScheme}`)
+        assert.doesNotMatch(await sheet(page, title).innerText(), /\bmodes?\b|\bSurface\b|\bSpecial\b/, `${title} calls a tool what the page calls it`)
         if (title === 'Settings') {
           assert.ok(await sheet(page, title).locator('.ph-sheet-body').evaluate((node) => node.scrollHeight > node.clientHeight), 'Settings scrolls')
           assert.deepEqual(await names(title), ['Sudoku centre marks', 'Sudoku digits', 'Outline on text', 'Custom colours', 'Board brightness in the dark theme', 'Crop a blank border', ...vibration,
