@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { setSize } from './board-coordinates.mjs'
 import { cellPixel, clickCell, placePixels } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
@@ -9,6 +10,8 @@ const browser = useBrowser()
 
 const NUMBER_CELL = 1
 const SHADED_CELL = 3
+// An outline this close to its mark's centre counts as on it.
+const OUTLINE_SLACK_PX = 2
 const card = (page) => page.getByRole('region', { name: 'Answer check' })
 const foldOf = (page) => card(page).locator('details.ui-answer-layers')
 const status = (page) => card(page).locator('.ui-answer-status > span')
@@ -496,7 +499,7 @@ describe('the Setter page\'s Answer check card', () => {
     }
     const got = (await outlineBoxes()).map(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))
     const rounded = (places) => places.map(({ x, y }) => `${Math.round(x / 3)},${Math.round(y / 3)}`).sort()
-    const near = got.length === want.length && want.every((at) => got.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < 2))
+    const near = got.length === want.length && want.every((at) => got.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < OUTLINE_SLACK_PX))
     return near || { got: rounded(got), want: rounded(want) }
   }
 
@@ -559,12 +562,12 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(() => outlinesAgainst(mark), true, 'zoomed')
     // At the default label size the gutter lies within Penpa+'s own margin and shifts the marks by a pixel, which the outlines'
     // tolerance takes for none.
-    await page.evaluate(() => window.boardView.setLook('size', window.settingsStore.LABEL_SIZE_RANGE.max))
+    await setSize(page, await page.evaluate(() => window.settingsStore.LABEL_SIZE_RANGE.max))
     for (let i = 0; i < 4; i++) {
       const before = await mark[0]()
       await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
       const after = await mark[0]()
-      assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 4, `the gutter moved the board: ${JSON.stringify([before, after])}`)
+      assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 2 * OUTLINE_SLACK_PX, `the gutter moved the board: ${JSON.stringify([before, after])}`)
       // Two frames on, not settled: a later board change would redraw the outlines and hide one left behind.
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       assert.equal(await outlinesAgainst(mark), true, `with the gutter changed ${i + 1} times`)
