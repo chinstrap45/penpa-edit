@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { boardLinkOf, SWITCH } from './board-coordinates.mjs'
+import { boardLinkOf, SWITCH, RIM_PX } from './board-coordinates.mjs'
 import { afterChange, flipSettingsSwitch, linkFromNewBoard, loadLink, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -36,7 +36,6 @@ const RADIUS_TOLERANCE = 0.2
 const HUGE = 152
 const KEPT_PX = 6
 // Left beside the frame line with no points drawn.
-const RIM_PX = 4
 
 // The radius, from the area it inks, of the grid point on a corner of the middle cell, with no grid lines drawn.
 function pointRadiusInPage ({ px, points }) {

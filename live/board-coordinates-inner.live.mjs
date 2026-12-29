@@ -239,20 +239,22 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   // Penpa+ draws an X's arms 0.2 of a cell long, on the diagonals; the line and its square ends reach past that.
   const crossReach = (cell) => (0.2 * cell + Math.max(1, cell / 38)) * Math.SQRT1_2
 
+  // Round a mark, `reach` px each way.
+  const clipRound = ({ x, y }, reach) => ({ x: Math.round(x) - reach, y: Math.round(y) - reach, width: 2 * reach, height: 2 * reach })
+
   async function assertCrossesShow (page, places, message) {
     for (const { name, x, y, cell } of places) {
       const reach = Math.ceil(crossReach(cell)) + 1
-      const clip = { x: Math.round(x) - reach, y: Math.round(y) - reach, width: 2 * reach, height: 2 * reach }
+      const clip = clipRound({ x, y }, reach)
       const { shown, bare } = await shownAndBare(page, clip)
       const inked = bare.flatMap((pixel, i) => (Math.min(...pixel) < 128 ? [i] : []))
       assert.ok(inked.length > 2 * reach, `${message}: the ${name} X is drawn (${inked.length} pixels)`)
-      const lost = inked.filter((i) => shown[i].some((channel, c) => channel > bare[i][c] + 8))
+      // Penpa+'s green; one missing from a black band is no lighter there than on the canvas.
+      const greenness = ([r, g]) => g - r
+      const lost = inked.filter((i) => shown[i].some((channel, c) => channel > bare[i][c] + 8) || (greenness(bare[i]) > 70 && greenness(shown[i]) < 35))
       assert.equal(lost.length, 0, `${message}: pixels of the ${name} X that do not show, of ${inked.length}`)
     }
   }
-
-  // Round a mark, `reach` px each way.
-  const clipRound = ({ x, y }, reach) => ({ x: Math.round(x) - reach, y: Math.round(y) - reach, width: 2 * reach, height: 2 * reach })
 
   // Whether a pixel of the bare canvas holds no ink: it has the lightest colour, which a dimmed board does not leave white.
   const paperOf = (bare) => {
@@ -338,7 +340,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  // On the middle of a top and a left edge and on a corner of the frame: a black digit, a black disc, a long text and a digit on the right edge.
+  // On the middles of a top, left, bottom and right edge: a digit, a disc, a long text and a digit, all black; on the bottom right corner a circled digit.
   const putMarks = async (page) => {
     const places = await page.evaluate(crossPlacesInPage)
     const at = Object.fromEntries(places.map((p) => [p.name, p]))
@@ -406,6 +408,79 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       await settleTo(() => page.evaluate(([id, cross]) => pu.pu_a.lineE[id] === cross, [id, CROSS]), true, `the X is on the ${name} edge`)
     }
     assert.equal(await crossCount(page), sides.length)
+    // A line drawn from outside the frame's top left corner to outside the next corner runs between those two.
+    await useTool(page, { mode: 'lineE', submode: '1' })
+    const { ends, key } = await page.evaluate(() => {
+      const canvas = pu.canvas.getBoundingClientRect()
+      const first = pu.point[pu.centerlist[0]]
+      const [left, right, y] = [first.x - pu.size / 2, first.x + pu.size / 2, first.y - pu.size / 2]
+      const at = (x) => pu.point.findIndex((p) => p.type === 1 && Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1)
+      const out = pu.size / 5
+      return { ends: [[left - out, y - out], [right, y - out]].map(([x, y]) => ({ x: canvas.left + x, y: canvas.top + y })), key: `${at(left)},${at(right)}` }
+    })
+    await page.mouse.move(ends[0].x, ends[0].y)
+    await page.mouse.down()
+    await page.mouse.move(ends[1].x, ends[1].y, { steps: 8 })
+    await page.mouse.up()
+    await settleTo(() => page.evaluate(() => Object.keys(pu.pu_a.lineE).filter((k) => k.includes(','))), [key], 'the line runs from the corner')
+    await context.close()
+  })
+
+  it('shows an X whole at the right and bottom of a zoomed board with labels on two sides, where no gutter lies (#1261)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    await saveSetting(page, 'farLabels', false)
+    await showTheme(page, 'dark')
+    await zoomIn(page)
+    // The top edge of the last column and the left edge of the last row.
+    const places = () => page.evaluate(() => {
+      const canvas = pu.canvas.getBoundingClientRect()
+      const [first, last] = [pu.point[pu.centerlist[0]], pu.point[pu.centerlist.at(-1)]]
+      const at = { top: [last.x, first.y - pu.size / 2], left: [first.x - pu.size / 2, last.y] }
+      return Object.entries(at).map(([name, [x, y]]) => (
+        { name, id: pu.point.findIndex((p) => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1), x: canvas.left + x, y: canvas.top + y, cell: pu.size }))
+    })
+    await putCrosses(page, await places())
+    const toEdge = async (name, axis) => {
+      const view = await page.evaluate(bodyViewInPage)
+      const place = (await places()).find((p) => p.name === name)
+      const by = place[axis] + crossReach(place.cell) + 4 - (axis === 'x' ? view.right : view.bottom)
+      await page.evaluate(([axis, by]) => { document.querySelector('section[aria-label="Board"] .ui-body')[axis === 'x' ? 'scrollLeft' : 'scrollTop'] += by }, [axis, by])
+      await afterChange(page)
+      const now = (await places()).find((p) => p.name === name)
+      const end = axis === 'x' ? view.right : view.bottom
+      assert.ok(now[axis] < end && now[axis] + await gutterPx(page) > end, `the ${name} X is nearer the card's edge than a gutter is deep`)
+      await assertCrossesShow(page, [now], 'at the card\'s edge')
+    }
+    await toEdge('top', 'x')
+    await page.evaluate(() => { document.querySelector('section[aria-label="Board"] .ui-body').scrollTo(0, 0) })
+    await afterChange(page)
+    await toEdge('left', 'y')
+    await context.close()
+  })
+
+  it('keeps the marks on the frame shown while a range is picked, and leaves out a solution the page hides (#1261)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    const places = await page.evaluate(crossPlacesInPage)
+    const [top] = places.filter((p) => p.name === 'top')
+    await page.evaluate(([id, cross]) => { pu.pu_a.lineE[id] = cross; pu.redraw() }, [top.id, CROSS])
+    await afterChange(page)
+    await startRange(page)
+    // Two rows in, since the pick's shade lies over an X on its own cell.
+    await page.mouse.move(top.x, top.y + top.cell * 2.5)
+    await settleTo(() => page.locator('.ui-pick-shade').count(), 1, 'the pick follows the pointer')
+    await assertCrossesShow(page, [top], 'while picking')
+    await page.keyboard.press('Escape')
+    const drawn = (qa, isShown) => page.evaluate(([qa, isShown]) => {
+      const kept = [pu.mode.qa, UserSettings._show_solution]
+      pu.mode.qa = qa
+      UserSettings._show_solution = isShown
+      try {
+        return engine.drawFrameMarks(document.createElement('canvas'))
+      } finally {
+        [pu.mode.qa, UserSettings._show_solution] = kept
+      }
+    }, [qa, isShown])
+    assert.deepEqual([await drawn('pu_a', false), await drawn('pu_q', true), await drawn('pu_q', false)], [true, true, false])
     await context.close()
   })
 
@@ -525,7 +600,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  it('puts the labels where a digit does for an X beyond the frame, on the edge of an unframed ring (#1230)', async () => {
+  it('puts the labels where a given digit does for a given X beyond the frame, on the edge of an unframed ring (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 7, rows: 7, ring: 1 })
     // The middle of the grid's top edge over its second column, a cell beyond the frame.
     const labelsWith = async (feature, value) => {
@@ -533,16 +608,16 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
         const cell = pu.point[pu.centerlist[0]]
         const id = pu.point.findIndex((p) => Math.abs(p.x - cell.x) < 1 && Math.abs(p.y - (cell.y - 1.5 * pu.size)) < 1)
         if (id === -1) throw new Error('no point on the grid\'s top edge')
-        pu.pu_a.number = {}
-        pu.pu_a.lineE = {}
-        pu.pu_a[feature][id] = value
+        pu.pu_q.number = {}
+        pu.pu_q.lineE = {}
+        if (feature) pu.pu_q[feature][id] = value
         pu.redraw()
       }, [feature, value])
       await afterChange(page)
-      assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is in view')
-      return placesOf(page)
+      assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), !feature, 'the ring is in view for a mark on it')
+      return page.evaluate(() => document.querySelector('.ui-margin-cover') === null)
     }
-    assert.deepEqual(await labelsWith('lineE', CROSS), await labelsWith('number', ['5', 2, '1']))
+    assert.deepEqual([await labelsWith(null), await labelsWith('lineE', CROSS), await labelsWith('number', ['5', 2, '1'])], [false, true, true], 'the labels keep off Penpa+\'s margin for either mark')
     await context.close()
   })
 
@@ -682,14 +757,14 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   // The labels stay at the edge of Penpa+'s own margin with the switch off, so the board gives up the room it has under them (#1261).
   it('shows the whole ring with "Crop a blank border" on or off when nothing can be cropped (#508)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
-    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the switch is on')
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is shown with the switch on')
     await flipSettingsSwitch(page, CROP_SWITCH)
     // The switch is read back, so the flip has been applied before the board is compared.
     await openSettings(page)
     await showSection(page, 'Page')
     assert.equal(await isCropSwitchChecked(page), false, 'the switch is off')
     await closeSettings(page)
-    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is still shown')
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'and with it off')
     await context.close()
   })
 

@@ -1029,9 +1029,12 @@
   // How far the white ground of a solver's mark drawn over the page's labels reaches round its ink, and the turns it is stamped at.
   const MARK_GROUND_PX = 3
   const MARK_GROUND_STAMPS = 12
+  // One sheet for every draw: a new one of the board's size each time would pile up.
+  const markGround = document.createElement('canvas')
 
   // How far a point lies outside the thick frame, in canvas px; negative inside it.
   const beyondFrame = (frame, { x, y }) => Math.max(frame.left - x, x - frame.right, frame.top - y, y - frame.bottom)
+  const isOnOrBeyondFrame = (frame, point) => beyondFrame(frame, point) >= -FRAME_LINE_SLACK_PX
 
   // The points of the givens' marks on or beyond the thick frame that take room there: a symbol, a number or an X on an edge, corner or
   // small-number point, which Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a
@@ -1047,9 +1050,8 @@
           continue
         }
         const point = pu.point[key]
-        const beyond = beyondFrame(frame, point)
-        const isCrossOnFrame = (name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyond <= FRAME_LINE_SLACK_PX
-        if (point.type !== 0 && beyond >= -FRAME_LINE_SLACK_PX && !isCrossOnFrame) {
+        const isCrossOnFrame = (name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyondFrame(frame, point) <= FRAME_LINE_SLACK_PX
+        if (point.type !== 0 && isOnOrBeyondFrame(frame, point) && !isCrossOnFrame) {
           points.push(point)
         }
       }
@@ -1058,10 +1060,10 @@
   }
 
   // A canvas of the board's size, drawn on in the board's canvas px.
-  function boardSizedContext (canvas) {
+  function boardSizedContext (canvas, options) {
     canvas.width = pu.canvas.width
     canvas.height = pu.canvas.height
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', options)
     ctx.scale(pu.resol, pu.resol)
     return ctx
   }
@@ -1495,11 +1497,7 @@
 
   function rasterBoard () {
     const canvas = document.createElement('canvas')
-    canvas.width = pu.canvas.width
-    canvas.height = pu.canvas.height
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })
-    ctx.scale(pu.resol, pu.resol)
-    paintBoard(ctx, false)
+    paintBoard(boardSizedContext(canvas, { willReadFrequently: true }), false)
     return canvas
   }
 
@@ -3074,7 +3072,7 @@
         return false
       }
       const outside = (feature, isKept = () => true) =>
-        Object.fromEntries(Object.entries(feature).filter(([key, value]) => !key.includes(',') && isKept(value) && beyondFrame(frame, pu.point[key]) >= -FRAME_LINE_SLACK_PX))
+        Object.fromEntries(Object.entries(feature).filter(([key, value]) => !key.includes(',') && isKept(value) && isOnOrBeyondFrame(frame, pu.point[key])))
       const isCross = (value) => value === CROSS_STYLE
       // As Penpa+'s `draw` chooses them.
       const layers = pu.mode.qa === 'pu_q' && !UserSettings.show_solution ? ['pu_q'] : ['pu_q', 'pu_a']
@@ -3086,27 +3084,25 @@
         return false
       }
       const ctx = boardSizedContext(canvas)
-      const { width, height } = boardCanvas().getBoundingClientRect()
       if (holdsAny(marks)) {
-        const drawnAlone = () => {
-          const sheet = boardSizedContext(document.createElement('canvas'))
-          withFields(pu, { ctx: sheet, pu_a: marks }, () => {
-            pu.draw_symbol('pu_a', 1)
-            pu.draw_number_circle('pu_a')
-            pu.draw_symbol('pu_a', 2)
-            pu.draw_number('pu_a')
-          })
-          return sheet
-        }
-        const ground = drawnAlone()
+        withFields(pu, { ctx, pu_a: marks }, () => {
+          pu.draw_symbol('pu_a', 1)
+          pu.draw_number_circle('pu_a')
+          pu.draw_symbol('pu_a', 2)
+          pu.draw_number('pu_a')
+        })
+        const { width, height } = boardCanvas().getBoundingClientRect()
+        const ground = boardSizedContext(markGround)
+        ground.drawImage(canvas, 0, 0, width, height)
         ground.globalCompositeOperation = 'source-in'
         ground.fillStyle = Color.WHITE
         ground.fillRect(0, 0, width, height)
+        ctx.globalCompositeOperation = 'destination-over'
         for (let i = 0; i < MARK_GROUND_STAMPS; i++) {
           const turn = 2 * Math.PI * i / MARK_GROUND_STAMPS
-          ctx.drawImage(ground.canvas, MARK_GROUND_PX * Math.cos(turn), MARK_GROUND_PX * Math.sin(turn), width, height)
+          ctx.drawImage(markGround, MARK_GROUND_PX * Math.cos(turn), MARK_GROUND_PX * Math.sin(turn), width, height)
         }
-        ctx.drawImage(drawnAlone().canvas, 0, 0, width, height)
+        ctx.globalCompositeOperation = 'source-over'
       }
       withFields(pu, { ctx, ...crosses }, () => layers.forEach((layer) => pu.draw_line(layer)))
       return true

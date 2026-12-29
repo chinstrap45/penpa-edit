@@ -169,10 +169,11 @@
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) + marginTaken : 0)
   // What the gutters add to the board's box at the cell size drawn now.
   function coordinatesRoom () {
-    if (boardBox.classList.contains('ui-coordinates-on')) {
-      sizeLabels()
+    if (!boardBox.classList.contains('ui-coordinates-on')) {
+      return 0
     }
-    return boardBox.classList.contains('ui-coordinates-on') ? (coordinatesGutter() - marginTaken) * (isWanted('farLabels') ? 2 : 1) : 0
+    sizeLabels()
+    return (coordinatesGutter() - marginTaken) * (isWanted('farLabels') ? 2 : 1)
   }
 
   // So a band is one to two cells wide whatever the grid's shape.
@@ -517,9 +518,10 @@
     for (const band of gutterBands) {
       band.hidden = slideOf[band.dataset.edge] === 0
     }
-    // A slid gutter lies over the marks too.
+    // A slid gutter lies over the marks too; a side with no labels has none.
     const gutter = coordinatesGutter()
-    frameMarks.style.clipPath = `inset(${['top', 'right', 'bottom', 'left'].map((edge) => `${slideOf[edge] ? Math.abs(slideOf[edge]) + gutter : 0}px`).join(' ')})`
+    const slid = new Set(gutterBands.filter((band) => !band.hidden).map((band) => band.dataset.edge))
+    frameMarks.style.clipPath = `inset(${['top', 'right', 'bottom', 'left'].map((edge) => `${slid.has(edge) ? Math.abs(slideOf[edge]) + gutter : 0}px`).join(' ')})`
     fitLabelsToSlide(box)
   }
 

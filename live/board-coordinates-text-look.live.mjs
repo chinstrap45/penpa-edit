@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS, savedSetting, pressInView, afterChange } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, boardLinkOf, showTheme, readLook } from './board-coordinates.mjs'
+import { SWITCH, boardLinkOf, showTheme, readLook, gutterPx, expectedGutter } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
@@ -21,12 +21,7 @@ const labelAt = async (page, percent) => Math.min(64, await page.evaluate(() => 
 
 async function assertRatio (page, percent, message) {
   await settleTo(async () => Math.abs((await readLook(page)).fontSize - await labelAt(page, percent)) < 0.01, true, `${message}: the label's size`)
-  const { fontSize, gutter } = await readLook(page)
-  const ofLabel = Math.round(fontSize * 30 / 19)
-  // Penpa+'s own margin round a framed square grid, half a cell, less a rim of 4 px; Penpa+ rounds where it starts.
-  const margin = await page.evaluate(() => (engine.hasSquareCells() ? engine.getGridArea().cellWidth / 2 - 4 : 0))
-  if (ofLabel < margin - 2) assert.ok(gutter <= margin && gutter > margin - 2, `${message}: the gutter is as deep as the margin it lies over: ${gutter}, ${margin}`)
-  else assert.equal(gutter, ofLabel, `${message}: the gutter keeps 30/19 of the font size`)
+  assert.equal(await gutterPx(page), await expectedGutter(page), `${message}: the gutter`)
 }
 
 describe('the board coordinates\' look', () => {

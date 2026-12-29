@@ -68,6 +68,19 @@ export function bodyViewInPage () {
 // The bands are as deep as it, shown or not.
 export const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height)
 export const gutterPx = (page) => page.evaluate(gutterInPage)
+// The strip of Penpa+'s margin left between the gutter and the thick frame's line.
+export const RIM_PX = 4
+// What the gutter should be, corner name aside: 30/19 of the label, or, over a framed square grid, the margin it lies over if that is more.
+export async function expectedGutter (page) {
+  const margin = await page.evaluate((frameOf) => {
+    if (!engine.hasSquareCells()) return 0
+    // eslint-disable-next-line no-new-func -- runs a function's source in the page
+    const frame = new Function(`return (${frameOf})()`)()
+    const canvas = pu.canvas.getBoundingClientRect()
+    return Math.min(frame.left - canvas.left, frame.top - canvas.top, canvas.right - frame.right, canvas.bottom - frame.bottom)
+  }, frameBoxInPage.toString())
+  return Math.max(Math.floor(margin - RIM_PX), Math.round(await labelFontPx(page) * 30 / 19))
+}
 
 // The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
 export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
@@ -494,20 +507,22 @@ export const nameIn = () => document.querySelector('.ui-grid-corner-name')?.text
 
 export const named = (page, expected) => settleTo(() => page.evaluate(nameIn), expected, 'the corner name')
 
-export const readLook = (page) => page.evaluate(() => {
-  const label = document.querySelector('.ui-grid-coordinate[data-side="start"]')
-  const style = getComputedStyle(label)
-  const box = getComputedStyle(document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on'))
-  return {
-    sides: [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort(),
-    fontSize: parseFloat(style.fontSize),
-    color: style.color,
-    weight: style.fontWeight,
-    gutter: parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height),
-    ground: box.backgroundColor,
-    card: getComputedStyle(document.querySelector('.ui-card-board')).backgroundColor
-  }
-})
+export async function readLook (page) {
+  const look = await page.evaluate(() => {
+    const label = document.querySelector('.ui-grid-coordinate[data-side="start"]')
+    const style = getComputedStyle(label)
+    const box = getComputedStyle(document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on'))
+    return {
+      sides: [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort(),
+      fontSize: parseFloat(style.fontSize),
+      color: style.color,
+      weight: style.fontWeight,
+      ground: box.backgroundColor,
+      card: getComputedStyle(document.querySelector('.ui-card-board')).backgroundColor
+    }
+  })
+  return { ...look, gutter: await gutterPx(page) }
+}
 
 export const BUTTON = 'Board coordinates'
 

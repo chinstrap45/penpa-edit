@@ -166,6 +166,13 @@ describe('the band the labels sit in (#1261)', () => {
   it('is as deep outside a label as inside, and an X and a digit the solver puts on the frame move and resize nothing', async () => {
     const { context, page } = await openNineByNine(browser())
     await assertBandEven(page, '9x9')
+    // One px more a cell is 10 px more board, half a cell of margin on each side included, and up to 2 px more gutter.
+    const spare = await page.evaluate(() => {
+      const { w, h } = window.boardView.bodyRoom()
+      const { width, height } = document.querySelector('.ui-coordinates-on').getBoundingClientRect()
+      return Math.min(w - width, h - height)
+    })
+    assert.ok(spare >= 0 && spare < 12, `the cells are as large as the card allows: ${spare} px to spare`)
     const before = await placesOf(page)
     await page.evaluate((cross) => {
       const cell = pu.point[pu.centerlist[0]]
