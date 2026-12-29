@@ -261,7 +261,7 @@ describe('the search', () => {
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
     }
     // Matched by Penpa+'s name, by an older one there, by its own (Penpa+'s is Line Diagonal) and by its group.
-    for (const [words, names] of Object.entries({ Surface: ['Penpa+: Surface'], combi: ['Penpa+: combi'], 'Diagonal line': [], 'moving things': [] })) {
+    for (const [words, names] of Object.entries({ Surface: ['Penpa+: Surface'], 'line middle': ['Penpa+: Line Middle'], combi: ['Penpa+: combi'], 'Diagonal line': [], 'moving things': [] })) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-more').allInnerTexts(), names, words)
     }
