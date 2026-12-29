@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, closeSettings, newBoardSolveLink, openPenpa, openSettings, openSolvePage, setTool, showSectionOf, useBrowser, waitForDesk } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
@@ -174,33 +174,44 @@ describe('the colour of a tool with no swatch', () => {
   })
 })
 
-describe('the right-click colour of Surface', () => {
+describe('the click colours of Surface', () => {
   const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
   const swatches = (page) => modeCard(page).getByRole('group', { name: 'Style' }).getByRole('button')
   const swatch = (page, name) => modeCard(page).getByRole('button', { name, exact: true })
-  const marked = (page) => swatches(page).evaluateAll((all) => all.filter((b) => b.classList.contains('is-second')).map((b) => [b.getAttribute('aria-label'), b.title]))
+  // [name, tooltip, the filled mouse buttons], one entry a mouse mark. A button's side is read from where it is drawn.
+  const marks = (page) => swatches(page).evaluateAll((all) => all.flatMap((b) => [...b.querySelectorAll('.ui-mousemark')].map((mark) => {
+    const middle = ({ left, right }) => (left + right) / 2
+    const filled = [...mark.querySelectorAll('.is-filled')].map((part) => part.getBoundingClientRect())
+    const sides = filled.map((part) => (middle(part) < middle(mark.getBoundingClientRect()) ? 'left' : 'right'))
+    return [b.getAttribute('aria-label'), b.title, sides.join('+')]
+  })))
   const second = (page) => page.evaluate(() => engine.getSettings().secondcolor)
-  const only = (name) => [[`${name}, right-click colour`, `${name}, right-click colour`]]
+  const setSecond = (page, style) => page.evaluate((s) => engine.setSetting('secondcolor', s), style)
+  const leftMark = (name) => [name, name, 'left']
+  const rightMark = (name) => [`${name}, right-click colour`, `${name}, right-click colour`, 'right']
+  const bothMark = (name) => [`${name}, right-click colour`, `${name}, right-click colour`, 'left+right']
+  // In the order the swatches are drawn.
+  const assertMarks = async (page, wanted, message) => {
+    await afterChange(page)
+    assert.deepEqual(await marks(page), wanted, message)
+  }
   const GREEN = 2
   const BLACK = 4
-  const BLUE = 5
   const RED = 6
 
   for (const edit of [false, true]) {
-    it(`is set by a right-click on a swatch and marked there, on the ${edit ? 'Setter' : 'solve'} page`, async () => {
+    it(`each carry a mouse mark that follows a click, a right-click and Settings, on the ${edit ? 'Setter' : 'solve'} page`, async () => {
       const { page, context } = edit
         ? await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true })
         : await openSolvePage(browser(), await newBoardSolveLink(browser()))
       try {
         await waitForDesk(page)
         await setTool(page, { mode: 'surface', style: BLACK })
-        await afterChange(page)
-        assert.deepEqual(await marked(page), only('green'))
+        await assertMarks(page, [leftMark('black'), rightMark('green')])
 
         await swatch(page, 'red').click({ button: 'right' })
-        await afterChange(page)
+        await assertMarks(page, [leftMark('black'), rightMark('red')])
         assert.equal(await second(page), RED)
-        assert.deepEqual(await marked(page), only('red'))
         assert.equal(await page.evaluate(() => engine.getTool().style), BLACK, 'the left-click colour stays')
 
         const at = await cellPixel(page, 3)
@@ -209,27 +220,94 @@ describe('the right-click colour of Surface', () => {
 
         await reopen(page, page.url())
         await setTool(page, { mode: 'surface', style: BLACK })
-        await afterChange(page)
-        assert.deepEqual(await marked(page), only('red'), 'the choice is saved')
+        await assertMarks(page, [leftMark('black'), rightMark('red')], 'the choice is saved')
 
-        await page.evaluate((blue) => engine.setSetting('secondcolor', blue), BLUE)
-        await afterChange(page)
-        assert.deepEqual(await marked(page), only('blue'), 'a change from Settings moves the mark')
+        const settings = await openSettings(page)
+        const select = settings.getByRole('combobox', { name: 'Surface second colour' })
+        await showSectionOf(page, settings.locator('wa-select[label="Surface second colour"]'))
+        await select.click()
+        await settings.getByRole('option', { name: 'Blue', exact: true }).click()
+        await closeSettings(page)
+        await assertMarks(page, [leftMark('black'), rightMark('blue')], 'a change from Settings moves the mark')
+
+        await swatch(page, 'blue, right-click colour').click()
+        await assertMarks(page, [bothMark('blue')], 'one colour for both clicks')
+
+        await swatch(page, 'green').click()
+        await assertMarks(page, [leftMark('green'), rightMark('blue')])
       } finally {
         await context.close()
       }
     })
   }
 
-  it('is not offered on a Multicolor swatch', async () => {
+  it('leave every digit clear of the mark, which grows with the text scale and is hidden from a screen reader', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    const measured = () => swatches(page).evaluateAll((all) => {
+      const mark = document.querySelector('.ui-mousemark')
+      const box = mark.getBoundingClientRect()
+      const pen = document.createElement('canvas').getContext('2d')
+      // A text's own box is taller than its ink, so the top of the digit is measured from its baseline.
+      const inkTop = (text) => {
+        const { fontWeight, fontSize, fontFamily } = getComputedStyle(text)
+        // At a digit's own size the measure is rounded to a whole pixel.
+        const times = 20
+        pen.font = `${fontWeight} ${parseFloat(fontSize) * times}px ${fontFamily}`
+        const drawn = text.getScreenCTM()
+        return drawn.f + drawn.d * (text.getAttribute('y') - pen.measureText(text.textContent).actualBoundingBoxAscent / times)
+      }
+      const covered = all.map((b) => b.querySelector('text')).filter((text) => {
+        const digit = text.getBoundingClientRect()
+        return digit.left < box.right && digit.right > box.left && inkTop(text) < box.bottom && digit.bottom > box.top
+      })
+      return { digits: all.length, covered: covered.map((text) => text.textContent), width: box.width, height: box.height, hidden: mark.getAttribute('aria-hidden') }
+    })
+    try {
+      for (const [style] of await page.evaluate(() => engine.SURFACE_COLOURS)) {
+        await setTool(page, { mode: 'surface', style })
+        await setSecond(page, style)
+        await afterChange(page)
+        const { digits, covered, hidden } = await measured()
+        assert.deepEqual({ digits, covered, hidden }, { digits: 12, covered: [], hidden: 'true' }, `the mark on style ${style}`)
+      }
+      const scaleText = (scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
+      await scaleText(1)
+      const small = await measured()
+      await scaleText(1.5)
+      const large = await measured()
+      assert.deepEqual([large.width / small.width, large.height / small.height, large.covered], [1.5, 1.5, []])
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('show the whole mark of a colour whose neighbour is marked too', async () => {
     const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     try {
+      await setTool(page, { mode: 'surface', style: BLACK })
+      await assertMarks(page, [leftMark('black'), rightMark('green')])
+      const onTop = await swatch(page, 'black').locator('.ui-mousemark').evaluate((mark) => {
+        mark.style.pointerEvents = 'auto' // so that the page can be asked what is drawn there
+        const { right, top, height } = mark.querySelector('.ui-mouse-body').getBoundingClientRect()
+        return document.elementFromPoint(right - 1, top + height / 2).getAttribute('class')
+      })
+      assert.equal(onTop, 'ui-mouse-body')
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('mark no swatch of another tool, and a right-click on a Multicolor swatch sets nothing', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    try {
+      // Line's style 2 has the number of Surface's right-click colour.
+      await setTool(page, { mode: 'line', style: GREEN })
+      await assertMarks(page, [], 'Line')
       await setTool(page, { mode: 'multicolor', submode: null })
       await afterChange(page)
       await swatch(page, 'red').click({ button: 'right' })
-      await afterChange(page)
+      await assertMarks(page, [], 'Multicolor')
       assert.equal(await second(page), GREEN)
-      assert.deepEqual(await marked(page), [])
     } finally {
       await context.close()
     }

@@ -51,6 +51,16 @@
     return text(String(name).replace(/^style /, '#'))
   }
 
+  const MOUSE_BUTTONS = {
+    left: 'M7 2.5C4.5 2.7 3 4.3 3 6.8V8H7Z',
+    right: 'M8 2.5C10.5 2.7 12 4.3 12 6.8V8H8Z'
+  }
+
+  // A mouse with the named buttons filled.
+  const mouseMark = (buttons) => '<svg class="ui-mousemark" viewBox="0 0 15 18" aria-hidden="true">' +
+    '<rect class="ui-mouse-edge" x="2" y="2" width="11" height="14" rx="5.5"/><rect class="ui-mouse-body" x="2" y="2" width="11" height="14" rx="5.5"/>' +
+    `${buttons.map((button) => `<path class="is-filled" d="${MOUSE_BUTTONS[button]}"/>`).join('')}</svg>`
+
   const ORIENTATION_TURN = { R: 0, UR: -45, U: -90, UL: -135, L: 180, DL: 135, D: 90, DR: 45 }
 
   const orientationPicture = (direction) => svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
@@ -66,5 +76,5 @@
 
   const edgeMarkPicture = (mark) => svg(EDGE_MARKS[mark])
 
-  window.stylePictures = { inkOn, styleSample, orientationPicture, edgeMarkPicture }
+  window.stylePictures = { inkOn, styleSample, mouseMark, orientationPicture, edgeMarkPicture }
 })()
