@@ -5,7 +5,7 @@ import { describe, it, afterEach } from 'node:test'
 import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, gutterPx, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes, CROSS, placesOf, assertBandEven } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, gutterPx, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes, putCrossAndDigitOnFrame, placesOf, assertBandEven } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -174,14 +174,7 @@ describe('the band the labels sit in (#1261)', () => {
     })
     assert.ok(spare >= 0 && spare < 12, `the cells are as large as the card allows: ${spare} px to spare`)
     const before = await placesOf(page)
-    await page.evaluate((cross) => {
-      const cell = pu.point[pu.centerlist[0]]
-      const on = (dx, dy) => pu.point.findIndex((p) => Math.abs(p.x - cell.x - dx * pu.size) < 1 && Math.abs(p.y - cell.y - dy * pu.size) < 1)
-      pu.pu_a.lineE[on(0, -0.5)] = cross
-      pu.pu_a.number[on(-0.5, 0)] = ['8', 1, '1']
-      pu.redraw()
-    }, CROSS)
-    await afterChange(page)
+    await putCrossAndDigitOnFrame(page)
     assert.equal(await page.locator('.ui-frame-marks').isVisible(), true, 'both are drawn over the band')
     assert.deepEqual(await placesOf(page), before)
     await context.close()

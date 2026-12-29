@@ -163,6 +163,18 @@ export const placesOf = async (page) => ({
   cell: await page.evaluate(() => engine.getState().cellSize)
 })
 
+// The solver's X on the first cell's top edge, and a digit on its left one.
+export async function putCrossAndDigitOnFrame (page) {
+  await page.evaluate((cross) => {
+    const cell = pu.point[pu.centerlist[0]]
+    const on = (dx, dy) => pu.point.findIndex((p) => Math.abs(p.x - cell.x - dx * pu.size) < 1 && Math.abs(p.y - cell.y - dy * pu.size) < 1)
+    pu.pu_a.lineE[on(0, -0.5)] = cross
+    pu.pu_a.number[on(-0.5, 0)] = ['8', 1, '1']
+    pu.redraw()
+  }, CROSS)
+  await afterChange(page)
+}
+
 // How far the thick frame's line is drawn past its middle, read above the middle of the first cell.
 function frameLineReachInPage () {
   const cell = pu.point[pu.centerlist[0]]
