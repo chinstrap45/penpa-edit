@@ -213,13 +213,21 @@ describe('the page\'s controls', () => {
   // Firefox reads a whole prompt's scrollHeight 1px over its clientHeight.
   const PROMPT_ROUNDING_PX = 1
 
-  async function assertPickPromptFits (page) {
+  const textScaleInPage = () => Number(getComputedStyle(document.querySelector('.ui-root')).getPropertyValue('--ui-text-scale'))
+
+  const promptSizesAtScale1 = (node, scale) => {
+    const style = getComputedStyle(node)
+    return [style.fontSize, style.paddingTop, style.paddingLeft, style.borderTopLeftRadius].map((size) => Math.round(parseFloat(size) / scale * 10) / 10)
+  }
+
+  async function assertPickPromptFits (page, { paddingTop = 1 } = {}) {
     const hadView = await controlButton(page, 'View').isVisible()
     await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     const prompt = page.locator('.ui-pick-line')
     await prompt.waitFor()
+    assert.deepEqual(await prompt.evaluate(promptSizesAtScale1, await page.evaluate(textScaleInPage)), [11, paddingTop, 8, 4], 'the prompt grows with the text scale')
     await assertHeaderFits(page, 'the pick prompt')
     // The open View menu hangs from this button, and the focus goes back to it.
     if (hadView) assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
@@ -230,14 +238,13 @@ describe('the page\'s controls', () => {
   }
 
   // The switch's halves, and the header's height, in the text scale's units.
-  const switchInPage = () => {
-    const scale = Number(getComputedStyle(document.querySelector('.ui-root')).getPropertyValue('--ui-text-scale'))
+  const switchInPage = (scale) => {
     const halves = [...document.querySelectorAll('.ui-layer')].map((node) => node.getBoundingClientRect())
     return { heights: halves.map((r) => r.height / scale), widths: halves.map((r) => r.width), head: document.querySelector('.ui-card-board > .ui-head').getBoundingClientRect().height - Math.round(28 * scale) }
   }
 
   async function assertSwitchTargets (page) {
-    const { heights, widths, head } = await steady(page, switchInPage)
+    const { heights, widths, head } = await steady(page, switchInPage, await page.evaluate(textScaleInPage))
     assert.equal(heights.length, 2)
     assert.ok(Math.min(...heights) >= 24 - SLACK_PX / 2 && Math.min(...widths) >= 24, JSON.stringify({ heights, widths }))
     assert.equal(head, 0, 'the header is no taller')
@@ -508,7 +515,7 @@ describe('the page\'s controls', () => {
         const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
         assert.deepEqual(small, [])
         if (name === 'Setter page') await assertSwitchTargets(page)
-        await assertPickPromptFits(page)
+        await assertPickPromptFits(page, { paddingTop: 0 })
       })
     }
   }
