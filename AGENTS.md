@@ -35,7 +35,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   system's theme asks for one with `contextOptions.colorScheme` and changes it with `page.emulateMedia`. A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it,
-  but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824
+  but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824, and some on narrower phones too,
   with a touch screen, in both themes. An Android phone's solve links go to it (Chris, 2026-12-28, #1143); an iPhone's go to upstream's site until Chris says yes to iPhones, one line in `docs/js/solve_forward.js` (`PHONE_PAGE_AGENT`).
   Upstream's own phone support is left as it is. Another exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The last is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page, for the Phone page as above or for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
