@@ -220,7 +220,7 @@ describe('the page\'s controls', () => {
     await assertHeaderFits(page, 'the pick prompt')
     // The open View menu hangs from this button, and the focus goes back to it.
     if (hadView) assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
-    assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
+    assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1), true, 'the prompt is whole, but for 1px of rounding')
     const line = await prompt.boundingBox()
     const others = (await page.evaluate(readHeaderInPage)).filter(({ name }) => !name.includes('Escape'))
     assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')

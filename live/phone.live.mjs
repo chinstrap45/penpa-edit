@@ -400,8 +400,14 @@ describe('the phone page from a keyboard', () => {
     const { ariaLabel, textContent, tagName } = document.activeElement
     return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).replace(/, (tap for|\d+ cells?) .*/, '')
   })
+  // Goes back once Tab stays put: Firefox does not go round from the last button to the first.
   const tabTo = async (page, name) => {
-    for (let i = 0; i < 40 && await focused(page) !== name; i++) await page.keyboard.press('Tab')
+    let key = 'Tab'
+    for (let i = 0; i < 80 && await focused(page) !== name; i++) {
+      const before = await focused(page)
+      await page.keyboard.press(key)
+      if (await focused(page) === before) key = 'Shift+Tab'
+    }
     assert.equal(await focused(page), name)
   }
   // The outline of what has the focus, against what it is drawn on.

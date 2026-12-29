@@ -6,6 +6,7 @@ import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, 
 import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
+import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
 /* global engine, keepThumbnailNow, localforage, SolveProgress, UNSOLVED_INDEX_KEY */
@@ -173,12 +174,13 @@ describe('Recent puzzles in the menu', () => {
   })
 })
 
-// A finger draws the page up until `isDone`. The touches made in WebKit scroll nothing, so there a wheel does.
+// A finger draws the page up until `isDone`. A wheel does it in WebKit, whose made touches scroll nothing, and in Firefox,
+// which has no `touchOf`.
 async function scrollDown (page, from, to, isDone) {
-  const touch = await touchOf(page)
+  const touch = inWebKitRun() || inFirefoxRun() ? null : await touchOf(page)
   await page.mouse.move(from.x, from.y)
   for (let tries = 0; tries < 10 && !await isDone(); tries++) {
-    if (inWebKitRun()) {
+    if (!touch) {
       await page.mouse.wheel(0, from.y - to.y)
     } else {
       await touch('touchStart', from)
@@ -229,7 +231,8 @@ describe('Recent puzzles with no puzzle open', () => {
     const last = rowOf(page, 'First')
     const bar = await page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().top)
     const end = async () => { const { y, height } = await last.boundingBox(); return y + height }
-    assert.ok(await end() > bar, 'the list is longer than the page')
+    const listEnd = await end()
+    assert.ok(listEnd > bar, `the list is longer than the page: it ends at ${listEnd}, the bar is at ${bar}`)
     await scrollDown(page, { x: 200, y: bar - 40 }, { x: 200, y: 60 }, async () => await end() <= bar)
     await tapAndLoad(page, last)
     assert.deepEqual([await titleNow(page), await shadedCellIndices(page)], ['First', [8]])
