@@ -37,7 +37,7 @@
   function createToolsPage (groups, pins, onPick) {
     const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool), wordsOf(leaf.tool)))
     const tools = leaves.map(({ tool }) => tool)
-    const sets = shapeSetsOf(tools)
+    const { sets, setOf } = shapeSetsOf(tools)
     const offer = undoBar()
     let isEditing = false
     let hasOpened = false
@@ -46,7 +46,6 @@
 
     const isInUse = (tool) => toolKey(tool) === toolKey(engine.getTool())
 
-    // `toolNow()` is the tool a tap picks or pins, and the button is pressed while one of `alike` is in use.
     function toolButton (toolNow, children, spoken, alike = [toolNow()]) {
       const button = el('button', { type: 'button', class: 'ph-tool' }, children)
       button.insertAdjacentHTML('beforeend', PIN_ICON)
@@ -73,7 +72,6 @@
     noteUsed()
     engine.on('change', noteUsed)
 
-    // While pins are edited the tile has the name of the one it pins.
     function setTile (set, picture) {
       const toolNow = () => lastUsed.get(set) ?? set.first
       const name = nameSpan('')
@@ -88,8 +86,6 @@
 
     const grouped = []
     const allPictures = (tools) => tools.map(toolPicture)
-    const setOf = (tool) => sets.find(({ variants }) => variants.some((variant) => variant.tool === tool))
-    // The tools a group's tiles stand for: of a Shape set the one its tile is drawn with.
     const tiledTools = (group) => [...new Set(leavesOf(group).map(({ tool }) => setOf(tool)?.first ?? tool))]
 
     // Pictures are drawn when they are first seen: all of them at once would hold up the page's first opening.
@@ -187,7 +183,7 @@
       clearSearch()
       search.focus()
     })
-    const presetsFound = el('section', { class: 'ph-found-presets', 'aria-label': 'Matching presets' })
+    const presetsFound = el('section', { 'aria-label': 'Matching presets' })
     const results = el('section', { class: 'ph-found', 'aria-label': 'Found' })
     const none = el('p', { class: 'ph-tools-note', role: 'status' })
     let shownResults = []

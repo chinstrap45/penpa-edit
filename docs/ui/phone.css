@@ -136,7 +136,6 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-key.is-on-white[aria-pressed="true"] { border-color: var(--ph-accent); }
 .ph-key img { width: 80%; height: 80%; object-fit: contain; }
 .ph-key img.is-faint { background: oklch(0.8 0 0); border-radius: 4px; }
-.ph-mark { display: grid; place-items: center; width: 100%; height: 100%; }
 /* A picture over its name. */
 .ph-key.has-name { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1px; padding: 2px; }
 :is(.ph-key-picture, .ph-key-picture .ph-mark) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: 100%; min-height: 0; }
@@ -169,17 +168,17 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-mode.is-tight .ph-picture { width: min(20px, var(--ph-key) * .4); height: min(20px, var(--ph-key) * .4); }
 .ph-mode.is-tight:has(.ph-strip) .ph-picture { width: max(14px, var(--ph-key) * .31); height: max(14px, var(--ph-key) * .31); }
 .ph-mode.is-tight .ph-mode-name { hyphens: manual; }
-.ph-mode.is-picture .ph-mode-name { display: none; }
+.ph-mode.is-picture .ph-mode-name, .ph-mode:not(.is-picture) .ph-mode-size { display: none; }
+/* The size a name left out ends in. */
+.ph-mode-size { font-size: 11px; line-height: 1; font-weight: 700; }
+.ph-mode.is-picture:has(.ph-mode-size) .ph-mode-face { gap: 0; }
+.ph-mode.is-picture:has(.ph-mode-size):has(.ph-strip) .ph-picture { width: max(14px, var(--ph-key) * .31); height: max(14px, var(--ph-key) * .31); }
 /* A thicker border would leave the name less room than it has unchosen. */
 .ph-mode[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: 0 0 0 1px var(--ph-accent); background: var(--ph-tint); }
 .ph-mode.ph-add { border: 2px dashed var(--ph-field-line); }
 .ph-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: max(13px, calc(var(--ph-key) * .26)); border-top: 1px solid var(--ph-line); }
 .ph-strip svg { width: auto; height: 100%; }
 .ph-colour { box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid var(--ph-ink); border-radius: 50%; }
-/* Where the mode's name is left out, the size it ends in. */
-.ph-strip-size { display: none; }
-.is-picture .ph-strip-size { display: block; color: inherit; font-weight: 700; }
-.is-picture .ph-strip:has(.ph-strip-size) { gap: 1px; }
 .ph-strip .ph-arrow { stroke-width: 2.2; }
 .ph-strip.is-open .ph-arrow { transform: rotate(180deg); }
 :is(.ph-modes .ui-undo-bar > span, .ui-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

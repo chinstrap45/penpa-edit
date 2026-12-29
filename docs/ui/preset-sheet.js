@@ -8,7 +8,6 @@
   const { findTool } = window.toolGuide
   const { toolPicture } = window.toolPictures
 
-  // The button that loads `preset`. `onPress()` is called first, and `offerUndo(message, label, undo)` after.
   function presetButton (pins, preset, tools, offerUndo, onPress) {
     const { name, note, isPuzzleDefaults } = preset
     // A tool this board's grid has no use for is not loaded, so it is not shown.
@@ -21,7 +20,6 @@
     return button
   }
 
-  // `offerUndo` is as in `presetButton`; a load closes the sheet.
   function openPresets (pins, offerUndo) {
     const offer = undoBar()
     const list = el('div')

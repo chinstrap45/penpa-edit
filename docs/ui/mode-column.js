@@ -18,10 +18,9 @@
 
   const isAmong = (places, tool) => places.some((place) => toolKey(place) === toolKey(tool))
 
-  const faceOf = (picture, name) => el('span', { class: 'ph-mode-face' }, [picture, el('span', { class: 'ph-mode-name' }, [name])])
+  const faceOf = (picture, name, more = []) => el('span', { class: 'ph-mode-face' }, [picture, el('span', { class: 'ph-mode-name' }, [name]), ...more])
 
   function createModeColumn (tools, pins, keypad, onAdd) {
-    const sizes = shapeSetsOf(tools).filter(({ isSized }) => isSized).flatMap(({ variants }) => variants)
     const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
     const follow = createFollower(pins)
     // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
@@ -32,6 +31,9 @@
     let uses = 0
     let drawn = ''
 
+    const { setOf } = shapeSetsOf(tools)
+    // Of a tool that is a Shape in one of several sizes, or none.
+    const sizeOf = (tool) => (setOf(tool)?.isSized ? setOf(tool).variants.filter((variant) => variant.tool === tool).map(({ name }) => name) : [])
     const nameOf = (pin) => toolName(findTool(tools, pin))
     const bothNamesOf = (pin) => [nameOf(pin), penpaName(findTool(tools, pin))].filter(Boolean).join(': ')
 
@@ -106,10 +108,6 @@
       bar.classList.toggle('is-open', isOpen)
       bar.classList.toggle('is-on-white', Boolean(style?.sample))
       bar.innerHTML = `${style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''}${ARROW}`
-      const size = sizes.find((variant) => variant.tool === tool)
-      if (size) {
-        bar.prepend(el('span', { class: 'ph-strip-size' }, [size.name]))
-      }
       if (style?.swatch) {
         bar.prepend(el('span', { class: 'ph-colour', style: `background:${style.swatch}` }))
       }
@@ -120,7 +118,7 @@
       const behind = isCurrent ? keypad.choicesBehind() : null
       const tool = findTool(tools, pin)
       const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent), 'aria-label': nameOf(pin) }, [
-        faceOf(toolPicture(tool), wrappingName(tool))
+        faceOf(toolPicture(tool), wrappingName(tool), sizeOf(tool).map((size) => el('span', { class: 'ph-mode-size' }, [size])))
       ])
       if (behind) {
         const isOpen = keypad.isChoosing()
@@ -154,7 +152,9 @@
         return
       }
       const entry = { tool: toolRef(current), used: ++uses }
-      const at = recent.findIndex(({ tool }) => toolKey(tool) === toolKey(current))
+      // Another size of a shape takes the place of the one before it.
+      const set = setOf(current)
+      const at = recent.findIndex(({ tool }) => toolKey(tool) === toolKey(current) || (set && setOf(tool) === set))
       if (at !== -1) {
         recent[at] = entry
       } else if (recent.length < room) {

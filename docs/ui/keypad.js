@@ -7,16 +7,13 @@
 
   const { el } = window.uiKit
   const { findTool, toolKey, optionGroups, placeTool, mouseRows, MARK_NAMES, NOTHING, AS_A_CLICK } = window.toolGuide
-  const { toolPicture, toolName, shapeSetsOf } = window.toolPictures
+  const { toolPicture, toolName, wrapping, shapeSetsOf } = window.toolPictures
   const { styleSample, orientationPicture, edgeMarkPicture } = window.stylePictures
 
   const PHONE_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
   const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
   // The key after a tool's marks, as `engine.listMarks` names it.
   const ERASE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5h8v9h-8L1.5 8z"/><path d="M7.8 6.2l3.6 3.6M11.4 6.2L7.8 9.8"/></svg>'
-
-  // A break where a name is wider than the smallest key.
-  const BREAKS = { Arrowhead: 'Arrow\u00adhead' }
 
   // Past four, Darts draws the lines out to that ring and not the rings, and 0 is the cross inside the innermost.
   const VERSION_NAMES = { darts: { 5: 'ring 5', 6: 'ring 6', 7: 'ring 7', 8: 'ring 8', 9: 'ring 9', 0: 'centre' } }
@@ -49,8 +46,10 @@
   // A key's picture with its name under it, for `squareKey` with the look NAMED.
   const NAMED = 'is-on-white has-name'
   function namedFace (picture, name) {
+    // Several words break between them first, which a soft hyphen in one would not.
+    const words = name.includes(' ') ? name : wrapping(name)
     const face = document.createDocumentFragment()
-    face.append(el('span', { class: 'ph-key-picture' }, [picture]), el('span', { class: 'ph-key-name' }, [BREAKS[name] ?? name]))
+    face.append(el('span', { class: 'ph-key-picture' }, [picture]), el('span', { class: 'ph-key-name' }, [words]))
     return face
   }
 
@@ -60,7 +59,7 @@
   // `onTurn` is called when the choices open or close.
   function createKeypad (tools, onTurn) {
     const node = el('div', { class: 'ph-pad', role: 'group', 'aria-label': 'Keypad' })
-    const sets = shapeSetsOf(tools)
+    const { setOf } = shapeSetsOf(tools)
     let tool = null
     let hasLetters = false
     let isChoosing = false
@@ -78,7 +77,7 @@
 
     // The Shape set of the tool in use, each size or colour a tool of its own.
     function variantGroups () {
-      const set = sets.find(({ variants }) => variants.some((variant) => variant.tool === tool))
+      const set = setOf(tool)
       return set ? [{ kind: 'variants', heading: set.isSized ? 'Size' : 'Colour', entries: set.variants }] : []
     }
 

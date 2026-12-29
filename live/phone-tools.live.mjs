@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, DESK_SIZE, PENPA_ORIGIN, PHONE_HEIGHTS, refuseStorageInPage, savedSetting, SETTINGS_KEY, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, pickingCheck, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { boardLink, centreOfCell, inEachLook, key, mode, modeNames, MODES, openModes, openPhone, pickingCheck, place, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -154,6 +154,22 @@ describe('a tool on the Tools page', () => {
     assert.deepEqual(chosen.sort(), listed.sort())
   })
 
+  it('is a Shape in every size or colour of it, each by its own name', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    const sets = await page.evaluate(() => window.toolPictures.shapeSetsOf(engine.listTools()).sets.map(({ name, isSized, variants, first }) => [name, isSized ? 'sizes' : 'colours', variants.map((variant) => variant.name).join(), first.submode]))
+    const FOUR = 'L,M,S,XS'
+    const FIVE = 'XL,L,M,S,XS'
+    const GREYS = 'Black,Grey,White'
+    assert.deepEqual(sets.map((set) => set.join(' | ')).sort(), [
+      ['Circle', 'sizes', FOUR, 'circle_M'], ['Square', 'sizes', FIVE, 'square_M'], ['Diamond', 'sizes', FOUR, 'diamond_M'],
+      ['Triangle up', 'sizes', FOUR, 'triup_M'], ['Triangle down', 'sizes', FOUR, 'tridown_M'], ['Triangle left', 'sizes', FOUR, 'trileft_M'], ['Triangle right', 'sizes', FOUR, 'triright_M'],
+      ['Hexagon, point up', 'sizes', FIVE, 'hexpoint_M'], ['Hexagon, flat', 'sizes', FIVE, 'hexflat_M'],
+      ['Fat arrow', 'colours', GREYS, 'arrow_B_B'], ['Thin arrow', 'colours', GREYS, 'arrow_N_B'], ['Triangle arrow', 'colours', GREYS, 'arrow_tri_B'], ['Edge arrow', 'colours', 'Black,Grey,Green', 'arrow_fouredge_B'],
+      ['○ △ □ ×', 'colours', 'Black,Green,Grey', 'ox_B'], ['Bars', 'colours', GREYS, 'bars_B'], ['Maths', 'colours', 'Black,Green', 'math'], ['Segment digit', 'colours', 'Black,Green,Grey,Outline', 'degital_B'],
+      ['Ship', 'colours', 'Black,Grey,White,Black curvy,Grey curvy,White curvy', 'battleship_B']
+    ].map((set) => set.join(' | ')).sort())
+  })
+
   it('is one for each shape, and picks the size used last, the middle one at first', async (t) => {
     const page = await openTools(t, ['Digits'])
     await foldRow(page, 'Symbols and marks').tap()
@@ -162,6 +178,14 @@ describe('a tool on the Tools page', () => {
     assert.deepEqual((await tilesOf('Arrows')).slice(0, 4), ['Fat arrow', 'Thin arrow', 'Triangle arrow', 'Edge arrow'])
     assert.equal((await tilesOf('Genre symbols')).filter((name) => /ship/i.test(name)).length, 1)
     await foldRow(page, 'Shapes').tap()
+    await inEachLook(page, async (where) => {
+      await button(page, 'Hexagon, flat').tap()
+      await settleTo(() => modeNames(page), ['Digits', 'Hexagon flat M'], where)
+      await mode(page, 'Hexagon flat M').tap()
+      await key(page, 'Hexagon flat S').waitFor()
+      await mode(page, 'Digits').tap()
+      await place(page, 'Tools').tap()
+    })
     await button(page, 'Square').tap()
     await settleTo(() => toolNow(page), 'symbol/square_M')
     await mode(page, 'Square M').tap()
@@ -329,6 +353,14 @@ describe('the search', () => {
     const page = await openTools(t, ['Digits', 'Wall'])
     const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })
     const names = () => presets.locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
+    await inEachLook(page, async (where) => {
+      await search(page).fill('slither')
+      await settleTo(names, ['Slitherlink'], where)
+      await presets.getByRole('button', { name: 'Slitherlink' }).tap()
+      await settleTo(() => pinnedNames(page), ['Edges + inside'], where)
+      await button(page, 'Undo load of Slitherlink').tap()
+      await settleTo(() => pinnedNames(page), ['Digits', 'Wall'], where)
+    })
     await search(page).fill('loop')
     await settleTo(names, ['Masyu, Anglers, Hotaru beam, Pencils, Paths with walls', 'Slitherlink', 'Yajilin', 'Hashi'])
     assert.ok((await presets.boundingBox()).y < (await found(page).first().boundingBox()).y)
@@ -494,7 +526,7 @@ describe('Presets', () => {
   })
 })
 
-// Each tile of the groups as its tool's name, its picture's pixels on a square of this size, and the contrast of the picture's strongest
+// Each tile of the groups as its name, its picture's pixels on a square of this size, and the contrast of the picture's strongest
 // ink on its ground, null for one drawn in the text's own colour.
 const PIXELS = 48
 async function tilePicturesInPage (side) {
@@ -530,7 +562,10 @@ describe('the tools\' pictures', () => {
       await page.emulateMedia({ colorScheme })
       await waitForTheme(page, colorScheme === 'dark')
       const pictures = await page.evaluate(tilePicturesInPage, PIXELS)
-      assert.ok(pictures.length > 60, `${pictures.length} tiles`)
+      assert.equal(pictures.length, await page.evaluate(() => {
+        const { setOf } = window.toolPictures.shapeSetsOf(engine.listTools())
+        return new Set(engine.listTools().map((tool) => setOf(tool)?.name ?? window.toolGuide.toolKey(tool))).size
+      }))
       assert.deepEqual(pictures.filter(({ pixels }) => /^0*$/.test(pixels)).map(({ name }) => name), [], 'blank')
       const first = new Map(pictures.map(({ name, pixels }) => [pixels, name]))
       assert.deepEqual(pictures.filter(({ name, pixels }) => first.get(pixels) !== name).map(({ name, pixels }) => [name, first.get(pixels)]), [], 'the same')
