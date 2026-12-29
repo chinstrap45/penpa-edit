@@ -15,6 +15,7 @@ const STRIP_BOARD = { size: 9 }
 const TALL_BOARD = { size: 10, rows: 20 }
 // The boards that leave the keys no room for a strip.
 const TALL = ['10x14', '10x20']
+const WHAT = 'Keep or discard all you do next'
 
 async function open (t, board) {
   const page = await openPhone(t, browser(), await boardLink(browser(), board))
@@ -69,7 +70,7 @@ describe('a trial and the board\'s size', () => {
           for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme })
             await waitForTheme(page, colorScheme === 'dark')
-            const ratios = await Promise.all([strip(page).getByText('Trial 1'), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map(textRatio))
+            const ratios = await Promise.all([strip(page).getByText('Trial 1'), strip(page).getByText(WHAT), stripButton(page, 'Keep'), stripButton(page, 'Discard')].map(textRatio))
             assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
           }
           await stripButton(page, 'Keep').tap()
@@ -110,7 +111,12 @@ const PLACES = {
     act: (page, name) => stripButton(page, name).tap(),
     another: tapTry,
     depth: async (page) => await strip(page).isVisible() ? strip(page).getByText(/^Trial \d+$/).innerText() : null,
-    choices: (page) => buttonsOf(strip(page))
+    choices: (page) => buttonsOf(strip(page)),
+    deepChoices: ['Keep', 'Discard'],
+    endBoth: async (page, name) => {
+      await stripButton(page, name).tap()
+      await stripButton(page, name).tap()
+    }
   },
   'the panel': {
     board: TALL_BOARD,
@@ -134,12 +140,14 @@ const PLACES = {
       await page.keyboard.press('Escape')
       await settleTo(() => sheetCount(page), 0)
       return names.filter((name) => name !== 'Close' && name !== 'Another Try')
-    }
+    },
+    deepChoices: ['Keep', 'Discard', 'Keep all', 'Discard all'],
+    endBoth: (page, name) => PLACES['the panel'].act(page, `${name} all`)
   }
 }
 
 describe('Keep and Discard', () => {
-  for (const [where, { board, act, another, depth, choices }] of Object.entries(PLACES)) {
+  for (const [where, { board, act, another, depth, choices, deepChoices, endBoth }] of Object.entries(PLACES)) {
     // One cell shaded before the first trial, in it and in a second.
     async function openDeep (t) {
       const page = await open(t, board)
@@ -171,10 +179,10 @@ describe('Keep and Discard', () => {
       assert.equal(await depth(page), null)
     })
 
-    it(`have Keep all and Discard all from the second trial in ${where}`, async (t) => {
+    it(`end both trials from the second in ${where}`, async (t) => {
       const { page, first, second, third } = await openDeep(t)
-      assert.deepEqual(await choices(page), ['Keep', 'Discard', 'Keep all', 'Discard all'])
-      await act(page, 'Keep all')
+      assert.deepEqual(await choices(page), deepChoices)
+      await endBoth(page, 'Keep')
       await shaded(page, third)
       assert.equal(await depth(page), null)
       await tapTry(page)
@@ -190,25 +198,67 @@ describe('Keep and Discard', () => {
       await tapCell(page, 1, 0)
       await another(page)
       await tapCell(page, 2, 0)
-      await act(page, 'Discard all')
+      await endBoth(page, 'Discard')
       await shaded(page, first)
       assert.equal(await depth(page), null)
     })
   }
 })
 
-it('fits the strip of a second trial on a phone 320 px wide', async (t) => {
-  const page = await open(t, STRIP_BOARD)
-  await page.setViewportSize({ width: 320, height: 768 })
-  await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().width), 320)
-  await tapTry(page)
-  await tapTry(page)
-  const { width, texts } = await strip(page).evaluate((node) => ({
-    width: node.scrollWidth,
-    texts: [...node.children].map((child) => child.textContent)
-  }))
-  assert.equal(width, 320)
-  assert.deepEqual(texts, ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all'])
+// Each text's box, and whether any of it is cut.
+const textBox = (locator) => locator.evaluate((node) => {
+  const range = document.createRange()
+  range.selectNodeContents(node)
+  const { left, right, top, bottom } = range.getBoundingClientRect()
+  return { left, right, top, bottom, isCut: node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight }
+})
+
+describe('what a trial does', () => {
+  const SCREENS = [[320, 768], [360, 740], [412, 824]]
+  async function openAt (t, board, [width, height]) {
+    const page = await open(t, board)
+    await page.setViewportSize({ width, height })
+    await waitForBar(page, height)
+    await afterChange(page)
+    return page
+  }
+
+  for (const screen of SCREENS) {
+    const where = screen.join('x')
+
+    it(`is said on the strip at ${where}, whole, beside Keep and Discard alone and apart`, async (t) => {
+      const page = await openAt(t, STRIP_BOARD, screen)
+      for (const title of ['Trial 1', 'Trial 2']) {
+        await tapTry(page)
+        assert.deepEqual(await buttonsOf(strip(page)), ['Keep', 'Discard'], title)
+        const box = await strip(page).boundingBox()
+        assert.equal(box.height, 52, title)
+        const [name, what] = await Promise.all([title, WHAT].map((text) => textBox(strip(page).getByText(text, { exact: true }))))
+        const [keep, discard] = await Promise.all(['Keep', 'Discard'].map((text) => stripButton(page, text).boundingBox()))
+        assert.equal(what.isCut, false, title)
+        assert.ok(what.top >= name.bottom - 1, `${title}: the line is under the trial's name`)
+        assert.ok(what.bottom - what.top < name.bottom - name.top, `${title}: the line is the smaller one`)
+        assert.ok(what.left >= box.x && what.top >= box.y && what.bottom <= box.y + box.height, `${title}: the line is on the strip`)
+        assert.ok(what.right <= keep.x, `${title}: the line ends at ${what.right}, Keep starts at ${keep.x}`)
+        assert.ok(discard.x - (keep.x + keep.width) >= 8, `${title}: ${discard.x - (keep.x + keep.width)} px between Keep and Discard`)
+        assert.ok(discard.x + discard.width <= screen[0], `${title}: Discard is on the screen`)
+      }
+    })
+
+    it(`is said in the panel of a tall board at ${where}`, async (t) => {
+      const page = await openAt(t, TALL_BOARD, screen)
+      await tapTry(page)
+      for (const title of ['Trial 1', 'Trial 2']) {
+        assert.equal(await isInBar(page), true)
+        await tapTry(page)
+        const line = sheet(page, title).getByText(WHAT, { exact: true })
+        assert.equal((await textBox(line)).isCut, false, title)
+        assert.ok(await line.isVisible(), title)
+        await sheet(page, title).getByRole('button', { name: 'Another Try' }).tap()
+        await settleTo(() => sheetCount(page), 0)
+      }
+    })
+  }
 })
 
 describe('the Try panel', () => {
