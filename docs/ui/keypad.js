@@ -139,7 +139,7 @@
             { label: name, isPressed: String(direction === engine.getOrientation()) }))
         case 'edges': {
           const isOn = engine.getSettings().draw_edges
-          return [squareKey('Draw on edges', () => choose([], () => engine.setSetting('draw_edges', !isOn)), { isPressed: String(isOn), look: 'is-soft' })]
+          return [squareKey('On edges', () => choose([], () => engine.setSetting('draw_edges', !isOn)), { label: 'Draw on edges', isPressed: String(isOn), look: 'is-soft' })]
         }
         case 'colour': {
           const picker = el('input', { type: 'color', class: 'ph-key is-swatch', 'aria-label': 'Colour', value: engine.getToolColour() })

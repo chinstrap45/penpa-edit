@@ -70,7 +70,7 @@ function openPage (store, { openId } = {}) {
       getInfo: () => ({ title: puzzle.title, author: '' }),
       getOriginalPuzzleId: () => puzzle.id,
       getTimer: () => ({ seconds: 75 }),
-      getSizeChanges: () => ({ columns: 6, rows: 7 })
+      getBoardSize: () => ({ columns: 6, rows: 7 })
     },
     pu: { canvas: { width: 100, height: 100 }, pu_q: stacks(), pu_a: stacks(), pu_q_col: stacks(), pu_a_col: stacks(), maketext: () => 'https://penpa.test/#m=edit&p=x' }
   })
@@ -307,6 +307,19 @@ describe('Recent puzzles', () => {
       seen.push(...await recent(page))
     }
     assert.deepEqual(seen, [['penpaA', false], ['penpaA', true], ['penpaA', false], ['penpaA', true]])
+  })
+
+  it('keep a puzzle just solved when its place among the solved cannot be stored', async () => {
+    const store = memoryStore()
+    const page = openPage(store)
+    await page.keepUnsolved('penpaA')
+    const { setItem } = store
+    store.setItem = async (key, value) => {
+      if (key === SOLVED_INDEX) throw new Error('stubbed')
+      return setItem(key, value)
+    }
+    await assert.rejects(keepSolved(page, 'penpaA'), /stubbed/)
+    assert.deepEqual(await recent(page), [['penpaA', true]])
   })
 
   it('leave the places of the unsolved list alone, and leave out one with no progress or whose progress was cleared', async () => {

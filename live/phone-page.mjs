@@ -42,6 +42,10 @@ export function foreignInPage () {
 export const place = (page, name) => page.getByRole('button', { name, exact: true })
 export const sheet = (page, name) => page.getByRole('dialog', { name })
 export const sheetCount = (page) => page.locator('dialog').count()
+export async function openMenu (page) {
+  await place(page, 'Menu').tap()
+  await sheet(page, 'Menu').waitFor()
+}
 
 export async function openPhone (t, browser, query, options) {
   const opened = await openPhonePage(browser, query, options)

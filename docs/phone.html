@@ -231,9 +231,10 @@
 
           // Opens a link's `#` data in this tab by loading a page, never by pushing the address first: where the leave is refused at the browser's
           // prompt, the address still names the open puzzle. The query goes, since a broken one would be read before the data. An address that differs
-          // only after the `#` would load nothing, so there the new one takes an empty query, which the loaded page drops.
+          // only after the `#` would load nothing, so there the new one takes an empty query, which the loaded page drops. Data with a query of its
+          // own needs none.
           function openHere (data) {
-            location.assign(location.pathname + (location.search === '' ? '?' : '') + data)
+            location.assign(location.pathname + (location.search === '' && !data.startsWith('?') ? '?' : '') + data)
           }
 
           return { openHere, MARK, param, isMarked, isEditLink, isSolveLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }

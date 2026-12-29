@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, key, openPhone, phoneLink, place, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLinkOf } from './board-coordinates.mjs'
+import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
@@ -20,21 +21,20 @@ const titles = (page) => page.locator('.ui-puzzle-title').allInnerTexts()
 const titleNow = (page) => page.evaluate(() => engine.getInfo().title)
 const made = (fields) => phoneLink(browser(), { rules: '', ...fields })
 
-async function openMenu (page) {
-  await place(page, 'Menu').tap()
-  await sheet(page, 'Menu').waitFor()
-}
-
 async function openRecent (page) {
   await openMenu(page)
   await sheet(page, 'Menu').getByRole('button', { name: RECENT, exact: true }).tap()
   await recent(page).waitFor()
 }
 
-// Another puzzle in the same browser, as a tapped link opens it.
-async function goTo (page, link) {
+async function goToAddress (page, link) {
   await page.goto('about:blank')
   await page.goto(`${PENPA_ORIGIN}/phone.html${link}`)
+}
+
+// Another puzzle in the same browser, as a tapped link opens it.
+async function goTo (page, link) {
+  await goToAddress(page, link)
   await page.evaluate(() => window.phoneReady)
 }
 
@@ -70,6 +70,15 @@ async function openThree (t, last = 'Last') {
   return page
 }
 
+async function assertReads (page, texts) {
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    await waitForTheme(page, colorScheme === 'dark')
+    const ratios = await Promise.all((await texts.all()).map(textRatio))
+    assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
+  }
+}
+
 describe('Recent puzzles in the menu', () => {
   it('has each puzzle with progress, the newest first, with its size, its time and a mark on a solved one, in room and in both themes', async (t) => {
     const page = await openThree(t, LONG)
@@ -77,9 +86,10 @@ describe('Recent puzzles in the menu', () => {
     await openRecent(page)
     await settleTo(() => titles(page), [LONG, 'Solved one', 'First'])
     const details = await page.locator('.ui-puzzle-details').allInnerTexts()
-    assert.match(details[0], /^Open\snow · 10\s×\s14 · \d\d:\d\d\sso\sfar$/)
-    assert.match(details[1], /^4\s×\s4 · Solved\sin\s\d:\d\d$/)
-    assert.match(details[2], /^6\s×\s6 · \d\d:\d\d\sso\sfar$/)
+    // No line ends inside a part.
+    assert.match(details[0], /^Open\u00a0now · 10\u00a0×\u00a014 · \d\d:\d\d\u00a0so\u00a0far$/)
+    assert.match(details[1], /^4\u00a0×\u00a04 · Solved\u00a0in\u00a0\d:\d\d$/)
+    assert.match(details[2], /^6\u00a0×\u00a06 · \d\d:\d\d\u00a0so\u00a0far$/)
     assert.deepEqual(await page.locator('.ui-puzzle-author').allInnerTexts(), ['A Tester', '', 'A Tester'])
     assert.deepEqual(await rows(page).evaluateAll((nodes) => nodes.map((node) => [node.querySelectorAll('.ui-puzzle-thumb .ph-row-icon').length, node.getAttribute('aria-current')])), [[0, 'true'], [1, null], [0, null]], 'a check on the solved one alone')
     await settleTo(() => page.locator('.ui-puzzle-thumb img').count(), 2, 'a picture of each unsolved board')
@@ -91,21 +101,16 @@ describe('Recent puzzles in the menu', () => {
       const pictures = await page.locator('.ui-puzzle-thumb').evaluateAll((nodes) => nodes.filter((node) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth).length)
       assert.equal(pictures, 0, 'no picture is larger than its box')
     }
-    for (const colorScheme of ['light', 'dark']) {
-      await page.emulateMedia({ colorScheme })
-      await waitForTheme(page, colorScheme === 'dark')
-      const texts = await page.locator('.ui-puzzle-title, .ui-puzzle-author:not(:empty), .ui-puzzle-details, .ui-puzzle-time').all()
-      const ratios = await Promise.all(texts.map(textRatio))
-      assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
-    }
+    await assertReads(page, page.locator('.ui-puzzle-title, .ui-puzzle-author:not(:empty), .ui-puzzle-details, .ui-puzzle-time'))
   })
 
   it('opens a puzzle with its progress, a solved one too, and the open one\'s row goes back to the board', async (t) => {
     const page = await openThree(t)
     await openRecent(page)
+    await page.evaluate(() => { window.hasStayed = true })
     await rowOf(page, 'Last').tap()
     await settleTo(() => sheetCount(page), 0)
-    assert.equal(await titleNow(page), 'Last')
+    assert.deepEqual([await titleNow(page), await page.evaluate(() => window.hasStayed)], ['Last', true], 'the page is not loaded again')
     await openRecent(page)
     await tapAndLoad(page, rowOf(page, 'First'))
     assert.equal(await titleNow(page), 'First')
@@ -122,6 +127,21 @@ describe('Recent puzzles in the menu', () => {
     await openRecent(page)
     await settleTo(async () => (await titles(page)).filter((title) => title === 'Solved one').length, 1)
     assert.match(await rowOf(page, 'Solved one').locator('.ui-puzzle-details').innerText(), /\sso\sfar$/)
+  })
+
+  it('has a grid with no columns and rows by its type and side, and opens a puzzle at the address it was opened on', async (t) => {
+    const hexagon = `?${(await boardLinkOf(browser(), { columns: 4, rows: 4, gridtype: 'hex' })).slice(1)}`
+    const page = await openPhone(t, browser(), hexagon)
+    await shade(page)
+    await page.locator('#canvas').tap()
+    await settleTo(async () => (await shadedCellIndices(page)).length, 1)
+    await keep(page)
+    await goTo(page, await made({ title: 'Last' }))
+    await openRecent(page)
+    assert.match(await rowOf(page, 'Hexagon').locator('.ui-puzzle-details').innerText(), /^Hexagon,\u00a0side\u00a04 · \d\d:\d\d\u00a0so\u00a0far$/)
+    await tapAndLoad(page, rowOf(page, 'Hexagon'))
+    assert.equal(await page.evaluate(() => location.search + location.hash), hexagon)
+    assert.equal((await shadedCellIndices(page)).length, 1)
   })
 
   it('asks first when the open puzzle is not being saved', async (t) => {
@@ -174,9 +194,8 @@ describe('Recent puzzles with no puzzle open', () => {
   it('are under the box for a link, scroll to the last and open, and are not there while there are none', async (t) => {
     const page = await openPhone(t, browser(), await made({ title: 'First' }))
     const openBare = async () => {
-      await page.evaluate(() => localStorage.removeItem('chinstrap-phone-last-puzzle-v1'))
-      await page.goto('about:blank')
-      await page.goto(`${PENPA_ORIGIN}/phone.html`)
+      await page.evaluate(() => localStorage.removeItem(window.solvePage.LAST_PUZZLE_KEY))
+      await goToAddress(page, '')
       await page.getByRole('heading', { name: 'No puzzle here yet' }).waitFor()
     }
     const listed = page.getByRole('region', { name: RECENT })
@@ -198,8 +217,15 @@ describe('Recent puzzles with no puzzle open', () => {
     await openBare()
     await settleTo(() => rows(page).count(), 15)
     assert.equal(await page.getByRole('textbox', { name: 'Puzzle link' }).isVisible(), true)
-    const wide = await page.locator('.ph-board, .ph-board *').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().right > 412).map((node) => node.className))
-    assert.deepEqual(wide, [], 'nothing is wider than the page')
+    await addContrastHelpers(page)
+    await assertReads(page, listed.locator('.ph-sheet-heading, .ui-puzzle-row:first-child :is(.ui-puzzle-title, .ui-puzzle-author, .ui-puzzle-details, .ui-puzzle-time)'))
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      const wide = await page.locator('.ph-board, .ph-board *').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().right > 412).map((node) => node.className))
+      assert.deepEqual(wide, [], `412x${height}: nothing is wider than the page`)
+      assert.deepEqual(await rows(page).evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height < 44).length), 0, `412x${height}`)
+    }
     const last = rowOf(page, 'First')
     const bar = await page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().top)
     const end = async () => { const { y, height } = await last.boundingBox(); return y + height }

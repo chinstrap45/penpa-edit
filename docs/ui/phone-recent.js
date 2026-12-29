@@ -9,13 +9,18 @@
 
   const TITLE = 'Recent puzzles'
 
-  // An entry an older version of the page kept has no size and no time; nor has a grid that is not square a size.
-  // No line ends inside one of them.
-  const detailsOf = ({ size, seconds, solved }, isOpen) => [
-    isOpen && 'Open now',
-    size && `${size.columns} × ${size.rows}`,
-    seconds === undefined ? solved && 'Solved' : solved ? solvedText(seconds) : `${clockText(seconds)} so far`
-  ].filter(Boolean).map((detail) => detail.replaceAll(' ', '\u00a0')).join(' · ')
+  const sizeText = ({ columns, rows, grid, side }) => grid ? `${grid}, side ${side}` : `${columns} × ${rows}`
+  // An entry kept by an older version of the page has no size and no time.
+  function detailsOf ({ size, seconds, solved }, isOpen) {
+    const details = [isOpen && 'Open now', size && sizeText(size)]
+    if (seconds !== undefined) {
+      details.push(solved ? solvedText(seconds) : `${clockText(seconds)} so far`)
+    } else if (solved) {
+      details.push('Solved')
+    }
+    // No line ends inside one of them.
+    return details.filter(Boolean).map((detail) => detail.replaceAll(' ', '\u00a0')).join(' · ')
+  }
 
   // `leave(data)` opens a puzzle other than the open one. `whenEmpty` is what to show with nothing to list.
   function createList (leave, whenEmpty = []) {

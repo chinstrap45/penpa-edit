@@ -1815,8 +1815,9 @@
     // `open(id, { discard })` reloads the page on one, or resolves why an unsaved change kept it from doing so, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a
     // changed list and a message to show. A getter, since saved_puzzles.js loads after this file.
     get savedPuzzles () { return setterPage ? SavedPuzzles : null },
-    // The Paste page's Unsolved puzzles (progress_autosave.js), null on the Setter page: `list()` resolves `{ hash, data, title,
-    // author, changed }` newest first, `thumbnail(hash)` its thumbnail or null, `remove(hash)` the function that puts the entry back.
+    // The puzzles this browser holds solve progress for (progress_autosave.js), null on the Setter page. `list()` resolves the Unsolved
+    // puzzles, `{ hash, data, title, author, changed, size, seconds }` newest first, and `recent()` the Recent puzzles, the solved ones too,
+    // each with `solved`. `thumbnail(hash)` resolves an unsolved one's thumbnail or null, `remove(hash)` the function that puts the entry back.
     get unsolvedPuzzles () { return setterPage ? null : UnsolvedPuzzles },
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, the givens) or 'solution' (`pu.pu_a`). Always 'solution' on
@@ -3177,6 +3178,12 @@
       })
       const drawn = unavailable ? null : drawnLines()
       return { unavailable, columns: drawn ? drawn.xs.length : null, rows: drawn ? drawn.ys.length : null, sides }
+    },
+
+    // What the board measures: `{ columns, rows }`, or `{ grid, side }` with the grid type's name where it has no columns and rows.
+    getBoardSize () {
+      const { columns, rows } = engine.getSizeChanges()
+      return columns === null ? { grid: GRID_TYPES[pu.gridtype].label, side: pu.nx } : { columns, rows }
     },
 
     changeSize (side, change) {

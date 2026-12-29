@@ -353,7 +353,7 @@ fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 
 .ui-form-problem { margin: 0 0 10px; color: var(--ph-trial-red); }
 .ui-settings-about p { margin: 0 0 10px; overflow-wrap: anywhere; }
 
-/* ui-kit.js makes these, for phone-recent.js. */
+/* ui-kit.js makes these. */
 .ui-puzzle-list { margin: 0; padding: 0; list-style: none; }
 .ui-puzzle-open {
     display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--ph-line);

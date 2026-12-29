@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openMenu, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
 
@@ -19,11 +19,6 @@ const row = (page, title, name) => sheet(page, title).getByRole('button', { name
 const isShown = (page, title) => sheet(page, title).isVisible()
 const back = pressBack
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
-
-async function openMenu (page) {
-  await place(page, 'Menu').tap()
-  await sheet(page, 'Menu').waitFor()
-}
 
 describe('Back in the phone page\'s menu', () => {
   it('closes what the menu opened, then the menu, then picking or Tools, one at a time', async (t) => {

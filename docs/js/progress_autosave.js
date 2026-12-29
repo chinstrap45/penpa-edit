@@ -332,8 +332,8 @@ function keepThumbnailNow () {
 
 // The Paste page's Unsolved puzzles: the index of the puzzles this browser holds solve progress for, newest first. An entry is
 // `{ hash, data, title, author, changed, puzzleId, size, seconds }`: `hash` is the progress's, `data` the address data the page opened on
-// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under, `size` its `{ columns, rows }` (null for a grid that is
-// not square) and `seconds` the clock's. Past KEPT_LIMIT the oldest leaves the list only: its progress stays.
+// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under, `size` the engine's `getBoardSize` and `seconds` the
+// clock's. Past KEPT_LIMIT the oldest leaves the list only: its progress stays.
 // eslint-disable-next-line no-unused-vars -- the live tests read it
 const UNSOLVED_INDEX_KEY = 'chinstrap-unsolved-v1'
 // The same for the puzzles seen solved, which only Recent puzzles lists: an index of their own, so that they take no unsolved one's place.
@@ -379,7 +379,6 @@ const UnsolvedPuzzles = (function () {
 
     keep (hash) {
       const { title, author } = engine.getInfo()
-      const { columns, rows } = engine.getSizeChanges()
       const entry = {
         hash,
         data: OPENED_DATA,
@@ -387,13 +386,14 @@ const UnsolvedPuzzles = (function () {
         author: author.trim(),
         changed: Date.now(),
         puzzleId: engine.getOriginalPuzzleId(),
-        size: columns === null ? null : { columns, rows },
+        size: engine.getBoardSize(),
         seconds: engine.getTimer().seconds
       }
       return list.queue(async () => {
         if (isSolved(entry.puzzleId)) {
-          await forgetEntry(hash)
-          return solvedList.put(entry)
+          // In this order, so that a page closed between the two leaves the puzzle in a list.
+          await solvedList.put(entry)
+          return forgetEntry(hash)
         }
         await list.put(entry)
       })

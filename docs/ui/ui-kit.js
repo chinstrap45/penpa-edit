@@ -318,8 +318,8 @@
     return dateText(changed)
   }
 
-  // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, author and details if they are given and last change, which `onOpen` opens, and
-  // a Delete button if there is an `onDelete`.
+  // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, last change and, where given, its author, with any `details` under it. `onOpen` opens
+  // it, and a Delete button is there if there is an `onDelete`.
   // `thumbnail` resolves to an image source or null; a `mark`, a node, takes its place. `onDelete` resolves false when nothing was deleted,
   // which gives the button back.
   function puzzleRow ({ title, author, details, changed, mark, thumbnail, onOpen, onDelete }) {

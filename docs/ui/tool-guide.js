@@ -568,9 +568,12 @@
 
   const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
 
-  // A leaf for a page that shows the tool as `name`: a search finds it by that too, and its plain name is one the row hides.
-  const leafNamed = (leaf, name) => ({
+  // A leaf for a page that shows the tool as `name`: a search finds it by that too, and its plain name is one the row hides. `penpaName` is
+  // Penpa+'s name for it now, null where that is no other, and explains a match before the older ones.
+  const leafNamed = (leaf, name, penpaName) => ({
     ...leaf,
+    label: name,
+    oldNames: [penpaName, ...leaf.oldNames].filter(Boolean),
     text: `${leaf.text} ${name.toLowerCase()}`,
     looseText: `${leaf.looseText} ${squash(name)}`,
     shownNames: [leaf.label, name],
