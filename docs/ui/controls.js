@@ -4,7 +4,7 @@
 
   const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText } = window.uiKit
   const { createTrialRun } = window.trial
-  const { RESTART_QUESTION, NOT_SAVED_QUESTION, copyReplayLink, openInPenpa } = window.puzzleActions
+  const { RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, copyReplayLink, openInPenpa } = window.puzzleActions
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
@@ -367,7 +367,7 @@
     if (engine.progressUnread) {
       const readNotice = floatingNotice()
       noticeStack(root).prepend(readNotice.node)
-      readNotice.show('The progress saved for this puzzle could not be read, so it opened without it.')
+      readNotice.show(PROGRESS_UNREAD)
     }
     engine.on('saveFailed', (error) => {
       const kind = error?.name

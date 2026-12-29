@@ -604,9 +604,24 @@ export const PHONE_SCREEN = {
   userAgent: PHONE_AGENT
 }
 
-// The phone page with its puzzle on it. Served, so a page opened after it in the same context finds what it saved.
-export async function openPhonePage (browser, query, { contextOptions, ...options } = {}) {
-  const opened = await openPenpa(browser, query, { phone: true, served: true, contextOptions: { ...PHONE_SCREEN, ...contextOptions }, ...options })
+// The phone page with its puzzle on it. Served, so a page opened after it in the same context finds what it saved. The line that says a cell
+// can be held takes a little of the keys' height until it is done with; `hasHoldHint` opens the page as a new browser does, with it still to come.
+export async function openPhonePage (browser, query, { contextOptions, setup, hasHoldHint = false, ...options } = {}) {
+  const opened = await openPenpa(browser, query, {
+    phone: true,
+    served: true,
+    contextOptions: { ...PHONE_SCREEN, ...contextOptions },
+    setup: async (context) => {
+      if (!hasHoldHint) {
+        await context.addInitScript(([key, value]) => {
+          // about:blank, which a test goes back to, has no storage.
+          if (location.origin !== 'null') localStorage.getItem(key) ?? localStorage.setItem(key, value)
+        }, settingsEntry({ holdHintDone: true }))
+      }
+      await setup?.(context)
+    },
+    ...options
+  })
   await opened.page.evaluate(() => window.phoneReady)
   return opened
 }

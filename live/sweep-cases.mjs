@@ -42,7 +42,8 @@ const galleryLink = async (browser, id) => {
 
 export const openGallery = async (browser, id, viewport) => openSolvePage(browser, await galleryLink(browser, id), { contextOptions: { viewport } })
 
-const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
+// None has an answer check, which would pin the tool it needs.
+const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
 
 const readHintInPage = () => {
   const hint = document.querySelector('.ui-pins-hint')
