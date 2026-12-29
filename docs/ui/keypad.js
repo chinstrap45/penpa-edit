@@ -1,17 +1,37 @@
 // The keypad: twelve squares, three across. A tool that types has the digits or the letters in them, a Shape its versions and a tool with
-// more than one mark its marks, with the tool's colours and styles behind `toggleChoices`; any other tool has its colours and styles there at once.
+// more than one mark its marks, with the tool's colours, sizes and styles behind `toggleChoices`; any other tool has its colours and styles
+// there at once, and one with none of them says how it is used.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el } = window.uiKit
-  const { findTool, toolKey, optionGroups, MARK_NAMES } = window.toolGuide
+  const { findTool, toolKey, optionGroups, placeTool, mouseRows, MARK_NAMES, NOTHING, AS_A_CLICK } = window.toolGuide
+  const { toolPicture, toolName, shapeSetsOf } = window.toolPictures
   const { styleSample, orientationPicture, edgeMarkPicture } = window.stylePictures
 
   const PHONE_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
   const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
   // The key after a tool's marks, as `engine.listMarks` names it.
   const ERASE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5h8v9h-8L1.5 8z"/><path d="M7.8 6.2l3.6 3.6M11.4 6.2L7.8 9.8"/></svg>'
+
+  // A break where a name is wider than the smallest key.
+  const BREAKS = { Arrowhead: 'Arrow\u00adhead' }
+
+  // Past four, Darts draws the lines out to that ring and not the rings, and 0 is the cross inside the innermost.
+  const VERSION_NAMES = { darts: { 5: 'ring 5', 6: 'ring 6', 7: 'ring 7', 8: 'ring 8', 9: 'ring 9', 0: 'centre' } }
+
+  // The desktop pages' words, said of a finger.
+  const ofAFinger = (text) => text.replaceAll('Click', 'Tap').replaceAll('click', 'tap')
+
+  function howToUse (tool) {
+    const { left, drag } = mouseRows(tool)
+    const lines = [['Tap', left], ['Drag', drag]].filter(([, text]) => ![NOTHING, AS_A_CLICK].includes(text))
+    return el('div', { class: 'ph-use' }, [
+      el('p', {}, [ofAFinger(placeTool(tool).description)]),
+      ...lines.map(([act, text]) => el('p', {}, [el('b', {}, [`${act}: `]), ofAFinger(text)]))
+    ])
+  }
 
   function squareKey (content, onPress, { label, isPressed, look } = {}) {
     const key = el('button', { type: 'button', class: look ? `ph-key ${look}` : 'ph-key', 'aria-label': label, 'aria-pressed': isPressed })
@@ -26,12 +46,21 @@
 
   const pictureOf = ({ picture, faint }) => el('img', { src: picture, alt: '', class: faint ? 'is-faint' : undefined })
 
+  // A key's picture with its name under it, for `squareKey` with the look NAMED.
+  const NAMED = 'is-on-white has-name'
+  function namedFace (picture, name) {
+    const face = document.createDocumentFragment()
+    face.append(el('span', { class: 'ph-key-picture' }, [picture]), el('span', { class: 'ph-key-name' }, [BREAKS[name] ?? name]))
+    return face
+  }
+
   const isColours = ({ kind, entries }) => kind === 'colour' || (kind === 'styles' && entries.every(({ swatch }) => swatch))
   const wordOf = (group) => (isColours(group) ? 'colour' : group.heading.toLowerCase())
 
   // `onTurn` is called when the choices open or close.
   function createKeypad (tools, onTurn) {
     const node = el('div', { class: 'ph-pad', role: 'group', 'aria-label': 'Keypad' })
+    const sets = shapeSetsOf(tools)
     let tool = null
     let hasLetters = false
     let isChoosing = false
@@ -40,11 +69,29 @@
 
     const marksOf = () => (tool ? engine.listMarks(tool) : null)
     const versionsOf = (groups) => groups.find(({ kind }) => kind === 'versions') ?? null
+    const ownGroups = () => (tool ? [...variantGroups(), ...optionGroups(tool)] : [])
     const choicesOf = (groups) => groups.filter(({ kind }) => kind !== 'versions' && (kind !== 'colour' || engine.getToolColour() !== null))
     // Whether the tool puts something in the keys other than its choices.
     const hasKeys = (groups) => engine.toolTakesText(tool) || versionsOf(groups) !== null || marksOf().length > 0
     // On edges is a switch: one more key beside the choices, not a kind of choice.
     const kindsOf = (choices) => choices.filter(({ kind }) => kind !== 'edges')
+
+    // The Shape set of the tool in use, each size or colour a tool of its own.
+    function variantGroups () {
+      const set = sets.find(({ variants }) => variants.some((variant) => variant.tool === tool))
+      return set ? [{ kind: 'variants', heading: set.isSized ? 'Size' : 'Colour', entries: set.variants }] : []
+    }
+
+    // Keeps the version chosen, so a black circle stays black in another size.
+    function pickVariant (variant) {
+      const version = engine.getVersion()
+      // Set first, so the choices stay open as they do for a choice that changes no tool.
+      tool = variant
+      engine.setTool({ mode: variant.mode, submode: variant.submode })
+      if (version !== null && engine.listVersions(variant.submode).some(({ digit }) => digit === version)) {
+        engine.pickVersion(version)
+      }
+    }
 
     function turn (toChoices) {
       isChoosing = toChoices
@@ -84,14 +131,15 @@
       const gap = () => el('span')
       return phoneKeys((text) => {
         const version = entries.find(({ digit }) => digit === Number(text))
+        const name = VERSION_NAMES[tool.submode]?.[text]
         return version === undefined
           ? gap()
-          : squareKey(pictureOf(version), () => {
+          : squareKey(name ? namedFace(pictureOf(version), name) : pictureOf(version), () => {
             engine.pickVersion(version.digit)
             draw()
           }, {
-            label: `${noun} ${text}`,
-            look: 'is-on-white',
+            label: name ? `${noun} ${text}, ${name}` : `${noun} ${text}`,
+            look: name ? NAMED : 'is-on-white',
             // A part's key acts on the cell at the cursor, so it has no pressed state.
             isPressed: tool.onOff ? undefined : String(version.digit === chosen)
           })
@@ -112,20 +160,21 @@
       const chosen = engine.getMark()
       const single = marks.filter(({ isCombo }) => !isCombo)
       return marks.map((entry) => {
-        const { mark, swatch } = entry
-        const face = entry.isCombo ? el('span', { class: 'ph-combo' }, single.map(markFace)) : swatch ? '' : markFace(entry)
-        const key = squareKey(face, () => {
+        const { mark } = entry
+        const picture = entry.isCombo ? el('span', { class: 'ph-combo' }, single.map(markFace)) : markFace(entry)
+        return squareKey(namedFace(picture, MARK_NAMES[mark]), () => {
           engine.pickMark(mark)
           draw()
-        }, { label: MARK_NAMES[mark], look: swatch ? 'is-swatch' : 'is-on-white', isPressed: String(mark === chosen) })
-        key.style.background = swatch ?? ''
-        return key
+        }, { label: MARK_NAMES[mark], look: NAMED, isPressed: String(mark === chosen) })
       })
     }
 
     function choiceKeys ({ kind, entries }, kinds) {
       const { mode, submode, style: styleNow } = engine.getTool()
       switch (kind) {
+        case 'variants':
+          return entries.map((variant) => squareKey(namedFace(toolPicture(variant.tool), variant.name), () => choose(kinds, () => pickVariant(variant.tool)),
+            { label: toolName(variant.tool), isPressed: String(variant.tool === tool), look: NAMED }))
         case 'styles':
           return entries.map(({ style, name, swatch, sample }) => {
             const pick = () => mode === 'multicolor' ? engine.colourSelection(style) : engine.setTool({ mode, submode, style })
@@ -151,11 +200,14 @@
       throw new RangeError(`keypad: no keys for the option group ${kind}`)
     }
 
+    // On edges stands after the last kind's keys, where a row of its own would have to be scrolled to.
     function choiceGroups (choices) {
       const kinds = kindsOf(choices)
-      return choices.map((group) => {
-        const keys = el('div', { class: 'ph-choice-keys', role: 'group', 'aria-label': group.heading }, choiceKeys(group, kinds))
-        return el('div', {}, kinds.length > 1 && group.kind !== 'edges' ? [el('p', { class: 'ph-choice-heading' }, [group.heading]), keys] : [keys])
+      const edges = choices.filter((group) => !kinds.includes(group))
+      return (kinds.length ? kinds : edges).map((group) => {
+        const own = group === kinds.at(-1) ? [group, ...edges] : [group]
+        const keys = el('div', { class: 'ph-choice-keys', role: 'group', 'aria-label': group.heading }, own.flatMap((each) => choiceKeys(each, kinds)))
+        return el('div', {}, kinds.length > 1 ? [el('p', { class: 'ph-choice-heading' }, [group.heading]), keys] : [keys])
       })
     }
 
@@ -166,7 +218,7 @@
         tool = now
         isChoosing = false
       }
-      const groups = tool ? optionGroups(tool) : []
+      const groups = ownGroups()
       const takesText = tool !== null && engine.toolTakesText(tool)
       hasLetters &&= takesText
       const versions = versionsOf(groups)
@@ -183,7 +235,8 @@
       node.classList.toggle('is-letters', isAtKeys && hasLetters)
       node.classList.toggle('is-choices', !isAtKeys)
       const { scrollTop } = node
-      node.replaceChildren(...(!isAtKeys ? choiceGroups(choicesOf(groups)) : takesText ? textKeys() : versions ? versionKeys(versions) : markKeys(marks)))
+      const choices = choicesOf(groups)
+      node.replaceChildren(...(!isAtKeys ? (tool && choices.length === 0 ? [howToUse(tool)] : choiceGroups(choices)) : takesText ? textKeys() : versions ? versionKeys(versions) : markKeys(marks)))
       node.scrollTop = scrollTop
     }
 
@@ -194,11 +247,11 @@
       toggleChoices: () => turn(!isChoosing),
       // What a tap on the tool in use opens, in words; null where there is nothing more than the keypad shows.
       choicesBehind () {
-        const groups = tool ? optionGroups(tool) : []
+        const groups = ownGroups()
         if (tool === null || !hasKeys(groups)) {
           return null
         }
-        return kindsOf(choicesOf(groups)).map(wordOf).join(' and ') || null
+        return [...new Set(kindsOf(choicesOf(groups)).map(wordOf))].join(' and ') || null
       }
     }
   }

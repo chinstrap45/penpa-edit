@@ -122,7 +122,7 @@ describe('the marks of a combined tool', () => {
 
   it('stand in the squares of Stars, and a tap places the one pressed where it belongs, clears it or replaces it', async (t) => {
     const page = await open(t, ['Stars', 'Digits'])
-    assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot', 'Combo'])
+    assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot', 'All in turn'])
     assert.equal(await spoken(page, 'Stars'), 'Stars', 'nothing is behind a second tap')
     const pressed = () => keypad(page).locator('[aria-pressed="true"]').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
     assert.deepEqual(await pressed(), ['Star'])
@@ -142,14 +142,14 @@ describe('the marks of a combined tool', () => {
     await settleTo(pressed, ['Dot'])
     await nearEdge(page)
     await settleTo(() => placed(page), [[2, 'star', 2]])
-    await key(page, 'Combo').tap()
+    await key(page, 'All in turn').tap()
     await tapCell(page, 1, 1)
     await settleTo(() => placed(page), [[0, 'star', 2]])
   })
 
   it('are laid by a dragged finger, or a ship end is made of the ship middle', async (t) => {
     const page = await open(t, ['Ships'])
-    assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water', 'Combo'])
+    assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water', 'All in turn'])
     const touch = await touchOf(page)
     const drag = async (row) => {
       await touch('touchStart', await centreOfCell(page, row, 1))
@@ -169,19 +169,179 @@ describe('the marks of a combined tool', () => {
 
   it('leave the line of Shade + line to a drag, with its colours behind a second tap', async (t) => {
     const page = await open(t, ['Shade + line', 'Digits'])
-    assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×', 'Combo'])
+    assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×', 'All in turn'])
     await key(page, 'Edge ×').tap()
     await nearEdge(page)
     await settleTo(() => placed(page), [98])
     await mode(page, 'Shade + line').tap()
     await key(page, 'red').tap()
-    await settleTo(() => keyNames(page), ['Shade', 'Dot', 'Edge ×', 'Combo'])
+    await settleTo(() => keyNames(page), ['Shade', 'Dot', 'Edge ×', 'All in turn'])
     const touch = await touchOf(page)
     await touch('touchStart', await centreOfCell(page, 3, 1))
     await touch('touchMove', await centreOfCell(page, 3, 3))
     await touch('touchEnd')
     const red = await page.evaluate(() => engine.getTool().style)
     await settleTo(async () => (await placed(page)).sort((a, b) => a - b), [red, red, 98])
+  })
+})
+
+// Every key with a name under its picture whose name is not wholly on the key, or touches its picture; and the names.
+function namedKeysInPage () {
+  const keys = [...document.querySelectorAll('.ph-key.has-name')].map((key) => {
+    const text = document.createRange()
+    text.selectNodeContents(key.querySelector('.ph-key-name'))
+    const [box, words, picture] = [key, text, key.querySelector('.ph-key-picture')].map((part) => part.getBoundingClientRect())
+    const drawn = [...key.querySelectorAll('.ph-key-picture > *')].map((node) => node.getBoundingClientRect())
+    const isWhole = words.left >= box.left + 1 && words.right <= box.right - 1 && words.top >= picture.bottom - 1 && words.bottom <= box.bottom && drawn.every(({ bottom }) => bottom <= picture.bottom + 1)
+    return { name: text.toString().replaceAll('\u00ad', ''), label: key.ariaLabel, isWhole, hasPicture: picture.height >= 14 }
+  })
+  return { names: keys.map(({ name }) => name), labels: keys.map(({ label }) => label), wrong: keys.filter(({ isWhole, hasPicture }) => !isWhole || !hasPicture).map(({ name }) => name) }
+}
+
+// Runs `check(where)` at both heights in both themes.
+async function inEachLook (page, check) {
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    await waitForTheme(page, colorScheme === 'dark')
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      await afterChange(page)
+      await check(`${colorScheme}, 412x${height}`)
+    }
+  }
+}
+
+describe('the names on the keys', () => {
+  for (const [board, fields] of [['9x9', { size: 9 }], ['10x20', { size: 10, rows: 20 }]]) {
+    it(`stand under every mark of every combined tool, none cut, on keys of the size the digits have, on ${board}`, async (t) => {
+      const page = await open(t, ['Digits', 'Shade'], { board: fields })
+      await addContrastHelpers(page)
+      const tools = await page.evaluate(() => engine.listTools().filter((tool) => engine.listMarks(tool).length).map(({ mode, submode }) => ({ mode, submode })))
+      assert.equal(tools.length, 14)
+      await inEachLook(page, async (where) => {
+        await useTool(page, 'Digits')
+        await afterChange(page)
+        const { width } = await key(page, '1').boundingBox()
+        for (const tool of tools) {
+          await page.evaluate((next) => engine.setTool(next), tool)
+          await afterChange(page)
+          const { names, labels, wrong } = await page.evaluate(namedKeysInPage)
+          assert.deepEqual(names, labels, `${where}, ${tool.submode}`)
+          assert.equal(names.at(-1), 'All in turn')
+          assert.deepEqual(wrong, [], `${where}, ${tool.submode}`)
+          assert.equal((await key(page, 'All in turn').boundingBox()).width, width, where)
+        }
+        assert.ok(await textRatio(key(page, 'All in turn').locator('.ph-key-name')) >= WCAG_AA_TEXT, where)
+      })
+    })
+  }
+
+  it('tell the keys 5 to 0 of Darts apart, and each places its own', async (t) => {
+    const page = await open(t, ['Digits'], { board: { size: 10, rows: 20 } })
+    await page.evaluate(() => engine.setTool({ mode: 'symbol', submode: 'darts' }))
+    await key(page, 'Version 5, ring 5').waitFor()
+    await inEachLook(page, async (where) => {
+      const { names, wrong } = await page.evaluate(namedKeysInPage)
+      assert.deepEqual([names, wrong], [['ring 5', 'ring 6', 'ring 7', 'ring 8', 'ring 9', 'centre'], []], where)
+    })
+    await key(page, 'Version 7, ring 7').tap()
+    await tapCell(page, 9, 5)
+    await settleTo(async () => Object.values((await answer(page)).symbol).map(([version, name]) => [version, name]), [[7, 'darts']])
+  })
+})
+
+describe('a tool with no keys', () => {
+  const help = (page) => keypad(page).locator('.ph-use')
+
+  it('says how it is used, with its tap and its drag and no word of a mouse, and a tool with keys says nothing', async (t) => {
+    const page = await open(t, ['Digits'])
+    const said = await page.evaluate(async () => {
+      const said = []
+      for (const tool of engine.listTools()) {
+        engine.setTool({ mode: tool.mode, submode: tool.submode })
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const pad = document.querySelector('.ph-pad')
+        const text = pad.querySelector('.ph-use')?.innerText ?? ''
+        said.push({ name: window.toolPictures.toolName(tool), keys: pad.querySelectorAll('.ph-key').length, text })
+      }
+      return said
+    })
+    assert.ok(said.length > 100, `${said.length} tools`)
+    assert.deepEqual(said.filter(({ keys, text }) => (keys === 0) !== (text !== '')).map(({ name }) => name), [], 'keys and words, or neither')
+    const texts = said.filter(({ text }) => text)
+    assert.deepEqual(texts.map(({ name }) => name).sort(), ['Arrow', 'Bridges', 'Cell arrow', 'Circle arrow', 'Corner triangles', 'Edges + helper', 'Flick letter', 'Flick number', 'Frame', 'Polygon', 'Thermo', 'Thermo, no bulb'])
+    assert.deepEqual(texts.filter(({ text }) => /click|right-|mouse|—/i.test(text)), [])
+    const linesOf = (name) => texts.find((tool) => tool.name === name).text.split(/\n+/)
+    assert.deepEqual(linesOf('Bridges'), ['Drag between cells: a bridge, again: double.', 'Tap: × in the cell → clear', 'Drag: bridge between cells → double → clear'])
+    assert.deepEqual(linesOf('Edges + helper').map((line) => line.split(':')[0]), ['Drag along grid lines; a second helper line.', 'Drag'], 'a tap does nothing with it')
+    assert.deepEqual(linesOf('Polygon').map((line) => line.split(':')[0]), ['Tap corner by corner to draw a polygon.', 'Tap'], 'a drag is only a tap')
+  })
+
+  for (const [board, fields] of [['9x9', { size: 9 }], ['10x20', { size: 10, rows: 20 }]]) {
+    it(`says it in the keys' room, in text that reads, on ${board}`, async (t) => {
+      const page = await open(t, ['Digits', 'Shade'], { board: fields })
+      await addContrastHelpers(page)
+      await inEachLook(page, async (where) => {
+        for (const submode of ['thermo', 'squareframe', 'polygon']) {
+          await page.evaluate((next) => engine.setTool({ mode: 'special', submode: next }), submode)
+          await afterChange(page)
+          assert.deepEqual(await keypad(page).evaluate((node) => [node.scrollHeight <= node.clientHeight, node.scrollWidth <= node.clientWidth]), [true, true], `${where}, ${submode}`)
+        }
+        assert.ok(await textRatio(help(page).locator('p').first()) >= WCAG_AA_TEXT, where)
+      })
+    })
+  }
+})
+
+describe('a shape in sizes or colours', () => {
+  const useShape = (page, submode) => page.evaluate((next) => engine.setTool({ mode: 'symbol', submode: next }), submode)
+  const choicesIn = (page, name) => keypad(page).getByRole('group', { name, exact: true }).getByRole('button').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.ariaPressed]))
+
+  it('has its sizes behind the second tap beside the layering, and the next one tapped is placed in the version chosen', async (t) => {
+    const page = await open(t, ['Digits'], { board: { size: 9 } })
+    await useShape(page, 'circle_M')
+    await key(page, 'Version 2').tap()
+    await settleTo(() => spoken(page, 'Circle M'), 'Circle M, tap for size and style')
+    await mode(page, 'Circle M').tap()
+    await settleTo(() => choicesIn(page, 'Size'), [['L', 'false'], ['M', 'true'], ['S', 'false'], ['XS', 'false']])
+    assert.deepEqual((await choicesIn(page, 'Style')).length, 3, 'behind lines, in front of them, and On edges')
+    await key(page, 'Circle L').tap()
+    await settleTo(() => choicesIn(page, 'Size'), [['L', 'true'], ['M', 'false'], ['S', 'false'], ['XS', 'false']], 'the choices stay open')
+    await settleTo(() => modeNames(page), ['Digits', 'Circle L'])
+    await mode(page, 'Circle L').tap()
+    await settleTo(() => key(page, 'Version 2').getAttribute('aria-pressed'), 'true')
+    await tapCell(page, 1, 1)
+    await settleTo(async () => Object.values((await answer(page)).symbol).map(([version, name]) => [version, name]), [[2, 'circle_L']])
+  })
+
+  it('leaves a pinned size as it is, which names its size, and stands beside it in another', async (t) => {
+    const page = await open(t, ['Digits'], { board: { size: 9 } })
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'symbol', submode: 'square_M', style: null }]))
+    await useShape(page, 'square_M')
+    await settleTo(() => modeNames(page), ['Square M'])
+    await mode(page, 'Square M').tap()
+    await key(page, 'Square XS').tap()
+    await settleTo(() => modeNames(page), ['Square M', 'Square XS'])
+    await mode(page, 'Square M').tap()
+    await settleTo(() => page.evaluate(() => engine.getTool().submode), 'square_M')
+    assert.deepEqual(await page.evaluate(() => window.pinList.list.snapshot().map(({ submode }) => submode)), ['square_M'])
+  })
+
+  it('shows its size on the mode in use where the name has no room, and all its choices without a scroll', async (t) => {
+    const page = await open(t, ['Digits', 'Shade'], { board: { size: 10, rows: 20 } })
+    await inEachLook(page, async (where) => {
+      for (const [submode, name, heading, count] of [['square_M', 'Square M', 'Size', 5], ['battleship_B', 'Black ship', 'Colour', 6], ['arrow_B_B', 'Black fat arrow', 'Colour', 3], ['degital_B', 'Black segment digit', 'Colour', 4]]) {
+        await useShape(page, submode)
+        await mode(page, name).tap()
+        await settleTo(async () => (await choicesIn(page, heading)).length, count, where)
+        const { wrong } = await page.evaluate(namedKeysInPage)
+        assert.deepEqual(wrong, [], `${where}, ${name}`)
+        assert.equal(await keypad(page).evaluate((node) => node.scrollHeight <= node.clientHeight), true, `${where}, ${name}`)
+      }
+      await useShape(page, 'square_M')
+      await settleTo(() => mode(page, 'Square M').innerText().then((text) => /\bM\b/.test(text)), true, where)
+    })
   })
 })
 

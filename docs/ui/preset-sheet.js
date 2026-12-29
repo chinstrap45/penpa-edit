@@ -8,22 +8,28 @@
   const { findTool } = window.toolGuide
   const { toolPicture } = window.toolPictures
 
-  // `offerUndo(message, label, undo)` is called after a load, which closes the sheet.
+  // The button that loads `preset`. `onPress()` is called first, and `offerUndo(message, label, undo)` after.
+  function presetButton (pins, preset, tools, offerUndo, onPress) {
+    const { name, note, isPuzzleDefaults } = preset
+    // A tool this board's grid has no use for is not loaded, so it is not shown.
+    const pictures = (isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean).map(toolPicture)
+    const button = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, pictures)])
+    button.addEventListener('click', () => {
+      onPress()
+      loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
+    })
+    return button
+  }
+
+  // `offerUndo` is as in `presetButton`; a load closes the sheet.
   function openPresets (pins, offerUndo) {
     const offer = undoBar()
     const list = el('div')
     const tools = engine.listTools()
 
-    // A tool this board's grid has no use for is not loaded, so it is not shown.
-    const picturesOf = ({ isPuzzleDefaults, tools: held }) => (isPuzzleDefaults ? engine.tabSet() : held).map((tool) => findTool(tools, tool)).filter(Boolean).map(toolPicture)
-
     function presetRow (preset) {
-      const { name, note, saved, isPuzzleDefaults } = preset
-      const load = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, picturesOf(preset))])
-      load.addEventListener('click', () => {
-        window.phoneSheet.close()
-        loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
-      })
+      const { name, saved, isPuzzleDefaults } = preset
+      const load = presetButton(pins, preset, tools, offerUndo, window.phoneSheet.close)
       const star = () => iconKey(icon16(STAR_PATH), { 'aria-label': `Favourite ${name}`, 'aria-pressed': String(isStarred(preset)) }, () => {
         toggleStar(preset)
         draw()
@@ -87,5 +93,5 @@
     window.phoneSheet.open('Presets', [form, list, foot])
   }
 
-  window.presetSheet = { openPresets }
+  window.presetSheet = { openPresets, presetButton }
 })()

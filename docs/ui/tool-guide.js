@@ -568,14 +568,19 @@
 
   const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
 
-  // A leaf for a page that shows the tool as `name`: a search finds it by that too, and its plain name is one the row hides.
-  const leafNamed = (leaf, name) => ({
-    ...leaf,
-    text: `${leaf.text} ${name.toLowerCase()}`,
-    looseText: `${leaf.looseText} ${squash(name)}`,
-    shownNames: [leaf.label, name],
-    hiddenNames: [...leaf.shownNames, ...leaf.hiddenNames]
-  })
+  // A leaf for a page that shows the tool as `name`: a search finds it by that too, by `words`, and by "cross" for a × in a name. Its
+  // plain name is one the row hides.
+  function leafNamed (leaf, name, words) {
+    const crossNames = [name, ...leaf.shownNames].filter((shown) => shown.includes('×')).map((shown) => shown.replaceAll('×', 'cross'))
+    const added = [name, ...crossNames, ...words]
+    return {
+      ...leaf,
+      text: `${leaf.text} ${added.join(' ').toLowerCase()}`,
+      looseText: `${leaf.looseText} ${looseText(added)}`,
+      shownNames: [leaf.label, name],
+      hiddenNames: [...leaf.shownNames, ...leaf.hiddenNames, ...crossNames]
+    }
+  }
 
   // The `leaves` a search finds, as a map to `{ score, oldName }`: the lowest score is the best match, and `oldName` is the Penpa+ name
   // that explains a match the tool's own label does not hold, null where it does. Null for a search with no word in it.
@@ -638,7 +643,7 @@
     water: 'Water',
     yellow: 'Yellow',
     'second-colour': 'Second colour',
-    combo: 'Combo'
+    combo: 'All in turn'
   }
 
   // The groups of choices `tool` has on this board, in the order a page shows them. `noun` names one version; `isColour` is a

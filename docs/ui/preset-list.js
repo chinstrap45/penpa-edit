@@ -3,7 +3,7 @@
   'use strict'
 
   const { readSetting } = window.uiKit
-  const { toolOfKey } = window.toolGuide
+  const { toolOfKey, searchWords, matchesSearch } = window.toolGuide
 
   const FAVOURITES = 'Favourites'
   const YOUR_PRESETS = 'Your presets'
@@ -89,6 +89,14 @@
     ]
   }
 
+  // What a search matches. A preset's note stays out, or a partial genre name ("pen", "li") would match it.
+  const presetText = (preset) => (preset.isPuzzleDefaults ? `${preset.name} reset` : `${preset.name} ${preset.group}`).toLowerCase()
+
+  function searchPresets (text) {
+    const words = searchWords(text)
+    return words.length ? presetGroups().flatMap(({ presets }) => presets).filter((preset) => matchesSearch(presetText(preset), words)) : []
+  }
+
   // `pins` is a list `pin-list.js` made, whose changes take the same `offerUndo`.
   function loadPreset (pins, preset, offerUndo) {
     if (preset.isPuzzleDefaults) {
@@ -127,5 +135,5 @@
     return () => write({ pinPresets: savedWith(all[index], index), ...(starred.includes(key) && { pinPresetStars: [...starredKeys(), key] }) })
   }
 
-  window.presetList = { BUILT_IN, presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite }
+  window.presetList = { BUILT_IN, presetGroups, presetText, searchPresets, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite }
 })()

@@ -1,18 +1,23 @@
 // The phone page's Tools page, over the board and the keys: a search, the pins with Edit and Presets, and the tools it is given in groups
-// that fold. While pins are edited a tap on a tool pins or unpins it; at any other time it picks the tool.
+// that fold, where a Shape set has one tile. While pins are edited a tap on a tool pins or unpins it; at any other time it picks the tool.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, undoBar, icon16, CROSS_PATH } = window.uiKit
   const { iconKey } = window.phoneRows
-  const { toolKey, findTool, leavesOf, leafNamed, searchTools } = window.toolGuide
+  const { toolKey, findTool, leavesOf, leafNamed, placeTool, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
-  const { openPresets } = window.presetSheet
-  const { toolPicture, groupPicture, toolName, penpaName, wrappingName } = window.toolPictures
+  const { openPresets, presetButton } = window.presetSheet
+  const { searchPresets } = window.presetList
+  const { toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf } = window.toolPictures
 
   // The tools whose pictures a folded group's row shows.
   const PREVIEWS = 4
+
+  // Plain words for what the line and edge tools draw, which their names lack.
+  const LINE_WORDS = ['loop', 'cross']
+  const wordsOf = (tool) => (['lines', 'edges'].includes(placeTool(tool).group) ? LINE_WORDS : [])
 
   const svg = (inner, attrs = '') => `<svg viewBox="0 0 16 16" aria-hidden="true" ${attrs}>${inner}</svg>`
   const FOLD_ICON = svg('<path d="M6 3.5l4.5 4.5L6 12.5"/>')
@@ -30,41 +35,68 @@
 
   // `groups` is a `toolTree`. `onPick` is called with the tool picked.
   function createToolsPage (groups, pins, onPick) {
-    const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool)))
+    const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool), wordsOf(leaf.tool)))
     const tools = leaves.map(({ tool }) => tool)
+    const sets = shapeSetsOf(tools)
     const offer = undoBar()
     let isEditing = false
     let hasOpened = false
 
     const offerUnpinned = (tool) => (undo) => offer.show(`Unpinned ${toolName(tool)}.`, `Undo unpin of ${toolName(tool)}`, undo)
 
-    function toolButton (tool, children, spoken) {
+    const isInUse = (tool) => toolKey(tool) === toolKey(engine.getTool())
+
+    // `toolNow()` is the tool a tap picks or pins, and the button is pressed while one of `alike` is in use.
+    function toolButton (toolNow, children, spoken, alike = [toolNow()]) {
       const button = el('button', { type: 'button', class: 'ph-tool' }, children)
       button.insertAdjacentHTML('beforeend', PIN_ICON)
-      button.addEventListener('click', () => (isEditing ? pins.toggle(tool, offerUnpinned(tool)) : onPick(tool)))
+      button.addEventListener('click', () => (isEditing ? pins.toggle(toolNow(), offerUnpinned(toolNow())) : onPick(toolNow())))
       function show () {
-        button.setAttribute('aria-pressed', String(isEditing ? pins.has(tool) : toolKey(tool) === toolKey(engine.getTool())))
-        if (isEditing) {
-          button.setAttribute('aria-label', `Pin ${toolName(tool)}`)
-        } else {
-          button.setAttribute('aria-label', spoken)
-        }
+        button.setAttribute('aria-pressed', String(isEditing ? pins.has(toolNow()) : alike.some(isInUse)))
+        button.setAttribute('aria-label', isEditing ? `Pin ${toolName(toolNow())}` : spoken)
       }
       show()
       return { button, show }
     }
 
     const nameSpan = (text) => el('span', { class: 'ph-tool-name' }, [text])
-    const tile = (tool, picture) => toolButton(tool, [picture, nameSpan(wrappingName(tool))], toolName(tool))
+    const tile = (tool, picture) => toolButton(() => tool, [picture, nameSpan(wrappingName(tool))], toolName(tool))
+
+    // By Shape set, the size or colour used last, which its tile picks.
+    const lastUsed = new Map()
+    const noteUsed = () => sets.forEach((set) => {
+      const used = set.variants.find(({ tool }) => isInUse(tool))
+      if (used) {
+        lastUsed.set(set, used.tool)
+      }
+    })
+    noteUsed()
+    engine.on('change', noteUsed)
+
+    // While pins are edited the tile has the name of the one it pins.
+    function setTile (set, picture) {
+      const toolNow = () => lastUsed.get(set) ?? set.first
+      const name = nameSpan('')
+      const { button, show: showButton } = toolButton(toolNow, [picture, name], set.name, set.variants.map(({ tool }) => tool))
+      function show () {
+        name.textContent = isEditing ? wrappingName(toolNow()) : wrapping(set.name)
+        showButton()
+      }
+      show()
+      return { button, show }
+    }
 
     const grouped = []
     const allPictures = (tools) => tools.map(toolPicture)
+    const setOf = (tool) => sets.find(({ variants }) => variants.some((variant) => variant.tool === tool))
+    // The tools a group's tiles stand for: of a Shape set the one its tile is drawn with.
+    const tiledTools = (group) => [...new Set(leavesOf(group).map(({ tool }) => setOf(tool)?.first ?? tool))]
 
     // Pictures are drawn when they are first seen: all of them at once would hold up the page's first opening.
     function tilesOf (group) {
-      const tools = leavesOf(group).map(({ tool }) => tool)
+      const tools = tiledTools(group)
       const places = tools.map(() => el('span'))
-      const made = tools.map((tool, i) => tile(tool, places[i]))
+      const made = tools.map((tool, i) => (setOf(tool) ? setTile(setOf(tool), places[i]) : tile(tool, places[i])))
       grouped.push(...made)
       return {
         node: el('div', { class: 'ph-tool-grid' }, made.map(({ button }) => button)),
@@ -93,7 +125,7 @@
       })
       return {
         node: el('div', { class: isPart ? 'ph-fold is-part' : 'ph-fold', role: 'group', 'aria-label': group.label }, [row, inside]),
-        draw: () => previews.replaceChildren(...allPictures(leavesOf(group).slice(0, PREVIEWS).map(({ tool }) => tool)))
+        draw: () => previews.replaceChildren(...allPictures(tiledTools(group).slice(0, PREVIEWS)))
       }
     }
     const groupFolds = groups.map((group) => fold(group))
@@ -151,18 +183,31 @@
       type: 'text', class: 'ph-field', 'aria-label': 'Search tools', placeholder: 'Search tools', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search'
     })
     const clear = iconKey(CLEAR_ICON, { 'aria-label': 'Clear the search' }, () => {
-      search.value = ''
-      drawFound()
+      clearSearch()
       search.focus()
     })
+    const presetsFound = el('section', { class: 'ph-found-presets', 'aria-label': 'Matching presets' })
     const results = el('section', { class: 'ph-found', 'aria-label': 'Found' })
     const none = el('p', { class: 'ph-tools-note', role: 'status' })
     let shownResults = []
 
+    function clearSearch () {
+      search.value = ''
+      drawFound()
+    }
+
+    // Off the search, so the pins it brought are seen.
+    function leaveSearch () {
+      clearSearch()
+      body.scrollTop = 0
+    }
+
+    const heading = (text) => el('h2', { class: 'ph-sheet-heading' }, [text])
+
     // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
     function resultOf ([{ tool }, { oldName }]) {
       const more = oldName ? `Penpa+: ${oldName}` : penpaName(tool)
-      return toolButton(tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
+      return toolButton(() => tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
     }
 
     function drawFound () {
@@ -170,10 +215,14 @@
       const isSearching = found !== null
       clear.hidden = search.value === ''
       results.hidden = !isSearching
+      const presets = searchPresets(search.value)
+      presetsFound.hidden = presets.length === 0
+      presetsFound.replaceChildren(heading('Presets'), ...presets.map((preset) =>
+        el('div', { class: 'ph-preset-row' }, [presetButton(pins, preset, tools, offer.show, leaveSearch)])))
       pinSection.hidden = folds.hidden = isSearching
       shownResults = isSearching ? [...found].sort(([, a], [, b]) => a.score - b.score).map(resultOf) : []
-      results.replaceChildren(...shownResults.map(({ button }) => button))
-      none.textContent = isSearching && found.size === 0 ? 'No tool matches.' : ''
+      results.replaceChildren(...(presets.length && shownResults.length ? [heading('Tools')] : []), ...shownResults.map(({ button }) => button))
+      none.textContent = isSearching && found.size === 0 && presets.length === 0 ? 'No tool or preset matches.' : ''
     }
     search.addEventListener('input', () => {
       drawFound()
@@ -198,7 +247,7 @@
       draw()
     }
 
-    const body = el('div', { class: 'ph-tools-body' }, [pinSection, folds, none, results])
+    const body = el('div', { class: 'ph-tools-body' }, [pinSection, folds, none, presetsFound, results])
     const node = el('section', { class: 'ph-tools', 'aria-label': 'Tools', hidden: '' }, [
       el('div', { class: 'ph-tools-search' }, [search, clear]), body, el('div', { class: 'ph-offer' }, [offer.node])
     ])
@@ -209,8 +258,7 @@
       node,
       // The groups stay as they were left.
       open () {
-        search.value = ''
-        drawFound()
+        clearSearch()
         setEditing(false)
         if (!hasOpened) {
           hasOpened = true

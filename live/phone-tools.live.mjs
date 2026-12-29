@@ -128,27 +128,67 @@ describe('the bar on the Tools page', () => {
 })
 
 describe('a tool on the Tools page', () => {
-  it('is there for each tool of the engine\'s list, which the Mode card shows, and a tap chooses it', async (t) => {
+  it('is there for each tool of the engine\'s list, which the Mode card shows, by a tap on its tile or on a size behind it', async (t) => {
     const page = await openTools(t, ['Digits'])
-    const { listed, chosen } = await page.evaluate(() => {
+    const { listed, chosen } = await page.evaluate(async () => {
       const keyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
-      return {
-        listed: engine.listTools().map(keyOf),
-        chosen: [...document.querySelectorAll('.ph-folds .ph-tool')].map((node) => {
-          node.click()
-          return keyOf(engine.getTool())
-        })
+      const drawn = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const chosen = []
+      for (const tile of document.querySelectorAll('.ph-folds .ph-tool')) {
+        tile.click()
+        await drawn()
+        const found = new Set([keyOf(engine.getTool())])
+        document.querySelector('.ph-mode[aria-pressed="true"]').click()
+        await drawn()
+        const sizes = () => document.querySelectorAll('.ph-choice-keys:is([aria-label="Size"], [aria-label="Colour"]) .has-name')
+        for (let i = 0; i < sizes().length; i++) {
+          sizes()[i].click()
+          await drawn()
+          found.add(keyOf(engine.getTool()))
+        }
+        chosen.push(...found)
       }
+      return { listed: engine.listTools().map(keyOf), chosen }
     })
     assert.ok(listed.length > 100, `${listed.length} tools`)
     assert.deepEqual(chosen.sort(), listed.sort())
+  })
+
+  it('is one for each shape, and picks the size used last, the middle one at first', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await foldRow(page, 'Symbols and marks').tap()
+    const tilesOf = (name) => group(page, name).locator('.ph-tool').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
+    assert.deepEqual(await tilesOf('Shapes'), ['Circle', 'Square', 'Diamond', 'Triangle up', 'Triangle down', 'Triangle left', 'Triangle right', 'Hexagon, point up', 'Hexagon, flat'])
+    assert.deepEqual((await tilesOf('Arrows')).slice(0, 4), ['Fat arrow', 'Thin arrow', 'Triangle arrow', 'Edge arrow'])
+    assert.equal((await tilesOf('Genre symbols')).filter((name) => /ship/i.test(name)).length, 1)
+    await foldRow(page, 'Shapes').tap()
+    await button(page, 'Square').tap()
+    await settleTo(() => toolNow(page), 'symbol/square_M')
+    await mode(page, 'Square M').tap()
+    await key(page, 'Square XL').tap()
+    await settleTo(() => toolNow(page), 'symbol/square_LL')
+    await mode(page, 'Digits').tap()
+    await place(page, 'Tools').tap()
+    assert.equal(await button(page, 'Square').getAttribute('aria-pressed'), 'false')
+    await button(page, 'Square').tap()
+    await settleTo(() => toolNow(page), 'symbol/square_LL')
+    await place(page, 'Tools').tap()
+    assert.equal(await button(page, 'Square').getAttribute('aria-pressed'), 'true')
+    await button(page, 'Edit').tap()
+    await button(page, 'Pin Square XL').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Square XL'])
+    assert.equal(await button(page, 'Pin Square XL').getAttribute('aria-pressed'), 'true')
+    await button(page, 'Done').tap()
+    await search(page).fill('square xs')
+    await found(page).first().tap()
+    await settleTo(() => toolNow(page), 'symbol/square_SS')
   })
 
   it('is in use on the board after a tap, beside the keys though not pinned, and marks a cell', async (t) => {
     const page = await openTools(t, ['Digits', 'Shade'])
     await foldRow(page, 'Symbols and marks').tap()
     await foldRow(page, 'Shapes').tap()
-    await button(page, 'Circle M').tap()
+    await button(page, 'Circle').tap()
     await settleTo(() => toolsPage(page).isVisible(), false)
     await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Circle M'])
     assert.equal(await mode(page, 'Circle M').getAttribute('aria-pressed'), 'true')
@@ -156,7 +196,7 @@ describe('a tool on the Tools page', () => {
     await tapCell(page, 1, 1)
     await settleTo(async () => Object.values((await page.evaluate(readEngineState)).pu_a.symbol).map(([version, name]) => [version, name]), [[2, 'circle_M']])
     await place(page, 'Tools').tap()
-    assert.equal(await button(page, 'Circle M').getAttribute('aria-pressed'), 'true')
+    assert.equal(await button(page, 'Circle').getAttribute('aria-pressed'), 'true')
   })
 
   it('is chosen from the pins with the style it had', async (t) => {
@@ -172,8 +212,8 @@ describe('a tool on the Tools page', () => {
   })
 })
 
-// Every tool, by its key: the names it has shown and spoken on its tile, on its row in a search for the tile's name and on its key while
-// pinned, the second name of that row, and whether the key has room for the name, idle and in use.
+// Every tool, by its key: the names it has shown and spoken on its tile, which has a shape's size only while pins are edited, on its row in
+// a search for its name and on its key while pinned, the second name of that row, and whether the key has room for the name, idle and in use.
 async function namesInPage (pinsAtOnce) {
   const { toolKey, toolRef, toolCall } = window.toolGuide
   const shownOn = (node) => node.querySelector('.ph-tool-name, .ph-mode-name').textContent.replaceAll('\u00ad', '').replaceAll('\u00a0', ' ')
@@ -183,13 +223,18 @@ async function namesInPage (pinsAtOnce) {
   const field = document.querySelector('.ph-tools input')
   const tools = engine.listTools()
   const inUse = toolRef(engine.getTool())
-  const found = new Map([...document.querySelectorAll('.ph-folds .ph-tool')].map((tile) => {
-    tile.click()
-    const key = toolKey(engine.getTool())
-    field.value = shownOn(tile)
+  const editing = [...document.querySelectorAll('.ph-tools-head button')].find((node) => node.textContent === 'Edit')
+  editing.click()
+  const tileNames = new Map([...document.querySelectorAll('.ph-folds .ph-tool')].map((tile) => [shownOn(tile), tile.ariaLabel.replace(/^Pin /, '')]))
+  editing.click()
+  const found = new Map(tools.map((tool) => {
+    const name = window.toolPictures.toolName(tool)
+    field.value = name
     field.dispatchEvent(new Event('input'))
-    const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === shownOn(tile))
-    return [key, { names: [...namesOn(tile), ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
+    const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === name)
+    const onTile = tileNames.has(name) ? [name, tileNames.get(name)] : []
+    tileNames.delete(name)
+    return [toolKey(tool), { names: [...onTile, ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
   }))
   engine.setTool(inUse)
   for (let i = 0; i < tools.length; i += pinsAtOnce) {
@@ -208,14 +253,15 @@ async function namesInPage (pinsAtOnce) {
     }
     engine.setTool(inUse)
   }
-  return [...found].map(([key, tool]) => ({ key, ...tool }))
+  return { tools: [...found].map(([key, tool]) => ({ key, ...tool })), tilesOfNoTool: [...tileNames.keys()] }
 }
 
 describe('a tool\'s name', () => {
   it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async (t) => {
     const page = await openTools(t, ['Number'])
     // Number is in use: it takes the eighth place, and its label says what a second tap opens.
-    const tools = await page.evaluate(namesInPage, 7)
+    const { tools, tilesOfNoTool } = await page.evaluate(namesInPage, 7)
+    assert.deepEqual(tilesOfNoTool, [])
     assert.equal(tools.length, await page.evaluate(() => engine.listTools().length))
     const names = tools.map(({ names }) => names.map((name) => name.split(', tap for ')[0]))
     assert.deepEqual(names.filter((all) => new Set(all).size > 1), [], 'several names')
@@ -261,8 +307,41 @@ describe('the search', () => {
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
     }
     await search(page).fill('zzzz')
-    await toolsPage(page).getByText('No tool matches.').waitFor()
+    await toolsPage(page).getByText('No tool or preset matches.').waitFor()
     assert.equal(await found(page).count(), 0)
+  })
+
+  it('finds the line and edge tools by "loop" and "cross", those with a × in a name first', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    const names = () => found(page).locator('.ph-tool-name').allInnerTexts()
+    const wanted = await page.evaluate(() => engine.listTools().filter((tool) => ['lines', 'edges'].includes(window.toolGuide.placeTool(tool).group)).map(window.toolPictures.toolName))
+    assert.ok(wanted.length > 15, `${wanted.length} line and edge tools`)
+    for (const word of ['loop', 'cross']) {
+      await search(page).fill(word)
+      const shown = await names()
+      assert.deepEqual(wanted.filter((name) => !shown.includes(name)), [], word)
+    }
+    const shown = await names()
+    assert.ok(shown.indexOf('Line ×') < shown.indexOf('Line') && shown.indexOf('Edges ×') < shown.indexOf('Edges'), shown.join(', '))
+  })
+
+  it('lists the presets that match above the tools, and one tapped loads with its Undo', async (t) => {
+    const page = await openTools(t, ['Digits', 'Wall'])
+    const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })
+    const names = () => presets.locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
+    await search(page).fill('loop')
+    await settleTo(names, ['Masyu, Anglers, Hotaru beam, Pencils, Paths with walls', 'Slitherlink', 'Yajilin', 'Hashi'])
+    assert.ok((await presets.boundingBox()).y < (await found(page).first().boundingBox()).y)
+    await search(page).fill('zzzz')
+    await settleTo(() => presets.isVisible(), false)
+    await search(page).fill('Slitherlink')
+    await settleTo(names, ['Slitherlink'])
+    assert.equal(await toolsPage(page).getByText('No tool or preset matches.').count(), 0)
+    await presets.getByRole('button', { name: 'Slitherlink' }).tap()
+    await settleTo(() => pinnedNames(page), ['Edges + inside'])
+    assert.equal(await pinnedSection(page).isVisible(), true, 'the search is over')
+    await button(page, 'Undo load of Slitherlink').tap()
+    await settleTo(() => pinnedNames(page), ['Digits', 'Wall'])
   })
 
   it('writes nothing on the board, and a tool found is chosen by a tap', async (t) => {
@@ -443,7 +522,7 @@ async function tilePicturesInPage (side) {
 }
 
 describe('the tools\' pictures', () => {
-  it('draw something for every tool, no two the same, and read in both themes', async (t) => {
+  it('draw something on every tile, no two the same, and read in both themes', async (t) => {
     const page = await openTools(t, ['Digits'])
     await addContrastHelpers(page)
     await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
@@ -451,7 +530,7 @@ describe('the tools\' pictures', () => {
       await page.emulateMedia({ colorScheme })
       await waitForTheme(page, colorScheme === 'dark')
       const pictures = await page.evaluate(tilePicturesInPage, PIXELS)
-      assert.equal(pictures.length, await page.evaluate(() => engine.listTools().length))
+      assert.ok(pictures.length > 60, `${pictures.length} tiles`)
       assert.deepEqual(pictures.filter(({ pixels }) => /^0*$/.test(pixels)).map(({ name }) => name), [], 'blank')
       const first = new Map(pictures.map(({ name, pixels }) => [pixels, name]))
       assert.deepEqual(pictures.filter(({ name, pixels }) => first.get(pixels) !== name).map(({ name, pixels }) => [name, first.get(pixels)]), [], 'the same')
@@ -524,7 +603,8 @@ describe('the Tools page\'s look', () => {
       const texts = ['Edit', 'Digits', 'Wall'].map((name) => pinnedSection(page).getByRole('button', { name, exact: true }))
       const ratios = await Promise.all([...texts, foldRow(page, 'Sudoku')].map(textRatio))
       await search(page).fill('line')
-      ratios.push(await textRatio(toolsPage(page).locator('.ph-tool-more').first()))
+      ratios.push(await textRatio(toolsPage(page).locator('.ph-found .ph-tool-more').first()), await textRatio(toolsPage(page).locator('.ph-preset').first()))
+      assert.deepEqual(await page.evaluate(targetsInPage, LEAST_TARGET_PX), { small: [], cut: [], wide: [], gap: 0 }, `${colorScheme}, a search`)
       await button(page, 'Clear the search').tap()
       assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
     }

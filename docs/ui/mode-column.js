@@ -8,7 +8,7 @@
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
   const { styleSample } = window.stylePictures
-  const { toolPicture, toolName, penpaName, wrappingName } = window.toolPictures
+  const { toolPicture, toolName, penpaName, wrappingName, shapeSetsOf } = window.toolPictures
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
@@ -16,6 +16,7 @@
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
 
   function createModeColumn (tools, pins, keypad) {
+    const sizes = shapeSetsOf(tools).filter(({ isSized }) => isSized).flatMap(({ variants }) => variants)
     const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
     const follow = createFollower(pins)
     // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
@@ -96,6 +97,10 @@
       bar.classList.toggle('is-open', isOpen)
       bar.classList.toggle('is-on-white', Boolean(style?.sample))
       bar.innerHTML = `${style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''}${ARROW}`
+      const size = sizes.find((variant) => variant.tool === tool)
+      if (size) {
+        bar.prepend(el('span', { class: 'ph-strip-size' }, [size.name]))
+      }
       if (style?.swatch) {
         bar.prepend(el('span', { class: 'ph-colour', style: `background:${style.swatch}` }))
       }

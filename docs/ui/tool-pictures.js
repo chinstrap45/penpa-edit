@@ -1,4 +1,4 @@
-// The picture of each tool and of each group of tools, and each tool's one name, for the phone page.
+// The picture of each tool and of each group of tools, each tool's one name, and the Shape sets, for the phone page.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -242,7 +242,34 @@
   // Penpa+'s name, where it is another. A symbol has none: its label is the desktop pages' wording, and may be another tool's name here.
   const penpaName = (tool) => tool.mode === 'symbol' || chipLabel(tool) === toolName(tool) ? null : chipLabel(tool)
   // The name to show where a line is short: its words may break, and a mark at its end never starts a line alone.
-  const wrappingName = (tool) => hyphenated(toolName(tool)).replace(/ (?=[×•]$)/, '\u00a0')
+  const wrapping = (name) => hyphenated(name).replace(/ (?=[×•]$)/, '\u00a0')
+  const wrappingName = (tool) => wrapping(toolName(tool))
 
-  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrappingName }
+  // A Shape set's name here, by its name in the tool tree, where that is not worded as the tools are.
+  const SET_NAMES = { 'Arrow, fat': 'Fat arrow', 'Arrow, thin': 'Thin arrow', 'Arrow, triangle': 'Triangle arrow', 'Edge arrows': 'Edge arrow', 'Maths signs': 'Maths', 'Segment digits': 'Segment digit' }
+  const SIZES = ['XL', 'L', 'M', 'S', 'XS']
+  const MIDDLE_SIZE = 'M'
+
+  // The Shape sets among `tools`: `{ name, isSized, variants, first }`, `isSized` false for a set in colours, a variant
+  // `{ tool, name }` and `first` the tool for a set not used yet.
+  function shapeSetsOf (tools) {
+    const byPlace = new Map()
+    tools.filter(({ mode }) => mode === 'symbol').forEach((tool) => {
+      const [, shape] = placeTool(tool).trail
+      if (shape) {
+        byPlace.set(shape, [...(byPlace.get(shape) ?? []), tool])
+      }
+    })
+    return [...byPlace].filter(([, alike]) => alike.length > 1).map(([shape, alike]) => {
+      const name = SET_NAMES[shape] ?? shape
+      const variants = alike.map((tool) => {
+        const whole = toolName(tool)
+        const at = whole.toLowerCase().indexOf(name.toLowerCase())
+        return { tool, name: (whole.slice(0, at) + whole.slice(at + name.length)).trim() }
+      })
+      return { name, isSized: variants.every((variant) => SIZES.includes(variant.name)), variants, first: (variants.find((variant) => variant.name === MIDDLE_SIZE) ?? variants[0]).tool }
+    })
+  }
+
+  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf }
 })()

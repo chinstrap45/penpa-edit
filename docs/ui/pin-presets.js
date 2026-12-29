@@ -3,7 +3,7 @@
 
   const { el, floatingNotice, noticeStack, onDeskReady, undoBar, STAR_PATH, TRASH_PATH } = window.uiKit
   const { toolKey } = window.toolGuide
-  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
+  const { presetGroups, presetText, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
 
   const SAVE_LABEL = 'Save pins…'
   const STAR_KEY = 'Enter'
@@ -156,11 +156,10 @@
       picker.redraw()
     }
 
-    // A preset's note stays out of the haystack, or a partial genre name ("pen", "li") would match it and Enter would load it.
     const entryOf = (preset) => ({
       key: preset.key,
       preset,
-      haystack: (preset.isPuzzleDefaults ? `${preset.name} reset` : `${preset.name} ${preset.group}`).toLowerCase(),
+      haystack: presetText(preset),
       attrs: preset.isPuzzleDefaults ? undefined : { 'data-tools': preset.tools.map(toolKey).join(',') }
     })
     const groups = () => presetGroups().map(({ title, presets }) => ({ title, entries: presets.map(entryOf) }))

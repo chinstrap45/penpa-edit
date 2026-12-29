@@ -91,12 +91,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Phone page**: `docs/phone.html`, the solve page for a phone, with a layout of its own and no **Desk** or **Card**.
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none.
 - **Bar**: the **Phone page**'s five places at the bottom of the screen: Undo, Redo, Try, Tools and Menu.
-- **Keypad**: the twelve squares between the board and the **Bar**: digits or letters, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles.
-- **Pinned modes**: the first eight **Pins**, beside the **Keypad**. The tool in use is always among them. A second tap on the one in use opens its colours and styles, and holding one offers Unpin, or Pin.
-- **Tools page**: what the **Bar**'s Tools opens over the board: a search, the **Pins**, and every tool in its **Tool group**.
+- **Keypad**: the twelve squares between the board and the **Bar**: digits or letters, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles. A tool with none of these has the words of how to use it there.
+- **Pinned modes**: the first eight **Pins**, beside the **Keypad**. The tool in use is always among them. A second tap on the one in use opens its colours, sizes and styles, and holding one offers Unpin, or Pin.
+- **Tools page**: what the **Bar**'s Tools opens over the board: a search, which lists pin presets too, the **Pins**, and every tool in its **Tool group**, a **Shape set** as one tile.
+- **Shape set**: the Shapes that are one picture in several sizes (Circle) or colours (Bars), each still a tool and a **Pin** of its own. Its tile on the **Tools page** picks the one used last, and the others are behind the second tap on the mode.
 - **Phone name**: a tool's one short name on the **Phone page**, the same everywhere there and no other tool's. The desktop pages show Penpa+'s name and the plain name instead.
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.
-- **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, has repeated taps go through them instead, as Penpa+ does on touch.
+- **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, reads "All in turn" and has repeated taps go through them instead, as Penpa+ does on touch.
 - **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas.
 - **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**.
 - **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button on the board.
