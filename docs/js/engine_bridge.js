@@ -274,11 +274,12 @@
   // progress_autosave.js) and falls back to Penpa+'s.
   // The history of the entry boot() is loading, or undefined when it loads no entry of ours.
   let storedHistory
+  let openedOnProgress = false
   if (setterPage) {
     PenpaProgress.tryLoad = async function () {}
   } else {
     const penpaTryLoad = PenpaProgress.tryLoad
-    PenpaProgress.tryLoad = async function (hash) {
+    const readProgress = async function (hash) {
       const own = await SolveProgress.read(hash)
       if (typeof own?.link === 'string') {
         storedHistory = own.history ?? null
@@ -292,6 +293,12 @@
       }
       // Penpa+'s own reads nothing where its write test was refused.
       return readStoredProgress(async () => (await localforage.getItem(hash)) || localStorage.getItem(hash))
+    }
+    PenpaProgress.tryLoad = async function (hash) {
+      const kept = await readProgress.call(this, hash)
+      // Penpa+ opens the link itself when what was kept is no link.
+      openedOnProgress = Boolean(kept?.includes('&p='))
+      return kept
     }
     // Penpa+'s close-time save also makes the browser-history copy, which is not progress and stays. Only saveProgressNow writes progress here.
     PenpaProgress.save = async function () {
@@ -1807,6 +1814,9 @@
 
     // Whether the puzzle opened without the progress kept for it, which could not be read (progress_autosave.js).
     get progressUnread () { return progressUnread },
+
+    // Whether the puzzle opened with progress kept for it, which holds the tool that was in use.
+    get openedOnProgress () { return openedOnProgress },
 
     // True on edit.html: no clock, no solved state, no saved progress, and both layers drawable.
     isSetterPage: Boolean(setterPage),
