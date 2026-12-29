@@ -5649,7 +5649,7 @@ class Puzzle {
       }
     } else if (this.mouse_mode === 'up') {
       if (this.last != -1) {
-        this.editEntry('move', [this.start_point, num], 0, () => {}) // caneff: before start_point is emptied (#1065)
+        this.editEntry('move', [this.start_point, this.last], 0, () => {}) // caneff: before start_point is emptied (#1065); not `num`, which may be occupied (#1267)
         this.drawing = false
         this.start_point = {}
         this.last = -1
