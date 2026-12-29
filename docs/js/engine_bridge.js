@@ -988,12 +988,12 @@
 
   const pointBox = (id) => ({ left: pu.point[id].x, right: pu.point[id].x, top: pu.point[id].y, bottom: pu.point[id].y })
 
-  // How far in from the cells' outer edge, in canvas px, the blank ring on each side reaches: to the thick frame, or to a given
-  // or solver's entry beyond it; 0 on a side with an outside-clue margin (`pu.space`). Hidden grid lines (`deletelineE`) are
+  // How far in from the cells' outer edge, in canvas px, the blank ring on each side reaches: to the thick frame, or to an
+  // entry of `layers` beyond it; 0 on a side with an outside-clue margin (`pu.space`). Hidden grid lines (`deletelineE`) are
   // not content: a setter hides a blank ring's lines.
-  function blankRingInset (frame) {
+  function blankRingInset (frame, layers) {
     const [spaceTop, spaceBottom, spaceLeft, spaceRight] = pu.space
-    const { depth } = ringAround(frame)
+    const { depth } = ringAround(frame, layers)
     return {
       left: spaceLeft > 0 ? 0 : Math.max(0, depth.left),
       top: spaceTop > 0 ? 0 : Math.max(0, depth.top),
@@ -1016,30 +1016,29 @@
     return { left: origin.left + left, top: origin.top + top, right: origin.left + right, bottom: origin.top + bottom }
   }
 
-  // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
-  function ringAround (frame) {
+  // In canvas px: `box` round the thick frame and everything `layers` (`pu_q`, `pu_a`) draw beyond it, and `depth`, how far in from the grid's
+  // edge it sits on each side.
+  function ringAround (frame, layers) {
     const [first, last] = cornerCells()
-    const { deletelineE, ...givens } = pu.pu_q
-    const { deletelineE: erasedLines, ...entries } = pu.pu_a
-    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map(cellOrPointBox)
+    const held = layers.flatMap(({ deletelineE, ...entries }) => pointsUsed(entries)).map(cellOrPointBox)
     const box = unionOf([frame, ...held])
     return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
 
   const CROSS_STYLE = 98
-  // Penpa+ draws an X's diagonal arms 0.2 of a cell long, in a 1 px line (`lineGrowth` widens it) with square ends; the canvas blurs its edge.
-  const CROSS_ARM_CELLS = 0.2
-  const CROSS_BLUR_PX = 1
+  // How far the white ground of a solver's mark drawn over the page's labels reaches round its ink, and the turns it is stamped at.
+  const MARK_GROUND_PX = 3
+  const MARK_GROUND_STAMPS = 12
 
-  // The points of the marks on or beyond the thick frame: a symbol, a number or an X on an edge, corner or small-number point, which
-  // Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a cell.
-  // `crosses`, the Xs on the frame itself, holds a point once, though a given and a solver's X, or a Line's and an Edge's, can share it:
-  // two equal openings cut from one cover would close each other.
-  function marksOnFrame (frame) {
-    const beyond = ({ x, y }) => Math.max(frame.left - x, x - frame.right, frame.top - y, y - frame.bottom)
-    const crosses = new Set()
-    const others = []
-    for (const [name, feature] of [pu.pu_q, pu.pu_a].flatMap((entries) => Object.entries(entries))) {
+  // How far a point lies outside the thick frame, in canvas px; negative inside it.
+  const beyondFrame = (frame, { x, y }) => Math.max(frame.left - x, x - frame.right, frame.top - y, y - frame.bottom)
+
+  // The points of the givens' marks on or beyond the thick frame that take room there: a symbol, a number or an X on an edge, corner or
+  // small-number point, which Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a
+  // cell, nor an X on the frame itself, which the page shows over its labels (`drawFrameMarks`).
+  function givenMarksOnFrame (frame) {
+    const points = []
+    for (const [name, feature] of Object.entries(pu.pu_q)) {
       if (!feature || name.startsWith('command_') || Array.isArray(feature)) {
         continue
       }
@@ -1048,17 +1047,23 @@
           continue
         }
         const point = pu.point[key]
-        if (point.type === 0 || beyond(point) < -FRAME_LINE_SLACK_PX) {
-          continue
-        }
-        if ((name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyond(point) <= FRAME_LINE_SLACK_PX) {
-          crosses.add(point)
-        } else {
-          others.push(point)
+        const beyond = beyondFrame(frame, point)
+        const isCrossOnFrame = (name === 'line' || name === 'lineE') && value === CROSS_STYLE && beyond <= FRAME_LINE_SLACK_PX
+        if (point.type !== 0 && beyond >= -FRAME_LINE_SLACK_PX && !isCrossOnFrame) {
+          points.push(point)
         }
       }
     }
-    return { crosses: [...crosses], others }
+    return points
+  }
+
+  // A canvas of the board's size, drawn on in the board's canvas px.
+  function boardSizedContext (canvas) {
+    canvas.width = pu.canvas.width
+    canvas.height = pu.canvas.height
+    const ctx = canvas.getContext('2d')
+    ctx.scale(pu.resol, pu.resol)
+    return ctx
   }
 
   // The thick frame a blank ring is measured round, or null on a grid that is not square or has none.
@@ -1072,7 +1077,7 @@
   let isCropWanted = true
   let lastFit = null
 
-  function blankRingDepth () {
+  function blankRingDepth (layers) {
     if (!isCropWanted) {
       return 0
     }
@@ -1080,7 +1085,7 @@
     if (!frame) {
       return 0
     }
-    const inset = blankRingInset(frame)
+    const inset = blankRingInset(frame, layers)
     return Math.floor(Math.min(inset.left, inset.top, inset.right, inset.bottom) / cellWidth() + CROP_CELL_SLACK)
   }
 
@@ -1122,7 +1127,7 @@
   function cropBlankRing () {
     const canvas = boardCanvas()
     const box = pu.obj
-    croppedCells = blankRingDepth()
+    croppedCells = blankRingDepth([pu.pu_q, pu.pu_a])
     // A grid that is not square has no cell to measure.
     croppedPx = croppedCells ? croppedCells * cellWidth() : 0
     trimmedPx = marginToTrim(canvas)
@@ -3037,31 +3042,74 @@
       return squarePointReach()
     },
 
-    // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
-    // canvas px, the smallest of the four sides; 0 on a grid with no such frame. It is at least Penpa+'s own margin of half a cell,
-    // unless an entry reaches into that: a mark on the frame takes half a cell round its point, whatever its drawn size, but for an X
-    // (`getFrameCrosses`), which takes nothing. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
+    // How far in from the shown board's edge the puzzle as given (the thick frame, or a given beyond it) sits, in canvas px, the smallest of
+    // the four sides; 0 on a grid with no such frame. It is at least Penpa+'s own margin of half a cell, unless a given reaches into that: a
+    // mark on the frame takes half a cell round its point, whatever its drawn size, but for an X, which takes nothing. Nothing the solver
+    // draws changes it. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it; a blank ring the crop leaves in
+    // view, for a solver's entry in it, does not.
     getFrameGap () {
       const frame = ringFrame()
       if (!frame) {
         return 0
       }
-      const { box } = ringAround(frame)
+      const { box } = ringAround(frame, [pu.pu_q])
       const { width, height } = boardCanvas().getBoundingClientRect()
-      const marks = marksOnFrame(frame).others
+      const marks = givenMarksOnFrame(frame)
       const reach = cellWidth() / 2
       const [left, top, right, bottom] = [
         Math.min(box.left, ...marks.map(({ x }) => x - reach)), Math.min(box.top, ...marks.map(({ y }) => y - reach)),
         Math.max(box.right, ...marks.map(({ x }) => x + reach)), Math.max(box.bottom, ...marks.map(({ y }) => y + reach))
       ]
-      return Math.max(0, Math.min(left, top, width - right, height - bottom) - croppedPx)
+      const uncroppedPx = Math.max(0, blankRingDepth([pu.pu_q]) - croppedCells) * cellWidth()
+      return Math.max(0, Math.min(left, top, width - right, height - bottom) - croppedPx - uncroppedPx)
     },
 
-    // The box, in viewport px, each X on the thick frame is drawn in.
-    getFrameCrosses () {
+    // Draws again on `canvas`, made the board's size and otherwise clear, what a page's own layer over the canvas would hide: each X on or
+    // beyond the thick frame, and each number and symbol of the solver's there, which may be black, on a white ground close round it.
+    // Returns whether there is any.
+    drawFrameMarks (canvas) {
+      boardCanvas()
       const frame = ringFrame()
-      const reach = (CROSS_ARM_CELLS * pu.size + lineGrowth()) * Math.SQRT1_2 + CROSS_BLUR_PX
-      return (frame ? marksOnFrame(frame).crosses : []).map(({ x, y }) => inViewport({ left: x - reach, top: y - reach, right: x + reach, bottom: y + reach }))
+      if (!frame) {
+        return false
+      }
+      const outside = (feature, isKept = () => true) =>
+        Object.fromEntries(Object.entries(feature).filter(([key, value]) => !key.includes(',') && isKept(value) && beyondFrame(frame, pu.point[key]) >= -FRAME_LINE_SLACK_PX))
+      const isCross = (value) => value === CROSS_STYLE
+      // As Penpa+'s `draw` chooses them.
+      const layers = pu.mode.qa === 'pu_q' && !UserSettings.show_solution ? ['pu_q'] : ['pu_q', 'pu_a']
+      const crosses = Object.fromEntries(layers.map((layer) => [layer, { line: outside(pu[layer].line, isCross), lineE: outside(pu[layer].lineE, isCross) }]))
+      const { number, numberS, symbol } = pu.pu_a
+      const marks = layers.includes('pu_a') ? { number: outside(number), numberS: outside(numberS), symbol: outside(symbol) } : {}
+      const holdsAny = (features) => Object.values(features).some((feature) => Object.keys(feature).length > 0)
+      if (!holdsAny(marks) && !Object.values(crosses).some(holdsAny)) {
+        return false
+      }
+      const ctx = boardSizedContext(canvas)
+      const { width, height } = boardCanvas().getBoundingClientRect()
+      if (holdsAny(marks)) {
+        const drawnAlone = () => {
+          const sheet = boardSizedContext(document.createElement('canvas'))
+          withFields(pu, { ctx: sheet, pu_a: marks }, () => {
+            pu.draw_symbol('pu_a', 1)
+            pu.draw_number_circle('pu_a')
+            pu.draw_symbol('pu_a', 2)
+            pu.draw_number('pu_a')
+          })
+          return sheet
+        }
+        const ground = drawnAlone()
+        ground.globalCompositeOperation = 'source-in'
+        ground.fillStyle = Color.WHITE
+        ground.fillRect(0, 0, width, height)
+        for (let i = 0; i < MARK_GROUND_STAMPS; i++) {
+          const turn = 2 * Math.PI * i / MARK_GROUND_STAMPS
+          ctx.drawImage(ground.canvas, MARK_GROUND_PX * Math.cos(turn), MARK_GROUND_PX * Math.sin(turn), width, height)
+        }
+        ctx.drawImage(drawnAlone().canvas, 0, 0, width, height)
+      }
+      withFields(pu, { ctx, ...crosses }, () => layers.forEach((layer) => pu.draw_line(layer)))
+      return true
     },
 
     // The rows and columns the board marks, as `getGridAxes` gives them, each once: those the selection touches in a tool that

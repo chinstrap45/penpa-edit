@@ -178,8 +178,9 @@ describe('line widths on solve.html', () => {
     await afterChange(page)
     await settleTo(() => page.evaluate(({ radius, normal, rim }) => {
       const reach = radius * engine.getState().cellSize / normal
-      const inset = parseFloat(document.querySelector('.ui-grid-coordinates').style.inset)
-      return reach > rim && engine.getFrameGap() - inset >= reach
+      const cover = document.querySelector('.ui-margin-cover')
+      const frameLine = pu.canvas.getBoundingClientRect().top + engine.getFrameGap()
+      return reach > rim && frameLine - cover.getBoundingClientRect().top - parseFloat(cover.style.borderTopWidth) >= reach
     }, { radius: POINT_RADII.square, normal: NORMAL, rim: RIM_PX }), true, 'the labels stay a point\'s radius off the frame line')
   })
 

@@ -4,12 +4,9 @@ import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen, contrastHelpersInPage, WCAG_AA_TEXT } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PER_LABEL, labelFontPx, GUTTER_TINT_CSS, bodyViewInPage, gutterPx, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PER_LABEL, labelFontPx, GUTTER_TINT_CSS, bodyViewInPage, gutterPx, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage, CROSS, frameBoxInPage, placesOf, assertBandEven, setSize } from './board-coordinates.mjs'
 
 const browser = useBrowser()
-
-// Penpa+'s value of an X in `line` and `lineE`.
-const CROSS = 98
 
 const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, SELECTION_SWITCH]
 const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
@@ -85,21 +82,8 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
 })
 
 describe('"Number the inner grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
-  function frameBoxInPage (canvas) {
-    const origin = canvas.getBoundingClientRect()
-    const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
-    return {
-      left: origin.left + Math.min(...ends.map((p) => p.x)),
-      right: origin.left + Math.max(...ends.map((p) => p.x)),
-      top: origin.top + Math.min(...ends.map((p) => p.y)),
-      bottom: origin.top + Math.max(...ends.map((p) => p.y))
-    }
-  }
-
   async function gapsToFrame (page) {
-    const handle = await page.evaluateHandle(boardCanvasInPage)
-    let frame
-    try { frame = await page.evaluate(frameBoxInPage, handle) } finally { await handle.dispose() }
+    const frame = await page.evaluate(frameBoxInPage)
     const labels = await page.evaluate(labelsInPage)
     const nearest = (axis, side, gap) => Math.min(...labels.filter((l) => l.axis === axis && l.side === side).map(gap))
     return {
@@ -144,8 +128,9 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       const most = MAX_CLEARANCE_PER_LABEL * await labelFontPx(page)
       for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 2 && gaps[side] <= most, `${side} labels are ${gaps[side]} px from the frame`)
       const { shown, cellPx } = await page.evaluate(boardBoxesInPage)
+      const { box } = await placesOf(page)
       const inMargin = { x: Math.round(shown.left + cellPx / 4), y: Math.round(shown.top + cellPx / 4) }
-      const [outside, margin] = await Promise.all([{ x: Math.round(shown.left) - 5, y: Math.round(shown.top) - 5 }, inMargin].map(({ x, y }) => screenshotPixels(page, { x, y, width: 1, height: 1 })))
+      const [outside, margin] = await Promise.all([{ x: Math.round(box.left) + 3, y: Math.round(box.top) + 3 }, inMargin].map(({ x, y }) => screenshotPixels(page, { x, y, width: 1, height: 1 })))
       assert.deepEqual(margin, outside, 'the margin has the gutter\'s colour')
       assert.notDeepEqual(margin, [[255, 255, 255]], 'which is not the canvas\'s')
       assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, inMargin), 'canvas', 'a press in the margin reaches the board')
@@ -155,10 +140,10 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     })
   }
 
-  it('moves the labels off a digit on the frame, and leaves them for an X on it, a line along it or a corner digit in a cell (#1200, #1230)', async () => {
+  it('moves the labels off a given digit on the frame, and leaves them for a solver\'s, for an X on it, a line along it or a corner digit in a cell (#1200, #1230, #1261)', async () => {
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
-    // Draws one solver's entry on or by the frame, and answers whether the labels stay where they are, then whether they are back.
-    const staysWith = (what) => page.evaluate(async ([what, cross]) => {
+    // Draws one entry on or by the frame, and answers whether the labels stay against it, then whether they are back.
+    const staysWith = (what, layer) => page.evaluate(async ([what, layer, cross]) => {
       const [edge] = Object.entries(pu.frame).find(([, style]) => style === 2)
       const [a, b] = edge.split(',').map(Number)
       const middle = pu.point.findIndex((p) => Math.abs(p.x - (pu.point[a].x + pu.point[b].x) / 2) < 1 && Math.abs(p.y - (pu.point[a].y + pu.point[b].y) / 2) < 1)
@@ -169,21 +154,46 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       const [feature, key, value] = {
         middle: ['number', middle, ['5', 2, '1']], corner: ['number', a, ['5', 2, '1']], x: ['lineE', middle, cross], line: ['lineE', edge, 3], small: ['numberS', small, ['5', 2]]
       }[what]
-      const inset = () => document.querySelector('.ui-grid-coordinates').style.inset
-      const rest = inset()
-      pu.pu_a[feature][key] = value
+      const gap = () => Math.round(pu.canvas.getBoundingClientRect().left + Math.min(...pu.centerlist.map((id) => pu.point[id].x)) - pu.size / 2 -
+        Math.max(...[...document.querySelectorAll('.ui-grid-coordinate[data-axis="row"][data-side="start"]')].map((node) => node.getBoundingClientRect().right)))
+      const rest = gap()
+      pu[layer][feature][key] = value
       pu.redraw()
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const stays = inset() === rest
-      delete pu.pu_a[feature][key]
+      const stays = gap() === rest
+      delete pu[layer][feature][key]
       pu.redraw()
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      return [stays, inset() === rest]
-    }, [what, CROSS])
-    for (const what of ['middle', 'corner']) assert.deepEqual(await staysWith(what), [false, true], `${what}: the labels move off the mark, and back once it is gone`)
-    for (const what of ['x', 'line', 'small']) assert.deepEqual(await staysWith(what), [true, true], `${what}: the labels stay`)
+      return [stays, gap() === rest]
+    }, [what, layer, CROSS])
+    for (const what of ['middle', 'corner']) assert.deepEqual(await staysWith(what, 'pu_q'), [false, true], `a given, ${what}: the labels move off the mark, and back once it is gone`)
+    for (const what of ['x', 'line', 'small']) assert.deepEqual(await staysWith(what, 'pu_q'), [true, true], `a given, ${what}: the labels stay`)
+    for (const what of ['middle', 'corner', 'x', 'line', 'small']) assert.deepEqual(await staysWith(what, 'pu_a'), [true, true], `the solver's, ${what}: the labels stay`)
     await context.close()
   })
+
+  for (const farLabels of [false, true]) {
+    it(`leaves as much band outside the labels as inside, at one size whatever the fit starts from, with labels on ${farLabels ? 'four' : 'two'} sides (#1261)`, async () => {
+      for (const [columns, rows] of [[9, 9], [15, 7]]) {
+        const { context, page } = await openBoard({ columns, rows, ring: 0 })
+        await saveSetting(page, 'farLabels', farLabels)
+        for (const cornerName of [false, true]) {
+          await saveSetting(page, 'cornerName', cornerName)
+          for (const percent of [20, 60, 130]) {
+            const what = `${columns}x${rows} at ${percent}%${cornerName ? ', named corner' : ''}`
+            await setSize(page, percent)
+            await assertBandEven(page, what)
+            const fitted = await cellSize(page)
+            await pressInView(page, 'Zoom out', 2)
+            await assertBandEven(page, `${what}, zoomed out`)
+            await pressInView(page, 'Fit')
+            assert.equal(await cellSize(page), fitted, `${what}: the fit settles on one size`)
+          }
+        }
+        await context.close()
+      }
+    })
+  }
 
   // The middles of six frame edges: one on each side, and both edges of the first cell. Point ids and viewport px.
   const crossPlacesInPage = () => {
@@ -241,69 +251,69 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     }
   }
 
-  const labelClip = (label) => ({ x: Math.floor(label.left), y: Math.floor(label.top), width: Math.ceil(label.right - label.left), height: Math.ceil(label.bottom - label.top) })
+  // Round a mark, `reach` px each way.
+  const clipRound = ({ x, y }, reach) => ({ x: Math.round(x) - reach, y: Math.round(y) - reach, width: 2 * reach, height: 2 * reach })
 
-  const labelShots = async (page) => {
-    const shots = []
-    for (const label of await page.evaluate(labelsInPage)) shots.push(await screenshotPixels(page, labelClip(label)))
-    return shots
+  // Whether a pixel of the bare canvas holds no ink: it has the lightest colour, which a dimmed board does not leave white.
+  const paperOf = (bare) => {
+    const paper = Math.max(...bare.map((pixel) => Math.min(...pixel)))
+    return (pixel) => Math.min(...pixel) === paper
   }
 
-  // Each number an X's box reaches reads at AA inside the box, against the canvas as shown and the X's own pixels left out, and is as `before` round it. Returns how many it reaches.
-  async function assertCrossedNumbersReadable (page, places, before) {
+  // Every pixel round each X that the X leaves blank is as `before` has it, and the numbers in it still read at AA. Returns how many labels the Xs reach.
+  async function assertBandKept (page, places, before, reach) {
     const { ratio } = contrastHelpersInPage()
     const labels = await page.evaluate(labelsInPage)
-    let crossed = 0
-    for (const { name, x, y, cell } of places) {
-      const reach = crossReach(cell)
-      for (const [n, label] of labels.entries()) {
-        const depth = [Math.min(label.right, x + reach) - Math.max(label.left, x - reach), Math.min(label.bottom, y + reach) - Math.max(label.top, y - reach)]
-        // Less than this is the blank rim of the label's box.
-        if (Math.min(...depth) < 5) continue
-        crossed++
-        const clip = labelClip(label)
-        const { shown, bare } = await shownAndBare(page, clip)
-        const inside = []
-        shown.forEach((pixel, i) => {
-          const away = Math.max(Math.abs(clip.x + i % clip.width + 0.5 - x), Math.abs(clip.y + Math.floor(i / clip.width) + 0.5 - y))
-          if (away < reach && Math.min(...bare[i]) > 230) inside.push(pixel)
-          // The opening ends within 3 px of the X.
-          if (away > reach + 3) assert.deepEqual(pixel, before[n][i], `the ${label.axis} ${label.text} beside the ${name} X is drawn as it was`)
+    let reached = 0
+    for (const [n, place] of places.entries()) {
+      const clip = clipRound(place, reach)
+      const { shown, bare } = await shownAndBare(page, clip)
+      const isPaper = paperOf(bare)
+      const isBlank = (i) => isPaper(bare[i])
+      const changed = shown.flatMap((pixel, i) => (isBlank(i) && pixel.join() !== before[n][i].join() ? [i] : []))
+      assert.equal(changed.length, 0, `pixels beside the ${place.name} X that it changes, of ${shown.length}`)
+      const arm = crossReach(place.cell)
+      for (const label of labels) {
+        const depth = [Math.min(label.right, place.x + arm) - Math.max(label.left, place.x - arm), Math.min(label.bottom, place.y + arm) - Math.max(label.top, place.y - arm)]
+        if (Math.min(...depth) < 3) continue
+        reached++
+        const inLabel = shown.filter((_, i) => {
+          const [x, y] = [clip.x + i % clip.width + 0.5, clip.y + Math.floor(i / clip.width) + 0.5]
+          return isBlank(i) && x > label.left && x < label.right && y > label.top && y < label.bottom
         })
-        const ground = inside.reduce((a, b) => (Math.min(...b) > Math.min(...a) ? b : a))
-        const best = Math.max(...inside.map((pixel) => ratio(ground, pixel)))
-        assert.ok(best >= WCAG_AA_TEXT, `the ${label.axis} ${label.text} under the ${name} X has contrast ${best.toFixed(2)} on ${ground}`)
-        assert.ok(Math.min(...ground) > 230, `the ${label.axis} ${label.text} under the ${name} X stands on the canvas's white, not ${ground}`)
+        const [ground] = shown
+        const best = Math.max(...inLabel.map((pixel) => ratio(ground, pixel)))
+        assert.ok(best >= WCAG_AA_TEXT, `the ${label.axis} ${label.text} under the ${place.name} X has contrast ${best.toFixed(2)}`)
       }
     }
-    return crossed
+    return reached
   }
 
   const shotHash = async (page, clip) => createHash('sha256').update(await page.screenshot({ clip })).digest('hex')
 
-  const placesOf = async (page) => ({ labels: await page.evaluate(labelsInPage), canvas: (await readCells(page)).canvas })
-
   // The light theme's default grey is below AA by choice (#694), so light is judged in the page text's colour.
   for (const [theme, look] of [['light', 'page text\'s colour'], ['dark', 'default look']]) {
     for (const farLabels of [false, true]) {
-      it(`shows a whole X on every side of the frame, moving nothing, and keeps the number under it at WCAG AA (${theme} theme in the ${look}, labels on ${farLabels ? 'four' : 'two'} sides, #1230)`, async () => {
+      it(`shows a whole X on every side of the frame, moving nothing, changing no pixel of the band beside its arms, and keeps the number under it at WCAG AA (${theme} theme in the ${look}, labels on ${farLabels ? 'four' : 'two'} sides, #1230, #1261)`, async () => {
         const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
         await saveSetting(page, 'farLabels', farLabels)
         if (theme === 'dark') for (const name of ['coordinatesInk', 'coordinatesBold', 'coordinatesBand']) await saveSetting(page, name, undefined)
-        // A small label stands near enough the frame for an X's arms to reach its number.
-        await saveSetting(page, 'coordinatesLabelPercent', 20)
+        // Near enough the frame for an X's arms to reach its number.
+        await saveSetting(page, 'coordinatesLabelPercent', 60)
         await saveSetting(page, 'theme', theme)
         await page.reload()
         await waitForDesk(page)
         await showTheme(page, theme)
         const before = await placesOf(page)
-        const shots = await labelShots(page)
         const places = await page.evaluate(crossPlacesInPage)
+        const reach = Math.ceil(places[0].cell / 2) - 2
+        const shots = []
+        for (const place of places) shots.push(await screenshotPixels(page, clipRound(place, reach)))
         await putCrosses(page, places)
         assert.deepEqual(await placesOf(page), before, 'the labels and the canvas stay where they were')
         await assertCrossesShow(page, places, 'fitted')
-        const crossed = await assertCrossedNumbersReadable(page, places, shots)
-        assert.ok(crossed >= (farLabels ? 6 : 4), `the Xs reach the numbers: ${crossed}`)
+        const reached = await assertBandKept(page, places, shots, reach)
+        assert.ok(reached >= (farLabels ? 3 : 2), `the Xs reach the numbers: ${reached}`)
         await pressInView(page, 'Zoom out', 15)
         await afterChange(page)
         await assertCrossesShow(page, await page.evaluate(crossPlacesInPage), 'zoomed out')
@@ -312,7 +322,116 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     }
   }
 
-  it('shows an X in the highlighted column whole, redraws no label while the X stays, and closes the opening on Undo and on a second press (#1230)', async () => {
+  it('shows an X in its own colour, a custom one included, over a coloured band (#1261)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    await saveSetting(page, 'coordinatesBand', '#ffe0b0')
+    await showTheme(page, 'light')
+    const places = await page.evaluate(crossPlacesInPage)
+    const [top] = places.filter((p) => p.name === 'top')
+    await putCrosses(page, [top])
+    const colourCount = async (wanted) => (await screenshotPixels(page, clipRound(top, Math.ceil(crossReach(top.cell)) + 1))).filter((_, i, all) => i < all.length / 2 - all.length / 8)
+      .filter((pixel) => pixel.every((v, c) => Math.abs(v - wanted[c]) < 12)).length
+    assert.ok(await colourCount([32, 128, 32]) > 10, 'Penpa+\'s green')
+    await page.evaluate((id) => { UserSettings.custom_colors_on = true; pu.pu_q_col.lineE[id] = '#c000c0'; pu.redraw() }, top.id)
+    await afterChange(page)
+    assert.ok(await colourCount([192, 0, 192]) > 10, 'the custom colour')
+    await context.close()
+  })
+
+  // On the middle of a top and a left edge and on a corner of the frame: a black digit, a black disc, a long text and a digit on the right edge.
+  const putMarks = async (page) => {
+    const places = await page.evaluate(crossPlacesInPage)
+    const at = Object.fromEntries(places.map((p) => [p.name, p]))
+    const corner = await page.evaluate(() => {
+      const canvas = pu.canvas.getBoundingClientRect()
+      const cell = pu.point[pu.centerlist.at(-1)]
+      const [x, y] = [cell.x + pu.size / 2, cell.y + pu.size / 2]
+      return { name: 'corner', id: pu.point.findIndex((p) => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1), x: canvas.left + x, y: canvas.top + y, cell: pu.size }
+    })
+    const marks = [
+      { ...at.top, feature: 'number', value: ['8', 1, '1'] }, { ...at.left, feature: 'symbol', value: [2, 'circle_M', 2] },
+      { ...at.bottom, feature: 'number', value: ['long', 1, '8'] }, { ...at.right, feature: 'number', value: ['5', 1, '1'] }, { ...corner, feature: 'number', value: ['3', 6, '1'] }
+    ]
+    for (const mark of marks) {
+      mark.clip = clipRound(mark, Math.ceil(mark.cell / 2) - 1)
+      mark.unmarked = (await shownAndBare(page, mark.clip)).bare
+    }
+    await page.evaluate((marks) => { for (const [id, feature, value] of marks) pu.pu_a[feature][id] = value; pu.redraw() }, marks.map(({ id, feature, value }) => [id, feature, value]))
+    await afterChange(page)
+    return marks
+  }
+
+  // Each pixel of the canvas a mark inks shows as it is, and so does paper beside it. `unmarked` is the canvas in `clip` before the mark.
+  async function assertMarksShow (page, marks) {
+    for (const { name, clip, unmarked } of marks) {
+      const { shown, bare } = await shownAndBare(page, clip)
+      const isPaper = paperOf(bare)
+      const inked = bare.flatMap((pixel, i) => (Math.min(...pixel) < 128 && isPaper(unmarked[i]) ? [i] : []))
+      assert.ok(inked.length > 100, `the mark on the ${name} is drawn`)
+      const lost = inked.filter((i) => shown[i].some((channel, c) => Math.abs(channel - bare[i][c]) > 40))
+      assert.equal(lost.length, 0, `pixels of the mark on the ${name} that do not show, of ${inked.length}`)
+      const beside = new Set(inked.flatMap((i) => [...[i - 2, i + 2].filter((j) => Math.floor(j / clip.width) === Math.floor(i / clip.width)), i - 2 * clip.width, i + 2 * clip.width]).filter((i) => bare[i] && isPaper(bare[i])))
+      const dim = [...beside].filter((i) => Math.min(...shown[i]) < 200)
+      assert.equal(dim.length, 0, `pixels beside the mark on the ${name} that are not light, of ${beside.size}`)
+    }
+  }
+
+  for (const theme of ['light', 'dark']) {
+    for (const [farLabels, percent] of [[true, 60], [false, 20]]) {
+      it(`shows a solver's digit and symbol on the frame whole, on white, moving and resizing nothing (${theme} theme, ${percent}%, #1261)`, async () => {
+        const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+        await saveSetting(page, 'farLabels', farLabels)
+        await saveSetting(page, 'coordinatesBand', '#203040')
+        await setSize(page, percent)
+        await showTheme(page, theme)
+        const before = await placesOf(page)
+        const marks = await putMarks(page)
+        assert.deepEqual(await placesOf(page), before)
+        await assertMarksShow(page, marks)
+        await page.evaluate(() => window.boardView.fitBoard())
+        assert.deepEqual(await placesOf(page), before, 'nor does a new fit')
+        await context.close()
+      })
+    }
+  }
+
+  it('lands a press on the band outside an edge or a corner on that edge or corner (#1261)', async () => {
+    const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
+    const outward = { top: [0, -1], left: [-1, 0], bottom: [0, 1], right: [1, 0] }
+    await useTool(page, { mode: 'lineE', submode: '4' })
+    const sides = (await page.evaluate(crossPlacesInPage)).filter(({ name }) => outward[name])
+    for (const { name, id, x, y, cell } of sides) {
+      const [dx, dy] = outward[name]
+      await page.mouse.click(x + dx * cell / 4, y + dy * cell / 4)
+      await settleTo(() => page.evaluate(([id, cross]) => pu.pu_a.lineE[id] === cross, [id, CROSS]), true, `the X is on the ${name} edge`)
+    }
+    assert.equal(await crossCount(page), sides.length)
+    await context.close()
+  })
+
+  it('leaves the labels in a blank outside-clue margin for the solver\'s digit there, which shows over them (#1261)', async () => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] })
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await showTheme(page, 'dark')
+    const before = await placesOf(page)
+    const { id, ...at } = await page.evaluate(() => {
+      const label = document.querySelector('.ui-grid-coordinate[data-axis="column"][data-side="start"]').getBoundingClientRect()
+      const canvas = pu.canvas.getBoundingClientRect()
+      const [x, y] = [(label.left + label.right) / 2 - canvas.left, (label.top + label.bottom) / 2 - canvas.top]
+      const id = pu.point.findIndex((p) => p.type === 0 && Math.abs(p.x - x) <= pu.size / 2 && Math.abs(p.y - y) <= pu.size / 2)
+      return { id, x: canvas.left + pu.point[id].x, y: canvas.top + pu.point[id].y, cell: pu.size }
+    })
+    const clip = clipRound(at, Math.ceil(at.cell / 2) - 1)
+    const { bare: unmarked } = await shownAndBare(page, clip)
+    await page.evaluate((id) => { pu.pu_a.number[id] = ['8', 1, '1']; pu.redraw() }, id)
+    await afterChange(page)
+    assert.deepEqual(await placesOf(page), before)
+    await assertMarksShow(page, [{ name: 'margin', clip, unmarked }])
+    await context.close()
+  })
+
+  it('shows an X in the highlighted column whole, redraws no label while the X stays, and leaves nothing on Undo and on a second press (#1230)', async () => {
     const { context, page } = await openBoard({ columns: 5, rows: 5, ring: 0 })
     await saveSetting(page, 'coordinatesHighlight', '#ffd0d0')
     await showTheme(page, 'dark')
@@ -560,16 +679,17 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  it('looks the same with "Crop a blank border" on or off when nothing can be cropped (#508)', async () => {
+  // The labels stay at the edge of Penpa+'s own margin with the switch off, so the board gives up the room it has under them (#1261).
+  it('shows the whole ring with "Crop a blank border" on or off when nothing can be cropped (#508)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
-    const on = await page.evaluate(boardBoxesInPage)
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the switch is on')
     await flipSettingsSwitch(page, CROP_SWITCH)
     // The switch is read back, so the flip has been applied before the board is compared.
     await openSettings(page)
     await showSection(page, 'Page')
     assert.equal(await isCropSwitchChecked(page), false, 'the switch is off')
     await closeSettings(page)
-    assert.deepEqual(await page.evaluate(boardBoxesInPage), on, 'the board is where it was')
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is still shown')
     await context.close()
   })
 

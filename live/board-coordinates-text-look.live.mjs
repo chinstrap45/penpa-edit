@@ -22,7 +22,11 @@ const labelAt = async (page, percent) => Math.min(64, await page.evaluate(() => 
 async function assertRatio (page, percent, message) {
   await settleTo(async () => Math.abs((await readLook(page)).fontSize - await labelAt(page, percent)) < 0.01, true, `${message}: the label's size`)
   const { fontSize, gutter } = await readLook(page)
-  assert.equal(gutter, Math.round(fontSize * 30 / 19), `${message}: the gutter keeps 30/19 of the font size`)
+  const ofLabel = Math.round(fontSize * 30 / 19)
+  // Penpa+'s own margin round a framed square grid, half a cell, less a rim of 4 px; Penpa+ rounds where it starts.
+  const margin = await page.evaluate(() => (engine.hasSquareCells() ? engine.getGridArea().cellWidth / 2 - 4 : 0))
+  if (ofLabel < margin - 2) assert.ok(gutter <= margin && gutter > margin - 2, `${message}: the gutter is as deep as the margin it lies over: ${gutter}, ${margin}`)
+  else assert.equal(gutter, ofLabel, `${message}: the gutter keeps 30/19 of the font size`)
 }
 
 describe('the board coordinates\' look', () => {

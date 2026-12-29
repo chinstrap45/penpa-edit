@@ -65,7 +65,8 @@ export function bodyViewInPage () {
 
 // The gutter's width now. A label whose centre is nearer the card's edge than this lies under the other axis's labels, or is
 // clipped by the card, so only the labels beyond it are checked against the card.
-export const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
+// The bands are as deep as it, shown or not.
+export const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height)
 export const gutterPx = (page) => page.evaluate(gutterInPage)
 
 // The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
@@ -127,6 +128,55 @@ function contrastOf (colours) {
   return { ratio: Math.max(...colours.map(([colour]) => ratio(ground, colour))), ground }
 }
 
+// Penpa+'s value of an X in `line` and `lineE`.
+export const CROSS = 98
+
+export function frameBoxInPage () {
+  const origin = pu.canvas.getBoundingClientRect()
+  const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
+  return {
+    left: origin.left + Math.min(...ends.map((p) => p.x)),
+    right: origin.left + Math.max(...ends.map((p) => p.x)),
+    top: origin.top + Math.min(...ends.map((p) => p.y)),
+    bottom: origin.top + Math.max(...ends.map((p) => p.y))
+  }
+}
+
+// Where Penpa+'s cells, the labels and the board's box are, and the cell's size: what nothing the solver draws may change.
+export const placesOf = async (page) => ({
+  labels: await page.evaluate(labelsInPage),
+  canvas: (await readCells(page)).canvas,
+  box: await page.evaluate(() => document.querySelector('.ui-coordinates-on').getBoundingClientRect().toJSON()),
+  cell: await page.evaluate(() => engine.getState().cellSize)
+})
+
+// How far the thick frame's line is drawn past its middle, read above the middle of the first cell.
+function frameLineReachInPage () {
+  const cell = pu.point[pu.centerlist[0]]
+  const edge = Math.round((cell.y - pu.size / 2) * pu.resol)
+  const { data } = pu.ctx.getImageData(Math.round(cell.x * pu.resol), 0, 1, edge)
+  let inked = 0
+  while (inked < edge && data[4 * (edge - 1 - inked) + 3] > 128 && data[4 * (edge - 1 - inked)] < 128) inked++
+  return inked / pu.resol
+}
+
+// The band outside the labels is as deep as the one between them and the grid, on every side that has labels.
+export async function assertBandEven (page, message) {
+  const frame = await page.evaluate(frameBoxInPage)
+  const line = await page.evaluate(frameLineReachInPage)
+  const { box, labels } = await placesOf(page)
+  // The box has a border of 1 px, outside its ground.
+  const gaps = {
+    column: { start: (l) => [l.top - box.top - 1, frame.top - l.bottom], end: (l) => [box.bottom - 1 - l.bottom, l.top - frame.bottom] },
+    row: { start: (l) => [l.left - box.left - 1, frame.left - l.right], end: (l) => [box.right - 1 - l.right, l.left - frame.right] }
+  }
+  for (const label of labels) {
+    const [outside, toFrame] = gaps[label.axis][label.side](label)
+    const inside = toFrame - line
+    assert.ok(Math.abs(outside - inside) <= 4, `${message}: ${label.axis} ${label.text} on the ${label.side} side has ${outside} px of band outside it and ${inside} inside`)
+  }
+}
+
 export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
 
 // One evaluate, since a redraw replaces the bands: a locator's evaluateAll queries and measures in two round trips, so a band replaced between them measures 0,0.
@@ -134,7 +184,8 @@ export const bandsInPage = () => {
   const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
   const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
   // Read here: this function's source is sent to the page on its own.
-  const gutter = document.querySelector('.ui-coordinates-on') && parseFloat(getComputedStyle(document.querySelector('.ui-coordinates-on')).paddingLeft)
+  const topBand = document.querySelector('.ui-gutter-band[data-edge="top"]')
+  const gutter = topBand && parseFloat(getComputedStyle(topBand).height)
   return { gutter, layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
 }
 
@@ -452,7 +503,7 @@ export const readLook = (page) => page.evaluate(() => {
     fontSize: parseFloat(style.fontSize),
     color: style.color,
     weight: style.fontWeight,
-    gutter: parseFloat(box.paddingLeft),
+    gutter: parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height),
     ground: box.backgroundColor,
     card: getComputedStyle(document.querySelector('.ui-card-board')).backgroundColor
   }
