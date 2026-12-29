@@ -5,7 +5,7 @@ import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   refuseStorageInPage, shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC
 } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -363,9 +363,14 @@ describe('what the phone page says of its storage', () => {
           const note = await page.getByRole('alert').boundingBox()
           assert.ok(note.y >= layout.top && note.y + note.height <= Math.min(...layout.keys.map(({ top }) => top)), `${width}x${height}: ${JSON.stringify(note)} is whole, between the board and the keys`)
           assert.equal(await page.getByRole('alert').evaluate((node) => node.scrollHeight <= node.clientHeight), true)
-          assert.equal(await page.locator('.ph-page').evaluate((node) => parseFloat(node.style.getPropertyValue('--ph-note'))), Math.round(note.height), 'its room is its height')
         }
       }
+      // On one line fewer, and it gives the room back.
+      const roomLeft = () => page.locator('.ph-page').evaluate((node) => parseFloat(node.style.getPropertyValue('--ph-note')) - node.querySelector('.ph-note').offsetHeight)
+      const { height } = await page.getByRole('alert').boundingBox()
+      await page.setViewportSize({ width: 600, height: 824 })
+      await settleTo(async () => (await page.getByRole('alert').boundingBox()).height < height, true)
+      await settleTo(roomLeft, 0)
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
         const ratio = await textRatio(page.getByRole('alert').locator('span').first())
@@ -488,6 +493,7 @@ describe('the phone page from a keyboard', () => {
       await page.keyboard.press(press)
       await settleTo(() => page.evaluate(() => engine.getTool().submode), '2')
       assert.deepEqual(await entered(page), ['5'])
+      await settleTo(() => mode(page, 'Corner').getAttribute('aria-pressed'), 'true')
       assert.equal(await focused(page), 'Corner', 'the mode keeps the focus')
       await tabTo(page, 'Letters')
       await page.keyboard.press(press)
