@@ -213,6 +213,13 @@ describe('the page\'s controls', () => {
   // Firefox reads a whole prompt's scrollHeight 1px over its clientHeight.
   const PROMPT_ROUNDING_PX = 1
 
+  // The prompt's text size, side padding and corners, in the text scale's units.
+  const promptSizesInPage = (node) => {
+    const scale = Number(getComputedStyle(node.closest('.ui-root')).getPropertyValue('--ui-text-scale'))
+    const style = getComputedStyle(node)
+    return [style.fontSize, style.paddingLeft, style.borderTopLeftRadius].map((size) => Math.round(parseFloat(size) / scale * 10) / 10)
+  }
+
   async function assertPickPromptFits (page) {
     const hadView = await controlButton(page, 'View').isVisible()
     await openView(page)
@@ -220,6 +227,7 @@ describe('the page\'s controls', () => {
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     const prompt = page.locator('.ui-pick-line')
     await prompt.waitFor()
+    assert.deepEqual(await prompt.evaluate(promptSizesInPage), [11, 8, 4], 'the prompt grows with the text scale')
     await assertHeaderFits(page, 'the pick prompt')
     // The open View menu hangs from this button, and the focus goes back to it.
     if (hadView) assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
