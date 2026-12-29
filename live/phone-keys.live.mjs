@@ -406,28 +406,43 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Surface'])
   })
 
-  it('keep a colour each, also two of one mode and one chosen just before the other is picked', async (t) => {
+  it('keep a colour each, also two of one mode', async (t) => {
     const page = await open(t, ['Shade'])
     const styleNow = () => page.evaluate(() => engine.getTool().style)
     await useTool(page, 'Corner')
     await useTool(page, 'Digits')
     await settleTo(() => modeNames(page), ['Shade', 'Corner', 'Digits'])
-    const corner = await page.evaluate(() => window.toolGuide.findTool(engine.listTools(), { mode: 'sudoku', submode: '2' }).styles.find(({ name }) => name === 'green').style)
-    await pick(page, 'Corner')
-    await mode(page, 'Corner').tap()
-    // In one task, so the page has not yet been told of the colour when Corner is left.
-    await page.evaluate(() => {
-      document.querySelector('.ph-key[aria-label="green"]').click()
-      document.querySelector('.ph-mode[aria-label="Digits"]').click()
+    const chosen = {}
+    for (const [name, colour] of [['Corner', 'green'], ['Digits', 'red']]) {
+      await pick(page, name)
+      await mode(page, name).tap()
+      await key(page, colour).tap()
+      chosen[name] = await styleNow()
+    }
+    assert.notEqual(chosen.Corner, chosen.Digits)
+    for (const name of ['Corner', 'Digits']) {
+      await pick(page, name)
+      await settleTo(styleNow, chosen[name], name)
+    }
+  })
+
+  it('keep a colour chosen just before another tool is picked', async (t) => {
+    const page = await open(t, ['Shade'])
+    const styleNow = () => page.evaluate(() => engine.getTool().style)
+    await useTool(page, 'Stars')
+    await useTool(page, 'Line ×')
+    await settleTo(() => mode(page, 'Line ×').getAttribute('aria-pressed'), 'true')
+    const before = await styleNow()
+    // In one task, so the page has not yet been told of the colour when the tool is left.
+    const red = await page.evaluate(() => {
+      document.querySelector('.ph-key[aria-label="red"]').click()
+      const { style } = engine.getTool()
+      document.querySelector('.ph-mode[aria-label="Stars"]').click()
+      return style
     })
-    await settleTo(() => mode(page, 'Digits').getAttribute('aria-pressed'), 'true')
-    await mode(page, 'Digits').tap()
-    await key(page, 'red').tap()
-    const red = await styleNow()
-    assert.notEqual(red, corner)
-    await pick(page, 'Corner')
-    await settleTo(styleNow, corner)
-    await pick(page, 'Digits')
+    assert.notEqual(red, before)
+    await settleTo(() => mode(page, 'Stars').getAttribute('aria-pressed'), 'true')
+    await pick(page, 'Line ×')
     await settleTo(styleNow, red)
   })
 
