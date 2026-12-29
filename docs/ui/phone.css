@@ -175,6 +175,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* Where the mode's name is left out, the size it ends in. */
 .ph-strip-size { display: none; }
 .is-picture .ph-strip-size { display: block; color: inherit; font-weight: 700; }
+.is-picture .ph-strip:has(.ph-strip-size) { gap: 1px; }
 .ph-strip .ph-arrow { stroke-width: 2.2; }
 .ph-strip.is-open .ph-arrow { transform: rotate(180deg); }
 :is(.ph-modes .ui-undo-bar > span, .ui-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
