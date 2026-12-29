@@ -106,6 +106,7 @@ describe('the phone page as an app', () => {
 
 describe('a link pasted on the phone page', () => {
   const NURIKABE = 'nurikabe/5/5/1g2g3'
+  const DAMAGED = /^Part of this link is missing or damaged\. Copy the whole link again\.$/
 
   it('that is broken keeps the open puzzle and says why; one that opens leaves it a Back away', async (t) => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
@@ -122,8 +123,8 @@ describe('a link pasted on the phone page', () => {
     for (const [link, why] of [
       ['hello', /not a puzzle link/],
       [`https://example.com/${other}`, /not a puzzle link/],
-      [UPSTREAM_URL + other.slice(0, -40), /missing or damaged/],
-      [`${UPSTREAM_URL}#m=solve&p=!!!notbase64`, /missing or damaged/],
+      [UPSTREAM_URL + other.slice(0, -40), DAMAGED],
+      [`${UPSTREAM_URL}#m=solve&p=!!!notbase64`, DAMAGED],
       ['https://puzz.link/p?castle/5/5/0', /could not/i],
       ['https://puzz.link/p?nosuchgenre/5/5/x', /./]
     ]) {

@@ -16,7 +16,7 @@
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
 
   function createModeColumn (tools, pins, keypad) {
-    const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
+    const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned tools' })
     const follow = createFollower(pins)
     // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
     const offer = undoBar(() => draw())

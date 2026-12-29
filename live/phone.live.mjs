@@ -273,13 +273,11 @@ describe('the phone page\'s menu', () => {
       const texts = page.locator('.ph-sheet-title, .ph-row, .ph-choice, .ph-bar [data-place="menu"]')
       return Promise.all((await texts.all()).map(textRatio))
     }
-    // Safari and Firefox cannot vibrate, and the menu then has no Vibration row with its three choices.
-    const canVibrate = await page.evaluate(() => typeof navigator.vibrate === 'function')
     for (const [name, dark] of [['Dark', true], ['Light', false]]) {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, canVibrate ? 20 : 16)
+      assert.equal(found.length, 17)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()
@@ -346,7 +344,7 @@ describe('a phone page with no puzzle to show', () => {
     it(`says that ${why} did not open`, async (t) => {
       const page = await openWithout(t, await query())
       await page.getByRole('alert').getByRole('heading', { name: "This link didn't open" }).waitFor()
-      assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
+      assert.equal(await page.getByText('Part of this link is missing or damaged. Copy the whole link again.').isVisible(), true)
       assert.equal(await failure(page).isVisible(), false)
       assert.equal(await place(page, 'Menu').isDisabled(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0)

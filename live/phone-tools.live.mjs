@@ -189,7 +189,7 @@ async function namesInPage (pinsAtOnce) {
     field.value = shownOn(tile)
     field.dispatchEvent(new Event('input'))
     const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === shownOn(tile))
-    return [key, { names: [...namesOn(tile), ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
+    return [key, { names: [...namesOn(tile), ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent.replace('Penpa+: ', '') ?? null }]
   }))
   engine.setTool(inUse)
   for (let i = 0; i < tools.length; i += pinsAtOnce) {
@@ -259,6 +259,11 @@ describe('the search', () => {
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
+    }
+    // Matched by Penpa+'s name, by an older one there, and by its own.
+    for (const [words, name] of Object.entries({ Surface: 'Penpa+: Surface', combi: 'Penpa+: combi', 'Diagonal line': 'Penpa+: Line Diagonal' })) {
+      await search(page).fill(words)
+      await settleTo(() => found(page).first().locator('.ph-tool-more').innerText(), name, words)
     }
     await search(page).fill('zzzz')
     await toolsPage(page).getByText('No tool matches.').waitFor()

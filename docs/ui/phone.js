@@ -10,7 +10,7 @@
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneRecent, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
   const { LAST_PUZZLE_KEY } = window.solvePage
   const BOARD_MARGIN_PX = 6
@@ -190,7 +190,7 @@
     boardView.watch(null, stage)
     mountTouch(board, numbers.shownCells)
     const tools = engine.listTools()
-    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned tools are not') })
     tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     phoneSolved.mount(place('try'))
     mountKeys(tools, pins)
@@ -217,7 +217,10 @@
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => showMessage('No puzzle here yet', 'Paste a puzzle link to solve it on this page.')
+    const sayNoPuzzle = () => {
+      showMessage('No puzzle here yet', 'Paste a puzzle link to solve it on this page.')
+      part('board').append(phoneRecent.createSection())
+    }
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)
@@ -227,7 +230,7 @@
   }
 
   function showBrokenLink () {
-    showMessage("This link didn't open", 'Part of it is missing or damaged. Copy the whole link again and paste it here.')
+    showMessage("This link didn't open", engine.damagedLinkMessage)
     const last = localStorage.getItem(LAST_PUZZLE_KEY)
     if (last !== null && last !== location.search + location.hash) {
       const back = el('button', { type: 'button', class: 'ph-text' }, ['Open your last puzzle'])

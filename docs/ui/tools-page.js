@@ -159,10 +159,10 @@
     const none = el('p', { class: 'ph-tools-note', role: 'status' })
     let shownResults = []
 
-    // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
+    // Beside a tool's name is the older Penpa+ name that the search matched, or what Penpa+ calls it now, which a search finds it by too.
     function resultOf ([{ tool }, { oldName }]) {
-      const more = oldName ? `Penpa+: ${oldName}` : penpaName(tool)
-      return toolButton(tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
+      const more = oldName ?? penpaName(tool)
+      return toolButton(tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [`Penpa+: ${more}`])] : [])], toolName(tool))
     }
 
     function drawFound () {

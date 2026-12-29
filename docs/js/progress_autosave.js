@@ -331,11 +331,13 @@ function keepThumbnailNow () {
 }
 
 // The Paste page's Unsolved puzzles: the index of the puzzles this browser holds solve progress for, newest first. An entry is
-// `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the address data the page opened on
-// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under. Past KEPT_LIMIT the oldest leaves the
-// list only: its progress stays.
+// `{ hash, data, title, author, changed, puzzleId, size, seconds }`: `hash` is the progress's, `data` the address data the page opened on
+// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under, `size` its `{ columns, rows }` (null for a grid that is
+// not square) and `seconds` the clock's. Past KEPT_LIMIT the oldest leaves the list only: its progress stays.
 // eslint-disable-next-line no-unused-vars -- the live tests read it
 const UNSOLVED_INDEX_KEY = 'chinstrap-unsolved-v1'
+// The same for the puzzles seen solved, which only Recent puzzles lists: an index of their own, so that they take no unsolved one's place.
+const SOLVED_INDEX_KEY = 'chinstrap-solved-list-v1'
 // Holds the hash, so Penpa+'s Clear all (which removes every key with "penpa") removes the thumbnail with the progress.
 const UNSOLVED_THUMB_KEY = (hash) => `${UNSOLVED_INDEX_KEY}:${hash}:thumb`
 const OPENED_DATA = location.search + location.hash
@@ -347,6 +349,12 @@ const UnsolvedPuzzles = (function () {
     idOf: (entry) => entry.hash,
     onDamaged: (stored) => console.warn('unsolved puzzles: the stored list is not a list, so a new one starts:', stored),
     onDrop: (entry) => removeThumbnail(entry.hash)
+  })
+  const solvedList = keptList({
+    key: SOLVED_INDEX_KEY,
+    idOf: (entry) => entry.hash,
+    onDamaged: (stored) => console.warn('solved puzzles: the stored list is not a list, so a new one starts:', stored),
+    onDrop: () => {}
   })
 
   const isSolved = (puzzleId) => localStorage.getItem(solvedMarkKey(puzzleId)) !== null
@@ -371,10 +379,21 @@ const UnsolvedPuzzles = (function () {
 
     keep (hash) {
       const { title, author } = engine.getInfo()
-      const entry = { hash, data: OPENED_DATA, title: title.trim(), author: author.trim(), changed: Date.now(), puzzleId: engine.getOriginalPuzzleId() }
+      const { columns, rows } = engine.getSizeChanges()
+      const entry = {
+        hash,
+        data: OPENED_DATA,
+        title: title.trim(),
+        author: author.trim(),
+        changed: Date.now(),
+        puzzleId: engine.getOriginalPuzzleId(),
+        size: columns === null ? null : { columns, rows },
+        seconds: engine.getTimer().seconds
+      }
       return list.queue(async () => {
         if (isSolved(entry.puzzleId)) {
-          return forgetEntry(hash)
+          await forgetEntry(hash)
+          return solvedList.put(entry)
         }
         await list.put(entry)
       })
@@ -386,10 +405,22 @@ const UnsolvedPuzzles = (function () {
       return (await list.read({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
     },
 
+    // Recent puzzles: the solved ones too, each entry with whether it is `solved`. One restarted after its solve is in both lists.
+    async recent () {
+      const keys = new Set(await localforage.keys())
+      const entries = [...await list.read({ strict: true }), ...await solvedList.read({ strict: true })].sort((a, b) => b.changed - a.changed)
+      return entries
+        .filter(({ hash }, i) => keys.has(SolveProgress.key(hash)) && entries.findIndex((entry) => entry.hash === hash) === i)
+        .map((entry) => ({ ...entry, solved: isSolved(entry.puzzleId) }))
+    },
+
     thumbnail: (hash) => readThumbnailAt(UNSOLVED_THUMB_KEY(hash)),
 
-    // Forgets the puzzle's entry and thumbnail; its progress stays.
-    forget: (hash) => list.queue(() => forgetEntry(hash)),
+    // Forgets the puzzle's entry, in either list, and its thumbnail; its progress stays.
+    forget: (hash) => list.queue(async () => {
+      await forgetEntry(hash)
+      await solvedList.drop(hash)
+    }),
 
     // Removes the puzzle's entry, thumbnail and solve progress (Penpa+'s own entry for it too), and resolves to the function that puts them back.
     async remove (hash) {

@@ -5,12 +5,13 @@
 
   const { el } = window.uiKit
   const { BOARD_ROWS, CHECKING_ROWS, SOLVE_PROGRESS_ROW, PROGRESS_ROWS, BOARD_OPTIONS, BRIGHTNESS_LABEL, settingSection, clearProgressRow, settingsFileRow, credits, contactLine } = window.settingRows
-  const { boardView, phoneRows, phoneSheet } = window
+  const { boardView, phoneNumbers, phoneRows, phoneSheet, vibration } = window
 
-  // A phone's Back would go through every saved copy in the browser's history.
-  const LEFT_OUT = 'auto_save_history'
-  // The coordinates' switch is in the menu, and phone-numbers.js draws them in one look.
-  const OPTIONS = ['innerGridOnly', 'letters', 'crop']
+  // A phone's Back would go through every saved copy in the browser's history, and Shade has no second colour on a phone.
+  const LEFT_OUT = ['auto_save_history', 'secondcolor']
+  const offered = (rows) => rows.filter(([name]) => !LEFT_OUT.includes(name))
+  // The numbers' switch is in the menu, and phone-numbers.js draws them in one look.
+  const NUMBER_OPTIONS = ['innerGridOnly', 'letters']
 
   const make = {
     toggle (label, onChange) {
@@ -25,21 +26,24 @@
     ask: (question) => () => phoneSheet.ask(question)
   }
 
-  function optionRows () {
+  function optionRows (names) {
     return BOARD_OPTIONS
-      .filter(({ name, under, squareOnly }) => OPTIONS.includes(name) && (!under || boardView.isWanted(under)) && (!squareOnly || engine.hasSquareCells()))
+      .filter(({ name, under, squareOnly }) => names.includes(name) && (!under || boardView.isWanted(under)) && (!squareOnly || engine.hasSquareCells()))
       .map(({ name, label }) => phoneRows.switchRow(label, boardView.isWanted(name), (isOn) => boardView.setWanted(name, isOn)))
   }
 
   function open () {
     const brightness = make.select(BRIGHTNESS_LABEL, boardView.BRIGHTNESS_CHOICES.map((percent) => [percent, `${percent}%`]), boardView.setBrightness)
     brightness.show(boardView.getBrightness())
-    const board = settingSection(BOARD_ROWS, make)
+    const board = settingSection(offered(BOARD_ROWS), make)
     const checking = settingSection(CHECKING_ROWS, make)
-    const progress = settingSection([SOLVE_PROGRESS_ROW, ...PROGRESS_ROWS.filter(([name]) => name !== LEFT_OUT)], make)
+    const progress = settingSection([SOLVE_PROGRESS_ROW, ...offered(PROGRESS_ROWS)], make)
     ;[board, checking, progress].forEach(({ refresh }) => refresh())
+    const numbers = optionRows(NUMBER_OPTIONS)
+    const vibrationRows = vibration.isOffered ? [phoneRows.choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : []
     const sections = [
-      ['Board', [...board.rows, brightness.node, ...optionRows()]],
+      ['Board', [...board.rows, brightness.node, ...optionRows(['crop']), ...vibrationRows]],
+      ...(numbers.length ? [[phoneNumbers.TITLE, numbers]] : []),
       ['Checking', checking.rows],
       ['Progress', [...progress.rows, clearProgressRow(make).row]],
       ['Settings file', [settingsFileRow(make).row]],

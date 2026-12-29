@@ -32,6 +32,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Settings store**: the one localStorage key that holds every setting of the fork's pages. A **setting** is a choice about the page, never **data** about a puzzle (progress, lists, drafts, placed pins, per-puzzle picks), which has keys of its own; the one exception is which **Saved puzzles** had their answer check ticked for them (Chris, 2026-12-23).
 - **Solve progress**: what a solving page keeps in this browser of a solve, with its undo and redo history. Penpa+'s page never reads it.
 - **Unsolved puzzles**: the list, on the **Paste page**, of the puzzles this browser holds **Solve progress** for and has not seen solved.
+- **Recent puzzles**: the **Phone page**'s list of the puzzles this browser holds **Solve progress** for, the **Unsolved puzzles** and the ones it has seen solved. In the menu, and on the page with no puzzle.
 - **Saved puzzles**: the Setter page's list of unfinished puzzles kept in this browser. The setter's counterpart of **Unsolved puzzles**.
 
 ## The solve page and the Setter page
@@ -92,7 +93,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none.
 - **Bar**: the **Phone page**'s five places at the bottom of the screen: Undo, Redo, Try, Tools and Menu.
 - **Keypad**: the twelve squares between the board and the **Bar**: digits or letters, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles.
-- **Pinned modes**: the first eight **Pins**, beside the **Keypad**. The tool in use is always among them. A second tap on the one in use opens its colours and styles, and holding one offers Unpin, or Pin.
+- **Pinned modes**: the first eight **Pins**, beside the **Keypad**. A name for the code: the page itself says tools. The tool in use is always among them. A second tap on the one in use opens its colours and styles, and holding one offers Unpin, or Pin.
 - **Tools page**: what the **Bar**'s Tools opens over the board: a search, the **Pins**, and every tool in its **Tool group**.
 - **Phone name**: a tool's one short name on the **Phone page**, the same everywhere there and no other tool's. The desktop pages show Penpa+'s name and the plain name instead.
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.

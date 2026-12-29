@@ -253,6 +253,10 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-message p { margin: 0; }
 .ph-message-link { padding: 0 20px 20px; }
 .ph-message-link > .ph-text { margin-left: -12px; }
+/* With no puzzle the message has all the room over the bar, and scrolls. */
+.ph-page:has(.ph-recent-section) .ph-board { max-height: calc(100cqh - var(--ph-bar-room)); overflow: hidden auto; grid-template-columns: minmax(0, 1fr); touch-action: auto; }
+.ph-recent-section { padding: 0 20px 20px; }
+.ph-recent-section:not(:has(.ui-puzzle-row, .ph-link-problem:not(:empty))) { display: none; }
 .ph-link-problem { margin: 4px 0 8px; color: var(--ph-trial-red); }
 .ph-link-problem:empty { display: none; }
 .ph-link-note { margin: 0; color: var(--ph-quiet); }
@@ -306,12 +310,15 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ui-rules-item-text { min-width: 0; }
 
 .ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
+/* The menu's rows are low enough that Restart, the last, is on the screen as it opens. */
+.ph-menu-group > .ph-row { box-sizing: border-box; min-height: 45px; }
+.ph-menu-group > fieldset.ph-row { padding: 0; }
 button.ph-row:disabled { opacity: .5; }
 .ph-row-icon { flex: none; width: 24px; height: 24px; margin-right: 14px; color: var(--ph-quiet); }
 .is-discard > .ph-row-icon { color: inherit; }
 .ph-row-icon svg { display: block; width: 24px; height: 24px; }
 .ph-row-time { font-variant-numeric: tabular-nums; color: var(--ph-quiet); }
-.ph-menu-group + .ph-menu-group { margin-top: 10px; }
+.ph-menu-group + .ph-menu-group { margin-top: 6px; }
 .ph-menu-group:first-child > :first-child { border-top: 0; }
 .ph-question { margin: 0 0 12px; }
 fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 0; }
@@ -346,6 +353,21 @@ fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 
 .ui-setting .ui-tag[hidden] { display: none; }
 .ui-form-problem { margin: 0 0 10px; color: var(--ph-trial-red); }
 .ui-settings-about p { margin: 0 0 10px; overflow-wrap: anywhere; }
+
+/* ui-kit.js makes these, for phone-recent.js. */
+.ui-puzzle-list { margin: 0; padding: 0; list-style: none; }
+.ui-puzzle-open {
+    display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--ph-line);
+    background: transparent; color: inherit; font: 17px/1.25 var(--ph-font); text-align: left;
+}
+.ui-puzzle-thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--ph-line); }
+.ui-puzzle-thumb img { max-width: 100%; max-height: 100%; }
+.ui-puzzle-thumb .ph-row-icon { margin: 0; color: var(--ph-accent); }
+.ui-puzzle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ui-puzzle-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-puzzle-author:empty { display: none; }
+:is(.ui-puzzle-author, .ui-puzzle-details, .ui-puzzle-time) { color: var(--ph-quiet); font-size: 15px; }
+.ui-puzzle-time { flex: none; max-width: 30%; text-align: right; }
 
 /* size-board.js makes these. */
 .ui-size-grid { display: grid; grid-template-columns: auto 104px auto; grid-template-rows: auto 104px auto; justify-content: center; place-items: center; gap: 10px; }

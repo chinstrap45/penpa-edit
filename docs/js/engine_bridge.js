@@ -1182,7 +1182,7 @@
   // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
   const PUZZLINK_CELL_SIZE = 38
   const NOT_A_LINK = 'That is not a puzzle link. Paste the whole link, from https:// to the end.'
-  const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
+  const DAMAGED_LINK = 'Part of this link is missing or damaged. Copy the whole link again.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
   // Reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
@@ -1878,6 +1878,7 @@
     },
 
     notALinkMessage: NOT_A_LINK,
+    damagedLinkMessage: DAMAGED_LINK,
 
     isPuzzlink (text) {
       return PUZZLINK_URL.test(text)

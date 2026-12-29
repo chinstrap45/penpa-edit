@@ -87,7 +87,7 @@ describe('the phone page build', () => {
     const loaded = [...read('phone.html').matchAll(/"\.\/(ui\/[^"]+)"/g)].map((match) => match[1])
     assert.deepEqual(loaded, [
       'ui/phone.css', 'ui/ui-kit.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/preset-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
-      'ui/board-touch.js', 'ui/rules-card.js', 'ui/puzzle-actions.js', 'ui/setting-rows.js', 'ui/size-board.js', 'ui/phone-back.js', 'ui/phone-sheet.js', 'ui/phone-rows.js', 'ui/phone-link.js', 'ui/phone-numbers.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/tool-pictures.js', 'ui/keypad.js', 'ui/mode-column.js',
+      'ui/board-touch.js', 'ui/rules-card.js', 'ui/puzzle-actions.js', 'ui/setting-rows.js', 'ui/size-board.js', 'ui/phone-back.js', 'ui/phone-sheet.js', 'ui/phone-rows.js', 'ui/phone-link.js', 'ui/phone-recent.js', 'ui/phone-numbers.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/tool-pictures.js', 'ui/keypad.js', 'ui/mode-column.js',
       'ui/preset-sheet.js', 'ui/tools-page.js', 'ui/trial.js', 'ui/phone-try.js',
       'ui/phone-solved.js', 'ui/phone-howto.js', 'ui/phone-settings.js', 'ui/phone-menu.js', 'ui/phone.js'
     ])
@@ -122,8 +122,9 @@ describe('the address and title each built page names', () => {
     assert.equal(solve.twitterTitle, solve.title)
   })
 
-  it('is phone.html\'s own URL, with the solve page\'s title and description, on the phone page', () => {
-    assert.deepEqual(head('phone.html'), { ...head('solve.html'), ogUrl: `${FORK}phone.html`, twitterUrl: `${FORK}phone.html` })
+  it('is phone.html\'s own URL and description, with the solve page\'s title, on the phone page', () => {
+    const description = 'Web application to solve Sudokus and Puzzles.'
+    assert.deepEqual(head('phone.html'), { ...head('solve.html'), ogUrl: `${FORK}phone.html`, twitterUrl: `${FORK}phone.html`, description, ogDescription: description, twitterDescription: description })
   })
 
   it('is edit.html\'s own URL, title and description on the Setter page, the title ending with the site name', () => {

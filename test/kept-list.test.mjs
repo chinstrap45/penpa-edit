@@ -9,6 +9,7 @@ const UNSOLVED_INDEX = 'chinstrap-unsolved-v1'
 const savedData = (id) => `${SAVED_INDEX}:${id}`
 const savedThumb = (id) => `${savedData(id)}:thumb`
 const unsolvedThumb = (hash) => `${UNSOLVED_INDEX}:${hash}:thumb`
+const SOLVED_INDEX = 'chinstrap-solved-list-v1'
 const progress = (hash) => `chinstrap-solve-progress-v1:${hash}`
 
 // An in-memory `localforage`. `broken(key)` makes a removal fail; `stuck(key)` leaves it unfinished, as a closed tab does.
@@ -35,13 +36,17 @@ function memoryStore (stored = {}) {
 function openPage (store, { openId } = {}) {
   let changes = 0
   const puzzle = { title: '', id: 'puzzle' }
+  const localStorage = memoryStorage()
+  let now = Date.now()
   const stacks = () => ({ command_undo: { __a: [] }, command_redo: { __a: [] }, command_replay: { __a: [] } })
   const session = memoryStorage(openId ? { 'chinstrap-edit-open-v1': openId } : {})
   const { sandbox } = loadScripts(['js/kept_list.js', 'js/progress_autosave.js', 'js/saved_puzzles.js'], {
     localforage: store,
-    localStorage: memoryStorage(),
+    localStorage,
     sessionStorage: session,
     crypto,
+    // Each save comes later than the one before.
+    Date: { now: () => ++now },
     structuredClone,
     BroadcastChannel: class { postMessage () {} },
     setTimeout,
@@ -61,7 +66,12 @@ function openPage (store, { openId } = {}) {
     Identity: { untitled: 'Untitled' },
     PuzzleCalls: { subscribe: () => {} },
     PenpaProgress: { canSaveProgress: async () => true, clearPuzzle: async () => {} },
-    engine: { getInfo: () => ({ title: puzzle.title, author: '' }), getOriginalPuzzleId: () => puzzle.id },
+    engine: {
+      getInfo: () => ({ title: puzzle.title, author: '' }),
+      getOriginalPuzzleId: () => puzzle.id,
+      getTimer: () => ({ seconds: 75 }),
+      getSizeChanges: () => ({ columns: 6, rows: 7 })
+    },
     pu: { canvas: { width: 100, height: 100 }, pu_q: stacks(), pu_a: stacks(), pu_q_col: stacks(), pu_a_col: stacks(), maketext: () => 'https://penpa.test/#m=edit&p=x' }
   })
   const saved = vm.runInContext('SavedPuzzles', sandbox)
@@ -85,7 +95,10 @@ function openPage (store, { openId } = {}) {
       puzzle.id = `id-${hash}`
       if (!store.items.has(progress(hash))) store.items.set(progress(hash), { link: hash, history: {} })
       await unsolved.keep(hash)
-    }
+    },
+    // As the engine marks a solve, and takes the mark back at a restart.
+    markSolved: (hash) => localStorage.setItem(`chinstrap-solved-v1-id-${hash}`, '1'),
+    unmarkSolved: (hash) => localStorage.removeItem(`chinstrap-solved-v1-id-${hash}`)
   }
 }
 
@@ -266,6 +279,46 @@ describe('Unsolved puzzles over the kept list', () => {
     const entry = { hash: 'penpaOld', data: '?a#b', title: 'Old one', author: 'Test Setter', changed: 5, puzzleId: 'idOld' }
     const store = memoryStore({ [UNSOLVED_INDEX]: [entry], [progress('penpaOld')]: 'm=solve&p=x' })
     assert.deepEqual(plain(await openPage(store).unsolved.list()), [entry])
+  })
+})
+
+describe('Recent puzzles', () => {
+  const recent = async (page) => plain(await page.unsolved.recent()).map(({ title, solved }) => [title, solved])
+  async function keepSolved (page, hash) {
+    page.markSolved(hash)
+    await page.keepUnsolved(hash)
+  }
+
+  it('are the unsolved and the solved, the last changed first, with the size and the time of each', async () => {
+    const page = openPage(memoryStore())
+    for (const act of [() => page.keepUnsolved('penpaA'), () => keepSolved(page, 'penpaB'), () => page.keepUnsolved('penpaC')]) {
+      await act()
+    }
+    assert.deepEqual(await recent(page), [['penpaC', false], ['penpaB', true], ['penpaA', false]])
+    const [{ size, seconds }] = await page.unsolved.recent()
+    assert.deepEqual([plain(size), seconds], [{ columns: 6, rows: 7 }, 75])
+  })
+
+  it('have a puzzle once, as it is now, when it is solved, restarted and solved again', async () => {
+    const page = openPage(memoryStore())
+    const seen = []
+    for (const act of [() => page.keepUnsolved('penpaA'), () => keepSolved(page, 'penpaA'), () => { page.unmarkSolved('penpaA'); return page.keepUnsolved('penpaA') }, () => keepSolved(page, 'penpaA')]) {
+      await act()
+      seen.push(...await recent(page))
+    }
+    assert.deepEqual(seen, [['penpaA', false], ['penpaA', true], ['penpaA', false], ['penpaA', true]])
+  })
+
+  it('leave the places of the unsolved list alone, and leave out one with no progress or whose progress was cleared', async () => {
+    const store = unsolvedFilled(100)
+    const page = openPage(store)
+    await keepSolved(page, 'penpaSolved')
+    assert.equal(store.items.get(UNSOLVED_INDEX).length, 100)
+    assert.equal((await recent(page)).length, 101)
+    await page.unsolved.forget('penpaSolved')
+    assert.deepEqual(rows(store, SOLVED_INDEX), [])
+    store.items.delete(progress('penpa100'))
+    assert.equal((await recent(page)).length, 99)
   })
 })
 

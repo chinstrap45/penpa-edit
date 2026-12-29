@@ -2,8 +2,8 @@
 // is the dear part, so a test asks what it can of the one it has.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, allowClipboard, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForTheme } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
 
@@ -69,11 +69,11 @@ describe('the sheets of the phone page\'s menu', () => {
     await addContrastHelpers(page)
     await openMenu(page)
     const names = (title) => sheet(page, title).locator('.ph-row-name').allInnerTexts()
-    // Safari has no `vibrate`, and the menu then offers no choice of it.
+    // Safari has no `vibrate`, and Settings then offers no choice of it.
     const vibration = inWebKitRun() ? [] : ['Vibration']
-    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', ...vibration, 'Row and column numbers', 'Open a puzzle link', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
+    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', 'Row and column numbers', 'Open a puzzle link', 'Recent puzzles', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
     const icons = sheet(page, 'Menu').locator('.ph-row > .ph-row-icon:first-child[aria-hidden="true"]')
-    assert.equal(await icons.count(), 11 + vibration.length)
+    assert.equal(await icons.count(), 12)
 
     async function check (title, where) {
       const box = await sheet(page, title).boundingBox()
@@ -97,7 +97,7 @@ describe('the sheets of the phone page\'s menu', () => {
         await check(title, `${title}, ${colorScheme}`)
         if (title === 'Settings') {
           assert.ok(await sheet(page, title).locator('.ph-sheet-body').evaluate((node) => node.scrollHeight > node.clientHeight), 'Settings scrolls')
-          assert.deepEqual(await names(title), ['Sudoku centre marks', 'Sudoku digits', 'Outline on text', 'Surface second colour', 'Custom colours', 'Board brightness in the dark theme', 'Crop a blank border',
+          assert.deepEqual(await names(title), ['Sudoku centre marks', 'Sudoku digits', 'Outline on text', 'Custom colours', 'Board brightness in the dark theme', 'Crop a blank border', ...vibration,
             'Conflict detection', 'Check pencil marks', 'Any colour matches a green line', 'Star battle dots', 'Save progress in this browser', 'Ask before leaving the page',
             'Clear this puzzle\'s saved progress', 'Export settings', 'Import settings'])
         }
@@ -118,11 +118,37 @@ describe('the sheets of the phone page\'s menu', () => {
     assert.deepEqual(await page.evaluate(() => { const { check_pencil_marks: pencil, conflict_detection: conflicts } = engine.getSettings(); return [pencil, conflicts] }), [true, 2])
     assert.equal(await inSettings('switch', 'Check pencil marks').isChecked(), true)
     assert.equal(await inSettings('combobox', 'Conflict detection').locator('option:checked').innerText(), 'Off for this puzzle')
-    assert.equal(await inSettings('switch', 'Number the inner grid only').isChecked(), true, 'the numbers\' own rows are there once they are on')
+    const numbers = sheet(page, 'Settings').getByRole('region', { name: 'Row and column numbers' })
+    assert.equal(await numbers.getByRole('switch', { name: 'Number the inner grid only' }).isChecked(), true, 'the numbers\' own rows are there once they are on, under the switch\'s name')
   })
 })
 
 describe('the phone page\'s menu', () => {
+  it('shows every row to Restart with no scrolling, each large enough for a finger', async (t) => {
+    const page = await open(t)
+    for (const height of PHONE_HEIGHTS) {
+      await page.setViewportSize({ width: 412, height })
+      await waitForBar(page, height)
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme })
+        await waitForTheme(page, colorScheme === 'dark')
+        await openMenu(page)
+        const seen = await sheet(page, 'Menu').evaluate((node) => {
+          const body = node.querySelector('.ph-sheet-body')
+          return {
+            scrolls: body.scrollHeight - body.clientHeight,
+            small: [...body.querySelectorAll('.ph-row')].filter((row) => row.getBoundingClientRect().height < 44).map((row) => row.textContent)
+          }
+        })
+        assert.deepEqual(seen, { scrolls: 0, small: [] }, `412x${height}, ${colorScheme}`)
+        const { y, height: tall } = await row(page, 'Menu', 'Restart').boundingBox()
+        assert.ok(y + tall <= height, `412x${height}: Restart ends at ${y + tall}`)
+        await back(page)
+        await settleTo(() => sheetCount(page), 0)
+      }
+    }
+  })
+
   it('pauses behind a cover and resumes, and Restart asks, then ends the picking and a Try begun on an empty board', async (t) => {
     const page = await open(t)
     const boardShown = () => page.getByRole('region', { name: 'Board', exact: true }).isVisible()
