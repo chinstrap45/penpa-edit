@@ -30,6 +30,7 @@
   const SIDE_COLUMN_MAX_PX = 640
   const REMEASURE_SHARE = 0.2
   const RESIZE_SETTLE_MS = 200
+  const RECENT_SHOWING_KEY = 'chinstrap-recent-showing-v1'
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 960 }
   const TEXT_SCALE_MAX = 2.25
@@ -263,14 +264,14 @@
     const fit = { mouseCardHeight: null, modeCardHeight: null, pinsCardWidthUncut: null }
 
     const isShown = (id) => !cards[id].node.hidden
-    // Recent's history lasts the visit, so an empty Recent not closed still holds its column, or a reload would give its width to the Board.
-    const holdsColumn = (id) => isShown(id) || (emptyCards.has(id) && !isCardClosed(id))
-    const hasCard = (side) => order[side].some(holdsColumn)
+    // Recent's history lasts the visit, so a reload empties a Recent that was showing: it still holds its column, or the Board would take it.
+    const holdsColumn = (id) => isShown(id) || (id === 'recent' && !isCardClosed(id) && sessionStorage.getItem(RECENT_SHOWING_KEY) !== null)
+    const holdsAny = (side) => order[side].some(holdsColumn)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
     // Rules with no rules has nothing to fold, whatever the saved fold, which is every puzzle's.
     const isFolded = (id) => folded.has(id) || Boolean(cards[id].isBare)
-    const isSideShown = (side) => hasCard(side) || Boolean(corners[side])
-    const hasNoOpenCard = (side) => isSideShown(side) && !order[side].some((id) => holdsColumn(id) && !isFolded(id))
+    const isSideShown = (side) => holdsAny(side) || Boolean(corners[side])
+    const isNarrowSide = (side) => isSideShown(side) && !order[side].some((id) => holdsColumn(id) && !isFolded(id))
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, root.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
     const boardMinPx = () => Math.round(BOARD_CARD_MIN_WIDTH_PX * textScale())
     // The kept width can be from a smaller text scale.
@@ -337,8 +338,8 @@
     }
     // The width of a side with no open card: its title bars', or its controls' alone.
     function foldedWidth (side) {
-      const shown = order[side].filter(holdsColumn)
-      return Math.ceil(Math.max(cornerWidth(side), ...(shown.length ? [FOLDED_COLUMN_WIDTH_PX * textScale()] : []), ...shown.map((id) => titleBarWidth(id, side))))
+      const holding = order[side].filter(holdsColumn)
+      return Math.ceil(Math.max(cornerWidth(side), ...(holding.length ? [FOLDED_COLUMN_WIDTH_PX * textScale()] : []), ...holding.map((id) => titleBarWidth(id, side))))
     }
 
     function leastWidth (side, width) {
@@ -352,12 +353,12 @@
     // short (desk.css), and nothing narrowed is saved.
     function widthsToDraw () {
       const shown = SIDES.filter(isSideShown)
-      const drawn = Object.fromEntries(SIDES.map((side) => [side, hasNoOpenCard(side) ? foldedWidth(side) : Math.max(widthOf(side), sideMinPx(side))]))
+      const drawn = Object.fromEntries(SIDES.map((side) => [side, isNarrowSide(side) ? foldedWidth(side) : Math.max(widthOf(side), sideMinPx(side))]))
       let short = shown.reduce((sum, side) => sum + drawn[side], boardWidth()) - roomBeside(shown.length)
       if (short > 0) {
         short -= blankBesideGrid()
       }
-      for (const side of shown.filter((key) => !hasNoOpenCard(key)).sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
+      for (const side of shown.filter((key) => !isNarrowSide(key)).sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
         if (short <= 0) {
           break
         }
@@ -368,7 +369,7 @@
       return drawn
     }
     const boardBeside = (drawn) => Math.max(boardMinPx(), Math.floor(SIDES
-      .reduce((room, side) => room - (hasCard(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
+      .reduce((room, side) => room - (holdsAny(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
 
     // Its room comes out of the left column alone, so the Board stays as it is.
     function showFooter () {
@@ -387,7 +388,7 @@
       drawnWidths = widthsToDraw()
       Object.entries(drawnWidths).forEach(([side, width]) => {
         sides[side].style.width = `${width}px`
-        sides[side].style.minWidth = `${hasNoOpenCard(side) ? width : sideMinPx(side)}px`
+        sides[side].style.minWidth = `${isNarrowSide(side) ? width : sideMinPx(side)}px`
       })
       showFooter()
       // Finding the grid's width fits the board in another card, which a card left at its size would not undo.
@@ -426,7 +427,7 @@
     // A folded column's width is not the solver's to set: its bar keeps the gap and takes no pointer or key.
     const showSides = () => Object.entries(columnBars).forEach(([side, bar]) => {
       sides[side].hidden = bar.hidden = !isSideShown(side)
-      bar.classList.toggle('is-still', hasNoOpenCard(side))
+      bar.classList.toggle('is-still', isNarrowSide(side))
     })
     const describeColumnBars = () => Object.entries(columnBars).filter(([, bar]) => !bar.hidden && !bar.matches('.is-still'))
       .forEach(([side, bar]) => describeBar(bar, sideMinPx(side), roomFor(side), columns[side].offsetWidth))
@@ -434,7 +435,7 @@
     function grabColumnBar (side) {
       const least = sideMinPx(side)
       // A folded column is drawn narrow, and the Board's width is kept beside the width it unfolds to.
-      const drawn = Object.fromEntries(SIDES.map((key) => [key, hasNoOpenCard(key) ? widthOf(key) : drawnWidths[key]]))
+      const drawn = Object.fromEntries(SIDES.map((key) => [key, isNarrowSide(key) ? widthOf(key) : drawnWidths[key]]))
       const from = drawn[side]
       const most = Math.max(from, roomFor(side))
       const widens = side === 'left' ? 1 : -1
@@ -567,7 +568,7 @@
       return node.offsetWidth - node.clientWidth + node.clientHeight - head.offsetHeight
     }
 
-    const bareSides = () => SIDES.filter((side) => isSideShown(side) && !hasCard(side))
+    const bareSides = () => SIDES.filter((side) => isSideShown(side) && !holdsAny(side))
     // The corners' buttons draw themselves only after the desk's first layout, and take no width until then.
     let cornersDrawn = false
 
@@ -577,18 +578,18 @@
     function measureWidths () {
       // A side with no card keeps its controls' width.
       const width = bareSides().reduce((left, side) => left - foldedWidth(side) - DESK_MARGIN_PX, desk.clientWidth)
-      const shown = SIDES.filter(hasCard)
+      const shown = SIDES.filter(holdsAny)
       const room = width - (2 + shown.length) * DESK_MARGIN_PX - squareBoardWidth()
-      const [leftMin, rightMin] = SIDES.map((side) => (hasCard(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), cornerWidth(side)) : 0))
+      const [leftMin, rightMin] = SIDES.map((side) => (holdsAny(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), cornerWidth(side)) : 0))
       const rightWanted = Math.round(rightWantedPx() * textScale())
       const uncut = clamp(fit.pinsCardWidthUncut(), rightWanted, Math.max(rightWanted, SIDE_COLUMN_MAX_PX))
-      const right = hasCard('right') ? clamp(room - leftMin, rightMin, Math.max(rightMin, uncut)) : 0
+      const right = holdsAny('right') ? clamp(room - leftMin, rightMin, Math.max(rightMin, uncut)) : 0
       const left = clamp(room - right, leftMin, Math.max(leftMin, SIDE_COLUMN_MAX_PX))
       return { left: Math.floor(left), right: Math.floor(right) }
     }
 
     function measureUnsaved () {
-      const unsaved = SIDES.filter((side) => widths[side] === undefined && hasCard(side))
+      const unsaved = SIDES.filter((side) => widths[side] === undefined && holdsAny(side))
       if (!unsaved.length || (!cornersDrawn && bareSides().length)) {
         return
       }
@@ -694,8 +695,10 @@
       }
       if (empty) {
         emptyCards.add('recent')
+        sessionStorage.removeItem(RECENT_SHOWING_KEY)
       } else {
         emptyCards.delete('recent')
+        sessionStorage.setItem(RECENT_SHOWING_KEY, '1')
       }
       showOrHide(cards.recent, 'recent', emptyCards)
       layout()
@@ -748,7 +751,7 @@
       const below = others[index] ?? null
       const lineY = below ? boxOf(below).top - CARD_GAP_PX / 2 : above ? boxOf(above).bottom + CARD_GAP_PX / 2 : area.top
       // A column that is not on the desk has no cards to put a line between, so the room it would take is shaded under it.
-      const room = hasCard(side) ? 0 : area.bottom - area.top
+      const room = holdsAny(side) ? 0 : area.bottom - area.top
       return { side, above, below, line: { left: area.left, top: lineY, width: area.width, room } }
     }
 
