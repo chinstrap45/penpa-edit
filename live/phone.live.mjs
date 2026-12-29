@@ -397,7 +397,7 @@ describe('the phone page from a keyboard', () => {
   // What has the focus: a button's name, or `body`.
   const focused = (page) => page.evaluate(() => {
     const { ariaLabel, textContent, tagName } = document.activeElement
-    return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).split(', ')[0]
+    return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).replace(/, (tap for|\d+ cells?) .*/, '')
   })
   const tabTo = async (page, name) => {
     for (let i = 0; i < 40 && await focused(page) !== name; i++) await page.keyboard.press('Tab')

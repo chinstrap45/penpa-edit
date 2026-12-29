@@ -155,7 +155,7 @@ describe('the check beside the keys', () => {
   const covered = (page) => page.locator('.ph-key, .ph-mode').evaluateAll((nodes) => nodes.filter((node) => {
     const { left, right, top, bottom } = node.getBoundingClientRect()
     return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('.ph-check')
-  }).map((node) => (node.ariaLabel ?? node.textContent).split(', ')[0]))
+  }).map((node) => (node.ariaLabel ?? node.textContent).split(', tap for ')[0]))
   const boardNow = (page) => page.evaluate(() => [engine.getState().cellSize, engine.getCanvasBox()])
 
   // The pins, what is on the keypad and what the check may lie over: the last place of the modes, or among the letters the key back to the digits.
