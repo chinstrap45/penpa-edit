@@ -81,6 +81,20 @@ describe('a trial and the board\'s size', () => {
     })
   }
 
+  it('has no strip where only the line on holding a cell has the room for it', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), STRIP_BOARD), { hasHoldHint: true })
+    await shade(page)
+    const keysHeight = () => page.locator('.ph-keys').evaluate((node) => node.clientHeight)
+    // Seven px more than the keys at their least and the strip: half the line's room.
+    const height = 768 - await keysHeight() + 216 + 52 + 7
+    await page.setViewportSize({ width: 412, height })
+    await waitForBar(page, height)
+    await settleTo(keysHeight, 275)
+    await tapTry(page)
+    assert.equal(await isInBar(page), true)
+    assert.equal(await strip(page).isVisible(), false)
+  })
+
   it('gives the strip\'s room to the note that progress is not saved, and keeps the trial behind Try', async (t) => {
     const page = await open(t, STRIP_BOARD)
     await tapTry(page)

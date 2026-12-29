@@ -1,10 +1,11 @@
-// A polygon left unfinished does not break the next tool change: its click keeps `drawing` on until a closing click,
-// and the Wall tool read that flag with no point behind `last`. Every route (pin key, Tab, Mode card, Recent) ends in
+// A polygon left unfinished does not break the next tool change, nor the board after a Restart: its click keeps `drawing` on until a closing click,
+// and the Wall tool read that flag with no point behind `last`. Every route to another tool (pin key, Tab, Mode card, Recent) ends in
 // `engine.setTool`, so the tests call it; the pin key's own path is the fuzz replay in the ticket.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
 import { pointPixel } from './replay.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -68,6 +69,24 @@ describe('switching tools in the middle of a polygon', () => {
       await setTool(page, { mode: 'special', submode: 'polygon' })
       assert.deepEqual(await polygons(page), [corners])
       assert.equal(await isOpen(page), true, 'a click now extends it')
+    } finally {
+      await context.close()
+    }
+  })
+})
+
+describe('Restart in the middle of a polygon', () => {
+  it('ends it, so the next click starts one', async () => {
+    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    try {
+      await openPolygon(page)
+      // The engine's own call: under the desktop page's question the mouse has left the board, which ends a polygon too.
+      await page.evaluate(() => engine.restart())
+      await settleTo(() => polygons(page), [])
+      const [first, second] = [await pointPixel(page, CORNERS[0]), await pointPixel(page, CORNERS[1])]
+      await page.mouse.click(first.x, first.y)
+      await page.mouse.click(second.x, second.y)
+      assert.deepEqual(await polygons(page), [[CORNERS[0], CORNERS[1], CORNERS[1]]])
     } finally {
       await context.close()
     }
