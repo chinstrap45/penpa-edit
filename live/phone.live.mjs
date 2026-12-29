@@ -5,7 +5,7 @@ import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -136,13 +136,13 @@ describe('the board on the phone page', () => {
     })
   }
 
-  it('keeps every grid point whole, clear of the screen\'s edge and of the hint over the keys', async (t) => {
+  it('keeps every grid point whole, clear of the screen\'s edge and of the keys', async (t) => {
     const page = await open(t, await boardLink(browser(), { size: 5, points: true }))
     await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
     await afterChange(page)
     const { drawn, cell, grid } = await page.evaluate(fitInPage)
     const reach = await page.evaluate(() => engine.getPointReach())
-    const hint = await page.locator('.ph-hint').boundingBox()
+    const keys = await page.getByRole('region', { name: 'Keys' }).boundingBox()
     assert.ok(reach > 0 && reach < cell / 22, `a point of ${reach} px on ${cell} px cells`)
     // Down a diagonal from an inner point, clear of the grid's lines: ink inside the reach and none past it.
     const inkAt = (distance) => page.evaluate(([x, y]) => {
@@ -154,7 +154,7 @@ describe('the board on the phone page', () => {
     }, [grid.left + cell / 2 + distance * Math.SQRT1_2, grid.top + cell / 2 + distance * Math.SQRT1_2])
     assert.deepEqual([await inkAt(reach * 0.75), await inkAt(reach * 1.3)], [true, false], 'the point is painted as large as its reach')
     await assert.rejects(page.evaluate(() => engine.setPointScale(0)), /setPointScale/)
-    const air = [grid.left - drawn.left, grid.top - drawn.top, drawn.right - grid.right, Math.min(drawn.bottom, hint.y) - grid.bottom].map((side) => side - cell / 2 - reach)
+    const air = [grid.left - drawn.left, grid.top - drawn.top, drawn.right - grid.right, Math.min(drawn.bottom, keys.y) - grid.bottom].map((side) => side - cell / 2 - reach)
     assert.ok(Math.min(...air) >= 4, `room round the outer points: ${air}`)
   })
 
@@ -327,6 +327,155 @@ describe('progress on the phone page', () => {
     await tapCell(page, 1, 1)
     await page.getByRole('alert').getByText('Your progress is not being saved in this browser.').waitFor()
     assert.equal(await page.getByRole('alert').count(), 1)
+  })
+})
+
+describe('what the phone page says of its storage', () => {
+  const PINS = 'Your pinned modes are not being saved in this browser.'
+  const PROGRESS = 'Your progress is not being saved in this browser.'
+  const UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
+  const KEEP_OPEN = 'Keep the page open until you finish.'
+  const said = (page) => page.getByRole('alert').innerText().then((text) => text.trim())
+
+  // Each its own way round: whichever fails first, the other is told too.
+  const failPins = (page) => page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') }
+    window.pinList.list.toggle({ mode: 'wall', submode: null, style: null })
+  })
+  const failProgress = async (page) => {
+    await page.evaluate(() => { localforage.setItem = async () => { throw new DOMException('stubbed', 'QuotaExceededError') } })
+    await tapCell(page, 0, 0)
+    await tapCell(page, 1, 1)
+  }
+  const ORDERS = { 'the pins, then the progress': [[failPins, PINS], [failProgress, PROGRESS]], 'the progress, then the pins': [[failProgress, PROGRESS], [failPins, PINS]] }
+  for (const [order, steps] of Object.entries(ORDERS)) {
+    it(`tells both failures, each once: ${order}`, async (t) => {
+      const page = await open(t, await boardLink(browser(), { size: 10, rows: 20 }))
+      await addContrastHelpers(page)
+      await shade(page)
+      const texts = []
+      for (const [fail, text] of [...steps, ...steps]) {
+        await fail(page)
+        if (!texts.includes(text)) texts.push(text)
+        await settleTo(() => said(page), [...texts, KEEP_OPEN].join(' '))
+      }
+      assert.equal(await page.getByRole('alert').count(), 1)
+      for (const width of [412, 360]) {
+        for (const height of PHONE_HEIGHTS) {
+          await page.setViewportSize({ width, height })
+          await waitForBar(page, height)
+          await afterChange(page)
+          const layout = await page.evaluate(layoutInPage)
+          const note = await page.getByRole('alert').boundingBox()
+          assert.ok(note.y >= layout.top && note.y + note.height <= Math.min(...layout.keys.map(({ top }) => top)), `${width}x${height}: ${JSON.stringify(note)} is whole, between the board and the keys`)
+          assert.equal(await page.getByRole('alert').evaluate((node) => node.scrollHeight <= node.clientHeight), true)
+        }
+      }
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme })
+        const ratio = await textRatio(page.getByRole('alert').locator('span').first())
+        assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
+      }
+    })
+  }
+
+  it('tells that the saved progress could not be read, with what is not saved', async (t) => {
+    const page = await open(t, await boardLink(browser(), { size: 9 }), {
+      setup: async (context) => {
+        await context.addInitScript(() => {
+          IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') }
+          IDBObjectStore.prototype.get = () => { throw new DOMException('unreadable', 'UnknownError') }
+        })
+      }
+    })
+    await settleTo(() => said(page), [UNREAD, PROGRESS, KEEP_OPEN].join(' '))
+  })
+})
+
+describe('the phone page from a keyboard', () => {
+  // What has the focus: a button's name, or `body`.
+  const focused = (page) => page.evaluate(() => {
+    const { ariaLabel, textContent, tagName } = document.activeElement
+    return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).split(', ')[0]
+  })
+  const tabTo = async (page, name) => {
+    for (let i = 0; i < 40 && await focused(page) !== name; i++) await page.keyboard.press('Tab')
+    assert.equal(await focused(page), name)
+  }
+  const openKeys = (t) => openModes(t, browser(), ['Digits', 'Corner', 'Shade'])
+  const entered = async (page) => Object.values(JSON.parse(await readSolverDigits(page))).map(([text]) => text)
+
+  it('has Tab go through the keys, the modes and the bar, and back with Shift, with each outlined', async (t) => {
+    const page = await openKeys(t)
+    const ALL = [...'123456789', 'Letters', '0', 'Erase', 'Digits', 'Corner', 'Shade', 'Try', 'Tools', 'Menu']
+    const visited = []
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      for (let i = 0; i < ALL.length; i++) {
+        await page.keyboard.press('Tab')
+        visited.push(await focused(page))
+        // The outline is told from what it is drawn on.
+        const { outline, ground } = await page.evaluate(() => {
+          const node = document.activeElement
+          const { outlineStyle, outlineColor, backgroundColor } = getComputedStyle(node)
+          const over = node.closest('.ph-bar') ? getComputedStyle(node.closest('.ph-bar')).backgroundColor : backgroundColor
+          return { outline: outlineStyle === 'solid' && outlineColor, ground: over }
+        })
+        assert.ok(outline && outline !== ground, `${visited.at(-1)}: ${outline} on ${ground}`)
+      }
+      assert.deepEqual(visited.splice(0), ALL)
+      await page.evaluate(() => document.activeElement.blur())
+      await page.mouse.click(1, 1)
+    }
+    await tabTo(page, 'Menu')
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await focused(page), 'Tools')
+  })
+
+  for (const press of ['Enter', 'Space']) {
+    it(`has ${press} press the button in focus: the bar, a mode, a key and the check, and nothing else`, async (t) => {
+      const page = await openKeys(t)
+      await tapCell(page, 1, 1)
+      await tabTo(page, '5')
+      await page.keyboard.press(press)
+      await settleTo(() => entered(page), ['5'])
+      await tabTo(page, 'Corner')
+      await page.keyboard.press(press)
+      await settleTo(() => page.evaluate(() => engine.getTool().submode), '2')
+      assert.deepEqual(await entered(page), ['5'])
+      await tabTo(page, 'Menu')
+      await page.keyboard.press(press)
+      await sheet(page, 'Menu').waitFor()
+      await page.keyboard.press('Escape')
+      await settleTo(() => sheetCount(page), 0)
+      const { x, y } = await centreOfCell(page, 2, 2)
+      await page.evaluate((at) => {
+        engine.startPicking(at)
+        engine.releaseBoard(at)
+      }, { x, y })
+      await pickingCheck(page).waitFor()
+      await tabTo(page, 'Done')
+      assert.equal(await isPicking(page), true, 'Tab ends no picking')
+      await page.keyboard.press(press)
+      await settleTo(() => isPicking(page), false)
+    })
+  }
+
+  it('sends digits, letters and arrows to the board while a button has the focus', async (t) => {
+    const page = await openKeys(t)
+    await tapCell(page, 1, 1)
+    await tabTo(page, 'Tools')
+    await page.keyboard.press('7')
+    await settleTo(() => entered(page), ['7'])
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('8')
+    await settleTo(() => entered(page), ['7', '8'])
+    await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('k')
+    await settleTo(async () => (await entered(page)).sort(), ['7', '8', 'k'])
+    assert.equal(await focused(page), 'Tools')
   })
 })
 

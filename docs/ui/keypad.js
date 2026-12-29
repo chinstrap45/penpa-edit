@@ -29,8 +29,8 @@
   const isColours = ({ kind, entries }) => kind === 'colour' || (kind === 'styles' && entries.every(({ swatch }) => swatch))
   const wordOf = (group) => (isColours(group) ? 'colour' : group.heading.toLowerCase())
 
-  // `onTurn` is called when the choices open or close.
-  function createKeypad (tools, onTurn) {
+  // `onTurn` is called when the choices open or close, and `onText` with what a key has entered.
+  function createKeypad (tools, onTurn, onText) {
     const node = el('div', { class: 'ph-pad', role: 'group', 'aria-label': 'Keypad' })
     let tool = null
     let hasLetters = false
@@ -62,7 +62,11 @@
     }
 
     const eraseKey = () => squareKey(ERASE_ICON, () => engine.clearCells(), { label: 'Erase', look: 'is-soft' })
-    const textKey = (text) => squareKey(text, () => engine.enterText(text))
+    const textKey = (text) => squareKey(text, () => {
+      if (engine.enterText(text)) {
+        onText(text)
+      }
+    })
 
     function swapKey (text, label) {
       return squareKey(text, () => {

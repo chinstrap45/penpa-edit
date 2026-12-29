@@ -27,7 +27,7 @@
     keys.append(strip)
 
     const px = (name) => parseFloat(getComputedStyle(page).getPropertyValue(name))
-    const hasRoom = () => keys.clientHeight - px('--ph-note') >= px('--ph-keys-min') + px('--ph-trial-strip')
+    const hasRoom = () => keys.clientHeight - px('--ph-note') - px('--ph-hint') >= px('--ph-keys-min') + px('--ph-trial-strip')
     const isInBar = () => page.classList.contains('is-trial-in-bar')
     const title = () => `Trial ${run.depth}`
 

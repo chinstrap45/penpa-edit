@@ -105,8 +105,6 @@
         depth = { top: 0, left: 0 }
         const spare = room.clientHeight - box.offsetHeight
         const down = clamp(spare + MARGIN_CUT_PX, 0, WANTED_ABOVE_PX - margin)
-        // The blank edge under the grid is then used up.
-        board.classList.toggle('is-tight', down > spare)
         const beside = (room.clientWidth - box.offsetWidth) / 2
         // A board as wide as the screen leaves two digits too little room at their full size.
         shrink = Math.min(1, (2 * beside + margin + MARGIN_CUT_PX - TO_GRID_PX - 1) / wide)

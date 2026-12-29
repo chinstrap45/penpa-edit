@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, PHONE_HEIGHTS, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, cellSize, centreOfCell, openPhone, overlaps, pinch, place, shade, sheet, switchNumbers, touchOf, useTool, waitForBar } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, openPhone, overlaps, pinch, place, shade, sheet, switchNumbers, tapCell, touchOf, useTool, waitForBar } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
 
 const browser = useBrowser()
-async function open (t, fields) {
-  const page = await openPhone(t, browser(), await boardLink(browser(), fields))
+async function open (t, fields, options) {
+  const page = await openPhone(t, browser(), await boardLink(browser(), fields), options)
   return { page, touch: await touchOf(page) }
 }
 
@@ -292,9 +292,10 @@ describe('the numbers beside the rest of the phone page', () => {
   }
 
   it('leave the hint on holding a cell clear of the grid and the keys under a board as high as its room', async (t) => {
-    const { page } = await open(t, { size: 10, rows: 20 })
+    const { page } = await open(t, { size: 10, rows: 20 }, { hasHoldHint: true })
     await useTool(page, 'Digits')
     await switchNumbers(page)
+    await tapCell(page, 0, 0)
     const hint = await page.getByText('Hold a cell to pick more than one').boundingBox()
     const { all, cell } = await page.evaluate(numbersInPage)
     const keys = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.ph-key')].map((node) => node.getBoundingClientRect().top)))

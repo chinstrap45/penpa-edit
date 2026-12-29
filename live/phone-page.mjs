@@ -73,7 +73,7 @@ export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
   return { x: columns[c], y: rows[r] }
 }, [row, column])
 
-// The check over the grid that ends picking.
+// The check beside the keys that ends picking.
 export const pickingCheck = (page) => page.getByRole('button', { name: /^Done, \d+ cells? picked$/ })
 export const isPicking = (page) => pickingCheck(page).isVisible()
 

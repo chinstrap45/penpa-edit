@@ -57,12 +57,39 @@
     place('redo').disabled = !canRedo || isBoardHidden()
   }
 
-  function sayNotSaved (what) {
-    if (part('note') === null) {
-      part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, [`${what} being saved in this browser. Keep the page open until you finish.`]))
-      // The note takes room the strip of a Try may have.
-      tryPlace?.render()
+  // The board gives the note its room, so the keys keep theirs.
+  function fitNote () {
+    part('page').style.setProperty('--ph-note', `${part('note').offsetHeight}px`)
+    // The note takes room the strip of a Try may have.
+    tryPlace?.render()
+  }
+
+  const KEEP_OPEN = 'Keep the page open until you finish.'
+  const told = new Set()
+  // Each once, in one note over the keys. What to do about them stands last.
+  function tell (text) {
+    if (told.has(text)) {
+      return
     }
+    told.add(text)
+    let note = part('note')
+    if (note === null) {
+      note = el('p', { class: 'ph-note', role: 'alert', 'aria-atomic': 'false' })
+      part('keys').prepend(note)
+      new ResizeObserver(fitNote).observe(note)
+    }
+    const line = el('span', {}, [`${text} `])
+    if (told.has(KEEP_OPEN) && text !== KEEP_OPEN) {
+      note.lastElementChild.before(line)
+    } else {
+      note.append(line)
+    }
+    fitNote()
+  }
+
+  function sayNotSaved (what) {
+    tell(`${what} being saved in this browser.`)
+    tell(KEEP_OPEN)
   }
 
   function mountTools (tools, pins) {
@@ -107,15 +134,17 @@
   }
 
   function mountKeys (tools, pins) {
-    const keypad = createKeypad(tools, () => modes.draw())
+    const keypad = createKeypad(tools, () => modes.draw(), cellPicking.countDigit)
     const modes = createModeColumn(tools, pins, keypad)
-    part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
+    const play = el('div', { class: 'ph-play' }, [keypad.node, modes.node])
+    part('keys').append(play)
     engine.on('change', () => {
       keypad.draw()
       modes.draw()
     })
     keypad.draw()
     modes.draw()
+    cellPicking.mount(play)
   }
 
   function mountTouch (board, shownCells) {
@@ -152,6 +181,9 @@
     engine.on('timer', draw)
     draw()
   }
+
+  // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
+  const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && target.closest?.('button, input') !== null)
 
   function restart () {
     // The history is empty then, so a Try begun with nothing entered would still be on.
@@ -203,11 +235,13 @@
     engine.on('change', renderBar)
     engine.on('timer', renderBar)
     renderBar()
-    cellPicking.mount(board, part('keys'), numbers.shownCells)
     vibration.watchTaps(board)
+    if (engine.progressUnread) {
+      tell(window.puzzleActions.PROGRESS_UNREAD)
+    }
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() ? 'browser' : cellPicking.onKey(e))
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e) ? 'browser' : cellPicking.onKey(e))
     openRulesOnce()
   }
 

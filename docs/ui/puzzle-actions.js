@@ -12,6 +12,8 @@
     confirm: 'Restart puzzle'
   }
 
+  const PROGRESS_UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
+
   // The link carries the solver's entries, since upstream's site cannot read this one's progress. The save still finishes before the page
   // is left: saving on unload alone loses the race with the navigation. upstreamAddress marks the link so the Redirect script leaves it.
   const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getCloneLink()) }
@@ -35,5 +37,5 @@
 
   const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
 
-  window.puzzleActions = { RESTART_QUESTION, NOT_SAVED_QUESTION, openInPenpa, copyReplayLink }
+  window.puzzleActions = { RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, openInPenpa, copyReplayLink }
 })()
