@@ -485,16 +485,16 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(skippedText, ONE_SKIPPED, 'only the digit off the given is counted')
   })
 
+  // Found and measured in one evaluate: the page replaces the outlines, and a node off the page measures 0,0.
+  const outlineBoxes = () => page.evaluate(() => [...document.querySelectorAll('.ui-mark-outline')].map((node) => node.getBoundingClientRect().toJSON()))
+
   // Each outline's centre against the centre of the mark it should be on.
   async function outlinesAgainst (marks) {
     const want = []
     for (const mark of marks) {
       want.push(await mark())
     }
-    const got = await page.locator('.ui-mark-outline').evaluateAll((nodes) => nodes.map((node) => {
-      const { left, top, width, height } = node.getBoundingClientRect()
-      return { x: left + width / 2, y: top + height / 2 }
-    }))
+    const got = (await outlineBoxes()).map(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))
     const rounded = (places) => places.map(({ x, y }) => `${Math.round(x / 3)},${Math.round(y / 3)}`).sort()
     const near = got.length === want.length && want.every((at) => got.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < 2))
     return near || { got: rounded(got), want: rounded(want) }
@@ -520,9 +520,8 @@ describe('the Setter page\'s Answer check card', () => {
     await showButton().click()
     await settleTo(() => outlinesAgainst(marks), true)
     const [{ cellSize: cell }] = await placePixels(page, [{ cell: 0 }])
-    const sizes = await page.locator('.ui-mark-outline').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect())
-      .map(({ width, height }) => [width, height]))
-    assert.equal(sizes.filter(([width, height]) => Math.min(width, height) < cell / 2).length, 2, 'the line and the edge are outlined thin')
+    const sizes = await outlineBoxes()
+    assert.equal(sizes.filter(({ width, height }) => Math.min(width, height) < cell / 2).length, 2, 'the line and the edge are outlined thin')
     const boardBody = page.locator('.ui-card-board .ui-body')
     const zoomIn = page.getByRole('button', { name: 'Zoom in' })
     const overflows = () => boardBody.evaluate((node) => node.scrollWidth > node.clientWidth + 40 && node.scrollHeight > node.clientHeight + 40)

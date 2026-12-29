@@ -350,7 +350,8 @@ describe('the Setter page\'s Background image at another cell size', () => {
   it('writes Penpa+\'s own cell size for a grid made on the page', async () => {
     // newGrid reloads the page: `load` is listened for before the call, and `pu` is made only after `load`.
     const reloaded = first.page.waitForEvent('load')
-    await first.page.evaluate(() => engine.newGrid('square', { columns: 5, rows: 5 }))
+    // Not returned: the reload would destroy an evaluate still waiting on it.
+    await first.page.evaluate(() => { engine.newGrid('square', { columns: 5, rows: 5 }) })
     await reloaded
     await settleTo(() => first.page.evaluate(() => typeof pu !== 'undefined' && pu.link_size), PENPA_NORMAL_CELL_SIZE)
     const link = await first.page.evaluate(() => engine.getLinks().edit)

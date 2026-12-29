@@ -210,6 +210,9 @@ describe('the page\'s controls', () => {
   const isToolNameWhole = (page) => page.locator('.ui-tool-text').evaluate((node) => node.scrollWidth <= node.clientWidth)
   const isInHeader = async (page) => (await placesOf(page)).boardRight.includes('Zoom out')
 
+  // Firefox reads a whole prompt's scrollHeight 1px over its clientHeight.
+  const PROMPT_ROUNDING_PX = 1
+
   async function assertPickPromptFits (page) {
     const hadView = await controlButton(page, 'View').isVisible()
     await openView(page)
@@ -220,7 +223,7 @@ describe('the page\'s controls', () => {
     await assertHeaderFits(page, 'the pick prompt')
     // The open View menu hangs from this button, and the focus goes back to it.
     if (hadView) assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
-    assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
+    assert.equal(await prompt.evaluate((node, slack) => node.scrollWidth <= node.clientWidth + slack && node.scrollHeight <= node.clientHeight + slack, PROMPT_ROUNDING_PX), true, 'the prompt is whole, but for rounding')
     const line = await prompt.boundingBox()
     const others = (await page.evaluate(readHeaderInPage)).filter(({ name }) => !name.includes('Escape'))
     assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')

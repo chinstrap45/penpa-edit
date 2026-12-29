@@ -19,8 +19,11 @@ const openBoard = async (columns, options = {}) => {
 
 const labelAt = async (page, percent) => Math.min(64, await page.evaluate(() => engine.getGridArea().cellWidth) * percent / 200)
 
+// Firefox rounds a computed font size (46.8px reads 46.8125px); one step of the size slider changes it by far more.
+const ROUNDING_PX = 0.05
+
 async function assertRatio (page, percent, message) {
-  await settleTo(async () => Math.abs((await readLook(page)).fontSize - await labelAt(page, percent)) < 0.01, true, `${message}: the label's size`)
+  await settleTo(async () => Math.abs((await readLook(page)).fontSize - await labelAt(page, percent)) < ROUNDING_PX, true, `${message}: the label's size`)
   assert.equal(await gutterPx(page), await expectedGutter(page), `${message}: the gutter`)
 }
 
@@ -30,7 +33,7 @@ describe('the board coordinates\' look', () => {
     await flipSettingsSwitch(page, SWITCH)
     const look = await readLook(page)
     assert.deepEqual(look.sides, ['start'])
-    assert.ok(Math.abs(look.fontSize - await labelAt(page, 60)) < 0.01, `60%: ${look.fontSize}`)
+    assert.ok(Math.abs(look.fontSize - await labelAt(page, 60)) < ROUNDING_PX, `60%: ${look.fontSize}`)
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
     assert.equal(look.ground, look.card, 'the gutter is the board card\'s own background, so no band shows')

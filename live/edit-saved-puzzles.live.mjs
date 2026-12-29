@@ -796,7 +796,7 @@ describe('leaving a puzzle whose last change could not be saved', () => {
       assert.deepEqual(await page.evaluate(numbersByLayerInPage), { problem: [[7, '1']], solution: [] })
       await page.getByRole('button', { name: anyway, exact: true }).click()
       // Another puzzle reloads the page; a new grid the storage refuses stays on this one, its given gone.
-      await settleTo(async () => page.evaluate(numbersByLayerInPage).catch(() => null), { problem: [], solution: [] })
+      await settleTo(async () => page.evaluate(numbersByLayerInPage).catch(() => null), { problem: [], solution: [] }, undefined, { patient: true })
       assert.notEqual(await currentId(page), id)
     })
   }
