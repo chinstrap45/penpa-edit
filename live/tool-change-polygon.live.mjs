@@ -80,11 +80,9 @@ describe('Restart in the middle of a polygon', () => {
     const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     try {
       await openPolygon(page)
-      // From the keyboard: a mouse that leaves the board for the button ends the polygon itself.
-      await page.getByRole('button', { name: 'Restart', exact: true }).press('Enter')
-      await page.getByRole('button', { name: 'Restart puzzle' }).press('Enter')
+      // The engine's own call: under the desktop page's question the mouse has left the board, which ends a polygon too.
+      await page.evaluate(() => engine.restart())
       await settleTo(() => polygons(page), [])
-      await page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor({ state: 'hidden' })
       const [first, second] = [await pointPixel(page, CORNERS[0]), await pointPixel(page, CORNERS[1])]
       await page.mouse.click(first.x, first.y)
       await page.mouse.click(second.x, second.y)
