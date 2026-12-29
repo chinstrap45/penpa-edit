@@ -557,10 +557,14 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(() => outlinesAgainst(mark), true, 'flipped')
     await page.getByRole('button', { name: 'Zoom in' }).click()
     await settleTo(() => outlinesAgainst(mark), true, 'zoomed')
+    // At the default label size the gutter lies within Penpa+'s own margin and shifts the marks by a pixel, which the outlines'
+    // tolerance takes for none.
+    await page.evaluate(() => window.boardView.setLook('size', window.settingsStore.LABEL_SIZE_RANGE.max))
     for (let i = 0; i < 4; i++) {
       const before = await mark[0]()
       await page.evaluate(() => window.boardView.setWanted('coordinates', !window.boardView.isWanted('coordinates')))
-      assert.notDeepEqual(await mark[0](), before, 'the gutter moved the board')
+      const after = await mark[0]()
+      assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 4, `the gutter moved the board: ${JSON.stringify([before, after])}`)
       // Two frames on, not settled: a later board change would redraw the outlines and hide one left behind.
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       assert.equal(await outlinesAgainst(mark), true, `with the gutter changed ${i + 1} times`)
