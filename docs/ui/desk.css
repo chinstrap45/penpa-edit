@@ -906,7 +906,7 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
 /* The prompt keeps its width; the tool's name, with its tooltip, gives way (#946). */
 .ui-board-tool:has(.ui-pick-line:not([hidden])) .ui-tool-name { display: none; }
-.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: calc(1px * var(--ui-text-scale)) calc(8px * var(--ui-text-scale)); border-radius: calc(4px * var(--ui-text-scale)); background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: calc(1px * var(--ui-text-scale)) calc(8px * var(--ui-text-scale)); border-radius: calc(var(--ui-radius-s) * var(--ui-text-scale)); background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }
