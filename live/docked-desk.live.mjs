@@ -74,6 +74,17 @@ describe('the docked desk', () => {
     ['right', [['Pinned', 'above', 'Mouse'], ['Mode', 'above', 'Mouse']]],
     ['left', [['Recent', 'above', 'Rules'], ['Rules', 'above', 'Pinned'], ['Mouse', 'below', 'Rules']]]
   ]
+  it('keeps a folded Recent\'s narrow column through a reload', async () => {
+    const page = await open()
+    await showRecent(page)
+    for (const move of ALONE[1][1]) await moveCard(page, ...move)
+    await page.getByRole('button', { name: 'Fold the Recent card' }).click()
+    const before = (await readDesk(page)).cards
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await readDesk(page)).cards, { ...before, Recent: null })
+  })
+
   for (const [side, moves] of ALONE) {
     it(`keeps the ${side} column for Recent when it is alone there, through its arrival and a reload`, async () => {
       const page = await open()
