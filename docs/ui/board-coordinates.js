@@ -53,8 +53,6 @@
   const LABEL_MATCH_PX = 1
   // Left of the board outside the middle of its thick frame's line: the rest of the line, and a light rim that shows it in dark.
   const FRAME_RIM_PX = 4
-  // Outside anything drawn on the layer.
-  const FAR_PX = 99999
 
   let body = null
   let pickLine = null
@@ -82,7 +80,6 @@
     for (const theme of ['light', 'dark']) {
       body.style.setProperty(`--ui-coord-ink-${theme}`, inkColour(theme))
     }
-    body.style.setProperty('--ui-coord-ink-on-white', TEXT_INK.light)
     body.style.setProperty('--ui-coord-weight', isWanted('coordinatesBold') ? '700' : '400')
     for (const [name, property] of [['band', '--ui-coord-band'], ['highlight', '--ui-coord-highlight']]) {
       const colour = getLook(name)
@@ -94,13 +91,15 @@
     }
   }
 
-  // The labels' size follows the cell drawn now.
+  // The labels' size follows the cell drawn now, and so does how much of Penpa+'s own margin the gutter lies over.
   function sizeLabels () {
     const percent = sizePreview ?? getLook('size')
     const px = Math.min(LABEL_MAX_PX, engine.getGridArea().cellWidth * percent / 200)
     body.style.setProperty('--ui-coord-size', `${px}px`)
     // Whole, so the bands and the board stay on whole pixels.
     body.style.setProperty('--ui-coord-gutter', `${Math.round(px * GUTTER_PER_LABEL)}px`)
+    marginTaken = marginToTake()
+    body.style.setProperty('--ui-margin-taken', `${marginTaken}px`)
   }
 
   // The gutter follows the size, so a size change refits the board.
@@ -158,19 +157,23 @@
   let hasSquareLabels = false
   let markedLabels = []
   let bandPitch = 0
+  let marginTaken = 0
+  // The marks on the grid's frame, drawn again over the labels.
+  let frameMarks = null
   let slides = { x: 0, y: 0, endX: 0, endY: 0 }
 
   function isWanted (name) {
     return readSetting(name, (value) => typeof value === 'boolean', OPTIONS[name].byDefault, 'true or false')
   }
 
-  const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
-  // What the gutters take of the board's box at the cell size drawn now.
+  const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) + marginTaken : 0)
+  // What the gutters add to the board's box at the cell size drawn now.
   function coordinatesRoom () {
-    if (boardBox.classList.contains('ui-coordinates-on')) {
-      sizeLabels()
+    if (!boardBox.classList.contains('ui-coordinates-on')) {
+      return 0
     }
-    return coordinatesGutter() * (isWanted('farLabels') ? 2 : 1)
+    sizeLabels()
+    return (coordinatesGutter() - marginTaken) * (isWanted('farLabels') ? 2 : 1)
   }
 
   // So a band is one to two cells wide whatever the grid's shape.
@@ -213,50 +216,61 @@
     return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
   }
 
-  // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off.
-  // Otherwise the layer, and so the labels, move in against what the grid draws; an X on the frame shows through `openings`. Over blank cells, which can be pressed, they lie on
-  // the canvas, unless the strip would straddle its edge. Penpa+'s own margin of half a cell is `covered` by the gutter instead.
-  function placeLayer (axes) {
-    const gutter = coordinatesGutter()
-    const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
-    const isOverCells = frameGap > board.cellPx() / 2 + 1
-    const covered = isOverCells ? 0 : Math.max(0, Math.floor(frameGap - Math.max(FRAME_RIM_PX, engine.getPointReach())))
-    const gap = isOverCells && frameGap >= gutter ? frameGap : covered
-    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
-    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0 && !covered)
-    const box = coordinatesLayer.getBoundingClientRect()
-    const openings = gap ? engine.getFrameCrosses().map((x) => ({ left: x.left - box.left, top: x.top - box.top, right: x.right - box.left, bottom: x.bottom - box.top })) : []
-    return { gutter, covered, box, openings }
+  // 0 where the labels stay at the board's edge.
+  const frameGap = () => (isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0)
+  // Past Penpa+'s own margin of half a cell: blank cells, which can be pressed.
+  const isOverCells = (gap) => gap > engine.getGridArea().cellWidth / 2 + 1
+
+  // The gutter lies over Penpa+'s own margin, but for a rim at the frame, so the labels stand against the grid and no blank strip is left
+  // outside them. The canvas under it still takes a press, and holds what the solver draws on the frame (`showFrameMarks`).
+  function marginToTake () {
+    const gap = frameGap()
+    return isOverCells(gap) ? 0 : Math.max(0, Math.floor(gap - Math.max(FRAME_RIM_PX, engine.getPointReach())))
   }
 
-  // An SVG path of `openings`, given from the layer's corner, for an element whose corner is at `left`, `top` there.
-  const openingsPath = (openings, left, top) => openings.map((o) => `M${o.left - left} ${o.top - top}H${o.right - left}V${o.bottom - top}H${o.left - left}Z`).join('')
-  const clipOutside = (path) => `path(evenodd, "M-${FAR_PX} -${FAR_PX}H${FAR_PX}V${FAR_PX}H-${FAR_PX}Z${path}")`
+  // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off.
+  // Otherwise the layer, and so the labels, move in over blank cells against what the grid draws, onto the canvas, unless the strip would
+  // straddle its edge.
+  function placeLayer (axes) {
+    const gutter = coordinatesGutter()
+    const blank = axes && !shownPick() ? frameGap() : 0
+    const gap = isOverCells(blank) && blank >= gutter ? blank : 0
+    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
+    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
+    return { gutter, isOnCanvas: gap > 0 || marginTaken > 0, box: coordinatesLayer.getBoundingClientRect() }
+  }
 
-  // An X stands at the middle of its cell's edge, so on its label's line. The label is cut away there, highlight and all, and a copy
-  // is multiplied onto the canvas, so the X shows over the number.
-  function openLabels (openings) {
-    for (const label of drawnLabels) {
-      const { node, axis, at } = label
-      const own = openings.filter((o) => Math.abs((axis === 'column' ? o.left + o.right : o.top + o.bottom) / 2 - at) <= LABEL_MATCH_PX)
-      if (own.length) {
-        const { width, height } = node.getBoundingClientRect()
-        const path = openingsPath(own, parseFloat(node.style.left) - width / 2, parseFloat(node.style.top) - height / 2)
-        label.cut = clipOutside(path)
-        label.copy = el('span', { class: 'ui-grid-coordinate-copy', style: `left:${node.style.left};top:${node.style.top};clip-path:path("${path}")` }, [label.text])
-        coordinatesLayer.append(label.copy)
-      }
+  // How deep the gutter is on the sides with no label.
+  const farGutter = (gutter) => (isWanted('farLabels') ? gutter : marginTaken)
+
+  // Drawn at every change, since an X or a digit moves no label. Only the part over the gutter shows, as the canvas's own do inside it: 1 px
+  // past the cover, whose edge can fall within a pixel, or short of the frame's line, which a mark's white ground would cut into.
+  function showFrameMarks ({ gutter, isOnCanvas, box }) {
+    const [canvas] = frameMarks.children
+    frameMarks.hidden = !isOnCanvas || !engine.drawFrameMarks(canvas)
+    if (frameMarks.hidden) {
+      return
+    }
+    const { left, top, width, height } = engine.getCanvasBox()
+    const [x, y] = [left - box.left, top - box.top]
+    const past = marginTaken ? 1 : -FRAME_RIM_PX
+    const [near, far] = [gutter + past, farGutter(gutter) + past]
+    canvas.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;clip-path:path(evenodd, "M0 0H${width}V${height}H0Z` +
+      `M${near - x} ${near - y}H${box.width - far - x}V${box.height - far - y}H${near - x}Z")`
+    // Kept in place while it is on the layer, so a redraw adds no element.
+    if (!frameMarks.isConnected) {
+      coordinatesLayer.append(frameMarks)
     }
   }
 
   // Everything a label, divider or gutter band depends on; the selection is not part of it.
-  function stampOf ({ axes, rows, labels, drawn }, { gutter, covered, box, openings }) {
+  function stampOf ({ axes, rows, labels, drawn }, { gutter, box }) {
     // Positions are kept from the layer's corner to 1/16 px, so a scrolled board is the same drawing.
     const from = (list, origin) => list.map(({ at, text, band }) => [Math.round((at - origin) * 16), text, band])
     const look = getComputedStyle(coordinatesLayer)
     return JSON.stringify([
       Boolean(axes), Boolean(rows), labels.columns.length, labels.rows.length, from(drawn.columns, box.left), from(drawn.rows, box.top),
-      box.width, box.height, gutter, covered, openings.map((o) => Object.values(o).map((v) => Math.round(v * 16))), isWanted('farLabels'), isWanted('cornerName'),
+      box.width, box.height, gutter, marginTaken, isWanted('farLabels'), isWanted('cornerName'),
       // Size, weight and colours are inline custom properties on the body; the text scale is inherited from the desk's root.
       body.style.cssText, look.getPropertyValue('--ui-text-scale'), look.fontFamily, engine.getShownTheme()
     ])
@@ -303,9 +317,13 @@
     sizeLabels()
     let grid = readLabels()
     // A pick draws a shade that follows the pointer, so it always draws afresh.
-    if (!picking && drawnStamp !== null && drawnStamp === stampOf(grid, placeLayer(grid.axes))) {
-      showSelection()
-      return
+    if (!picking && drawnStamp !== null) {
+      const placed = placeLayer(grid.axes)
+      if (drawnStamp === stampOf(grid, placed)) {
+        showFrameMarks(placed)
+        showSelection()
+        return
+      }
     }
     clear()
     widestName = grid.axes && isWanted('cornerName') ? widestCellName(grid.drawn) : null
@@ -318,12 +336,12 @@
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
     const placed = placeLayer(axes)
-    const { gutter, covered, box, openings } = placed
+    const { gutter, box } = placed
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
         class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
       }, [String(text)])
-      drawnLabels.push({ node, axis, side, at: axis === 'column' ? left : top, text: String(text), cut: '', copy: null })
+      drawnLabels.push({ node, axis, side, at: axis === 'column' ? left : top, text: String(text) })
       return node
     }
     const sides = [['start', 0]]
@@ -335,23 +353,22 @@
       edges.push(...(labels.columns.length ? ['bottom'] : []), ...(labels.rows.length ? ['right'] : []))
     }
     gutterBands = edges.map((edge) => el('div', { class: 'ui-gutter-band', 'data-edge': edge }))
-    if (covered) {
-      const [start, end] = [covered + gutter, covered + (sides.length > 1 ? gutter : 0)]
-      const clip = openings.length ? `;clip-path:${clipOutside(openingsPath(openings, -covered, -covered))}` : ''
-      coordinatesLayer.append(el('div', { class: 'ui-margin-cover', style: `inset:-${covered}px;border-width:${start}px ${end}px ${end}px ${start}px${clip}` }))
+    if (marginTaken) {
+      const far = farGutter(gutter)
+      coordinatesLayer.append(el('div', { class: 'ui-margin-cover', style: `border-width:${gutter}px ${far}px ${far}px ${gutter}px` }))
     }
     // The bands first, so the labels and their selection bands paint over them.
     coordinatesLayer.append(
       ...gutterBands,
       ...sides.flatMap(([side, far]) => drawn.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => drawn.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
-    openLabels(openings)
     if (axes) {
       drawDividers()
     }
     if (picking) {
       coordinatesLayer.append(...pickLayer(box))
     }
+    showFrameMarks(placed)
     showSelection()
     drawnStamp = picking ? null : stampOf(grid, placed)
   }
@@ -501,11 +518,14 @@
     for (const band of gutterBands) {
       band.hidden = slideOf[band.dataset.edge] === 0
     }
+    // A slid gutter lies over the marks too; a side with no labels has none.
+    const gutter = coordinatesGutter()
+    const slid = new Set(gutterBands.filter((band) => !band.hidden).map((band) => band.dataset.edge))
+    frameMarks.style.clipPath = `inset(${['top', 'right', 'bottom', 'left'].map((edge) => `${slid.has(edge) ? Math.abs(slideOf[edge]) + gutter : 0}px`).join(' ')})`
     fitLabelsToSlide(box)
   }
 
-  // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden. A label on a slid edge is off
-  // the X it was cut round, so it is whole again.
+  // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden.
   function fitLabelsToSlide (box) {
     const gutter = coordinatesGutter()
     const gutters = {
@@ -515,17 +535,13 @@
       right: [box.right + slides.endX - gutter, box.right + slides.endX]
     }
     const banded = new Map(gutterBands.map((band) => [band.dataset.edge, !band.hidden]))
-    for (const { node, axis, side, at, cut, copy } of drawnLabels) {
+    for (const { node, axis, side, at } of drawnLabels) {
       const isColumn = axis === 'column'
       const own = isColumn ? (side === 'start' ? 'top' : 'bottom') : (side === 'start' ? 'left' : 'right')
       const [centre, length] = isColumn ? [box.left + at, node.offsetWidth] : [box.top + at, node.offsetHeight]
       const isCornered = (isColumn ? ['left', 'right'] : ['top', 'bottom']).some((edge) =>
         banded.has(edge) && (banded.get(own) || banded.get(edge)) && centre - length / 2 < gutters[edge][1] && centre + length / 2 > gutters[edge][0])
       node.classList.toggle('ui-grid-coordinate-cornered', isCornered)
-      if (copy) {
-        node.style.clipPath = banded.get(own) ? '' : cut
-        copy.hidden = isCornered || banded.get(own)
-      }
     }
   }
 
@@ -857,6 +873,7 @@
     boardBox = body.firstElementChild
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
+    frameMarks = el('div', { class: 'ui-frame-marks', hidden: '' }, [document.createElement('canvas')])
     pickLine = el('span', { class: 'ui-pick-line', role: 'status', hidden: '' })
     promptPlace.prepend(pickLine)
     guardGutterBands()

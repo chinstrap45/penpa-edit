@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, labelFontPx, gutterInPage } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, gutterInPage, gutterPx, expectedGutter } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -184,7 +184,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     const pitch = await columnPitch(page)
-    const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
+    const gutter = await gutterPx(page)
     const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, zIndex: getComputedStyle(n, '::before').zIndex, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
     assert.equal(Object.keys(sizes).length, 4)
     for (const [name, size] of Object.entries(sizes)) {
@@ -201,7 +201,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
     return {
       layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
-      gutter: parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft),
+      gutter: parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height),
       bands: [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => {
         const r = n.getBoundingClientRect()
         const style = getComputedStyle(n, '::before')
@@ -571,7 +571,7 @@ describe('the corner name of the selected cells (#699)', () => {
       return { left, right, top, bottom, width, height, size: parseFloat(getComputedStyle(line).fontSize) }
     })
     const { left, right, top, bottom } = node.getBoundingClientRect()
-    const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+    const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height)
     return { square: { left, right, top, bottom }, gutter, main, unit }
   }
   async function assertInCard (page, box, expected) {
@@ -611,7 +611,7 @@ describe('the corner name of the selected cells (#699)', () => {
         for (const size of [20, 60, 140]) {
           const setting = `labels ${size}%, scale ${scale}`
           await scaleAndSize(page, String(scale), size)
-          const base = Math.round(await labelFontPx(page) * 30 / 19)
+          const base = await expectedGutter(page)
           assert.ok(Math.abs(await page.evaluate(gutterInPage) - base) < 0.1, `${setting}: the gutter with the name off is ${await page.evaluate(gutterInPage)}px, not ${base}`)
           await flipSettingsSwitch(page, CORNER_SWITCH)
           for (const [cells, expected] of [[[[columns, columns]], `r${columns}c${columns}`], [cellsOf(columns, columns * columns), `${columns * columns} cells`]]) {
@@ -654,7 +654,7 @@ describe('the corner name of the selected cells (#699)', () => {
     // Read before and right after the switch in one task, so no later redraw hides a stale place.
     const { before, after } = await page.evaluate(() => {
       const offsets = () => {
-        const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+        const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-gutter-band[data-edge="top"]')).height)
         const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
         return [parseFloat(column.style.left) - gutter, parseFloat(row.style.top) - gutter]
       }
