@@ -410,6 +410,7 @@ describe('the tools used that are not pinned', () => {
     const page = await open(t, ['Shade'])
     const styleNow = () => page.evaluate(() => engine.getTool().style)
     await useTool(page, 'Corner')
+    await settleTo(() => modeNames(page), ['Shade', 'Corner'])
     await useTool(page, 'Digits')
     await settleTo(() => modeNames(page), ['Shade', 'Corner', 'Digits'])
     const chosen = {}
@@ -430,6 +431,7 @@ describe('the tools used that are not pinned', () => {
     const page = await open(t, ['Shade'])
     const styleNow = () => page.evaluate(() => engine.getTool().style)
     await useTool(page, 'Stars')
+    await settleTo(() => modeNames(page), ['Shade', 'Stars'])
     await useTool(page, 'Line ×')
     await settleTo(() => mode(page, 'Line ×').getAttribute('aria-pressed'), 'true')
     const before = await styleNow()
