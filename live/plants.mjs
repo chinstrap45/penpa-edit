@@ -239,7 +239,8 @@ export const PLANTS = [
     bug: 'a Move drag released on the board cannot be undone',
     file: 'class_p.js',
     handler: 'mouse_move',
-    find: 'this.editEntry(\'move\', [this.start_point, num], 0, () => {})',
+    // The comment is what tells the release's record from the one made off the board.
+    find: 'this.editEntry(\'move\', [this.start_point, this.last], 0, () => {}) // caneff: before start_point is emptied (#1065); not `num`, which may be occupied (#1267)',
     replace: ''
   },
   {
