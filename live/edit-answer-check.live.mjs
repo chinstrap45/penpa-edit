@@ -485,10 +485,10 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(skippedText, ONE_SKIPPED, 'only the digit off the given is counted')
   })
 
-  // Each outline's centre against the centre of the mark it should be on.
   // Found and measured in one evaluate: the page replaces the outlines, and a node off the page measures 0,0.
   const outlineBoxes = () => page.evaluate(() => [...document.querySelectorAll('.ui-mark-outline')].map((node) => node.getBoundingClientRect().toJSON()))
 
+  // Each outline's centre against the centre of the mark it should be on.
   async function outlinesAgainst (marks) {
     const want = []
     for (const mark of marks) {
