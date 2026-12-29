@@ -133,7 +133,8 @@
 
     const pinned = el('div')
     const edit = textKey('Edit', () => setEditing(!isEditing))
-    const presets = textKey('Presets', () => openPresets(pins, offer.show))
+    const showPresets = () => openPresets(pins, offer.show)
+    const presets = textKey('Presets', showPresets)
     const pinSection = el('section', { 'aria-label': 'Pinned' }, [el('div', { class: 'ph-tools-head' }, [el('h2', {}, ['Pinned']), presets, edit]), pinned])
 
     // Kept from one drawing to the next, so the button just pressed can keep the focus.
@@ -256,6 +257,7 @@
 
     return {
       node,
+      showPresets,
       // The groups stay as they were left.
       open () {
         clearSearch()
