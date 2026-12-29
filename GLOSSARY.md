@@ -78,7 +78,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 ## Board coordinates
 
-- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. Their size is a percent of half a drawn cell, at most 64 px. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down; a band names a place, not a cell.
+- **Board coordinates**: the labels on the board's columns and rows, outside the board, so a solver can name a place in chat. Their size is a percent of half a drawn cell, at most 64 px; on the **Phone page** it is 10 px, less where they would not fit, or 13 px beside a zoomed board. A grid with no square cells or rows to number gets map-style bands, letters across and numbers down; a band names a place, not a cell.
 - **Blank ring**: the empty, unframed cells between a square grid's thick frame and the grid's edge, which the solve page crops, as deep as it is empty on all four sides, unless told not to.
 - **Gutter band**: the plain strip under the **Board coordinates** where the board is scrolled under them.
 - **Selection band**: the highlight behind the labels of the rows and columns the selection spans, or the last press in a tool that selects no cells.
@@ -92,7 +92,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Phone page**: `docs/phone.html`, the solve page for a phone, with a layout of its own and no **Desk** or **Card**.
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none.
 - **Bar**: the **Phone page**'s five places at the bottom of the screen: Undo, Redo, Try, Tools and Menu.
-- **Keypad**: the twelve squares between the board and the **Bar**: digits or letters, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles. A tool with none of these has the words of how to use it there.
+- **Keypad**: the twelve squares, three across, between the board and the **Bar**: digits, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles. The letters are smaller squares, seven across, and take the place of the **Pinned modes** too. A tool with none of these has the words of how to use it there.
 - **Pinned modes**: the column beside the **Keypad**: the first eight **Pins**, then the **Tools just used**. A name for the code: the page itself says tools. The tool in use is always among them, in the last place when none is free, unless a held Shift or Ctrl lends it. A second tap on the one in use opens its colours, sizes and styles, and holding one offers Unpin, or Pin.
 - **Tools just used**: the last tools used on this visit to the **Phone page** that are not **Pins**, in what the pins leave of one column of four places, one of a **Shape set**. Never saved with the pins.
 - **Add tools**: the dashed square after them while nothing is pinned, which opens the presets on the **Tools page**.
@@ -103,7 +103,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, reads "All in turn" and has repeated taps go through them instead, as Penpa+ does on touch.
 - **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas.
 - **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**.
-- **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button beside the **Keypad**.
+- **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button beside the **Keypad**, an entry, an erase, another tool, Back, or taking out the last cell.
 - **Number strip**: the strip along the **Phone page**'s board that holds the **Board coordinates** while the board is larger than its room.
 
 ## Tests

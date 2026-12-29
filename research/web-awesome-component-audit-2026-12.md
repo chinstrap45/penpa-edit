@@ -80,7 +80,7 @@ esbuild 0.28.2. The ten alone are 79,667 bytes gzipped; 3.14.0's were 71,743.
 | `callout` | 0.4 | no | `.ui-form-problem` is one CSS rule |
 | `drawer` | 2.4 | no | the cards are the desk; nothing slides in |
 | `scroller` | 1.3 | no | the pick lists mark what is below the fold themselves (`has-more`) |
-| `qr-code` | 7.3 | no | a phone that opens a fork link is sent to Penpa+, and a big puzzle's link (13,454 characters at 60x60) is past what a QR code holds |
+| `qr-code` | 7.3 | no | a phone that opens a fork link is sent to Penpa+ (an Android phone to the Phone page since #1143), and a big puzzle's link (13,454 characters at 60x60) is past what a QR code holds |
 | `badge`, `tag` | 0.8 / 0.0 | no | `.ui-tag` and the chips are plain CSS |
 | `progress-bar`, `progress-ring`, `skeleton` | 0.7 / 1.3 / 0.4 | no | nothing here waits long enough to need one |
 | `format-date`, `format-number`, `format-bytes` | 0.4 / 0.4 / 0.3 | no | the browser's own `Intl` calls do this |
