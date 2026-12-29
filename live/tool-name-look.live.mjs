@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, labelOf, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, labelOf, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, scaleText, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { SHOWN_MINUS_OPACITY, pinChips, resizePinned } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
@@ -128,7 +128,6 @@ describe('a chip\'s name', () => {
     await settleTo(async () => (await texts(page, 'Recent')).slice(0, 2), ['Sudoku Corner', 'Sudoku Centre'])
   })
 
-  const scaleText = (page, scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
   const candidates = async (page) => {
     const [{ text, cut, title, name }] = await readChips(page, 'Pinned')
     return { text, cut, title, name }
