@@ -449,6 +449,17 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => modeNames(page), ['Digits', 'Number', 'Wall', 'Shade'])
   })
 
+  it('do not count a tool a held Shift lends', async (t) => {
+    const page = await open(t, ['Digits'])
+    await page.keyboard.down('Shift')
+    await settleTo(() => page.evaluate(() => engine.getTool().submode), '2')
+    await afterChange(page)
+    assert.deepEqual(await modeNames(page), ['Digits'])
+    await page.keyboard.up('Shift')
+    await settleTo(() => mode(page, 'Digits').getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await modeNames(page), ['Digits'])
+  })
+
   it('are all in their places again when the one pin, unpinned while in use, is brought back', async (t) => {
     const page = await open(t, ['Digits'])
     const all = ['Digits', 'Wall', 'Star', 'Number']
