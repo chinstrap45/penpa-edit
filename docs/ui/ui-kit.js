@@ -318,25 +318,34 @@
     return dateText(changed)
   }
 
-  // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, author if it is given and last change, which `onOpen` opens, and a Delete button.
-  // `thumbnail` resolves to an image source or null. `onDelete` resolves false when nothing was deleted, which gives the button back.
-  function puzzleRow ({ title, author, changed, thumbnail, onOpen, onDelete }) {
+  // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, last change and, where given, its author, with any `details` under it. `onOpen` opens
+  // it, and a Delete button is there if there is an `onDelete`.
+  // `thumbnail` resolves to an image source or null; a `mark`, a node, takes its place. `onDelete` resolves false when nothing was deleted,
+  // which gives the button back.
+  function puzzleRow ({ title, author, details, changed, mark, thumbnail, onOpen, onDelete }) {
     const name = title || Identity.untitled
-    const thumb = el('span', { class: 'ui-puzzle-thumb' })
-    thumbnail().then((src) => {
-      if (src) thumb.append(el('img', { src, alt: '' }))
-      else thumb.title = 'No thumbnail yet'
-    }, (err) => {
-      console.warn('a puzzle thumbnail could not be read:', err)
-      thumb.title = 'The thumbnail could not be read'
-    })
+    const thumb = el('span', { class: 'ui-puzzle-thumb' }, mark ? [mark] : [])
+    if (!mark) {
+      thumbnail().then((src) => {
+        if (src) thumb.append(el('img', { src, alt: '' }))
+        else thumb.title = 'No thumbnail yet'
+      }, (err) => {
+        console.warn('a puzzle thumbnail could not be read:', err)
+        thumb.title = 'The thumbnail could not be read'
+      })
+    }
     const heading = el('span', { class: 'ui-puzzle-title' }, [name])
     const open = el('button', { type: 'button', class: 'ui-puzzle-open' }, [
       thumb,
-      author === undefined ? heading : el('span', { class: 'ui-puzzle-text' }, [heading, el('span', { class: 'ui-puzzle-author' }, [author])]),
+      author === undefined
+        ? heading
+        : el('span', { class: 'ui-puzzle-text' }, [heading, el('span', { class: 'ui-puzzle-author' }, [author]), ...(details ? [el('span', { class: 'ui-puzzle-details' }, [details])] : [])]),
       el('span', { class: 'ui-puzzle-time', title: dateText(changed) }, [changedText(changed, Date.now())])
     ])
     open.addEventListener('click', onOpen)
+    if (!onDelete) {
+      return el('li', { class: 'ui-puzzle-row' }, [open])
+    }
     // The name is in the button's content: a label on the host does not reach the button inside it.
     const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
     remove.addEventListener('click', async () => {

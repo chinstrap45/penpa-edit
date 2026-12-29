@@ -155,12 +155,12 @@ describe('the check beside the keys', () => {
   const covered = (page) => page.locator('.ph-key, .ph-mode').evaluateAll((nodes) => nodes.filter((node) => {
     const { left, right, top, bottom } = node.getBoundingClientRect()
     return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('.ph-check')
-  }).map((node) => (node.ariaLabel ?? node.textContent).split(', ')[0]))
+  }).map((node) => (node.ariaLabel ?? node.textContent).split(', tap for ')[0]))
   const boardNow = (page) => page.evaluate(() => [engine.getState().cellSize, engine.getCanvasBox()])
 
   // The pins, what is on the keypad and what the check may lie over: the last place of the modes, or among the letters the key back to the digits.
   const EIGHT = [8, 'digits', [NAMES[7]]]
-  const KEYPADS = [[[4, 'digits', [NAMES[3]]], [4, 'letters', ['Number keys']], EIGHT], [[2, 'digits', []], EIGHT]]
+  const KEYPADS = [[[4, 'digits', [NAMES[3]]], [4, 'letters', ['123, number keys']], EIGHT], [[2, 'digits', []], EIGHT]]
   for (const [name, board] of BOARDS) {
     it(`has the count, lies over no cell of a ${name} and no digit, letter or Erase, and moves neither the board nor the keys`, async (t) => {
       const page = await openModes(t, browser(), NAMES.slice(0, 2), { board })
@@ -173,7 +173,7 @@ describe('the check beside the keys', () => {
           const where = `412x${height}, ${pins} modes, ${keys}`
           await page.evaluate((tools) => window.pinList.list.replace(tools), NAMES.slice(0, pins).map(toolOf))
           await settleTo(async () => (await modeNames(page)).length, pins)
-          if (keys === 'letters') await key(page, 'Letters').tap()
+          if (keys === 'letters') await key(page, 'abc, letters').tap()
           await tapCell(page, 1, 1)
           const before = [await layoutNow(page), await boardNow(page)]
           await hold(page, touch, 2, 2)
@@ -190,7 +190,7 @@ describe('the check beside the keys', () => {
           assert.equal(await countOf(page), String(2 + wanted.length), where)
           await pickingCheck(page).tap()
           await settleTo(() => isPicking(page), false)
-          if (keys === 'letters') await key(page, 'Number keys').press('Enter')
+          if (keys === 'letters') await key(page, '123, number keys').press('Enter')
         }
       }
     })
@@ -350,11 +350,18 @@ describe('two fingers while picking', () => {
 })
 
 describe('the phone page\'s vibration', () => {
-  const closeSheet = async (page) => {
-    await page.keyboard.press('Escape')
-    await settleTo(() => sheetCount(page), 0)
+  const closeSheets = async (page) => {
+    for (let left = await sheetCount(page) - 1; left >= 0; left--) {
+      await page.keyboard.press('Escape')
+      await settleTo(() => sheetCount(page), left)
+    }
   }
-  const choice = (page, name) => sheet(page, 'Menu').getByRole('group', { name: 'Vibration' }).getByRole('radio', { name })
+  const choice = (page, name) => sheet(page, 'Settings').getByRole('group', { name: 'Vibration' }).getByRole('radio', { name })
+  const openSettings = async (page) => {
+    await place(page, 'Menu').tap()
+    await sheet(page, 'Menu').getByRole('button', { name: 'Settings', exact: true }).tap()
+    await sheet(page, 'Settings').waitFor()
+  }
   const HOLD = 15
   const TAP = 8
   const CALLS = {
@@ -371,13 +378,13 @@ describe('the phone page\'s vibration', () => {
       await act()
       return page.evaluate(() => window.vibrations)
     }
-    await place(page, 'Menu').tap()
+    await openSettings(page)
     assert.equal(await choice(page, 'Hold').isChecked(), true)
-    await closeSheet(page)
+    await closeSheets(page)
     for (const [name, { held, tapped, heldMode }] of Object.entries(CALLS)) {
-      await place(page, 'Menu').tap()
+      await openSettings(page)
       await choice(page, name).tap()
-      await closeSheet(page)
+      await closeSheets(page)
       assert.deepEqual(await during(() => hold(page, touch, 1, 1)), held, `${name}: a held cell`)
       await pickingCheck(page).tap()
       await settleTo(() => isPicking(page), false)
@@ -396,11 +403,11 @@ describe('the phone page\'s vibration', () => {
         await page.getByRole('dialog').waitFor()
         await touch('touchEnd')
       }), heldMode, `${name}: a held mode`)
-      await closeSheet(page)
+      await closeSheets(page)
     }
     await page.reload()
     await page.evaluate(() => window.phoneReady)
-    await place(page, 'Menu').tap()
+    await openSettings(page)
     assert.equal(await choice(page, 'Every tap').isChecked(), true, 'the choice is kept')
   })
 
@@ -420,9 +427,8 @@ describe('the phone page\'s vibration', () => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), {
       setup: (context) => context.addInitScript(() => { delete Navigator.prototype.vibrate })
     })
-    await place(page, 'Menu').tap()
-    await sheet(page, 'Menu').getByRole('group', { name: 'Theme' }).waitFor()
-    assert.equal(await sheet(page, 'Menu').getByRole('group', { name: 'Vibration' }).count(), 0)
+    await openSettings(page)
+    assert.equal(await sheet(page, 'Settings').getByRole('group', { name: 'Vibration' }).count(), 0)
   })
 })
 

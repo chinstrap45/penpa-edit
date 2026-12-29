@@ -15,7 +15,7 @@
 
   const HELP = {
     secondcolor: 'The colour Surface uses for its second shading style.',
-    custom_colors_on: 'Adds a colour picker to the Special, Shape and Cage tools.',
+    custom_colors_on: 'Adds a colour picker to shapes, thermometers, arrows and cages.',
     mousemiddle_button: 'A middle click on the page goes from the Problem layer to the Solution layer and back.',
     ignore_line_style: 'A line of any colour counts as the answer\'s green line when the puzzle is checked.',
     auto_save_history: 'Keeps the puzzle in the browser\'s history list each time it is saved.'
@@ -212,7 +212,7 @@
   const credits = () => el('div', { class: 'ui-settings-about' }, [
     el('p', {}, [`${Identity.appOwner} is a fork of `, newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92, with its own solve and setter pages. The puzzle engine is Penpa+\'s.']),
     el('p', {}, ['The original is ', newTabLink(ORIGINAL_URL, 'Penpa'), ' by Opt-Pan, which Penpa+ grew from through rjrudman\'s fork. Penpa+\'s ', newTabLink(CREDITS_URL, 'CREDITS.md'), ' names everyone else who built it.']),
-    el('p', {}, ['Thanks to ', newTabLink(ZWEGNER_URL, 'Zach Wegner\'s Penpa+ copy'), ', which some of this fork\'s features come from, such as the Line + direction marks right-drag.']),
+    el('p', {}, ['Thanks to ', newTabLink(ZWEGNER_URL, 'Zach Wegner\'s Penpa+ copy'), ', which some of this fork\'s features come from.']),
     el('p', {}, ['Penpa+ is under the ', newTabLink(PENPA_LICENCE_URL, 'MIT licence'), ':']),
     el('p', {}, ['Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan']),
     el('p', {}, ['New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam']),

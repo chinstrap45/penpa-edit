@@ -76,5 +76,5 @@
 
   const open = () => phoneSheet.open(TITLE, [createForm(leaveOpenPuzzle)])
 
-  window.phoneLink = { TITLE, createForm, open }
+  window.phoneLink = { TITLE, createForm, goTo, leaveOpenPuzzle, open }
 })()

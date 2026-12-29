@@ -42,6 +42,10 @@ export function foreignInPage () {
 export const place = (page, name) => page.getByRole('button', { name, exact: true })
 export const sheet = (page, name) => page.getByRole('dialog', { name })
 export const sheetCount = (page) => page.locator('dialog').count()
+export async function openMenu (page) {
+  await place(page, 'Menu').tap()
+  await sheet(page, 'Menu').waitFor()
+}
 
 export async function openPhone (t, browser, query, options) {
   const opened = await openPhonePage(browser, query, options)
@@ -140,7 +144,7 @@ export async function openModes (t, browser, names, { board = { size: 9 }, ...op
 
 export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
 export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
-export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
+export const modes = (page) => page.getByRole('group', { name: 'Pinned tools' })
 // A mode's button is named by the mode, and what a tap on it opens after a comma.
 export const mode = (page, name) => modes(page).locator(`.ph-mode:is([aria-label="${name}"], [aria-label^="${name}, tap for "])`)
 export const modeNames = (page) => modes(page).locator('.ph-mode').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel.split(', tap for ')[0]))

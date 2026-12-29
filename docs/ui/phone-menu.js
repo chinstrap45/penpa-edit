@@ -5,7 +5,7 @@
 
   const { CHANGE_SIZE_TITLE, clockText, el } = window.uiKit
   const { RESTART_QUESTION, NOT_SAVED_QUESTION, openInPenpa } = window.puzzleActions
-  const { boardView, phoneSheet, vibration } = window
+  const { boardView, phoneSheet } = window
   const { iconNode, buttonRow, switchRow, choiceRow, replayRows } = window.phoneRows
 
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
@@ -83,10 +83,9 @@
         [buttonRow('Rules', openRules, { icon: 'rules' }), clock.node],
         [
           choiceRow('Theme', THEMES, engine.getThemeChoice(), pickTheme, { icon: 'theme' }),
-          ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose, { icon: 'vibration' })] : []),
-          switchRow('Row and column numbers', boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
+          switchRow(window.phoneNumbers.TITLE, boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
         ],
-        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })],
+        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), buttonRow(window.phoneRecent.TITLE, window.phoneRecent.open, { icon: 'recent' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })],
         [buttonRow('How to', window.phoneHowTo.open, { icon: 'howTo' }), buttonRow('Settings', window.phoneSettings.open, { icon: 'settings' })],
         [again]
       ].map((rows) => el('div', { class: 'ph-menu-group' }, rows)))
