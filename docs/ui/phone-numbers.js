@@ -130,5 +130,5 @@
     return { show, shownCells }
   }
 
-  window.phoneNumbers = { mount }
+  window.phoneNumbers = { TITLE: 'Row and column numbers', mount }
 })()

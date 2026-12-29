@@ -258,7 +258,7 @@ async function namesInPage (pinsAtOnce) {
     const row = [...document.querySelectorAll('.ph-found .ph-tool')].find((node) => shownOn(node) === name)
     const onTile = tileNames.has(name) ? [name, tileNames.get(name)] : []
     tileNames.delete(name)
-    return [toolKey(tool), { names: [...onTile, ...namesOn(row)], second: row?.querySelector('.ph-tool-more')?.textContent ?? null }]
+    return [toolKey(tool), { names: [...onTile, ...namesOn(row)], second: window.toolPictures.penpaName(tool) }]
   }))
   engine.setTool(inUse)
   for (let i = 0; i < tools.length; i += pinsAtOnce) {
@@ -329,6 +329,11 @@ describe('the search', () => {
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
       await settleTo(() => found(page).first().locator('.ph-tool-name').innerText(), name, words)
+    }
+    // Matched by Penpa+'s name, by an older one there, by its own (Penpa+'s is Line Diagonal) and by its group.
+    for (const [words, names] of Object.entries({ Surface: ['Penpa+: Surface'], 'line middle': ['Penpa+: Line Middle'], combi: ['Penpa+: combi'], 'Diagonal line': [], 'moving things': [] })) {
+      await search(page).fill(words)
+      await settleTo(() => found(page).first().locator('.ph-tool-more').allInnerTexts(), names, words)
     }
     await search(page).fill('zzzz')
     await toolsPage(page).getByText('No tool or preset matches.').waitFor()

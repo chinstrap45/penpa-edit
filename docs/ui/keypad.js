@@ -73,7 +73,7 @@
     const choicesOf = (groups) => groups.filter(({ kind }) => kind !== 'versions' && (kind !== 'colour' || engine.getToolColour() !== null))
     // Whether the tool puts something in the keys other than its choices.
     const hasKeys = (groups) => engine.toolTakesText(tool) || versionsOf(groups) !== null || marksOf().length > 0
-    // On edges is a switch: one more key beside the choices, not a kind of choice.
+    // Draw on edges is a switch: one more key beside the choices, not a kind of choice.
     const kindsOf = (choices) => choices.filter(({ kind }) => kind !== 'edges')
 
     // The Shape set of the tool in use, each size or colour a tool of its own.
@@ -126,8 +126,8 @@
 
     function textKeys () {
       return hasLetters
-        ? [...LETTERS.map(textKey), swapKey('123', 'Number keys'), eraseKey()]
-        : phoneKeys(textKey, swapKey('abc', 'Letters'))
+        ? [...LETTERS.map(textKey), swapKey('123', '123, number keys'), eraseKey()]
+        : phoneKeys(textKey, swapKey('abc', 'abc, letters'))
     }
 
     function versionKeys ({ noun, entries }) {
@@ -192,7 +192,7 @@
             { label: name, isPressed: String(direction === engine.getOrientation()) }))
         case 'edges': {
           const isOn = engine.getSettings().draw_edges
-          return [squareKey('On edges', () => choose([], () => engine.setSetting('draw_edges', !isOn)), { isPressed: String(isOn), look: 'is-soft' })]
+          return [squareKey('On edges', () => choose([], () => engine.setSetting('draw_edges', !isOn)), { label: 'Draw on edges', isPressed: String(isOn), look: 'is-soft' })]
         }
         case 'colour': {
           const picker = el('input', { type: 'color', class: 'ph-key is-swatch', 'aria-label': 'Colour', value: engine.getToolColour() })

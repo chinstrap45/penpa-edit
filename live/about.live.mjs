@@ -24,7 +24,7 @@ async function assertCredits (credits) {
   assert.deepEqual(await credits.locator('p').allTextContents(), [
     `${SITE_NAME} is a fork of Penpa+ by swaroopg92, with its own solve and setter pages. The puzzle engine is Penpa+'s.`,
     'The original is Penpa by Opt-Pan, which Penpa+ grew from through rjrudman\'s fork. Penpa+\'s CREDITS.md names everyone else who built it.',
-    'Thanks to Zach Wegner\'s Penpa+ copy, which some of this fork\'s features come from, such as the Line + direction marks right-drag.',
+    'Thanks to Zach Wegner\'s Penpa+ copy, which some of this fork\'s features come from.',
     'Penpa+ is under the MIT licence:',
     'Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan',
     'New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam',

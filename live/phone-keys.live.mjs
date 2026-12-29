@@ -15,7 +15,7 @@ const open = (t, names, options) => openModes(t, browser(), names, options)
 
 const spoken = (page, name) => mode(page, name).evaluate((node) => node.ariaLabel ?? node.textContent)
 const keyNames = (page) => keypad(page).getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel ?? node.textContent))
-const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Letters', '0', 'Erase']
+const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'abc, letters', '0', 'Erase']
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
 const numbers = async (page) => Object.values((await answer(page)).number).map(([text]) => text)
 
@@ -66,11 +66,11 @@ describe('the keypad', () => {
     await settleTo(() => numbers(page), ['7'])
     await key(page, 'Erase').tap()
     await settleTo(() => numbers(page), [])
-    await key(page, 'Letters').tap()
-    assert.equal((await keyNames(page)).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZNumber keysErase')
+    await key(page, 'abc, letters').tap()
+    assert.equal((await keyNames(page)).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123, number keysErase')
     await key(page, 'Z').tap()
     await settleTo(() => numbers(page), ['Z'])
-    await key(page, 'Number keys').tap()
+    await key(page, '123, number keys').tap()
     assert.deepEqual(await keyNames(page), DIGIT_KEYS)
     for (const left of [[], ['7'], []]) {
       await place(page, 'Undo').tap()
@@ -367,8 +367,8 @@ describe('a second tap on the mode in use', () => {
     await mode(page, 'Digits').tap()
     await settleTo(() => spoken(page, 'Digits'), 'Digits, tap for the keys')
     assert.equal((await strip())[1], true, 'the arrow is turned')
-    await key(page, 'On edges').tap()
-    await settleTo(() => key(page, 'On edges').getAttribute('aria-pressed'), 'true')
+    await key(page, 'Draw on edges').tap()
+    await settleTo(() => key(page, 'Draw on edges').getAttribute('aria-pressed'), 'true')
     await key(page, 'red').tap()
     await settleTo(() => keyNames(page), DIGIT_KEYS)
     await settleTo(strip, ['rgb(255, 0, 0)', false])
@@ -416,7 +416,7 @@ describe('the keys and modes', () => {
           if (name === '9x9') {
             assert.deepEqual(layout.nameless, [], `${where}: every name has room`)
           }
-          const ratios = await Promise.all([key(page, '1'), key(page, 'Letters'), mode(page, 'Digits').locator('.ph-mode-name'), mode(page, 'Shade').locator('.ph-mode-name')].map(textRatio))
+          const ratios = await Promise.all([key(page, '1'), key(page, 'abc, letters'), mode(page, 'Digits').locator('.ph-mode-name'), mode(page, 'Shade').locator('.ph-mode-name')].map(textRatio))
           assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${where}: ${ratios}`)
         })
       }
@@ -426,7 +426,7 @@ describe('the keys and modes', () => {
   it('leave the letters the whole width, in squares as large', async (t) => {
     const page = await open(t, Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
-    await key(page, 'Letters').tap()
+    await key(page, 'abc, letters').tap()
     const { modes: hidden, ...layout } = await page.evaluate(layoutInPage)
     assert.equal(layout.keys.length, 28)
     assert.deepEqual(hidden.filter(({ left, right }) => right > left), [], 'the modes are out of the way')
@@ -829,7 +829,7 @@ describe('the pinned modes', () => {
     await pick(page, 'Digits')
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') } })
     await unpin(page, 'Star')
-    await page.getByRole('alert').getByText('Your pinned modes are not being saved in this browser.').waitFor()
+    await page.getByRole('alert').getByText('Your pinned tools are not being saved in this browser.').waitFor()
     await afterChange(page)
     const layout = await page.evaluate(layoutInPage)
     const note = await page.getByRole('alert').boundingBox()

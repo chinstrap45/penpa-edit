@@ -21,7 +21,7 @@
   const faceOf = (picture, name, more = []) => el('span', { class: 'ph-mode-face' }, [picture, el('span', { class: 'ph-mode-name' }, [name]), ...more])
 
   function createModeColumn (tools, pins, keypad, onAdd) {
-    const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
+    const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned tools' })
     const follow = createFollower(pins)
     // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
     const offer = undoBar(drawSoon)

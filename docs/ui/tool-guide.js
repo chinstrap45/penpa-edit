@@ -568,13 +568,16 @@
 
   const leavesOf = (node) => (node.tool ? [node] : node.children.flatMap(leavesOf))
 
-  // A leaf for a page that shows the tool as `name`: a search finds it by that too, by `words`, and by "cross" for a × in a name. Its
-  // plain name is one the row hides.
-  function leafNamed (leaf, name, words) {
+  // A leaf for a page that shows the tool as `name`: a search finds it by that too, by `words`, and by "cross" for a × in a name, and its
+  // plain name is one the row hides. `penpaName` is Penpa+'s name for it now, null where that is no other, and explains a match before the
+  // older ones.
+  function leafNamed (leaf, name, penpaName, words) {
     const crossNames = [name, ...leaf.shownNames].filter((shown) => shown.includes('×')).map((shown) => shown.replaceAll('×', 'cross'))
     const added = [name, ...crossNames, ...words]
     return {
       ...leaf,
+      label: name,
+      oldNames: [penpaName, ...leaf.oldNames].filter(Boolean),
       text: `${leaf.text} ${added.join(' ').toLowerCase()}`,
       looseText: `${leaf.looseText} ${looseText(added)}`,
       shownNames: [leaf.label, name],

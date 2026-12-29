@@ -35,7 +35,7 @@
 
   // `groups` is a `toolTree`. `onPick` is called with the tool picked.
   function createToolsPage (groups, pins, onPick) {
-    const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool), wordsOf(leaf.tool)))
+    const leaves = groups.flatMap(leavesOf).map((leaf) => leafNamed(leaf, toolName(leaf.tool), penpaName(leaf.tool), wordsOf(leaf.tool)))
     const tools = leaves.map(({ tool }) => tool)
     const { sets, setOf } = shapeSetsOf(tools)
     const offer = undoBar()
@@ -201,10 +201,9 @@
 
     const heading = (text) => el('h2', { class: 'ph-sheet-heading' }, [text])
 
-    // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
+    // Beside a tool's name is the Penpa+ name that the search matched, where its own does not hold the words.
     function resultOf ([{ tool }, { oldName }]) {
-      const more = oldName ? `Penpa+: ${oldName}` : penpaName(tool)
-      return toolButton(() => tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], toolName(tool))
+      return toolButton(() => tool, [toolPicture(tool), nameSpan(toolName(tool)), ...(oldName ? [el('span', { class: 'ph-tool-more' }, [`Penpa+: ${oldName}`])] : [])], toolName(tool))
     }
 
     function drawFound () {

@@ -274,13 +274,11 @@ describe('the phone page\'s menu', () => {
       const texts = page.locator('.ph-sheet-title, .ph-row, .ph-choice, .ph-bar [data-place="menu"]')
       return Promise.all((await texts.all()).map(textRatio))
     }
-    // Safari and Firefox cannot vibrate, and the menu then has no Vibration row with its three choices.
-    const canVibrate = await page.evaluate(() => typeof navigator.vibrate === 'function')
     for (const [name, dark] of [['Dark', true], ['Light', false]]) {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, canVibrate ? 20 : 16)
+      assert.equal(found.length, 17)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()
@@ -325,7 +323,7 @@ describe('progress on the phone page', () => {
 const SCREENS = [[PHONE_HEIGHTS[0], 'light'], [PHONE_HEIGHTS[1], 'dark']]
 
 describe('what the phone page says of its storage', () => {
-  const PINS = 'Your pinned modes are not being saved in this browser.'
+  const PINS = 'Your pinned tools are not being saved in this browser.'
   const PROGRESS = 'Your progress is not being saved in this browser.'
   const UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
   const KEEP_OPEN = 'Keep the page open until you finish.'
@@ -399,7 +397,7 @@ describe('the phone page from a keyboard', () => {
   // What has the focus: a button's name, or `body`.
   const focused = (page) => page.evaluate(() => {
     const { ariaLabel, textContent, tagName } = document.activeElement
-    return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).split(', ')[0]
+    return tagName === 'BODY' ? 'body' : (ariaLabel ?? textContent.trim()).replace(/, (tap for|\d+ cells?) .*/, '')
   })
   const tabTo = async (page, name) => {
     for (let i = 0; i < 40 && await focused(page) !== name; i++) await page.keyboard.press('Tab')
@@ -427,7 +425,7 @@ describe('the phone page from a keyboard', () => {
   it('has Tab go through the keys, the modes and the bar, and back with Shift, with each outlined', async (t) => {
     const page = await openKeys(t)
     await addContrastHelpers(page)
-    const ALL = [...'123456789', 'Letters', '0', 'Erase', 'Digits', 'Corner', 'Shade', 'Try', 'Tools', 'Menu']
+    const ALL = [...'123456789', 'abc, letters', '0', 'Erase', 'Digits', 'Corner', 'Shade', 'Try', 'Tools', 'Menu']
     const visited = []
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
@@ -461,7 +459,7 @@ describe('the phone page from a keyboard', () => {
     await useTool(page, 'Digits')
     await place(page, 'Try').tap()
     await page.getByRole('group', { name: 'Trial' }).waitFor()
-    const wanted = ['Keep', 'Discard', ...'123456789', 'Letters', '0', 'Erase', ...await modeNames(page), 'Try', 'Tools', 'Menu']
+    const wanted = ['Keep', 'Discard', ...'123456789', 'abc, letters', '0', 'Erase', ...await modeNames(page), 'Try', 'Tools', 'Menu']
     assert.equal(wanted.at(-4), 'Add tools')
     await tabTo(page, 'Menu')
     const back = []
@@ -515,11 +513,11 @@ describe('the phone page from a keyboard', () => {
       assert.deepEqual(await entered(page), ['5'])
       await settleTo(() => mode(page, 'Corner').getAttribute('aria-pressed'), 'true')
       assert.equal(await focused(page), 'Corner', 'the mode keeps the focus')
-      await tabTo(page, 'Letters')
+      await tabTo(page, 'abc, letters')
       await page.keyboard.press(press)
-      await settleTo(() => focused(page), 'Number keys')
+      await settleTo(() => focused(page), '123, number keys')
       await page.keyboard.press(press)
-      await settleTo(() => focused(page), 'Letters')
+      await settleTo(() => focused(page), 'abc, letters')
       await tabTo(page, 'Undo')
       await page.keyboard.press(press)
       await settleTo(() => entered(page), [])
@@ -577,7 +575,7 @@ describe('a phone page with no puzzle to show', () => {
     it(`says that ${why} did not open`, async (t) => {
       const page = await openWithout(t, await query())
       await page.getByRole('alert').getByRole('heading', { name: "This link didn't open" }).waitFor()
-      assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
+      assert.equal(await page.getByText('Part of this link is missing or damaged. Copy the whole link again.').isVisible(), true)
       assert.equal(await failure(page).isVisible(), false)
       assert.equal(await place(page, 'Menu').isDisabled(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0)

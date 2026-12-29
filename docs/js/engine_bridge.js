@@ -1189,7 +1189,7 @@
   // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
   const PUZZLINK_CELL_SIZE = 38
   const NOT_A_LINK = 'That is not a puzzle link. Paste the whole link, from https:// to the end.'
-  const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
+  const DAMAGED_LINK = 'Part of this link is missing or damaged. Copy the whole link again.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
   // Reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
@@ -1825,8 +1825,9 @@
     // `open(id, { discard })` reloads the page on one, or resolves why an unsaved change kept it from doing so, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a
     // changed list and a message to show. A getter, since saved_puzzles.js loads after this file.
     get savedPuzzles () { return setterPage ? SavedPuzzles : null },
-    // The Paste page's Unsolved puzzles (progress_autosave.js), null on the Setter page: `list()` resolves `{ hash, data, title,
-    // author, changed }` newest first, `thumbnail(hash)` its thumbnail or null, `remove(hash)` the function that puts the entry back.
+    // The puzzles this browser holds solve progress for (progress_autosave.js), null on the Setter page. `list()` resolves the Unsolved
+    // puzzles, `{ hash, data, title, author, changed, size, seconds }` newest first, and `recent()` the Recent puzzles, the solved ones too,
+    // each with `solved`. `thumbnail(hash)` resolves an unsolved one's thumbnail or null, `remove(hash)` the function that puts the entry back.
     get unsolvedPuzzles () { return setterPage ? null : UnsolvedPuzzles },
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, the givens) or 'solution' (`pu.pu_a`). Always 'solution' on
@@ -1888,6 +1889,7 @@
     },
 
     notALinkMessage: NOT_A_LINK,
+    damagedLinkMessage: DAMAGED_LINK,
 
     isPuzzlink (text) {
       return PUZZLINK_URL.test(text)
@@ -3187,6 +3189,12 @@
       })
       const drawn = unavailable ? null : drawnLines()
       return { unavailable, columns: drawn ? drawn.xs.length : null, rows: drawn ? drawn.ys.length : null, sides }
+    },
+
+    // What the board measures: `{ columns, rows }`, or `{ grid, side }` with the grid type's name where it has no columns and rows.
+    getBoardSize () {
+      const { columns, rows } = engine.getSizeChanges()
+      return columns === null ? { grid: GRID_TYPES[pu.gridtype].label, side: pu.nx } : { columns, rows }
     },
 
     changeSize (side, change) {

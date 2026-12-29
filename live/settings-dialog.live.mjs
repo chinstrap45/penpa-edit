@@ -446,7 +446,7 @@ describe('the Settings dialog shows what the open puzzle uses', () => {
 describe('the Settings dialog is readable', () => {
   const HELP = {
     'Surface second colour': ['combobox', 'The colour Surface uses for its second shading style.'],
-    'Custom colours': ['switch', 'Adds a colour picker to the Special, Shape and Cage tools.'],
+    'Custom colours': ['switch', 'Adds a colour picker to shapes, thermometers, arrows and cages.'],
     'Any colour matches a green line': ['switch', 'A line of any colour counts as the answer\'s green line when the puzzle is checked.'],
     'Save a copy to the browser history on every save': ['switch', 'Keeps the puzzle in the browser\'s history list each time it is saved.']
   }
