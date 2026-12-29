@@ -2321,6 +2321,8 @@
       boardCanvas()
       pu.stop_picking()
       pu.reset_board()
+      // A polygon stays open between its corners, and the next one would be added to an array now empty.
+      pu.drawing = false
       pu.selection = []
       pu.redraw()
       unlatchSolved()
@@ -2882,11 +2884,10 @@
       return pu.picks_cells
     },
 
-    // While picking, how many are picked and the box, in viewport px, of the cell a finger was last on (or the edge, in a puzzle
-    // that has them on), whether that press added it or took it out; null while not.
-    getPicked () {
+    // How many cells are selected, in a tool that selects them (edges and corners too, in a puzzle that has them on).
+    countSelected () {
       boardCanvas()
-      return pu.picks_cells ? { count: pu.selection.length, last: inViewport(cellOrPointBox(pu.last_picked)) } : null
+      return isSelectingTool() ? pu.selection.length : 0
     },
 
     canPickCells () {
