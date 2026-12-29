@@ -19,6 +19,13 @@ const row = (page, title, name) => sheet(page, title).getByRole('button', { name
 const isShown = (page, title) => sheet(page, title).isVisible()
 const back = pressBack
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+const pausedCover = (page) => page.getByRole('region', { name: 'Paused' })
+const clockRow = (page, word) => sheet(page, 'Menu').getByRole('button', { name: new RegExp(`^${word} the clock \\d\\d:\\d\\d$`) })
+async function pauseByMenu (page) {
+  await openMenu(page)
+  await clockRow(page, 'Pause').tap()
+  await pausedCover(page).waitFor()
+}
 
 describe('Back in the phone page\'s menu', () => {
   it('closes what the menu opened, then the menu, then picking or Tools, one at a time', async (t) => {
@@ -180,8 +187,7 @@ describe('the phone page\'s menu', () => {
   it('pauses behind a cover and resumes, and Restart asks, then ends the picking and a Try begun on an empty board', async (t) => {
     const page = await open(t)
     const boardShown = () => page.getByRole('region', { name: 'Board', exact: true }).isVisible()
-    const cover = page.getByRole('region', { name: 'Paused' })
-    const pauseRow = (word) => sheet(page, 'Menu').getByRole('button', { name: new RegExp(`^${word} the clock \\d\\d:\\d\\d$`) })
+    const cover = pausedCover(page)
     await digits(page)
     await place(page, 'Try').tap()
     await tapCell(page, 0, 0)
@@ -189,9 +195,7 @@ describe('the phone page\'s menu', () => {
     await settleTo(() => typedDigits(page), ['5'])
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
 
-    await openMenu(page)
-    await pauseRow('Pause').tap()
-    await cover.waitFor()
+    await pauseByMenu(page)
     assert.equal(await sheetCount(page), 0)
     assert.equal(await boardShown(), false)
     assert.equal(await page.evaluate(() => engine.getTimer().paused), true)
@@ -199,10 +203,9 @@ describe('the phone page\'s menu', () => {
     assert.deepEqual(await page.evaluate(() => [engine.pressBoard({ x: 100, y: 200 }), engine.tapBoard({ x: 100, y: 200 }), engine.startPicking({ x: 100, y: 200 }), engine.clearCells()]), [false, false, false, false])
     await openMenu(page)
     assert.deepEqual(await Promise.all([SIZE, 'Restart', 'Settings'].map((name) => row(page, 'Menu', name).isDisabled())), [true, true, false])
-    await pauseRow('Resume').tap()
+    await clockRow(page, 'Resume').tap()
     await settleTo(boardShown, true)
-    await openMenu(page)
-    await pauseRow('Pause').tap()
+    await pauseByMenu(page)
     await cover.getByRole('button', { name: 'Resume' }).tap()
     await settleTo(async () => [await cover.isVisible(), await boardShown(), await page.evaluate(() => engine.getTimer().paused)], [false, true, false])
 
@@ -227,14 +230,7 @@ describe('the phone page\'s menu', () => {
 
   it('keeps a real keyboard off the paused board, leaving it F4 and the keys of Resume', async (t) => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { hasHoldHint: true })
-    const cover = page.getByRole('region', { name: 'Paused' })
-    const resume = cover.getByRole('button', { name: 'Resume' })
     const isPaused = () => page.evaluate(() => engine.getTimer().paused)
-    const pause = async () => {
-      await openMenu(page)
-      await sheet(page, 'Menu').getByRole('button', { name: /^Pause the clock/ }).tap()
-      await cover.waitFor()
-    }
     const onBoard = async () => ({
       digits: await typedDigits(page),
       selected: await selectedCells(page),
@@ -251,7 +247,7 @@ describe('the phone page\'s menu', () => {
     await page.keyboard.press('Control+z')
     await settleTo(() => typedDigits(page), ['5'])
 
-    await pause()
+    await pauseByMenu(page)
     const before = await onBoard()
     for (const pressed of ['7', 'ArrowRight', '3', 'Delete', 'Backspace', 'Control+z', 'Control+y', ' ', 'Enter', 'z']) {
       await page.evaluate(() => document.activeElement.blur())
@@ -268,16 +264,15 @@ describe('the phone page\'s menu', () => {
     }
     assert.equal(await isPaused(), true)
 
-    for (const pressed of ['Enter', ' ', 'F4']) {
-      if (pressed === 'F4') {
-        await page.evaluate(() => document.activeElement.blur())
-      } else {
-        await resume.focus()
-      }
+    for (const pressed of ['Enter', ' ']) {
+      await pausedCover(page).getByRole('button', { name: 'Resume' }).focus()
       await page.keyboard.press(pressed)
       await settleTo(isPaused, false, `'${pressed}' resumes`)
-      if (pressed !== 'F4') await pause()
+      await pauseByMenu(page)
     }
+    await page.evaluate(() => document.activeElement.blur())
+    await page.keyboard.press('F4')
+    await settleTo(isPaused, false, 'F4 resumes')
     await page.keyboard.press('8')
     await settleTo(() => typedDigits(page), ['8'])
     assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
