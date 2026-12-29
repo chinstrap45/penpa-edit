@@ -43,7 +43,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Review page**: `docs/gallery.html`: a list of representative puzzles, each opened in a frame at a size the reviewer picks, for going through the solve page and the Setter page by hand.
 - **Desk**: the work area of the solve page and the Setter page, the whole window, holding the **Cards** in a side column, the Board and another side column.
 - **Card**: one panel of the **Desk**: Board, Rules, Mouse, Pinned, Mode, Recent, the Setter page's Answer check, or an **Added card**.
-- **Tool card**: Pinned, Mode or Recent, the side **Cards** that pick a **Tool**. A short column never cuts one under its content (Chris, 2026-12-05); a height set by hand on its **Resize bar**, or on another in its column, can, and it then scrolls inside (Chris, 2026-12-29).
+- **Tool card**: Pinned, Mode or Recent, the side **Cards** that pick a **Tool**. A short column never cuts one under its content (Chris, 2026-12-05); only a drag of a **Resize bar** does, its own or one above it, and it then scrolls inside (Chris, 2026-12-29).
 - **Reading card**: a side **Card** that is read (Rules, Mouse, Answer check, an **Added card**) and scrolls inside when its column is short of room.
 - **Added card**: a side **Card** another script puts on the **Desk**, which knows nothing of what it shows.
 - **Rules card**: the side **Card** headed by the puzzle's title and author, with the rules under them. It folds but never closes.

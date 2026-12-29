@@ -20,7 +20,8 @@
   const MEASURE_VERSION = 2
   const BAR_KEY_STEP_PX = 10
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
-  // The least of a card's body: a row of pins, or two lines of rules.
+  // The least of a card's body: a row of pins, or two lines of rules. It grows with the text only for a height set by hand, so that Rules
+  // keeps its share of a column that has none.
   const CARD_BODY_MIN_PX = 52
   // An added card is a reading card: the desk cannot know how tall its content may grow.
   const ADDED_CARD_MIN_HEIGHT_PX = 80
@@ -202,7 +203,8 @@
 
   // The saved layout, one for every puzzle: `left` and `right`, the side columns' widths once measured or dragged; `board`, the Board's
   // width beside them in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side column's ids top to
-  // bottom once a card has moved; `heights`, each card a bar has set; `folded`; `deskWidth`, the desk's width it was measured or saved
+  // bottom once a card has moved; `heights`, each card a bar has set; `squeezed`, each card a bar's drag cut short while it was the bottom
+  // one; `folded`; `deskWidth`, the desk's width it was measured or saved
   // at; `byHand`, the sides whose width a column bar set; `measureVersion`, the MEASURE_VERSION the other widths were measured by.
   function readLayout () {
     const saved = readSetting('layout', (stored) => stored !== null && typeof stored === 'object' &&
@@ -215,6 +217,7 @@
     const board = isSize(saved.board) ? saved.board : BOARD_CARD_MIN_WIDTH_PX
     const lastBar = SIDES.find((side) => side === saved.lastBar)
     const heights = Object.fromEntries(Object.entries(saved.heights ?? {}).filter(([id, height]) => isSideCard(id) && isSize(height)))
+    const squeezed = new Set(Array.isArray(saved.squeezed) ? saved.squeezed.filter(isSideCard) : [])
     const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
     // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
     const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
@@ -224,7 +227,7 @@
     const savedOrder = saved.cards && copyOrder(saved.cards)
     const order = copyOrder(saved.cards ?? defaultColumns())
     SIDES.forEach((side) => { order[side] = order[side].filter((id) => sideIds().includes(id)) })
-    return { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored: settingsStore.get('layout') !== undefined }
+    return { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, isStored: settingsStore.get('layout') !== undefined }
   }
 
   // Exported to be read with no page.
@@ -257,7 +260,7 @@
   }
 
   function createLayout ({ root, desk, footer, corners, sides, columns, columnBars, cards }, emptyCards) {
-    let { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored } = readLayout()
+    let { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, isStored } = readLayout()
     // Each set by whoever knows the card's content: `pinsCardWidthUncut()` gives the Pinned card's width that wraps no pin's name (0 with
     // nothing pinned or the card closed); `mouseCardHeight(width)` and `modeCardHeight(width)` the card's whole height at that width.
     // Until `mouseCardHeight` is set nothing is measured.
@@ -416,7 +419,7 @@
       }
       change?.()
       deskWidth = desk.clientWidth
-      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, folded: [...folded], deskWidth, byHand: [...byHand], measureVersion: MEASURE_VERSION })
+      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, squeezed: [...squeezed], folded: [...folded], deskWidth, byHand: [...byHand], measureVersion: MEASURE_VERSION })
     }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
@@ -460,7 +463,7 @@
       return height && isShown(id) ? height(cards[id].node.offsetWidth) : null
     }
 
-    // The least a card takes in a column with no set height.
+    // The least a card is drawn at while neither its own height nor a drag's squeeze is set by hand.
     function leastAutoHeight (id) {
       const { node, head } = cards[id]
       if (isFolded(id)) {
@@ -481,10 +484,11 @@
       return height
     }
 
-    // The least a height set by hand leaves of a card, its own or the bottom card's that gives the room.
+    // The least a drag leaves of a card, the one above the bar or the bottom one that gives the room.
     const leastSetHeight = (id) => Math.ceil(cards[id].head.offsetHeight + CARD_BODY_MIN_PX * textScale())
 
-    // The bottom card takes the rest of its column, so its set height waits until it is the bottom card no longer.
+    // The bottom card takes the rest of its column, so its set height waits until it is the bottom card no longer. Only a drag cuts it under
+    // its automatic least: in a shorter window the set heights give their room first.
     function showHeights () {
       SIDES.forEach((side) => {
         const bottom = bottomOf(side)
@@ -494,10 +498,11 @@
         order[side].forEach((id) => {
           const { node } = cards[id]
           const set = setHeight(id)
-          const givesRoom = isSized && id === bottom
+          const isCut = isSized && id === bottom && squeezed.has(id)
+          const takesRest = isCut || (isSized && id === bottom && CARDS[id].minHeight)
           node.classList.toggle('is-sized', set !== undefined)
-          node.style.minHeight = set !== undefined || givesRoom ? `${leastSetHeight(id)}px` : ''
-          const basis = isFolded(id) ? null : set ?? (givesRoom ? 0 : fittedHeight(id))
+          node.style.minHeight = set !== undefined || isCut ? `${leastSetHeight(id)}px` : ''
+          const basis = isFolded(id) ? null : set ?? (takesRest ? 0 : fittedHeight(id))
           node.style.flexBasis = basis === null ? '' : `${basis}px`
         })
       })
@@ -525,26 +530,31 @@
       }))
     }
 
+    // What a column that scrolls holds past its end comes out of the bottom card before the card above the bar can grow.
     function cardRange (id) {
-      const bottom = bottomOf(sideOf(id))
+      const side = sideOf(id)
+      const bottom = bottomOf(side)
       const from = cards[id].node.offsetHeight
-      const give = Math.max(0, cards[bottom].node.offsetHeight - leastSetHeight(bottom))
-      return { from, least: Math.min(from, leastSetHeight(id)), most: from + give }
+      const bottomRoom = cards[bottom].node.offsetHeight - (columns[side].scrollHeight - columns[side].clientHeight)
+      return { from, least: Math.min(from, leastSetHeight(id)), most: from + Math.max(0, bottomRoom - leastSetHeight(bottom)), bottomRoom }
     }
 
-    // Every other card above the bottom one that is drawn short of its text or its set height keeps the height it is drawn at, or the room
-    // the drag frees would go to it.
+    // Every other card above the bottom one that has a set height or scrolls its text keeps the height it is drawn at, or the room the drag
+    // frees would go to it.
     function grabCardBar (id) {
       const side = sideOf(id)
-      const { from, least, most } = cardRange(id)
+      const bottom = bottomOf(side)
+      const { from, least, most, bottomRoom } = cardRange(id)
+      const bottomLeast = leastAutoHeight(bottom)
       const scrolls = ({ body }) => body.scrollHeight > body.clientHeight
-      const isShort = (other) => heights[other] !== undefined || (CARDS[other].minHeight && scrolls(cards[other]))
-      const held = Object.fromEntries(order[side].filter((other) => other !== id && other !== bottomOf(side) && isOpen(other) && isShort(other))
+      const keepsHeight = (other) => heights[other] !== undefined || (CARDS[other].minHeight && scrolls(cards[other]))
+      const held = Object.fromEntries(order[side].filter((other) => other !== id && other !== bottom && isOpen(other) && keepsHeight(other))
         .map((other) => [other, cards[other].node.offsetHeight]))
       return (dy) => {
         const height = Math.round(clamp(from + dy, least, most))
         if (height !== cards[id].node.offsetHeight) {
           Object.assign(heights, held, { [id]: height })
+          squeezed[bottomRoom - (height - from) < bottomLeast ? 'add' : 'delete'](bottom)
           save()
           layout()
         }
@@ -642,6 +652,7 @@
         }
       })
       heights = {}
+      squeezed.clear()
       board = boardBeside({ left: widthOf('left'), right: widthOf('right') })
       save()
       return true
@@ -659,7 +670,7 @@
 
     function resetLayout () {
       settingsStore.set('layout', undefined)
-      ;({ widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored } = readLayout())
+      ;({ widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, isStored } = readLayout())
       // A reset desk counts as set at this width even where nothing is measured and saved, so a later resize compares with it.
       deskWidth = desk.clientWidth
       showOrder()

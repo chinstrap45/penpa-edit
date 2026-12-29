@@ -23,17 +23,22 @@ const heights = async (page) => Object.fromEntries(Object.entries((await readDes
 const body = (page, name) => page.getByRole('region', { name, exact: true }).locator('.ui-body')
 const overflow = (page, name) => body(page, name).evaluate((node) => node.scrollHeight - node.clientHeight)
 
-const cutChips = (page) => pinnedCard(page).evaluate((card) => {
-  const view = card.querySelector('.ui-body').getBoundingClientRect()
-  return [...card.querySelectorAll('.ui-chip')].filter((chip) => {
-    const box = chip.getBoundingClientRect()
-    return box.top < view.top - 1 || box.bottom > view.bottom + 1
-  }).map((chip) => chip.textContent)
-})
+// The text of each control its card's body does not show whole.
+const cutIn = (controls) => controls.evaluateAll((nodes) => nodes.filter((node) => {
+  const view = node.closest('.ui-body').getBoundingClientRect()
+  const box = node.getBoundingClientRect()
+  return box.top < view.top - 1 || box.bottom > view.bottom + 1
+}).map((node) => node.textContent))
+const cutChips = (page) => cutIn(pinChips(page))
 
 async function intoOneColumn (page) {
   await moveCard(page, 'Pinned', 'below', 'Rules')
   await moveCard(page, 'Mode', 'below', 'Pinned')
+}
+
+async function openLongRules (viewport) {
+  link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
+  return openSolvePage(browser(), link, { contextOptions: { viewport } })
 }
 
 async function reload (page) {
@@ -46,8 +51,7 @@ describe('the bars between the cards of a column', () => {
   afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport = DESKTOP) {
-    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    opened = await openLongRules(viewport)
     return opened.page
   }
 
@@ -92,6 +96,8 @@ describe('the bars between the cards of a column', () => {
     await dragCardBar(page, 'Rules', FAR_PX)
     const tall = await readDesk(page)
     near(tall.cards.Mouse.h, SET_MIN_HEIGHT_PX, 'Mouse')
+    await reload(page)
+    assert.deepEqual(await readDesk(page), tall, 'after a reload')
     assert.deepEqual(dockedFaults(tall), [])
     // A height saved past the drag's end would show in a taller window.
     // As wide as the window it was saved in, or the layout would be measured again.
@@ -150,7 +156,7 @@ describe('the bars between the cards of a column', () => {
     assert.deepEqual(dockedFaults(await readDesk(page), ONE_COLUMN), [])
   })
 
-  it('shrinks a card given a height before it cuts a tool card in a shorter window, and gives the height back', async () => {
+  it('shrinks a card given a height in a shorter window, and gives the height back', async () => {
     const page = await open()
     await dragCardBar(page, 'Rules', 120)
     const tall = await readDesk(page)
@@ -235,8 +241,7 @@ describe('a height set by hand', () => {
   afterEach(async () => { await opened?.context.close() })
 
   async function openSolve (viewport = DESK_1600) {
-    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    opened = await openLongRules(viewport)
     page = opened.page
   }
 
@@ -246,21 +251,28 @@ describe('a height set by hand', () => {
     await waitForDesk(page)
   }
 
+  // One wheel event scrolls Firefox a few hundred pixels only, however far it asks, so each read sends another.
+  const wheelUntil = (read, want, message) => settleTo(async () => {
+    await page.mouse.wheel(0, FAR_PX)
+    return read()
+  }, want, message, { patient: true })
+
   // Wheels over the card's body to its end and returns where its last control is, once the body shows all of it.
   async function wheelToLast (name, control) {
     const view = await body(page, name).boundingBox()
     await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
-    await page.mouse.wheel(0, FAR_PX)
-    await settleTo(() => isWholeInCard(control), true, `${name}'s last control is on show`)
+    await wheelUntil(() => cutIn(control), [], `${name}'s last control is on show`)
     const box = await control.boundingBox()
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   }
 
-  const isWholeInCard = (control) => control.evaluate((node) => {
-    const view = node.closest('.ui-body').getBoundingClientRect()
-    const box = node.getBoundingClientRect()
-    return box.top >= view.top - 1 && box.bottom <= view.bottom + 1
-  })
+  // From the card's title bar, its body scrolled to the top.
+  async function tabToInCard (name, control) {
+    await body(page, name).evaluate((node) => { node.scrollTop = 0 })
+    await page.getByRole('button', { name: `Fold the ${name} card`, exact: true }).focus()
+    await tabTo(page, control)
+    assert.deepEqual(await cutIn(control), [], `Tab scrolled ${name}'s control into view`)
+  }
 
   it('makes Mode 100px shorter and Recent 100px taller by a drag of 100px up', async () => {
     await openSolve()
@@ -289,10 +301,7 @@ describe('a height set by hand', () => {
     await page.mouse.click(...Object.values(await wheelToLast('Pinned', save)))
     await nameField(page).waitFor()
     await pinnedCard(page).getByRole('button', { name: 'Cancel', exact: true }).click()
-    await body(page, 'Pinned').evaluate((node) => { node.scrollTop = 0 })
-    await page.getByRole('button', { name: 'Fold the Pinned card', exact: true }).focus()
-    await tabTo(page, save)
-    assert.equal(await isWholeInCard(save), true, 'Tab scrolled Save pins into view')
+    await tabToInCard('Pinned', save)
     await page.keyboard.press('Enter')
     await nameField(page).waitFor()
 
@@ -305,10 +314,7 @@ describe('a height set by hand', () => {
     await page.mouse.click(...Object.values(await wheelToLast('Mode', erase)))
     await settleTo(async () => (await shadedCellIndices(page)).length, 0)
     await shade()
-    await body(page, 'Mode').evaluate((node) => { node.scrollTop = 0 })
-    await page.getByRole('button', { name: 'Fold the Mode card', exact: true }).focus()
-    await tabTo(page, erase)
-    assert.equal(await isWholeInCard(erase), true, 'Tab scrolled the Erase button into view')
+    await tabToInCard('Mode', erase)
     await page.keyboard.press('Enter')
     await settleTo(async () => (await shadedCellIndices(page)).length, 0)
 
@@ -321,16 +327,13 @@ describe('a height set by hand', () => {
     await page.mouse.click(...Object.values(await wheelToLast('Recent', recent.last().locator('.ui-chip-label'))))
     await settleTo(nowInUse, wanted)
     wanted = await recent.last().locator('.ui-chip-label').textContent()
-    await body(page, 'Recent').evaluate((node) => { node.scrollTop = 0 })
-    await page.getByRole('button', { name: 'Fold the Recent card', exact: true }).focus()
-    await tabTo(page, recent.last().locator('.ui-chip-main'))
-    assert.equal(await isWholeInCard(recent.last().locator('.ui-chip-main')), true, 'Tab scrolled the last chip into view')
+    await tabToInCard('Recent', recent.last().locator('.ui-chip-main'))
     await page.keyboard.press('Enter')
     await settleTo(nowInUse, wanted)
     assert.deepEqual(dockedFaults(await readDesk(page)), [])
   })
 
-  it('keeps the set heights through a tool change, a reload and another puzzle, and Reset layout clears them', async () => {
+  it('keeps the set heights through a tool change, and with Recent back through a reload and another puzzle, and Reset layout clears them', async () => {
     await openSolve()
     const own = await readDesk(page)
     await showRecent(page)
@@ -358,7 +361,7 @@ describe('a height set by hand', () => {
     assert.equal(await overflow(page, 'Mode'), 0)
   })
 
-  it('shrinks and grows by the keys over the range the bar states', async () => {
+  it('shrinks and grows by the keys, and stops at both ends of the range the bar states', async () => {
     await openSolve()
     await showRecent(page)
     await dragCardBar(page, 'Mode', -FAR_PX)
@@ -367,6 +370,8 @@ describe('a height set by hand', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp')
     near((await heights(page)).Mode, SET_MIN_HEIGHT_PX, 'Mode')
     assert.equal(await cardBar(page, 'Mode').getAttribute('aria-valuenow'), await cardBar(page, 'Mode').getAttribute('aria-valuemin'))
+    await page.keyboard.press('ArrowDown')
+    near((await heights(page)).Mode, SET_MIN_HEIGHT_PX + BAR_KEY_STEP_PX, 'Mode')
     const most = Number(await cardBar(page, 'Mode').getAttribute('aria-valuemax'))
     await dragCardBar(page, 'Mode', FAR_PX)
     near((await heights(page)).Mode, most, 'Mode')
@@ -414,6 +419,40 @@ describe('a height set by hand', () => {
     near(after.Recent, before.Recent + 30, 'Recent')
   })
 
+  it('shrinks a set Pinned before it cuts Mode, which no drag has cut, in a shorter window', async () => {
+    await openSolve()
+    await dragCardBar(page, 'Pinned', 200)
+    const { Pinned } = await heights(page)
+    await page.setViewportSize({ width: DESK_1600.width, height: 500 })
+    assert.equal(await overflow(page, 'Mode'), 0)
+    assert.ok((await heights(page)).Pinned < Pinned, 'Pinned gave the room')
+  })
+
+  it('grows a card in a column that scrolls no further than its bar states, and saves the height drawn', async () => {
+    await openSolve()
+    for (const tool of (await listedTools(page)).slice(0, 14)) await useTool(page, tool)
+    const past = () => page.locator('.ui-column-right').evaluate((node) => node.scrollHeight - node.clientHeight)
+    await page.setViewportSize({ width: DESK_1600.width, height: 480 })
+    await heights(page)
+    // 20px too short for the cards' content.
+    await page.setViewportSize({ width: DESK_1600.width, height: 480 + await past() - 20 })
+    const before = await heights(page)
+    near(await past(), 20, 'what the column holds past its end')
+    const most = Number(await cardBar(page, 'Pinned').getAttribute('aria-valuemax'))
+    await dragCardBar(page, 'Pinned', FAR_PX)
+    const { Pinned } = await heights(page)
+    assert.ok(most > before.Pinned, `the bar states ${most}px, Pinned was ${before.Pinned}px`)
+    near(Pinned, most, 'Pinned')
+    near((await savedSetting(page, 'layout')).heights.pins, Pinned, 'the saved height')
+  })
+
+  it('leaves a taller least height where the text is larger', async () => {
+    await openSolve({ width: 2560, height: 1440 })
+    await dragCardBar(page, 'Pinned', -FAR_PX)
+    // At text scale 1.5: a 33px title bar and 78px of the body.
+    near((await heights(page)).Pinned, 111, 'Pinned')
+  })
+
   for (const [name, open] of [['solve', openSolve], ['Setter', openSetter]]) {
     it(`opens and scrolls the tool tree and the Character picker from a shrunk Mode card on the ${name} page`, async () => {
       await open()
@@ -424,11 +463,15 @@ describe('a height set by hand', () => {
       const mode = page.getByRole('region', { name: 'Mode', exact: true })
       const toggle = mode.getByRole('button', { name: 'Characters…' })
       await toggle.focus()
-      assert.equal(await isWholeInCard(toggle), true, 'focus scrolled the Characters button into view')
+      assert.deepEqual(await cutIn(toggle), [], 'focus scrolled the Characters button into view')
       await toggle.click()
       const picker = page.getByRole('group', { name: 'Characters', exact: true })
       await picker.getByRole('button', { name: 'Greek', exact: true }).click()
       await settleTo(async () => (await picker.boundingBox()).height > 150, true, 'the picker is not cut to the card')
+      const characters = picker.locator('.ui-characters-scroll')
+      const room = await characters.boundingBox()
+      await page.mouse.move(room.x + room.width / 2, room.y + room.height / 2)
+      await wheelUntil(() => characters.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop < 1), true, 'the characters are scrolled to their end')
       await picker.getByRole('button', { name: 'α', exact: true }).click()
       await page.keyboard.press('Escape')
 
@@ -438,9 +481,8 @@ describe('a height set by hand', () => {
       const box = await mode.locator('.ui-list').boundingBox()
       assert.ok(box.height > 150, `the tree's list is ${box.height}px`)
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-      await page.mouse.wheel(0, 2 * FAR_PX)
       const last = tree.getByRole('treeitem').last()
-      await settleTo(() => last.evaluate((node) => node.contains(document.elementFromPoint(...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(node.getBoundingClientRect())))), true, 'the tree\'s last tool is on show')
+      await wheelUntil(() => last.evaluate((node) => node.contains(document.elementFromPoint(...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(node.getBoundingClientRect())))), true, 'the tree\'s last tool is on show')
     })
   }
 
