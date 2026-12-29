@@ -6,7 +6,7 @@
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
   const { openPins } = window.pinList
-  const { toolTreeSudokuFirst } = window.toolGuide
+  const { toolTreeSudokuFirst, toolCall } = window.toolGuide
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
@@ -65,6 +65,7 @@
     }
   }
 
+  // Returns what opens the presets over the Tools page.
   function mountTools (tools, pins) {
     const spot = place('tools')
     const toolsFace = spot.innerHTML
@@ -89,6 +90,7 @@
     }
 
     function showTools () {
+      engine.stopPicking()
       releaseBack = window.phoneBack.watch(showBoard)
       page.open()
       show(true)
@@ -99,16 +101,19 @@
       if (isOnTools()) {
         showBoard()
       } else {
-        engine.stopPicking()
         showTools()
       }
     })
     spot.disabled = false
+    return () => {
+      showTools()
+      page.showPresets()
+    }
   }
 
-  function mountKeys (tools, pins) {
+  function mountKeys (tools, pins, onAdd) {
     const keypad = createKeypad(tools, () => modes.draw())
-    const modes = createModeColumn(tools, pins, keypad)
+    const modes = createModeColumn(tools, pins, keypad, onAdd)
     part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
     engine.on('change', () => {
       keypad.draw()
@@ -193,9 +198,12 @@
     const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
     tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     phoneSolved.mount(place('try'))
-    mountKeys(tools, pins)
+    // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
+    if (!engine.openedOnProgress && pins.length > 0) {
+      engine.setTool(toolCall(pins.at(0)))
+    }
     mountPause()
-    mountTools(tools, pins)
+    mountKeys(tools, pins, mountTools(tools, pins))
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', phoneMenu.create({ openRules, restart }))

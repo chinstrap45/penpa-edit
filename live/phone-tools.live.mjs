@@ -214,8 +214,8 @@ async function namesInPage (pinsAtOnce) {
 describe('a tool\'s name', () => {
   it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async (t) => {
     const page = await openTools(t, ['Number'])
-    // Number is in use: it takes the eighth place, and its label says what a second tap opens.
-    const tools = await page.evaluate(namesInPage, 7)
+    // Number is in use: it stands after the pins, which leave it a place, and its label says what a second tap opens.
+    const tools = await page.evaluate(namesInPage, 6)
     assert.equal(tools.length, await page.evaluate(() => engine.listTools().length))
     const names = tools.map(({ names }) => names.map((name) => name.split(', tap for ')[0]))
     assert.deepEqual(names.filter((all) => new Set(all).size > 1), [], 'several names')
@@ -463,7 +463,7 @@ describe('the tools\' pictures', () => {
     it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async (t) => {
       const page = await openPhone(t, browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
       await page.evaluate(() => engine.setTool({ mode: 'combi', submode: 'star' }))
-      await settleTo(() => modeNames(page).then((names) => names.at(-1)), 'Stars')
+      await settleTo(() => mode(page, 'Stars').getAttribute('aria-pressed'), 'true')
       await place(page, 'Tools').tap()
       await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
       const bare = await toolsPage(page).locator('.ph-folds .ph-tool').evaluateAll((nodes) => nodes.filter((node) => !node.querySelector('.ph-picture > :is(svg, img)')).map((node) => node.ariaLabel))

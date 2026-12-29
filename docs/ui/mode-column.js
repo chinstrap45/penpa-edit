@@ -1,5 +1,5 @@
-// The first pins beside the keypad, in one column or two, and the tool in use where it is none of them. A tap picks one, a tap on the
-// one in use opens or closes its choices in the keypad, and a hold shows its names and Unpin, or Pin.
+// The first pins beside the keypad, in one column or two, then the last tools used that are not pinned, in what is left of one column.
+// A tap picks one, a tap on the one in use opens or closes its choices in the keypad, and a hold shows its names and Unpin, or Pin.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -14,13 +14,20 @@
   const PLACES_IN_ONE_COLUMN = 4
   const { HOLD_MS, DRAG_START_PX } = window.boardTouch
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
+  const PLUS = '<span class="ph-picture" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span>'
 
-  function createModeColumn (tools, pins, keypad) {
+  const isAmong = (places, tool) => places.some((place) => toolKey(place) === toolKey(tool))
+
+  // `onAdd` is called by the square that stands in the column while nothing is pinned.
+  function createModeColumn (tools, pins, keypad, onAdd) {
     const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned modes' })
     const follow = createFollower(pins)
     // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
-    const offer = undoBar(() => draw())
+    const offer = undoBar(drawSoon)
     let removed = null
+    // For this visit only. Each keeps its place until it leaves, so picking one moves none.
+    let recent = []
+    let uses = 0
     let drawn = ''
 
     const nameOf = (pin) => toolName(findTool(tools, pin))
@@ -83,8 +90,9 @@
 
     function pick (pin) {
       if (toolKey(pin) !== toolKey(engine.getTool())) {
-        follow()
-        engine.setTool(toolCall(pins.at(pins.indexOf(pin))))
+        // A style just chosen for the tool being left may not have been told as a change yet.
+        draw()
+        engine.setTool(toolCall(pins.has(pin) ? pins.at(pins.indexOf(pin)) : pin))
       } else if (keypad.choicesBehind()) {
         keypad.toggleChoices()
       }
@@ -119,6 +127,36 @@
       return button
     }
 
+    function addButton () {
+      const button = el('button', { type: 'button', class: 'ph-mode ph-add', 'aria-label': 'Add tools' })
+      button.innerHTML = `<span class="ph-mode-face">${PLUS}<span class="ph-mode-name">Add tools</span></span>`
+      button.addEventListener('click', onAdd)
+      return button
+    }
+
+    const longestUnused = () => recent.reduce((oldest, entry) => (entry.used < oldest.used ? entry : oldest))
+
+    // Brings `recent` up to the tool in use, with no more than `room` in it. A tool in `places` has its button already.
+    function noteUse (current, places, room) {
+      recent = recent.filter(({ tool }) => !pins.has(tool))
+      while (recent.length > room) {
+        recent.splice(recent.indexOf(longestUnused()), 1)
+      }
+      // A tool a held Shift or Ctrl lends goes back when the key comes up.
+      if (room === 0 || engine.getState().held || !findTool(tools, current) || isAmong(places, current)) {
+        return
+      }
+      const entry = { tool: toolRef(current), used: ++uses }
+      const at = recent.findIndex(({ tool }) => toolKey(tool) === toolKey(current))
+      if (at !== -1) {
+        recent[at] = entry
+      } else if (recent.length < room) {
+        recent.push(entry)
+      } else {
+        recent[recent.indexOf(longestUnused())] = entry
+      }
+    }
+
     // A name with no room under its picture is drawn smaller, and one that still has none is left out.
     const FITS = ['', 'is-tight', 'is-picture']
     function fitNames () {
@@ -135,6 +173,12 @@
     }
     new ResizeObserver(fitNames).observe(node)
 
+    // An unpin changes the pins before it offers its Undo, and an Undo ends its offer before it changes them: drawn in between, the tool
+    // in use would be neither pinned nor just removed, and would take another's place.
+    function drawSoon () {
+      queueMicrotask(draw)
+    }
+
     // Drawn again only when what it shows has changed, or a button would go from under the finger that holds it.
     function draw () {
       follow()
@@ -146,22 +190,27 @@
       if (removed) {
         places.splice(removed.at, 0, removed.pin)
       }
-      const shown = places.slice(0, PLACES)
-      if (findTool(tools, current) && !shown.some((place) => toolKey(place) === toolKey(current))) {
-        shown[Math.min(shown.length, PLACES - 1)] = toolRef(current)
+      const hasAdd = places.length === 0
+      const room = Math.max(0, PLACES_IN_ONE_COLUMN - places.length - (hasAdd ? 1 : 0))
+      noteUse(current, places, room)
+      // By the pins alone: a second column for a tool in use would change the size of the keys.
+      const columns = places.length > PLACES_IN_ONE_COLUMN ? 2 : 1
+      const shown = [...places.slice(0, PLACES), ...recent.map(({ tool }) => tool)]
+      if (room === 0 && findTool(tools, current) && !isAmong(shown, current)) {
+        shown[Math.min(shown.length, columns * PLACES_IN_ONE_COLUMN - 1)] = toolRef(current)
       }
       const removedKey = removed && toolKey(removed.pin)
-      const signature = JSON.stringify([shown.map(toolKey), removedKey, toolKey(current), current.style, keypad.choicesBehind(), keypad.isChoosing()])
+      const signature = JSON.stringify([shown.map(toolKey), hasAdd, removedKey, toolKey(current), current.style, keypad.choicesBehind(), keypad.isChoosing()])
       if (signature === drawn) {
         return
       }
       drawn = signature
-      node.dataset.columns = shown.length > PLACES_IN_ONE_COLUMN ? 2 : Math.min(1, shown.length)
-      node.replaceChildren(...shown.map((pin) => (toolKey(pin) === removedKey ? offer.node : modeButton(pin, toolKey(pin) === toolKey(current)))))
+      node.dataset.columns = columns
+      node.replaceChildren(...shown.map((pin) => (toolKey(pin) === removedKey ? offer.node : modeButton(pin, toolKey(pin) === toolKey(current)))), ...(hasAdd ? [addButton()] : []))
       fitNames()
     }
 
-    pins.onChange(draw)
+    pins.onChange(drawSoon)
     return { node, draw }
   }
 
