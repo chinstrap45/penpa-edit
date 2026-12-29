@@ -328,7 +328,7 @@ describe('a shape in sizes or colours', () => {
       const size = node.querySelector('.ph-mode-size')
       const box = size.getBoundingClientRect()
       const [frame, bar] = [node, node.querySelector('.ph-strip')].map((part) => part?.getBoundingClientRect())
-      return node.querySelector('.ph-mode-name').checkVisibility() ? node.querySelector('.ph-mode-name').textContent : box.bottom <= (bar?.top ?? frame.bottom) ? size.textContent : 'cut'
+      return node.querySelector('.ph-mode-name').checkVisibility() ? node.querySelector('.ph-mode-name').textContent : size.checkVisibility() && box.bottom <= (bar?.top ?? frame.bottom) ? size.textContent : 'cut'
     })
     await page.evaluate(() => window.pinList.list.replace(['hexpoint_M', 'square_LL', 'diamond_M', 'square_M', 'triup_S'].map((submode) => ({ mode: 'symbol', submode, style: null }))))
     await useShape(page, 'square_M')
