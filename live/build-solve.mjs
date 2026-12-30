@@ -110,7 +110,7 @@ export const EDIT_EDITS = [
 const PHONE_UI_SCRIPTS = [
   'ui-kit', 'error-notice', 'tool-guide', 'style-pictures', 'pin-list', 'preset-list', 'board-coordinates', 'board-view', 'board-touch', 'rules-card', 'puzzle-actions', 'setting-rows', 'size-board', 'vendor/lit/lit.iife', 'engine-controller', 'phone-back', 'phone-sheet',
   'phone-rows', 'phone-link', 'phone-recent', 'phone-numbers', 'vibration', 'cell-picking', 'tool-pictures', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'trial', 'phone-try', 'phone-solved', 'phone-howto', 'phone-settings',
-  'phone-menu', 'phone'
+  'phone-menu', 'phone-bar', 'phone-notes', 'phone-screens', 'phone'
 ]
 
 export const PHONE_EDITS = [

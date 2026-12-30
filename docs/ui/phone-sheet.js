@@ -28,7 +28,7 @@
   const close = () => openSheets().slice(-1).forEach(closeOne)
   const closeAll = () => openSheets().reverse().forEach(closeOne)
 
-  // The `<dialog>` of one sheet, with `content`, the caller's nodes, in its body.
+  // The `<dialog>` of one sheet, with `content`, the caller's nodes and templates, in its body.
   class PhoneSheet extends LitElement {
     static properties = { heading: {}, content: { attribute: false } }
 
@@ -59,7 +59,7 @@
     releases.set(sheet, window.phoneBack.watchDialog(() => closeOne(sheet)))
     engine.ignoreChangesIn(sheet)
     document.body.append(sheet)
-    // Now, not in Lit's own turn: the dialog opens in this one, and the caller's nodes are on the page when this returns.
+    // Now, not in Lit's own turn: the dialog opens in this one, and the caller's content is on the page when this returns.
     sheet.performUpdate()
     const dialog = sheet.querySelector('dialog')
     dialog.showModal()
@@ -69,14 +69,14 @@
 
   // Takes what ui-kit.js's `confirmDialog` takes.
   function ask ({ label, text, cancel, confirm, onConfirm }) {
-    const { buttonRow } = window.phoneRows
+    const { button } = window.phoneRows.templates
     open(label, [
-      el('p', { class: 'ph-question' }, [text]),
-      buttonRow(confirm, () => {
+      html`<p class="ph-question">${text}</p>`,
+      button(confirm, () => {
         close()
         onConfirm()
       }, { isDanger: true }),
-      buttonRow(cancel, close)
+      button(cancel, close)
     ])
   }
 

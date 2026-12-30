@@ -30,7 +30,7 @@
   function optionRows (names) {
     return BOARD_OPTIONS
       .filter(({ name, under, squareOnly }) => names.includes(name) && (!under || boardView.isWanted(under)) && (!squareOnly || engine.hasSquareCells()))
-      .map(({ name, label }) => phoneRows.switchRow(label, boardView.isWanted(name), (isOn) => boardView.setWanted(name, isOn)))
+      .map(({ name, label }) => phoneRows.templates.switch(label, boardView.isWanted(name), (isOn) => boardView.setWanted(name, isOn)))
   }
 
   // The sheet's sections, each `[title, rows]`, showing the values of now.
@@ -42,7 +42,7 @@
     const progress = settingSection([SOLVE_PROGRESS_ROW, ...offered(PROGRESS_ROWS)], make)
     ;[board, checking, progress].forEach(({ refresh }) => refresh())
     const numbers = optionRows(NUMBER_OPTIONS)
-    const vibrationRows = vibration.isOffered ? [phoneRows.choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : []
+    const vibrationRows = vibration.isOffered ? [phoneRows.templates.choice('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : []
     return [
       ['Board', [...board.rows, brightness.node, ...optionRows(['crop']), ...vibrationRows]],
       ...(numbers.length ? [[phoneNumbers.TITLE, numbers]] : []),

@@ -88,8 +88,7 @@
 
     openHeld (pin) {
       const isPinned = this.pins.has(pin)
-      const button = el('button', { type: 'button', class: 'ph-row' }, [isPinned ? 'Unpin' : 'Pin'])
-      button.addEventListener('click', () => {
+      const button = window.phoneRows.templates.button(isPinned ? 'Unpin' : 'Pin', () => {
         window.phoneSheet.close()
         if (isPinned) {
           this.unpin(pin)
