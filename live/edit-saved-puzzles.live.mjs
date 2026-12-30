@@ -112,7 +112,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('shows an empty box of the same size for a puzzle with no thumbnail', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base + await editLink())
     await settleTo(async () => (await indexOf(page))?.length, 2)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
@@ -179,8 +179,9 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('brings an edited puzzle back as it was when the page reopens with no link', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 2)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
     const before = await boardPicture(page)
+    // Leaving cuts off a save still under way, and its change with it.
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base)
     assert.equal(await boardPicture(page), before)
     assert.equal(new URL(page.url()).hash, '', 'the link left the address, since the saved copy is what a reload opens')
@@ -327,7 +328,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('offers to undo a delete, which puts the puzzle back in its place with its data and thumbnail', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base + await editLink())
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -412,7 +413,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('drops the oldest for the 101st and names it', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const limit = await page.evaluate(() => SAVED_LIMIT)
     assert.equal(limit, 100, 'the limit the spec names')
     await page.evaluate(async () => {
@@ -553,7 +554,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('waits for a change still being kept before it opens another puzzle from the list', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const first = (await indexOf(page))[0].id
     await reopen(page, base + await editLink())
     await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -581,7 +582,7 @@ describe('the Setter page in two tabs', () => {
     const first = opened.page
     await waitForDesk(first)
     await typeGivens(first, 1)
-    await settleTo(async () => (await indexOf(first))?.length, 1)
+    await first.evaluate(() => engine.savedPuzzles.whenWritten())
     const [held] = await indexOf(first)
     const second = await opened.context.newPage()
     await second.goto(first.url().split('#')[0])
