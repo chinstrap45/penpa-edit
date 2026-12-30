@@ -11,6 +11,7 @@
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
   const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneRecent, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { LitElement, html, nothing } = window.lit
 
   const { LAST_PUZZLE_KEY } = window.solvePage
   const BOARD_MARGIN_PX = 6
@@ -23,16 +24,48 @@
   const part = (name) => document.querySelector(`.ph-${name}`)
   const place = (name) => document.querySelector(`.ph-bar [data-place="${name}"]`)
 
-  function openRules () {
-    const { title, author, rules } = engine.getInfo()
-    const text = el('div', { class: 'ph-rules' })
-    if (hasRules(rules)) {
-      showRules(text, rules)
-    } else {
-      text.append('This puzzle came with no rules.')
+  class PhoneRules extends LitElement {
+    createRenderRoot () { return this }
+
+    render () {
+      const { author, rules } = engine.getInfo()
+      const text = el('div', { class: 'ph-rules' })
+      if (hasRules(rules)) {
+        showRules(text, rules)
+      } else {
+        text.append('This puzzle came with no rules.')
+      }
+      return [author ? html`<p class="ph-author">by ${author}</p>` : nothing, text]
     }
-    phoneSheet.open(title || 'Rules', [...(author ? [el('p', { class: 'ph-author' }, [`by ${author}`])] : []), text])
   }
+  customElements.define('ph-rules', PhoneRules)
+
+  const openRules = () => phoneSheet.open(engine.getInfo().title || 'Rules', [el('ph-rules')])
+
+  // What takes the board's place with no puzzle on it, with the box for a link.
+  class PhoneMessage extends LitElement {
+    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean } }
+
+    constructor () {
+      super()
+      this.recent = nothing
+      this.form = phoneLink.createForm()
+    }
+
+    createRenderRoot () { return this }
+
+    render () {
+      const last = this.offersLast
+        ? html`<button type="button" class="ph-text" @click=${() => location.assign(location.pathname)}>Open your last puzzle</button>`
+        : nothing
+      return [
+        html`<div class="ph-message" role="alert"><h1>${this.heading}</h1><p>${this.text}</p></div>`,
+        html`<div class="ph-message-link">${this.form}${last}</div>`,
+        this.recent
+      ]
+    }
+  }
+  customElements.define('ph-message', PhoneMessage)
 
   function openRulesOnce () {
     if (hasRules(engine.getInfo().rules) && localStorage.getItem(rulesSeenKey()) === null) {
@@ -276,16 +309,16 @@
     openRulesOnce()
   }
 
-  function showMessage (heading, text) {
-    const message = el('div', { class: 'ph-message', role: 'alert' }, [el('h1', {}, [heading]), el('p', {}, [text])])
-    part('board').replaceChildren(message, el('div', { class: 'ph-message-link' }, [phoneLink.createForm()]))
+  // On the page at once: the page's head looks for the message.
+  function showMessage (fields) {
+    const message = el('ph-message')
+    Object.assign(message, fields)
+    part('board').replaceChildren(message)
+    message.performUpdate()
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => {
-      showMessage('No puzzle here yet', 'Paste a puzzle link to solve it on this page.')
-      part('board').append(phoneRecent.createSection())
-    }
+    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', recent: phoneRecent.section() })
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)
@@ -295,13 +328,8 @@
   }
 
   function showBrokenLink () {
-    showMessage("This link didn't open", engine.damagedLinkMessage)
     const last = localStorage.getItem(LAST_PUZZLE_KEY)
-    if (last !== null && last !== location.search + location.hash) {
-      const back = el('button', { type: 'button', class: 'ph-text' }, ['Open your last puzzle'])
-      back.addEventListener('click', () => location.assign(location.pathname))
-      part('message-link').append(back)
-    }
+    showMessage({ heading: "This link didn't open", text: engine.damagedLinkMessage, offersLast: last !== null && last !== location.search + location.hash })
   }
 
   // On `ready` itself: the page's head looks for the message right after it rejects.

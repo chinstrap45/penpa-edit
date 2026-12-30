@@ -35,6 +35,10 @@
     switch: (label, isOn, onChange, { icon } = {}) =>
       html`<label class="ph-row">${iconOf(icon)}${nameOf(label)}<input type="checkbox" role="switch" .checked=${isOn} @change=${(e) => onChange(e.target.checked)}></label>`,
 
+    // `icon` is a whole <svg>, and `label` names the button. A toggle says whether it `isPressed`.
+    iconKey: (icon, label, onPress, isPressed) =>
+      html`<button type="button" class="ph-icon" aria-label=${label} aria-pressed=${isPressed ?? nothing} .innerHTML=${icon} @click=${onPress}></button>`,
+
     choice: (label, choices, chosen, onChange, { icon } = {}) =>
       html`<fieldset class="ph-row" aria-label=${label}>${iconOf(icon)}${nameOf(label)}<div class="ph-choices">${choices.map(([value, name]) =>
         html`<label class="ph-choice"><input type="radio" name=${label} value=${value} .checked=${value === chosen} @change=${() => onChange(value)}>${name}</label>`)}</div></fieldset>`,
@@ -57,13 +61,7 @@
   const choiceRow = (...row) => nodeOf(templates.choice(...row))
   const selectRow = (...row) => nodeOf(templates.select(...row))
 
-  // A button that shows `icon`, a whole <svg>, and is named by `attrs`.
-  function iconKey (icon, attrs, onPress) {
-    const button = el('button', { type: 'button', class: 'ph-icon', ...attrs })
-    button.innerHTML = icon
-    button.addEventListener('click', onPress)
-    return button
-  }
+  const iconKey = (icon, { 'aria-label': label }, onPress) => nodeOf(templates.iconKey(icon, label, onPress))
 
   // Copies the replay link and says under itself how that went.
   function replayRows () {

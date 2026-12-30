@@ -10,7 +10,7 @@ import { settleTo } from './settle.mjs'
 import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
-/* global engine, keepThumbnailNow, localforage, SolveProgress, UNSOLVED_INDEX_KEY */
+/* global engine, keepThumbnailNow, localforage, SolveProgress, SOLVED_INDEX_KEY, UNSOLVED_INDEX_KEY */
 
 const browser = useBrowser()
 
@@ -144,6 +144,23 @@ describe('Recent puzzles in the menu', () => {
     await tapAndLoad(page, rowOf(page, 'Hexagon'))
     assert.equal(await page.evaluate(() => location.search + location.hash), hexagon)
     assert.equal((await shadedCellIndices(page)).length, 1)
+  })
+
+  it('keeps the other rows and the focus when a puzzle in it goes or changes', async (t) => {
+    const page = await openThree(t)
+    await openRecent(page)
+    await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
+    await rowOf(page, 'First').focus()
+    await page.evaluate(async () => {
+      window.rowsBefore = [...document.querySelectorAll('.ui-puzzle-row')]
+      await localforage.setItem(SOLVED_INDEX_KEY, [])
+      const [last, ...others] = await localforage.getItem(UNSOLVED_INDEX_KEY)
+      await localforage.setItem(UNSOLVED_INDEX_KEY, [{ ...last, title: 'Renamed' }, ...others])
+      await document.querySelector('ph-recent').read()
+    })
+    assert.deepEqual(await titles(page), ['Renamed', 'First'])
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ui-puzzle-row')].map((row) => window.rowsBefore.indexOf(row))), [-1, 2], 'the changed row is new, the other stays')
+    assert.equal(await page.evaluate(() => document.activeElement === window.rowsBefore[2].querySelector('button')), true)
   })
 
   it('asks first when the open puzzle is not being saved', async (t) => {
