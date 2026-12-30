@@ -4,68 +4,24 @@
   'use strict'
 
   const { el, PAUSE_KEY } = window.uiKit
-  const { hasRules, show: showRules } = window.rulesCard
+  const { hasRules } = window.rulesCard
   const { openPins } = window.pinList
   const { toolTreeSudokuFirst, toolCall } = window.toolGuide
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneRecent, phoneSheet, phoneSolved, phoneTry, vibration } = window
-  const { LitElement, html, nothing } = window.lit
+  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecent, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { sayNotSaved, tell } = phoneNotes
 
   const { LAST_PUZZLE_KEY } = window.solvePage
   const BOARD_MARGIN_PX = 6
   // At a phone's cell size a full-size grid point is as heavy as a mark.
   const POINT_SCALE = 0.65
-  const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
 
   const part = (name) => document.querySelector(`.ph-${name}`)
   const place = (name) => document.querySelector(`.ph-bar [data-place="${name}"]`)
-
-  class PhoneRules extends LitElement {
-    createRenderRoot () { return this }
-
-    render () {
-      const { author, rules } = engine.getInfo()
-      const text = el('div', { class: 'ph-rules' })
-      if (hasRules(rules)) {
-        showRules(text, rules)
-      } else {
-        text.append('This puzzle came with no rules.')
-      }
-      return [author ? html`<p class="ph-author">by ${author}</p>` : nothing, text]
-    }
-  }
-  customElements.define('ph-rules', PhoneRules)
-
-  const openRules = () => phoneSheet.open(engine.getInfo().title || 'Rules', [el('ph-rules')])
-
-  // What takes the board's place with no puzzle on it, with the box for a link.
-  class PhoneMessage extends LitElement {
-    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean } }
-
-    constructor () {
-      super()
-      this.recent = nothing
-      this.form = phoneLink.createForm()
-    }
-
-    createRenderRoot () { return this }
-
-    render () {
-      const last = this.offersLast
-        ? html`<button type="button" class="ph-text" @click=${() => location.assign(location.pathname)}>Open your last puzzle</button>`
-        : nothing
-      return [
-        html`<div class="ph-message" role="alert"><h1>${this.heading}</h1><p>${this.text}</p></div>`,
-        html`<div class="ph-message-link">${this.form}${last}</div>`,
-        this.recent
-      ]
-    }
-  }
-  customElements.define('ph-message', PhoneMessage)
 
   function openRulesOnce () {
     if (hasRules(engine.getInfo().rules) && localStorage.getItem(rulesSeenKey()) === null) {
@@ -75,77 +31,18 @@
       } catch (error) {
         console.warn('the rules could not be marked as seen:', error)
       }
-      openRules()
+      phoneScreens.openRules()
     }
   }
 
-  let tryPlace = null
+  let bar = null
+  let trial = null
   const isOnTools = () => part('page').classList.contains('is-on-tools')
   // A change of the board would then go unseen.
   const isBoardHidden = () => isOnTools() || engine.getTimer().covered
 
-  function renderBar () {
-    const { canUndo, canRedo } = engine.getState()
-    const isOff = { undo: !canUndo || isBoardHidden(), redo: !canRedo || isBoardHidden() }
-    // A button that is switched off loses the focus, so the other one gets it.
-    for (const [name, other] of [['undo', 'redo'], ['redo', 'undo']]) {
-      const hadFocus = place(name) === document.activeElement
-      place(name).disabled = isOff[name]
-      if (hadFocus && isOff[name] && !isOff[other]) {
-        place(other).disabled = false
-        place(other).focus({ preventScroll: true })
-      }
-    }
-  }
-
-  // The board gives the note its room, so the keys keep theirs.
-  function fitNote () {
-    const height = ['note', 'error'].reduce((sum, name) => sum + (part(name)?.offsetHeight ?? 0), 0)
-    part('page').style.setProperty('--ph-note', `${height}px`)
-    // The note takes room the strip of a Try may have.
-    tryPlace?.render()
-  }
-
-  // Under the page's note, which `tell` puts first, and given its room as that is.
-  window.errorNotice.mount((node) => {
-    node.classList.add('ph-error')
-    part('keys').prepend(node)
-    part('note')?.after(node)
-    // In the next frame: a size changed inside a ResizeObserver's own callback is reported as a page error.
-    new ResizeObserver(() => requestAnimationFrame(fitNote)).observe(node)
-  })
-
-  const KEEP_OPEN = 'Keep the page open until you finish.'
-  const told = new Set()
-  // Each once, in one note over the keys. What to do about them stands last.
-  function tell (text) {
-    if (told.has(text)) {
-      return
-    }
-    told.add(text)
-    let note = part('note')
-    if (note === null) {
-      note = el('p', { class: 'ph-note', role: 'alert', 'aria-atomic': 'false' })
-      part('keys').prepend(note)
-      new ResizeObserver(fitNote).observe(note)
-    }
-    const line = el('span', {}, [`${text} `])
-    if (told.has(KEEP_OPEN) && text !== KEEP_OPEN) {
-      note.lastElementChild.before(line)
-    } else {
-      note.append(line)
-    }
-    fitNote()
-  }
-
-  function sayNotSaved (what) {
-    tell(`${what} being saved in this browser.`)
-    tell(KEEP_OPEN)
-  }
-
+  // Returns what the Bar's Tools place does, and the way to the presets.
   function mountTools (tools, pins) {
-    const spot = place('tools')
-    const toolsFace = spot.innerHTML
     const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
       engine.setTool({ mode, submode })
       showBoard()
@@ -154,9 +51,9 @@
 
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
-      spot.innerHTML = isTools ? BOARD_FACE : toolsFace
-      renderBar()
-      tryPlace.render()
+      bar.isOnTools = isTools
+      bar.refresh()
+      trial.refresh()
     }
 
     function showBoard () {
@@ -174,15 +71,14 @@
     }
 
     part('bar').before(page.node)
-    spot.addEventListener('click', () => {
-      if (isOnTools()) {
-        showBoard()
-      } else {
-        showTools()
-      }
-    })
-    spot.disabled = false
     return {
+      toggle () {
+        if (isOnTools()) {
+          showBoard()
+        } else {
+          showTools()
+        }
+      },
       openPresets () {
         showTools()
         page.showPresets()
@@ -202,38 +98,14 @@
   }
 
   function mountTouch (board, shownCells) {
-    const fit = el('button', { type: 'button', class: 'ph-fit' }, ['Fit'])
-    const showFit = () => { fit.hidden = boardView.zoomedCellPx() === null }
-    fit.addEventListener('click', () => {
-      boardView.fitBoard()
-      showFit()
-    })
-    showFit()
-    // Add or remove rows and columns fits the board again.
-    engine.on('change', showFit)
-    board.after(fit)
+    const fit = phoneScreens.mountFit(board)
     boardTouch.mount(board, (from) => {
       const moveTo = boardView.pinchFrom(from)
       return (now) => {
         moveTo(now)
-        showFit()
+        fit.refresh()
       }
     }, shownCells, () => vibration.tick('hold'))
-  }
-
-  // Over the board and the keys while the solver's own pause is on.
-  function mountPause () {
-    const resume = el('button', { type: 'button', class: 'ph-resume' }, ['Resume'])
-    resume.addEventListener('click', () => engine.startTimer())
-    const cover = el('section', { class: 'ph-paused', 'aria-label': 'Paused' }, [el('h2', {}, ['Paused']), resume])
-    part('bar').before(cover)
-    function draw () {
-      const { covered } = engine.getTimer()
-      cover.hidden = !covered
-      part('page').classList.toggle('is-paused', covered)
-    }
-    engine.on('timer', draw)
-    draw()
   }
 
   // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
@@ -241,7 +113,7 @@
 
   function restart () {
     // The history is empty then, so a Try begun with nothing entered would still be on.
-    tryPlace.clear()
+    trial.clear()
     engine.restart()
   }
 
@@ -277,22 +149,23 @@
     mountTouch(board, numbers.shownCells)
     const tools = engine.listTools()
     const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned tools are not') })
-    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
+    trial = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
+    // The note takes room the strip of a Try may have.
+    phoneNotes.watchRoom(() => trial.refresh())
     phoneSolved.mount(place('try'))
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
     if (!engine.openedOnProgress && pins.length > 0) {
       engine.setTool(toolCall(pins.at(0)))
     }
-    mountPause()
-    const { openPresets } = mountTools(tools, pins)
+    phoneScreens.mountPause(part('bar'))
+    const { toggle, openPresets } = mountTools(tools, pins)
+    bar = phoneBar.mount(part('bar'), isBoardHidden, {
+      undo: () => engine.undo(),
+      redo: () => engine.redo(),
+      tools: toggle,
+      menu: phoneMenu.create({ openRules: phoneScreens.openRules, restart })
+    })
     mountKeys(tools, pins, openPresets)
-    place('undo').addEventListener('click', () => engine.undo())
-    place('redo').addEventListener('click', () => engine.redo())
-    place('menu').addEventListener('click', phoneMenu.create({ openRules, restart }))
-    place('menu').disabled = false
-    engine.on('change', renderBar)
-    engine.on('timer', renderBar)
-    renderBar()
     vibration.watchTaps(board)
     if (engine.progressUnread) {
       tell(window.puzzleActions.PROGRESS_UNREAD)

@@ -1,11 +1,11 @@
-// The rows of the phone page's sheets: a button, a switch, a few choices side by side and a list of them. A row's `icon` is one of the
-// names in ICONS.
+// The rows of the phone page's sheets: a button, a switch, a few choices side by side, a list of them and the replay link's copy. A row's
+// `icon` is one of the names in ICONS.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { copyByHand, el } = window.uiKit
-  const { html, nothing, render } = window.lit
+  const { copyByHand } = window.uiKit
+  const { LitElement, html, nothing, render } = window.lit
 
   const digit = (x, y) => `<text x="${x}" y="${y}" font-family="system-ui, sans-serif" font-size="8" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">1</text>`
   const ICONS = {
@@ -25,7 +25,7 @@
     restart: '<path d="M5 5v5h5"/><path d="M5.5 10a7.5 7.5 0 1 1-1 5"/>'
   }
 
-  // Each row is a template, for a Lit screen. The makers under them give the same row as a node.
+  // Each row is a template. The makers under them give a row as a node, for the modules both pages use.
   const templates = {
     icon: (icon) => html`<span class="ph-row-icon" aria-hidden="true" .innerHTML=${`<svg viewBox="0 0 24 24">${ICONS[icon]}</svg>`}></span>`,
 
@@ -58,20 +58,29 @@
   const iconNode = (icon) => nodeOf(templates.icon(icon))
   const buttonRow = (...row) => nodeOf(templates.button(...row))
   const switchRow = (...row) => nodeOf(templates.switch(...row))
-  const choiceRow = (...row) => nodeOf(templates.choice(...row))
   const selectRow = (...row) => nodeOf(templates.select(...row))
 
-  const iconKey = (icon, { 'aria-label': label }, onPress) => nodeOf(templates.iconKey(icon, label, onPress))
-
   // Copies the replay link and says under itself how that went.
-  function replayRows () {
-    const told = el('div', { class: 'ph-copied', role: 'status' })
-    const copy = buttonRow('Copy replay link', async () => {
-      const { message, failed, text } = await window.puzzleActions.copyReplayLink()
-      told.replaceChildren(message, ...(failed && text ? [copyByHand(text)] : []))
-    }, { icon: 'link' })
-    return [copy, told]
-  }
+  class PhoneReplay extends LitElement {
+    static properties = { told: { state: true } }
 
-  window.phoneRows = { templates, iconNode, iconKey, buttonRow, switchRow, choiceRow, selectRow, replayRows }
+    constructor () {
+      super()
+      this.told = nothing
+    }
+
+    createRenderRoot () { return this }
+
+    async copy () {
+      const { message, failed, text } = await window.puzzleActions.copyReplayLink()
+      this.told = [message, failed && text ? copyByHand(text) : nothing]
+    }
+
+    render () {
+      return [templates.button('Copy replay link', () => this.copy(), { icon: 'link' }), html`<div class="ph-copied" role="status">${this.told}</div>`]
+    }
+  }
+  customElements.define('ph-replay', PhoneReplay)
+
+  window.phoneRows = { templates, iconNode, buttonRow, switchRow, selectRow }
 })()

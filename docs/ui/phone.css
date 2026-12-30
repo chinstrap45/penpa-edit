@@ -65,7 +65,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-page:has(.ph-fit:not([hidden])) .ph-board > * { margin-bottom: 60px; }
 
 .ph-keys { min-height: 0; overflow: hidden; container-type: size; }
-.ph-note { margin: 0; padding: 8px 16px 0; color: var(--ph-quiet); line-height: 1.25; }
+.ph-note { display: block; margin: 0; padding: 8px 16px 0; color: var(--ph-quiet); line-height: 1.25; }
 .ui-error-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 0; line-height: 1.25; }
 .ui-error-notice > span { flex-basis: 100%; }
 .ui-error-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--ph-field-line); border-radius: 10px; background: transparent; color: var(--ph-ink); font: 600 15px/1 var(--ph-font); }
@@ -200,7 +200,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* The Tools page lies over the board and the keys, which keep their place and their sizes under it. */
 .ph-tools { position: absolute; inset: 0 0 var(--ph-bar-room); display: flex; flex-direction: column; background: var(--ph-ground); }
 .ph-tools[hidden] { display: none; }
-.ph-page:is(.is-on-tools, .is-paused) > :is(.ph-board, .ph-keys, .ph-fit, .ph-numbers) { visibility: hidden; }
+.ph-page:is(.is-on-tools, .is-paused) :is(.ph-board, .ph-keys, .ph-fit, .ph-numbers) { visibility: hidden; }
 .ph-tools-search { flex: none; position: relative; padding: 8px 12px; }
 .ph-tools-search .ph-icon { position: absolute; right: 13px; top: 9px; }
 .ph-field {
@@ -330,7 +330,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + var(--ph-safe-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
 /* Lit's elements make no box of their own. */
 ph-sheet, ph-menu, ph-settings, ph-howto, ph-link, ph-recent, ph-presets, ph-rules, ph-size, ph-message,
-ph-keypad, ph-mode-column, ph-picking-check, ph-hold-hint, ph-tools { display: contents; }
+ph-keypad, ph-mode-column, ph-picking-check, ph-hold-hint, ph-tools, ph-bar, ph-trial, ph-solved-time, ph-paused, ph-fit, ph-replay { display: contents; }
 ph-sheet:has(~ ph-sheet) > .ph-sheet { visibility: hidden; }
 ph-sheet:has(~ ph-sheet) > .ph-sheet::backdrop { display: none; }
 .ph-author { margin: 0 0 10px; color: var(--ph-quiet); }
@@ -345,7 +345,7 @@ ph-sheet:has(~ ph-sheet) > .ph-sheet::backdrop { display: none; }
 
 .ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
 /* The menu's rows are low enough that Restart, the last, is on the screen as it opens. */
-.ph-menu-group > .ph-row { box-sizing: border-box; min-height: 45px; }
+.ph-menu-group .ph-row { box-sizing: border-box; min-height: 45px; }
 button.ph-row:disabled { opacity: .5; }
 .ph-row-icon { flex: none; width: 24px; height: 24px; margin-right: 14px; color: var(--ph-quiet); }
 .is-discard > .ph-row-icon { color: inherit; }
