@@ -75,7 +75,7 @@ onload = async function() {
     canvas.addEventListener("mousemove", onMove, {passive: false});
     canvas.addEventListener("mouseout", onOut, {passive: false});
     canvas.addEventListener("contextmenu", onContextmenu, {passive: false});
-    // caneff: engine_bridge.js defines `gateKeyHandler`, which answers or holds back a key before its handler; the engine runs without it
+    // caneff: engine_bridge_clock.js defines `gateKeyHandler`, which answers or holds back a key before its handler; the engine runs without it
     const gated = window.gateKeyHandler ?? ((handler) => handler);
     document.addEventListener("keydown", gated(onKeyDown), {passive: false});
     document.addEventListener("keyup", gated(onKeyUp), {passive: false});

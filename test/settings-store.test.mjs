@@ -18,7 +18,9 @@ const FILES = ['docs/identity.js', 'docs/gallery.js', 'live/build-solve.mjs']
 const STORE = 'docs/js/settings_store.js'
 
 const DATA_WRITES = {
-  'docs/js/engine_bridge.js': ['removeItem(conflictOffKey())', 'removeItem(solvedKey())', 'setItem(ORIGINAL_IDS_KEY)', 'setItem(conflictOffKey())', 'setItem(solvedKey())'],
+  'docs/js/engine_bridge.js': ['removeItem(conflictOffKey())', 'removeItem(engineParts.solvedKey())', 'setItem(conflictOffKey())'],
+  'docs/js/engine_bridge_board.js': ['setItem(ORIGINAL_IDS_KEY)'],
+  'docs/js/engine_bridge_clock.js': ['removeItem(solvedKey())', 'setItem(solvedKey())'],
   'docs/js/progress.js': ['removeItem(key)', 'removeItem(puzzleHash)'],
   'docs/js/progress_autosave.js': ['removeItem(writerKey(key))', 'setItem(hash)', 'setItem(writerKey(key))'],
   'docs/ui/board-coordinates.js': ['removeItem(key())', 'removeItem(prefix + old)', 'setItem(indexKey)', 'setItem(key())'],

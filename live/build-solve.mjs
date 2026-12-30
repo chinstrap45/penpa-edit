@@ -1,9 +1,9 @@
 // Builds `docs/solve.html` from `live/solve.template.html`, and from that `docs/edit.html` and `docs/phone.html`.
 // The template is the solve page as it ships, with a `{{js/<file>}}` mark where each shared script goes inline; to change the
 // solve page, edit the template and rerun, and `test/build-solve.test.mjs` fails when a committed page differs from the build.
-// edit.html is the Setter page (#724, spec #723): the same engine_bridge.js and docs/ui/, plus
+// edit.html is the Setter page (#724, spec #723): the same Bridge and docs/ui/, plus
 // the setter's own cards and dialogs that only it loads, run it with `window.solvePage.setterPage` set (`engine.isSetterPage`,
-// `getLayer`, `setLayer`; docs/js/engine_bridge.js says what that changes), and `openPenpa`'s `edit: true` opens it.
+// `getLayer`, `setLayer`; docs/js/engine_bridge*.js say what that changes), and `openPenpa`'s `edit: true` opens it.
 // Each edit's `find` must occur exactly once in solve.html, so a moved line fails the build by name.
 // phone.html is the phone page (spec #1131): solve.html with the UI scripts, style sheet and body of its own (`PHONE_EDITS`), its first
 // frame being live/phone-frame.html.

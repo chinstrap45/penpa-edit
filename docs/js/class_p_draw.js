@@ -152,7 +152,7 @@ addToPuzzle(class {
   }
 
   draw_frame () {
-    this.drawing_frame = true // caneff: engine_bridge.js widens the frame's lines less than the rest
+    this.drawing_frame = true // caneff: engine_bridge_ink.js widens the frame's lines less than the rest
     try {
       for (const i in this.frame) {
         if (this.frame[i] && !this.pu_q.deletelineE[i]) {

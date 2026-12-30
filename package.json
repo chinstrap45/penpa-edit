@@ -60,6 +60,8 @@
       "duplicate",
       "encrypt_data",
       "engine",
+      "engineCalls",
+      "engineParts",
       "errorMsg",
       "devStorage",
       "import_puzzlink",

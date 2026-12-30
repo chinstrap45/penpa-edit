@@ -251,7 +251,7 @@ const SolveProgress = {
 }
 
 // Keyed on the original puzzle id.
-// eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
+// eslint-disable-next-line no-unused-vars -- a global engine_bridge_clock.js reads
 const solvedMarkKey = (puzzleId) => `chinstrap-solved-v1-${puzzleId}`
 
 // Twice the 48px box desk.css shows it in, at up to 2 device px each, so it stays sharp. Penpa+ fills its canvas white in both

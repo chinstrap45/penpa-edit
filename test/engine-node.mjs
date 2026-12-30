@@ -1,6 +1,6 @@
 // The engine (`docs/js/class_p.js`, its topic files and the grid classes) in Node: the page it is handed is this file's own `Puzzle.host`,
 // whose canvas draws nothing. It reaches a new board (`make_class`, `create_newboard` in general.js), the engine's calls,
-// the links it writes and opening one (`openLink`). What a page shows, and what `engine_bridge.js` adds, stay live checks.
+// the links it writes and opening one (`openLink`). What a page shows, and what the Bridge (`engine_bridge*.js`) adds, stay live checks.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
