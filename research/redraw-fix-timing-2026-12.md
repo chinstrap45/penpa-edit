@@ -1,5 +1,8 @@
 # Timing #995 (redraw only when the board changed), and the solve page since 11-30
 
+**Settled since** (2026-12-29, #1281): whether `dev` was slower than 11-30, left open below, is answered in
+`research/solve-page-slowdown-2026-12.md`.
+
 Measured 2026-12-24 on Chris's machine (WSL, headless Chromium through Playwright), with other work running: load average
 2–3 for the first pair of runs, 5.5–7.4 for the second. Read every number against the others in its own table only.
 

@@ -795,7 +795,8 @@ body { overflow: hidden; }
 .boot-card[data-card="board"] { left: calc(var(--boot-left) + 28px); right: calc(var(--boot-right) + 28px); top: var(--boot-margin); bottom: var(--boot-margin); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
 .boot-card[data-card="pins"] { right: 14px; top: var(--boot-under-corner); width: var(--boot-right); height: var(--boot-pins); }
 .boot-card[data-card="mode"] { right: 14px; top: calc(var(--boot-under-corner) + var(--boot-pins) + 10px); bottom: var(--boot-margin); width: var(--boot-right); }
-body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
+/* Never a `:has()` on `body`: with Web Awesome's own `:has()` rules it makes every node added anywhere restyle the whole desk. */
+body.engine-mounted .boot, .boot:has(~ .ui-paste-page) { display: none; }
 
 /* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the Board card's header. */
 .ui-puzzle-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

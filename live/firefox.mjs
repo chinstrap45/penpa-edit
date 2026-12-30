@@ -65,7 +65,8 @@ export const LEFT_OUT = {
 export const TESTS = {
   'cell-paste': { todo: "#1097: the paste event carries no Penpa+ cell data in Playwright's Firefox" },
   'image-clipboard': { skip: 'headless Firefox reads back an empty clipboard after any image is copied; with a display it reads the PNG (#1165)' },
-  'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" }
+  'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" },
+  'style-passes': { skip: 'counts restyled elements in a trace, which only Chromium records' }
 }
 
 export function inFirefox (key) {
