@@ -4348,4 +4348,4 @@ class Puzzle_kakuro extends Puzzle_square {
             this[this.mode.qa].symbol[(i + 2) + ((j + 2) * this.nx0)] = [1, "kakuro", 2];
         }
     }
-}
+}
