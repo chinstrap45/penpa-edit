@@ -25,7 +25,7 @@
   function howToUse (tool) {
     const { left, drag } = mouseRows(tool)
     const lines = [['Tap', left], ['Drag', drag]].filter(([, text]) => ![NOTHING, AS_A_CLICK].includes(text))
-    return html`<div class="ph-use"><p>${ofAFinger(placeTool(tool).description)}</p>${lines.map(([act, text]) => html`<p><b>${act}: </b>${ofAFinger(text)}</p>`)}</div>`
+    return html`<div class="ph-use"><p>${ofAFinger(placeTool(tool).description)}</p>${lines.map(([act, text]) => html`<p><b>${`${act}: `}</b>${ofAFinger(text)}</p>`)}</div>`
   }
 
   // Each key is `{ name, template }`. Its name keeps its node across an update, and is what finds it again for the focus.
