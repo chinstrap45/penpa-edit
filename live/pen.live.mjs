@@ -1,4 +1,4 @@
-// Pen and Pen dashed on the solve, Setter and Phone pages (#1277). Live, since a mouse's press reaches the Engine through main.js,
+// Pen, Pen dashed and Pen arrows on the solve, Setter and Phone pages (#1277, #1278). Live, since a mouse's press reaches the Engine through main.js,
 // which picks the point under it and refuses the ring outside the frame, and the tools' names, pictures and keys are the pages' own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -11,16 +11,17 @@ import { cellPixel } from './replay.mjs'
 /* global engine */
 
 const browser = useBrowser()
-const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12]]
+const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12], ['penarrow', 'Pen arrows', 3]]
+const ARROWHEADS = { penarrow: [[7, 'inequality', 2], [8, 'inequality', 2]] }
 
-const listedInPage = () => engine.listTools().filter(({ submode }) => ['pen', 'pendash'].includes(submode))
+const listedInPage = () => engine.listTools().filter(({ submode }) => ['pen', 'pendash', 'penarrow'].includes(submode))
   .map((tool) => ({ submode: tool.submode, name: window.toolGuide.placeTool(tool).plainName, styles: tool.styles.map((s) => s.style), picture: window.toolPictures?.toolPicture(tool).innerHTML }))
 
 // The values of the lines and symbols on the layer being drawn on. Where each sits is test/engine-pen.test.mjs's to check.
 async function marks (page) {
   const state = await page.evaluate(readEngineState)
   const { line, symbol } = state[state.mode.qa]
-  return { line: Object.values(line).sort(), symbol: Object.values(symbol) }
+  return { line: Object.values(line).sort(), symbol: Object.values(symbol).sort() }
 }
 
 async function mouse (page, path, button = 'left') {
@@ -42,11 +43,14 @@ async function drawsAndErases (page) {
     await mouse(page, [{ x: first.x - (second.x - first.x), y: first.y }])
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, outside the frame`)
     await mouse(page, [first, second, below])
-    await mouse(page, [edge])
+    assert.deepEqual(await marks(page), { line: [style, style], symbol: ARROWHEADS[submode] ?? [] }, `${name}, dragged`)
+    // Off the drawn line, so that no arrowhead is there to step on from.
+    await mouse(page, [{ x: edge.x, y: below.y }])
     await mouse(page, [corner])
-    assert.deepEqual(await marks(page), { line: [style, style, 98].sort(), symbol: [[4, 'ox_E', 2]] }, name)
+    assert.deepEqual(await marks(page), { line: [style, style, 98].sort(), symbol: [[4, 'ox_E', 2], ...ARROWHEADS[submode] ?? []].sort() }, name)
     await mouse(page, [corner], 'right')
-    await mouse(page, [edge], 'right')
+    await mouse(page, [{ x: edge.x, y: below.y }], 'right')
+    // Away from the edges' middles, where an arrowhead would be erased alone.
     await mouse(page, [second], 'right')
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, after the right button`)
   }
@@ -59,7 +63,7 @@ describe('the pen tools', () => {
     const { page } = opened
     const listed = await page.evaluate(listedInPage)
     assert.deepEqual(listed.map(({ submode, name }) => [submode, name]), PENS.map(([submode, name]) => [submode, name]))
-    assert.deepEqual(listed.map(({ styles }) => styles.at(0)), [3, 12])
+    assert.deepEqual(listed.map(({ styles }) => styles.at(0)), [3, 12, 3])
     const search = page.getByRole('region', { name: 'Mode' }).getByRole('combobox', { name: 'Tool' })
     for (const [, name] of PENS) {
       await search.click()
@@ -80,7 +84,7 @@ describe('the pen tools', () => {
   it('have pictures on the phone page, and Keypad keys a tap marks with', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     const listed = await page.evaluate(listedInPage)
-    assert.deepEqual(listed.map(({ picture }) => picture.startsWith('<svg')), [true, true])
+    assert.deepEqual(listed.map(({ picture }) => picture.startsWith('<svg')), [true, true, true])
     for (const [submode, name] of PENS) {
       await setTool(page, { mode: 'combi', submode })
       for (const keyName of ['○', '×', 'Dot', 'All in turn']) assert.equal(await key(page, keyName).count(), 1, `${name}: ${keyName}`)

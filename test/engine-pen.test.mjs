@@ -1,4 +1,4 @@
-// Pen and Pen dashed on the engine (#1277): a mouse's drags and clicks, a finger's marks, and the links a board with them writes.
+// Pen, Pen dashed and Pen arrows on the engine (#1277, #1278): a mouse's drags and clicks, a finger's marks, and the links a board with them writes.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
@@ -147,8 +147,8 @@ describe('a pen\'s click', () => {
 
 describe('a pen\'s clicks on a place something else holds', () => {
   it('keeps another tool\'s symbol on an edge that holds an x too', () => {
-    const held = [{ put: ['pu_a', 'line', [[2.5, 2]], 98] }, { put: ['pu_a', 'symbol', [[2.5, 2]], symbol(5, 'inequality')] }]
-    assert.deepEqual(last([...held, { left: [[2.5, 2]] }]), { line: { '2.5,2': 98 }, symbol: { '2.5,2': symbol(5, 'inequality') } })
+    const held = [{ put: ['pu_a', 'line', [[2.5, 2]], 98] }, { put: ['pu_a', 'symbol', [[2.5, 2]], symbol(1, 'inequality')] }]
+    assert.deepEqual(last([...held, { left: [[2.5, 2]] }]), { line: { '2.5,2': 98 }, symbol: { '2.5,2': symbol(1, 'inequality') } })
   })
 
   it('marks nothing when released at another place', () => {
@@ -194,6 +194,113 @@ describe('a pen\'s right button', () => {
     const got = run(steps)
     assert.deepEqual(got.at(-2), EMPTY)
     assert.deepEqual(got.at(-1), got.at(-3))
+  })
+})
+
+// Pen arrows (#1278). An arrowhead's version is the way it points: 5 left, 6 up, 7 right, 8 down.
+const head = (version) => symbol(version, 'inequality')
+const RIGHT = 7
+const LEFT = 5
+const DOWN = 8
+const arrows = (submode = 'penarrow', options = {}) => ({ submode, ...options })
+const BENT = [[1, 1], [2, 1], [2, 2]]
+const BENT_DRAWN = { line: { '1,1 2,1': 3, '2,1 2,2': 3 }, symbol: { '1.5,1': head(RIGHT), '2,1.5': head(DOWN) } }
+const ARROW_ROW = { line: rowLines(3), symbol: { '1.5,1': head(RIGHT), '2.5,1': head(RIGHT) } }
+
+describe('pen arrows\' drag', () => {
+  it('draws a line with an arrowhead pointing each segment\'s way, in one undo step', () => {
+    const [drawn, undone] = run([{ left: BENT }, { undo: true }], arrows())
+    assert.deepEqual(drawn, BENT_DRAWN)
+    assert.deepEqual(undone, EMPTY)
+  })
+
+  it('draws nothing on a diagonal move, and goes on from the cell it reaches', () => {
+    assert.deepEqual(last([{ left: [[5, 5], [5.5, 5.5], [6, 6]] }], arrows()), EMPTY)
+    assert.deepEqual(last([{ left: [[5, 5], [6, 6], [5, 6]] }], arrows()), { line: { '5,6 6,6': 3 }, symbol: { '5.5,6': head(LEFT) } })
+  })
+
+  it('erases over its own kind, either way round', () => {
+    assert.deepEqual(last([{ left: ROW }, { left: [...ROW].reverse() }], arrows()), EMPTY)
+    const back = last([{ left: ROW }, { left: ROW }], arrows())
+    assert.deepEqual(back, EMPTY)
+  })
+
+  it('replaces a solid and a dashed segment, and leaves a given one', () => {
+    for (const style of [3, 12]) {
+      assert.deepEqual(last([line([1, 1], [2, 1], style), { left: ROW }], arrows()), ARROW_ROW)
+    }
+    assert.deepEqual(last([line([1, 1], [2, 1], 8, 'pu_q'), { left: ROW }], arrows()), { line: { '2,1 3,1': 3 }, symbol: { '2.5,1': head(RIGHT) } })
+  })
+
+  it('points an arrow segment it crosses while drawing the way of the drag', () => {
+    const steps = [{ left: [[3, 1], [2, 1]] }, { left: ROW }]
+    assert.deepEqual(last(steps, arrows()), ARROW_ROW)
+  })
+
+  it('takes the place of an × and of a circle on the edge', () => {
+    const held = [{ put: ['pu_a', 'line', [[1.5, 1]], 98] }, { put: ['pu_a', 'symbol', [[2.5, 1]], RING] }]
+    assert.deepEqual(last([...held, { left: ROW }], arrows()), ARROW_ROW)
+  })
+
+  it('leaves a given mark and another tool\'s symbol on the edge as they are', () => {
+    const given = { put: ['pu_q', 'symbol', [[1.5, 1]], head(1)] }
+    const foreign = { put: ['pu_a', 'symbol', [[2.5, 1]], symbol(2, 'star')] }
+    assert.deepEqual(last([given, foreign, { left: ROW }], arrows()), { line: rowLines(3), symbol: { '2.5,1': symbol(2, 'star') } })
+  })
+
+  for (const [submode, style] of [['pen', 3], ['pendash', 12]]) {
+    it(`is replaced by a drag of ${submode}, which takes the arrowheads away`, () => {
+      const steps = [{ left: ROW }, { pick: submode }, { left: ROW }, { undo: true }]
+      const got = run(steps, arrows())
+      assert.deepEqual(got[2], { line: rowLines(style), symbol: {} })
+      assert.deepEqual(got[3], ARROW_ROW)
+    })
+  }
+})
+
+describe('an arrow segment under the right button', () => {
+  it('goes with its whole line and arrowheads, leaving a solid line joined to it', () => {
+    const got = run([{ left: BENT }, line([2, 2], [3, 2], 3), { right: [[1.1, 1]] }, { undo: true }], arrows())
+    assert.deepEqual(got[2], { line: { '2,2 3,2': 3 }, symbol: {} })
+    assert.deepEqual(got[3], got[1])
+  })
+
+  it('is erased whole by another pen\'s right click too', () => {
+    assert.deepEqual(last([{ left: ROW }, { pick: 'pen' }, { right: [[1.1, 1]] }], arrows()), EMPTY)
+  })
+
+  it('loses its arrowhead alone to a right click on the arrowhead', () => {
+    assert.deepEqual(last([{ left: ROW }, { right: [[1.5, 1]] }], arrows()), { line: rowLines(3), symbol: { '2.5,1': head(RIGHT) } })
+  })
+})
+
+describe('a click on an edge with arrowheads', () => {
+  const click = (place) => ({ left: [place] })
+  const clicks = (count, place, options) => run(Array(count).fill(click(place)), options)
+
+  for (const [name, place, at, first, second] of [['side by side', [2.45, 2], '2.5,2', LEFT, RIGHT], ['one above the other', [2, 2.45], '2,2.5', 6, DOWN]]) {
+    it(`steps ×, circle, each arrowhead and empty between cells ${name} with Pen arrows`, () => {
+      const on = (feature, value) => ({ ...EMPTY, [feature]: { [at]: value } })
+      assert.deepEqual(clicks(5, place, arrows()), [on('line', 98), on('symbol', RING), on('symbol', head(first)), on('symbol', head(second)), EMPTY])
+    })
+  }
+
+  for (const submode of ['pen', 'pendash']) {
+    it(`steps on from an arrowhead with ${submode}: the other way, then empty`, () => {
+      const got = run([{ put: ['pu_a', 'symbol', [[2.5, 2]], head(LEFT)] }, click([2.5, 2]), click([2.5, 2]), click([2.5, 2])], arrows(submode))
+      assert.deepEqual(got.slice(1), [{ line: {}, symbol: { '2.5,2': head(RIGHT) } }, EMPTY, { line: { '2.5,2': 98 }, symbol: {} }])
+    })
+  }
+})
+
+describe('a finger with Pen arrows', () => {
+  it('places an arrowhead pointing to the side of the edge it is on, and clears it on a second tap', () => {
+    const got = run([{ choose: 'arrowhead' }, { tap: [2.4, 2] }, { tap: [2.6, 2] }, { tap: [2.6, 2] }], arrows())
+    assert.deepEqual(got.slice(1).map(({ symbol: held }) => held), [{ '2.5,2': head(LEFT) }, { '2.5,2': head(RIGHT) }, {}])
+  })
+
+  it('draws a line with arrowheads with a drag', () => {
+    assert.deepEqual(last([{ drag: ROW }], arrows()), ARROW_ROW)
   })
 })
 
@@ -259,6 +366,25 @@ describe('a board with a pen in use', () => {
   }
 })
 
+describe('a board written with Pen arrows in use', () => {
+  it('names Line x and opens here with the same lines and arrowheads', async () => {
+    const context = loadEngine()
+    const link = inEngine(context, () => {
+      pu.ondown_key = 'mousedown'
+      pu.mode.qa = 'pu_q'
+      pu.mode_set('combi')
+      pu.subcombimode('penarrow', true)
+      const num = (across, down) => pu.conflicts.xy_to_index(across, down)
+      pu.pu_q.line[[num(1, 1), num(2, 1)].join()] = 3
+      pu.pu_q.symbol[pu.re_combi_linedir_edge_between(num(1, 1), num(2, 1))] = [7, 'inequality', 2]
+      return pu.maketext_duplicate()
+    })
+    const opened = await openLink(link.slice(link.indexOf('#')))
+    const board = inEngine(opened, () => ({ line: Object.values(pu.pu_q.line), symbol: Object.values(pu.pu_q.symbol), tool: pu.mode[pu.mode.qa].combi[0] }))
+    assert.deepEqual(board, { line: [3], symbol: [[7, 'inequality', 2]], tool: 'linex' })
+  })
+})
+
 describe('picking a pen', () => {
   // The style of each tool picked in turn, after `chosen` styles are set on the tool they are picked with.
   function styles (picks) {
@@ -300,7 +426,7 @@ describe('the mouse moving with a pen', () => {
 
 describe('the pens\' grids', () => {
   it('offers them on the square grids alone', () => {
-    const grids = inEngine(loadEngine(), () => Object.entries(penpa_modes).filter(([, lists]) => lists.combisub.includes('pen') || lists.combisub.includes('pendash')).map(([grid]) => grid))
+    const grids = inEngine(loadEngine(), () => Object.entries(penpa_modes).filter(([, lists]) => ['pen', 'pendash', 'penarrow'].some((pen) => lists.combisub.includes(pen))).map(([grid]) => grid))
     assert.deepEqual(grids, ['square', 'sudoku', 'kakuro'])
   })
 })

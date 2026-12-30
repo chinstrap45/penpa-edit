@@ -34,7 +34,8 @@ describe("the tool table against Penpa+'s menus", () => {
   })
 
   it('gives each pen tool line styles of one kind, the dashed ones apart from the solid ones', () => {
-    const [solid, dashed] = table.composites.filter(({ penStyles }) => penStyles).map(({ penStyles }) => penStyles)
+    const [solid, dashed, arrows] = table.composites.filter(({ penStyles }) => penStyles).map(({ penStyles }) => penStyles)
+    assert.deepEqual(arrows, solid)
     assert.deepEqual([...solid, ...dashed].sort((a, b) => a - b), menus.styles.line.toSorted((a, b) => a - b))
     assert.deepEqual(dashed, [12, 13])
   })

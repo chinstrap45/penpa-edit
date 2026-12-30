@@ -476,6 +476,7 @@ function dragOnEveryGrid ({ lineTools }) {
         const [a, b] = ends
         const middle = isHalved && pu.point[a][through === 'cell' ? 'neighbor' : 'edge_to_vertex'].find((edge) => pu.point[edge][through === 'cell' ? 'neighbor' : 'edge_to_vertex'].includes(b))
         const wanted = mode === 'special' ? [ends.join()] : isHalved ? [pu.line_key(a, middle), pu.line_key(b, middle)] : [pu.line_key(a, b)]
+        if (submode === 'penarrow') wanted.push(String(pu.re_combi_linedir_edge_between(a, b))) // its arrowhead
         if (drawn.sort().join(' ') !== wanted.sort().join(' ')) wrong.push(`${gridtype} ${mode} ${submode}: ${drawn.join(' ')}, not ${wanted.join(' ')}`)
         while (pu.pu_a.command_undo.size()) pu.undo()
       }

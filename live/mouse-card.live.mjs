@@ -178,6 +178,22 @@ const penTool = (style) => {
   }
 }
 
+const penArrowTool = () => {
+  const drawn = [...times(2, `line@cell-cell=${LINE}`), ...times(2, ARROW_RIGHT)]
+  const pen = penTool(LINE)
+  return {
+    ...pen,
+    'Left click': [
+      pen['Left click'][0],
+      ['edge: ×, ○, arrowhead one way, the other way, then clears', [], cycle(click(rightEdge(A)), [EDGE_CROSS], [sym(PEN_RING, 'edge')], [ARROW_LEFT], [ARROW_RIGHT], [])],
+      pen['Left click'][2]
+    ],
+    'Right click': [pen['Right click'][0], ['with no mark, clears the whole line and its arrowheads', [drag([A, B, C])], [stage(rightClick(at(B)), cleared(drawn))]]],
+    Drag: drawAndErase([A, B, C], drawn),
+    'Right drag': [['clears every mark and line it crosses', [drag([A, B, C]), click(at(D))], [stage(rightDrag([A, D]), [...cleared(drawn), 'symbol@cell=-'])]]]
+  }
+}
+
 // Cases by tool key and card row: [title, setup steps, stages].
 const CASES = {
   'surface/': {
@@ -239,6 +255,7 @@ const CASES = {
   },
   'combi/pen': penTool(LINE),
   'combi/pendash': penTool(12),
+  'combi/penarrow': penArrowTool(),
   'combi/lineox': {
     'Left click': [['○, ×, then clears', [], cycle(click(at(A)), [GREEN_O], [GREEN_X], [])]],
     'Right click': [['×, ○, then clears', [], cycle(rightClick(at(A)), [GREEN_X], [GREEN_O], [])]],

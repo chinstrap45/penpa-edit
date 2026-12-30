@@ -67,14 +67,14 @@ const TAPS_THAT_MARK_NOTHING = {
   ...Object.fromEntries(['1', '2', '3'].map((submode) => [`move/${submode}`, 'it only drags what is there']))
 }
 
-const PENS = ['pen', 'pendash']
-const COMBO_PLACES = { pen: PLACES.every, pendash: PLACES.every, linedir: PLACES.edge, tents: PLACES.cellOrEdge, akari: PLACES.cellOrEdge, yajilin: PLACES.cellOrEdge, edgexoi: PLACES.cellOrEdge, star: PLACES.every, mines: PLACES.every, doublemines: PLACES.every }
+const PENS = ['pen', 'pendash', 'penarrow']
+const COMBO_PLACES = { pen: PLACES.every, pendash: PLACES.every, penarrow: PLACES.every, linedir: PLACES.edge, tents: PLACES.cellOrEdge, akari: PLACES.cellOrEdge, yajilin: PLACES.cellOrEdge, edgexoi: PLACES.cellOrEdge, star: PLACES.every, mines: PLACES.every, doublemines: PLACES.every }
 // What a tap with the tool can mark on a square grid.
 function placesOf (tool, mark, isOnEdges) {
   const [mode, submode] = tool.split('/')
   if (mark === 'combo') return COMBO_PLACES[submode] ?? PLACES.cell
-  if (PENS.includes(submode)) return mark === 'dot' ? PLACES.cell : PLACES.every
   if (['edge-cross', 'arrowhead'].includes(mark) || ['line/4', 'lineE/4', 'combi/linex', 'combi/edgex'].includes(tool)) return PLACES.edge
+  if (PENS.includes(submode)) return mark === 'dot' ? PLACES.cell : PLACES.every
   if (mark === 'dot' && COMBO_PLACES[submode] === PLACES.every) return PLACES.cornerOrEdge
   if (tool === 'special/polygon') return PLACES.corner
   if (isOnEdges && mode === 'sudoku') return PLACES.cellOrEdge

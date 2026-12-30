@@ -57,6 +57,7 @@ const TOOL_TABLE = (() => {
 
   // `styles` is the style box Penpa+'s `subcombimode` shows for the tool. A tool with `penStyles` is a pen tool, ours and not
   // Penpa+'s: it offers those styles of its box, the first until another is chosen, and they are all solid or all dashed.
+  const solidPenStyles = [3, 2, 5, 8, 9, 80, 40, 30]
   const composites = [
     { submode: 'blpo', label: 'Black / dot' },
     { submode: 'blwh', label: 'Yin-Yang' },
@@ -64,8 +65,9 @@ const TOOL_TABLE = (() => {
     { submode: 'linex', label: 'Line x', styles: 'line' },
     { submode: 'lineox', label: 'Line OX', styles: 'line' },
     { submode: 'linedir', label: 'Line x<>', styles: 'line' },
-    { submode: 'pen', label: 'Pen', styles: 'line', penStyles: [3, 2, 5, 8, 9, 80, 40, 30] },
+    { submode: 'pen', label: 'Pen', styles: 'line', penStyles: solidPenStyles },
     { submode: 'pendash', label: 'Pen dashed', styles: 'line', penStyles: [12, 13] },
+    { submode: 'penarrow', label: 'Pen arrows', styles: 'line', penStyles: solidPenStyles },
     { submode: 'edgex', label: 'Edge x', styles: 'lineE' },
     { submode: 'edgexoi', label: 'Edge IO', styles: 'lineE' },
     { submode: 'yajilin', label: 'Yajilin', styles: 'line' },

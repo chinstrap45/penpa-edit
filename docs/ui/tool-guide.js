@@ -60,6 +60,7 @@
     'combi/linedir': ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
     'combi/pen': ['lines', 'Pen', 'Drag a line; click a cell, edge or corner: a mark; right: erase.'],
     'combi/pendash': ['lines', 'Pen dashed', 'Drag a dashed line; click a cell, edge or corner: a mark; right: erase.'],
+    'combi/penarrow': ['lines', 'Pen arrows', 'Drag a line with arrowheads; click a cell, edge or corner: a mark; right: erase.'],
     'combi/yajilin': ['lines', 'Shade + line', 'Click shades a cell, drag draws a line; right: dot or edge ×.'],
     'combi/hashi': ['lines', 'Bridges', 'Drag between cells: a bridge, again: double.'],
     'combi/rassisillai': ['lines', 'Line + cell marks', 'Drag a line through cells; clicks mark cells.'],
@@ -265,6 +266,12 @@
     },
     'combi/pen': penRows('solid', 'dashed'),
     'combi/pendash': penRows('dashed', 'solid'),
+    'combi/penarrow': {
+      ...penRows('solid', 'dashed'),
+      left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → arrowhead one way → the other way → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
+      drag: 'line through cell centres, no diagonals, with an arrowhead on each edge it crosses, pointing the way of the drag; ' +
+        'starting on a line with an arrowhead: clear them; a solid or dashed line is replaced'
+    },
     'combi/yajilin': {
       left: `shaded cell → ${CYCLE_END}`,
       right: `cell: dot · → ${CYCLE_END}; edge: × → ${CYCLE_END}`,
