@@ -59,8 +59,7 @@ addToPuzzle(class {
       } else if (this.drawing_mode !== -1 && num !== this.last && (this.pen_draws_edges() ? corners : cells).includes(this.point[num].type)) {
         const { adjacent, adjacent_dia } = this.point[num]
         // A diagonal arrowhead would sit on a corner, where corner marks go.
-        const slants = !this.pen_draws_arrows() && !this.pen_draws_edges()
-        if (adjacent.includes(this.last) || (slants && adjacent_dia.includes(this.last))) {
+        if (adjacent.includes(this.last) || (!this.pen_draws_arrows() && adjacent_dia.includes(this.last))) {
           this.pen_segment(num)
         }
         this.last = num
@@ -104,10 +103,10 @@ addToPuzzle(class {
     return corners.includes(type) && adjacent.some((next) => this.pen_is_grid_line(this.line_key(place, next)))
   }
 
-  // Whether the drag under way began at a corner, so that it draws edge lines. A key can pick Draw arrows, which has none, mid-drag.
+  // Whether the drag under way began at a corner, so that it draws edge lines.
   pen_draws_edges () {
     const [, corners] = this.types
-    return !this.pen_draws_arrows() && corners.includes(this.point[this.last]?.type)
+    return corners.includes(this.point[this.last]?.type)
   }
 
   pen_marks (place) {
@@ -183,7 +182,7 @@ addToPuzzle(class {
   pen_segment (num) {
     const feature = this.pen_draws_edges() ? 'lineE' : 'line'
     const key = this.line_key(this.last, num)
-    if (feature === 'lineE' && !this.pen_is_grid_line(key)) return
+    if (feature === 'lineE' && !this.pen_is_grid_line(key)) return // a slant across a cell, or a way out of the frame
     if (this.mode.qa === 'pu_a' && this.pu_q[feature][key]) return // a given
     const style = this.mode[this.mode.qa].combi[1]
     const held = this[this.mode.qa][feature][key]
@@ -253,19 +252,13 @@ addToPuzzle(class {
       if (this.pen_mark_at(place)) {
         this.pen_set(place)
       }
-      // Each apart, so that where a line crosses an edge line both go.
-      this.pen_line_features().forEach((feature) => this.pen_erase_line(at_x, at_y, [feature]))
+      this.pen_erase_line(at_x, at_y)
     }
     sweep.at = [x, y]
   }
 
-  // The features the right button takes lines from.
-  pen_line_features () {
-    return this.pen_draws_arrows() ? ['line'] : ['line', 'lineE']
-  }
-
   // The whole connected line or edge line, of one kind and colour, nearest to x, y and within reach of it. Givens are on their own layer.
-  pen_erase_line (x, y, features = this.pen_line_features()) {
+  pen_erase_line (x, y, features = this.pen_draws_arrows() ? ['line'] : ['line', 'lineE']) {
     const segments = features.flatMap((feature) => Object.entries(this[this.mode.qa][feature])
       .filter(([key, style]) => key.includes(',') && style !== HELPER_CROSS)
       .map(([key, style]) => ({ feature, key, style })))

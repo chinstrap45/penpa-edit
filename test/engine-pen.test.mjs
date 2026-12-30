@@ -6,7 +6,7 @@ import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 /* global pu, penpa_modes, Zlib, COMPRESS_SUB */
 
 // Runs in the engine: with `submode` on `layer`, does `steps` in order. A step is `left` or `right`, the places the mouse passes
-// through while the button is down (and `held`, still is after it), [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
+// through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
 // the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
 // `custom`, Custom Colors on.
@@ -29,14 +29,14 @@ function useMouse ({ submode, style, layer, steps }) {
     pu.mouse_click = click
     pu.mouseevent(...at, nearest(at))
   }
-  return steps.map(({ left, held, right, tap, drag, choose, undo, put, press, hover, pick, custom }) => {
+  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom }) => {
     if (left || right) {
       const path = left ?? right
       const click = right ? 2 : 0
       pu.mouse_click_last = right ? 2 : 1
       send(right ? 'down_right' : 'down_left', click, path[0])
       path.slice(1).forEach((place) => send('move', click, place))
-      if (!held) send('up', 0, path.at(-1))
+      send('up', 0, path.at(-1))
     } else if (tap) {
       const [x, y] = pixels(tap)
       pu.finger_tap(x, y, pu.tap_point(x, y))
@@ -391,11 +391,6 @@ describe('a pen\'s drag from a corner', () => {
     assert.deepEqual(last([{ left: EDGE_ROW }, { left: ROW }]), { ...edges(edgeLines(3)), line: rowLines(3) })
   })
 
-  it('draws nothing more once Draw arrows is picked during it', () => {
-    const steps = [{ left: EDGE_ROW.slice(0, 2), held: true }, { pick: 'penarrow' }, { hover: [3.5, 1.5] }, { hover: [3, 1] }]
-    assert.deepEqual(last(steps), edges({ '1.5,1.5 2.5,1.5': 3 }))
-  })
-
   it('draws a line through centres with Draw arrows, as from anywhere', () => {
     assert.deepEqual(last([{ left: [[1.4, 1.4], [2, 1], [3, 1]] }], arrows()), ARROW_ROW)
   })
@@ -422,7 +417,6 @@ describe('edge lines under a pen\'s right button', () => {
     const got = run([...held, { right: [[0, 1], [1, 1.5], [4, 1]] }, { undo: true }])
     assert.deepEqual(got.at(-2), EMPTY)
     assert.deepEqual(got.at(-1), got.at(-3))
-    assert.deepEqual(last([line([1, 1], [1, 2], 3), edge([0.5, 1.5], [1.5, 1.5], 3), { right: [[1.1, 1.1], [1, 1.5]] }]), EMPTY, 'a drag that ends where they cross')
   })
 
   it('go by a drag that starts on an arrowhead, with its whole line', () => {
