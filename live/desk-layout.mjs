@@ -53,6 +53,8 @@ export const SIDE_COLUMN_MAX_PX = 640
 export const NARROW_WINDOW_PX = 1200
 export const LEFT_COLUMN_MIN_PX = 260
 export const RIGHT_COLUMN_MIN_PX = 280
+// How far its Resize bar takes the right column, at text scale 1.
+export const RIGHT_COLUMN_SQUEEZED_PX = 170
 export const LEFT_COLUMN_NARROW_MIN_PX = 200
 export const RIGHT_COLUMN_NARROW_MIN_PX = 260
 // desk.js's width of a column whose shown cards are all folded, at text scale 1.

@@ -241,3 +241,18 @@ describe('erasing in the middle of a Thermometer\'s first cell', () => {
     assert.deepEqual(got, { erased: [0, 0], back: 1, thermo: 0, steps: 0 })
   })
 })
+
+describe('a pen\'s edge drag ended with no release', () => {
+  it('leaves the tool looking at its own places again', () => {
+    const got = run(() => {
+      pu.mode.qa = 'pu_a'
+      use('combi', 'pen', 3)
+      const own = pu.type.join()
+      send('down_left', corner(2, 2))
+      const narrowed = pu.type.join() !== own
+      pu.end_gesture()
+      return { narrowed, restored: pu.type.join() === own }
+    })
+    assert.deepEqual(got, { narrowed: true, restored: true })
+  })
+})

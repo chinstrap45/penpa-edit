@@ -2,8 +2,8 @@
 // Live, since places, widths, wrapping and focus are the browser's.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { afterChange, allowClipboard, controlButton, cellSize, chooseSetterItem, flipSettingsSwitch, LAPTOP, loadLink, moreItem, narrowBoard, openPenpa, openSolvePage, openView, saveSetting, setterMenuItem, setTheme, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk } from './page.mjs'
-import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { afterChange, allowClipboard, controlButton, cellSize, chooseSetterItem, flipSettingsSwitch, LAPTOP, loadLink, moreItem, narrowBoard, openMore, openPenpa, openSolvePage, openView, resetLayoutInSettings, saveSetting, setterMenuItem, setTheme, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk } from './page.mjs'
+import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 import { CLOSEABLE_CARDS, cardsMenuItem, openCardsMenu } from './cards-menu.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage, shadeManyInPage } from './boards.mjs'
@@ -75,8 +75,8 @@ describe('the page\'s controls', () => {
   // The names of the actions in "⋯", in its order.
   const overflowInPage = () => [...document.querySelectorAll('.ui-more wa-dropdown-item')].map((item) => item.textContent.trim())
 
-  // Cards, Help, Settings and "⋯" alone count towards it, never the actions' icons.
-  const LEAST_WIDTH_PX = { [LAPTOP.width]: 280, [LARGEST.width]: 307 }
+  // Cards, Help, Settings and "⋯" alone fit in it, never the actions' icons.
+  const LEAST_WIDTH_PX = { [LAPTOP.width]: RIGHT_COLUMN_SQUEEZED_PX, [LARGEST.width]: Math.round(RIGHT_COLUMN_SQUEEZED_PX * TEXT_SCALE_MAX) }
 
   for (const viewport of [LAPTOP, LARGEST]) {
     it(`keep the right column's least width at ${viewport.width}x${viewport.height}`, async () => {
@@ -121,7 +121,7 @@ describe('the page\'s controls', () => {
   it('keep the focus as an action moves into "⋯" and out of it', async () => {
     const page = await openSolve()
     await controlButton(page, 'Restart').focus()
-    await dragColumnBar(page, 'right', FAR_PX)
+    await dragColumnBar(page, 'right', (await steady(page, readDeskInPage, [])).corner.w - RIGHT_COLUMN_MIN_PX)
     await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', DIALOG_NAME, 'Penpa+'])
     assert.equal(await focusedName(page), 'Restart', 'its icon stayed')
     await dragColumnBar(page, 'right', -FAR_PX)
@@ -188,6 +188,26 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await menuControls(page), [])
     await chooseSetterItem(page, 'Add or remove rows and columns')
     await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
+  })
+
+  it('keep Test solve and Share on the Setter page but in a column squeezed by hand, where "⋯" holds them', async () => {
+    const page = await openSetter()
+    const whole = ['Test solve', 'Share', ...FIXED]
+    await setRightCardsClosed(page, true)
+    await assertHeaderFits(page, 'every card closed')
+    assert.deepEqual((await placesOf(page)).topRight, whole)
+    await setRightCardsClosed(page, false)
+    await dragColumnBar(page, 'right', FAR_PX)
+    await assertHeaderFits(page, 'squeezed')
+    assert.deepEqual((await placesOf(page)).topRight, ['More', ...FIXED])
+    await openMore(page)
+    assert.deepEqual(await page.evaluate(overflowInPage), ['Test solve', 'Share'])
+    await moreItem(page, 'Share').click()
+    await page.getByRole('dialog', { name: 'Share' }).getByRole('button', { name: 'Close', exact: true }).last().click()
+    await page.getByRole('dialog', { name: 'Share' }).waitFor({ state: 'hidden' })
+    await resetLayoutInSettings(page)
+    await assertHeaderFits(page, 'after Reset layout')
+    assert.deepEqual((await placesOf(page)).topRight, whole)
   })
 
   // The longest tool name, and a clock past an hour.

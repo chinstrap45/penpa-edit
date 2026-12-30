@@ -69,7 +69,7 @@ const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value:
 // caneff: `drawing_mode` of a press that may yet be a tap or a click
 const UNDRAWN = 100
 // caneff: the pen tools (#1277). A mark is one of Penpa+'s symbols or its × on the line layer, and clicks on a place step through
-// its kind's list, in order, then to empty. Only Pen arrows (#1278) steps onto an edge's arrowheads; the others step on from one.
+// its kind's list, in order, then to empty. Only Draw arrows (#1278) steps onto an edge's arrowheads; the others step on from one.
 const PEN_STYLES = Object.fromEntries(TOOL_TABLE.composites.filter((tool) => tool.penStyles).map((tool) => [tool.submode, tool.penStyles]))
 const penSymbol = (mark, ...value) => ({ mark, feature: 'symbol', value })
 const PEN_CELL_CIRCLE = penSymbol('circle', 1, 'ox_E', 2)
@@ -521,7 +521,8 @@ class Puzzle {
       rect_surface_draw: false,
       rect_surface_secondary: false,
       linedrawing: false,
-      loop_counter: false
+      loop_counter: false,
+      type: this.type_set() // a pen's edge drag narrows it to the corners until its release (#1335)
     })
   }
 

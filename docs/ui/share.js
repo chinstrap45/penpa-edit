@@ -132,10 +132,11 @@
       rows[0].querySelector('wa-button').setAttribute('autofocus', '')
       dialog.open = true
     }
-    const testButton = textButton('Test solve', 'Open the solve link on the solve page', testSolve)
-    const shareButton = textButton('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
-    shareButton.node.setAttribute('variant', 'brand')
-    corners.right.append(testButton.node, shareButton.node)
+    const action = (label, tooltip, run) => ({ label, run, node: textButton(label, tooltip, run).node })
+    const test = action('Test solve', 'Open the solve link on the solve page', testSolve)
+    const share = action('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
+    share.node.setAttribute('variant', 'brand')
+    window.cornerActions(corners.right, [test, share], [test, share], { isKept: true })
     root.append(dialog)
   })
 })()

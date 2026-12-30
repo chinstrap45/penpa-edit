@@ -165,6 +165,9 @@ const PEN_RING = [1, 'circle_SS', 2]
 // `heads` are the arrowheads a drag along A, B, C lays, and `edgeHeads` those a click on an edge steps to.
 const penTool = (style, { heads = [], edgeHeads = [] } = {}) => {
   const drawn = [...times(2, `line@cell-cell=${style}`), ...heads]
+  const drawsEdges = heads.length === 0
+  const CORNERS = [cornerOf(A), cornerOf(B), cornerOf(C)]
+  const drawnEdges = times(2, `lineE@corner-corner=${style}`)
   const edgeSteps = [[EDGE_CROSS], [sym(PEN_RING, 'edge')], ...edgeHeads.map((head) => [head])]
   return {
     'Left click': [
@@ -174,10 +177,14 @@ const penTool = (style, { heads = [], edgeHeads = [] } = {}) => {
     ],
     'Right click': [
       ['clears the mark there', [click(at(A))], [stage(rightClick(at(A)), ['symbol@cell=-'])]],
-      ['with no mark, clears the whole line', [drag([A, B, C])], [stage(rightClick(at(B)), cleared(drawn))]]
+      ['with no mark, clears the whole line', [drag([A, B, C])], [stage(rightClick(at(B)), cleared(drawn))]],
+      ...(drawsEdges ? [['with no mark, clears the whole edge line', [drag(CORNERS)], [stage(rightClick({ cell: B, dx: 0, dy: 0.5 }), cleared(drawnEdges))]]] : [])
     ],
-    Drag: drawAndErase([A, B, C], drawn),
-    'Right drag': [['clears every mark and line it crosses', [drag([A, B, C]), click(at(D))], [stage(rightDrag([A, D]), [...cleared(drawn), 'symbol@cell=-'])]]]
+    Drag: [...drawAndErase([A, B, C], drawn), ...(drawsEdges ? drawAndErase(CORNERS, drawnEdges) : [])],
+    'Right drag': [
+      ['clears every mark and line it crosses', [drag([A, B, C]), click(at(D))], [stage(rightDrag([A, D]), [...cleared(drawn), 'symbol@cell=-'])]],
+      ...(drawsEdges ? [['clears an edge line it crosses', [drag(CORNERS)], [stage(rightDrag([B, E]), cleared(drawnEdges))]]] : [])
+    ]
   }
 }
 

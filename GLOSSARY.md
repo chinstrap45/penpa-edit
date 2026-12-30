@@ -49,7 +49,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Rules card**: the side **Card** headed by the puzzle's title and author, with the rules under them. It folds but never closes.
 - **Answer check card**: the Setter page's **Card** that sets the answer check: which layers of the solution a solve is compared on. It says how many marks in a compared layer are still not compared, and can outline them on the board.
 - **Fold**: shrinking a side **Card** to its title bar, and back. Not closing it.
-- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**, down to its title bar and about a row of its content.
+- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**, down to its title bar and about a row of its content. The right column's goes further than any window narrows it, to one pin per row (Chris, 2026-12-30).
 - **Cards menu**: the menu that shows or hides each **Card** but the Board and Rules, and resets the layout.
 - **View menu**: the menu in the Board card's header for how the board is shown, there when the header has no room for its buttons.
 - **Actions**: the solve page's icon buttons at its top right for what is not used mid-solve, such as Restart and Save image. Those that do not fit are in its ⋯ menu. Not the UI fuzz's **Action**.
@@ -75,8 +75,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up.
 - **Trial**: the solve page's way to guess: Try marks the undo history, and Keep or Discard later keeps or undoes everything entered since. Trials nest; puzz.link calls it trial mode.
 - **Stage**: one Try's mark in a **Trial**, ended by Keep, Discard, Restart, an undo by hand to before it or, on the **Phone page**, solving the puzzle.
-- **Pen, Pen dashed**: the fork's own combined tools, on square grids: a drag draws a solid or a dashed line, a click steps the mark on a cell's centre, an edge or a corner, and the right button erases. They write Penpa+'s own lines and symbols, and a link names Line x in their place.
-- **Pen arrows**: the third of the pens: its drag draws a solid line with an arrowhead on each edge it crosses, pointing the way of the drag, and never diagonally. A segment with an arrowhead on its edge is its own kind to every pen, and a click on an edge also steps to the two arrowheads.
+- **Draw, Draw dashed**: the fork's own combined tools, on square grids: a drag draws a solid or a dashed line through cell centres, or, when it starts at a corner of the grid, edge lines along the grid lines; a click steps the mark on a cell's centre, an edge or a corner; and the right button erases. They write Penpa+'s own lines, edges and symbols, and a link names Line x in their place.
+- **Draw arrows**: the third of them: its drag draws a solid line with an arrowhead on each edge it crosses, pointing the way of the drag, and never diagonally or along the grid lines. A segment with an arrowhead on its edge is its own kind to all three, and a click on an edge also steps to the two arrowheads. The three are stored as `pen`, `pendash` and `penarrow`, and a search for "pen" finds them.
 
 ## Board coordinates
 
@@ -104,8 +104,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Phone name**: a tool's one short name on the **Phone page**, the same everywhere there and no other tool's. The desktop pages show Penpa+'s name and the plain name instead.
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.
 - **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, reads "All in turn" and has repeated taps go through them instead, as Penpa+ does on touch.
-- **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas (the pens, which are the fork's, have theirs).
-- **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**.
+- **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas (**Draw**, **Draw dashed** and **Draw arrows**, which are the fork's, have theirs).
+- **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**. **Draw** and **Draw dashed** draw either: along grid lines from where a tap would mark a corner (the **Tap rule**), and through cells from anywhere else.
 - **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button beside the **Keypad**, an entry, an erase, another tool, Back, or taking out the last cell.
 - **Number strip**: the strip along the **Phone page**'s board that holds the **Board coordinates** while the board is larger than its room.
 

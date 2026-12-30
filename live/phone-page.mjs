@@ -142,9 +142,10 @@ export const toolOf = (name) => {
 export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))
 const LAST_PINS_KEY = 'chinstrap.pins-last'
 
-// A browser context whose last puzzle left the modes named as its pins.
-export const withLastPins = (names) => (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) },
-  [LAST_PINS_KEY, JSON.stringify({ pins: names.map(toolOf), colours: {} })])
+// A browser context whose last puzzle left these pins.
+export const withLastPinTools = (pins) => (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) },
+  [LAST_PINS_KEY, JSON.stringify({ pins, colours: {} })])
+export const withLastPins = (names) => withLastPinTools(names.map(toolOf))
 
 // The page on a 9x9 board unless told, with the modes named as its pins and the first in use.
 export async function openModes (t, browser, names, { board = { size: 9 }, ...options } = {}) {

@@ -32,6 +32,13 @@ describe('a stored layout whose widths were measured another way', () => {
 })
 
 describe('a stored layout the desk did not write', () => {
+  it('gives a tight right column only for a width above zero that a bar set', () => {
+    const squeezed = (layout) => readLayout({ right: 200, byHand: ['right'], ...layout }).read.tightRight
+    assert.equal(squeezed({ tightRight: 200 }), 200)
+    assert.equal(squeezed({ tightRight: 'narrow' }), undefined)
+    assert.equal(squeezed({ tightRight: 200, byHand: ['left'] }), undefined)
+  })
+
   it('gives no width that is not a number above zero', () => {
     assert.deepEqual(readLayout({ left: 'wide', right: -5, byHand: ['left', 'right'] }).read.widths, {})
     assert.deepEqual(readLayout({ left: 500, right: 0, byHand: ['left', 'right'] }).read.widths, { left: 500 })
