@@ -105,7 +105,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-pad.is-choices { grid-template-columns: none; grid-auto-rows: max-content; width: calc(3 * var(--ph-key) + 2 * var(--ph-gap)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ph-play:has(.is-letters) { --ph-across: 7; --ph-parting: var(--ph-gap); }
 .ph-pad.is-letters { grid-template-columns: repeat(7, var(--ph-key)); }
-.is-letters + .ph-modes { display: none; }
+.ph-play:has(.is-letters) .ph-modes { display: none; }
 .ph-modes { grid-template-columns: repeat(var(--ph-mode-columns), var(--ph-key)); height: calc(4 * var(--ph-key) + 3 * var(--ph-gap)); }
 /* In place of the keys a tool does not have. */
 .ph-use { font-size: 14px; line-height: 1.25; }
@@ -329,7 +329,8 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-sheet :is(button, a, input):focus-visible, .ph-choice:has(:focus-visible) { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
 .ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + var(--ph-safe-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
 /* Lit's elements make no box of their own. */
-ph-sheet, ph-menu, ph-settings, ph-howto, ph-link, ph-recent, ph-presets, ph-rules, ph-size, ph-message { display: contents; }
+ph-sheet, ph-menu, ph-settings, ph-howto, ph-link, ph-recent, ph-presets, ph-rules, ph-size, ph-message,
+ph-keypad, ph-mode-column, ph-picking-check, ph-hold-hint { display: contents; }
 ph-sheet:has(~ ph-sheet) > .ph-sheet { visibility: hidden; }
 ph-sheet:has(~ ph-sheet) > .ph-sheet::backdrop { display: none; }
 .ph-author { margin: 0 0 10px; color: var(--ph-quiet); }

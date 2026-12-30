@@ -131,6 +131,46 @@ describe('the keypad', () => {
   })
 })
 
+describe('the keypad across an update', () => {
+  it('keeps the node of each of its twelve keys when a digit is typed', async (t) => {
+    const page = await open(t, ['Digits'])
+    await tapCell(page, 2, 3)
+    await keypad(page).evaluate((node) => { window.keysBefore = [...node.querySelectorAll('button')] })
+    await key(page, '7').tap()
+    await settleTo(() => numbers(page), ['7'])
+    await afterChange(page)
+    assert.deepEqual(await keypad(page).evaluate((node) => [...node.querySelectorAll('button')].map((each, i) => each === window.keysBefore[i])), Array(12).fill(true))
+  })
+
+  it('keeps the focus on the key of the same name in another tool\'s keys, and takes it when there is none', async (t) => {
+    const page = await open(t, ['Digits'])
+    const focused = () => page.evaluate(() => document.activeElement.ariaLabel ?? document.activeElement.textContent)
+    await key(page, 'Erase').focus()
+    await useTool(page, 'Star')
+    await key(page, 'Version 2').waitFor()
+    assert.equal(await focused(), 'Erase')
+    await key(page, 'Version 2').focus()
+    await useTool(page, 'Shade')
+    await key(page, 'blue').waitFor()
+    assert.equal(await focused(), 'Keypad')
+  })
+
+  it('keeps its scroll when a choice that leaves the choices open is made', async (t) => {
+    const page = await open(t, ['Number'])
+    await mode(page, 'Number').tap()
+    await key(page, 'red').waitFor()
+    const scrolled = await keypad(page).evaluate((node) => {
+      node.scrollTop = node.scrollHeight
+      return node.scrollTop
+    })
+    assert.ok(scrolled > 0, 'the choices of Number do not all fit')
+    await keypad(page).getByRole('button', { name: 'up', exact: true }).evaluate((node) => node.click())
+    await settleTo(() => page.evaluate(() => engine.getOrientation()), 'U')
+    await afterChange(page)
+    assert.equal(await keypad(page).evaluate((node) => node.scrollTop), scrolled)
+  })
+})
+
 describe('the marks of a combined tool', () => {
   const placed = async (page) => {
     const { symbol, surface, line } = await answer(page)
