@@ -6,7 +6,8 @@
   const { CHANGE_SIZE_TITLE, clockText, el } = window.uiKit
   const { RESTART_QUESTION, NOT_SAVED_QUESTION, openInPenpa } = window.puzzleActions
   const { boardView, phoneSheet } = window
-  const { iconNode, buttonRow, switchRow, choiceRow, replayRows } = window.phoneRows
+  const { templates } = window.phoneRows
+  const { LitElement, html } = window.lit
 
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
 
@@ -24,46 +25,70 @@
     }
   })
 
-  function openSize () {
-    const { nodes, show } = window.sizeBoard.createSizeBoard((children) => el('button', { type: 'button', class: 'ph-size-key' }, children))
-    show()
-    phoneSheet.open(CHANGE_SIZE_TITLE, nodes)
-  }
+  class PhoneSize extends LitElement {
+    constructor () {
+      super()
+      const { nodes, show } = window.sizeBoard.createSizeBoard((children) => el('button', { type: 'button', class: 'ph-size-key' }, children))
+      // The size board redraws itself at each press.
+      show()
+      this.board = nodes
+    }
 
-  function clockRow () {
-    const name = el('span', { class: 'ph-row-name' })
-    const time = el('span', { class: 'ph-row-time' })
-    const node = el('button', { type: 'button', class: 'ph-row' }, [name, ' ', time])
-    let icon = null
-    node.addEventListener('click', () => {
+    createRenderRoot () { return this }
+
+    render () { return this.board }
+  }
+  customElements.define('ph-size', PhoneSize)
+
+  const openSize = () => phoneSheet.open(CHANGE_SIZE_TITLE, [el('ph-size')])
+
+  class PhoneMenu extends LitElement {
+    constructor () {
+      super()
+      window.engineController(this, 'timer')
+      this.canResize = engine.getSizeChanges().unavailable === null
+    }
+
+    createRenderRoot () { return this }
+
+    pressClock () {
       if (engine.getTimer().covered) {
         engine.startTimer()
       } else {
         engine.pauseTimer()
       }
       phoneSheet.closeAll()
-    })
-    function draw () {
-      const { seconds, covered, solved } = engine.getTimer()
-      const [nextIcon, label] = solved ? ['solved', 'Solved in'] : covered ? ['resume', 'Resume the clock'] : ['pause', 'Pause the clock']
-      if (nextIcon !== icon) {
-        icon = nextIcon
-        node.querySelector('.ph-row-icon')?.remove()
-        node.prepend(iconNode(icon))
-        name.textContent = label
-      }
-      node.disabled = solved
-      time.textContent = clockText(seconds)
     }
-    draw()
-    return { node, draw }
+
+    clockRow () {
+      const { seconds, covered, solved } = engine.getTimer()
+      const [icon, label] = solved ? ['solved', 'Solved in'] : covered ? ['resume', 'Resume the clock'] : ['pause', 'Pause the clock']
+      return html`<button type="button" class="ph-row" ?disabled=${solved} @click=${this.pressClock}>${templates.icon(icon)}<span class="ph-row-name">${label}</span> <span class="ph-row-time">${clockText(seconds)}</span></button>`
+    }
+
+    render () {
+      const { button } = templates
+      // A paused board takes no change.
+      const isDisabled = engine.getTimer().covered
+      return [
+        [button('Rules', this.openRules, { icon: 'rules' }), this.clockRow()],
+        [
+          templates.choice('Theme', THEMES, engine.getThemeChoice(), pickTheme, { icon: 'theme' }),
+          templates.switch(window.phoneNumbers.TITLE, boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
+        ],
+        [
+          button(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), button(window.phoneRecent.TITLE, window.phoneRecent.open, { icon: 'recent' }), html`<ph-replay></ph-replay>`,
+          ...(this.canResize ? [button(CHANGE_SIZE_TITLE, openSize, { icon: 'size', isDisabled })] : []), button('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })
+        ],
+        [button('How to', window.phoneHowTo.open, { icon: 'howTo' }), button('Settings', window.phoneSettings.open, { icon: 'settings' })],
+        [button('Restart', this.askRestart, { icon: 'restart', isDanger: true, isDisabled })]
+      ].map((rows) => html`<div class="ph-menu-group">${rows}</div>`)
+    }
   }
+  customElements.define('ph-menu', PhoneMenu)
 
   // `openRules()` opens the rules, and `restart()` starts the puzzle again. Returns what opens the menu.
   function create ({ openRules, restart }) {
-    let clock = null
-    engine.on('timer', () => clock?.draw())
-
     const askRestart = () => phoneSheet.ask({
       ...RESTART_QUESTION,
       onConfirm: () => {
@@ -73,22 +98,9 @@
     })
 
     return function open () {
-      clock = clockRow()
-      const canResize = engine.getSizeChanges().unavailable === null
-      const size = buttonRow(CHANGE_SIZE_TITLE, openSize, { icon: 'size' })
-      const again = buttonRow('Restart', askRestart, { icon: 'restart', isDanger: true })
-      // A paused board takes no change.
-      size.disabled = again.disabled = engine.getTimer().covered
-      phoneSheet.open('Menu', [
-        [buttonRow('Rules', openRules, { icon: 'rules' }), clock.node],
-        [
-          choiceRow('Theme', THEMES, engine.getThemeChoice(), pickTheme, { icon: 'theme' }),
-          switchRow(window.phoneNumbers.TITLE, boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
-        ],
-        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), buttonRow(window.phoneRecent.TITLE, window.phoneRecent.open, { icon: 'recent' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })],
-        [buttonRow('How to', window.phoneHowTo.open, { icon: 'howTo' }), buttonRow('Settings', window.phoneSettings.open, { icon: 'settings' })],
-        [again]
-      ].map((rows) => el('div', { class: 'ph-menu-group' }, rows)))
+      const menu = el('ph-menu')
+      Object.assign(menu, { openRules, askRestart })
+      phoneSheet.open('Menu', [menu])
     }
   }
 

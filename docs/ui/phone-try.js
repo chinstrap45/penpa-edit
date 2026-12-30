@@ -6,86 +6,104 @@
 
   const { el } = window.uiKit
   const { createTrialRun } = window.trial
+  const { LitElement, html } = window.lit
   const TRIAL_RULE = 'Keep or discard all you do next'
 
-  // `page` holds the sizes phone.css sets, `keys` is the room the strip and the keys share, and `button` is the bar's Try. While `isBoardHidden()`
-  // every button is off.
-  function mount (page, keys, button, isBoardHidden) {
-    const run = createTrialRun({ historyLength: () => engine.getState().historyLength, undoTo: engine.undoTo, onChange: () => render() })
-    const ONE = [['Keep', run.keep], ['Discard', run.discard]]
-    const ALL = [['Keep all', run.keepAll], ['Discard all', run.discardAll]]
+  const ruleLine = () => html`<span class="ph-trial-what">${TRIAL_RULE}</span>`
+  const actButton = (name, act, look, isDisabled = false) =>
+    html`<button type="button" class=${name.startsWith('Discard') ? `${look} is-discard` : look} ?disabled=${isDisabled} @click=${act}>${name}</button>`
 
-    function actButton ([name, act], look) {
-      const node = el('button', { type: 'button', class: name.startsWith('Discard') ? `${look} is-discard` : look }, [name])
-      node.addEventListener('click', act)
-      return node
+  class PhoneTrial extends LitElement {
+    constructor () {
+      super()
+      window.engineController(this, 'change', 'timer')
+      // `page` holds the sizes phone.css sets, `keys` is the room the strip and the keys share, and `button` is the bar's
+      // Try. While `isBoardHidden()` every button is off.
+      this.page = null
+      this.keys = null
+      this.button = null
+      this.isBoardHidden = null
+      this.run = createTrialRun({ historyLength: () => engine.getState().historyLength, undoTo: engine.undoTo, onChange: () => this.requestUpdate() })
+      this.isStrip = false
+      this.hadFocus = false
     }
 
-    const depthLabel = el('span', { class: 'ph-trial-depth' })
-    const ruleLine = () => el('span', { class: 'ph-trial-what' }, [TRIAL_RULE])
-    const buttons = ONE.map((entry) => actButton(entry, 'ph-trial-act'))
-    const label = el('span', { class: 'ph-trial-label' }, [depthLabel, ruleLine()])
-    const strip = el('div', { class: 'ph-trial', role: 'group', 'aria-label': 'Trial', hidden: '' }, [label, ...buttons])
-    keys.append(strip)
+    createRenderRoot () { return this }
 
-    const px = (name) => parseFloat(getComputedStyle(page).getPropertyValue(name))
-    const hasRoom = () => keys.clientHeight - px('--ph-note') - px('--ph-hint') >= px('--ph-keys-min') + px('--ph-trial-strip')
-    const isInBar = () => page.classList.contains('is-trial-in-bar')
-    const title = () => `Trial ${run.depth}`
+    px (name) { return parseFloat(getComputedStyle(this.page).getPropertyValue(name)) }
 
-    function openPanel () {
-      const rows = [...ONE, ...(run.depth > 1 ? ALL : []), ['Another Try', run.try]]
-      window.phoneSheet.open(title(), [ruleLine(), ...rows.map(([name, act]) => actButton([name, () => {
+    hasRoom () { return this.keys.clientHeight - this.px('--ph-note') - this.px('--ph-hint') >= this.px('--ph-keys-min') + this.px('--ph-trial-strip') }
+
+    isInBar () { return this.page.classList.contains('is-trial-in-bar') }
+
+    title () { return `Trial ${this.run.depth}` }
+
+    press () {
+      if (this.isInBar()) {
+        this.openPanel()
+      } else {
+        this.run.try()
+      }
+    }
+
+    openPanel () {
+      const { keep, discard, keepAll, discardAll, depth } = this.run
+      const rows = [['Keep', keep], ['Discard', discard], ...(depth > 1 ? [['Keep all', keepAll], ['Discard all', discardAll]] : []), ['Another Try', this.run.try]]
+      window.phoneSheet.open(this.title(), [ruleLine(), ...rows.map(([name, act]) => actButton(name, () => {
         window.phoneSheet.close()
         act()
-      }], 'ph-row'))])
+      }, 'ph-row'))])
     }
 
-    function render () {
-      const { solved } = engine.getTimer()
+    willUpdate () {
       // The time then has Try's place, and with it the way to Keep and Discard.
-      if (solved && run.depth) {
-        run.keepAll()
-        return
+      if (engine.getTimer().solved && this.run.depth) {
+        this.run.keepAll()
       }
-      const isOn = run.depth > 0
-      const isStrip = isOn && hasRoom()
-      const hadFocus = strip.contains(document.activeElement)
-      page.classList.toggle('has-trial-strip', isStrip)
-      page.classList.toggle('is-trial-in-bar', isOn && !isStrip)
-      strip.hidden = !isStrip
-      if (depthLabel.textContent !== title()) {
-        depthLabel.textContent = title()
-      }
-      ;[button, ...buttons].forEach((node) => { node.disabled = isBoardHidden() })
-      if (isInBar()) {
-        button.setAttribute('aria-haspopup', 'dialog')
-        button.setAttribute('aria-description', `${title()} is on`)
+      this.isStrip = this.run.depth > 0 && this.hasRoom()
+      this.hadFocus = this.contains(document.activeElement)
+    }
+
+    render () {
+      const isHidden = this.isBoardHidden()
+      const { keep, discard } = this.run
+      return html`<div class="ph-trial" role="group" aria-label="Trial" ?hidden=${!this.isStrip}><span class="ph-trial-label"><span class="ph-trial-depth">${this.title()}</span>${ruleLine()}</span>${actButton('Keep', keep, 'ph-trial-act', isHidden)}${actButton('Discard', discard, 'ph-trial-act', isHidden)}</div>`
+    }
+
+    updated () {
+      const isOn = this.run.depth > 0
+      this.page.classList.toggle('has-trial-strip', this.isStrip)
+      this.page.classList.toggle('is-trial-in-bar', isOn && !this.isStrip)
+      this.button.disabled = this.isBoardHidden()
+      if (this.isInBar()) {
+        this.button.setAttribute('aria-haspopup', 'dialog')
+        this.button.setAttribute('aria-description', `${this.title()} is on`)
       } else {
-        button.removeAttribute('aria-haspopup')
-        button.removeAttribute('aria-description')
+        this.button.removeAttribute('aria-haspopup')
+        this.button.removeAttribute('aria-description')
       }
       // A focused button that has just been hidden would leave the focus on the page.
-      if (hadFocus && document.activeElement.closest('[hidden]')) {
-        button.focus()
+      if (this.hadFocus && document.activeElement.closest('[hidden]')) {
+        this.button.focus()
       }
     }
 
-    button.addEventListener('click', () => isInBar() ? openPanel() : run.try())
-    engine.on('timer', render)
-    engine.on('change', () => {
-      run.sync()
-      render()
-    })
-    new ResizeObserver(render).observe(keys)
-    render()
-    return {
-      render,
-      clear () {
-        run.clear()
-        render()
-      }
+    clear () {
+      this.run.clear()
+      window.updateNow(this)
     }
+  }
+  customElements.define('ph-trial', PhoneTrial)
+
+  function mount (page, keys, button, isBoardHidden) {
+    const trial = el('ph-trial')
+    Object.assign(trial, { page, keys, button, isBoardHidden })
+    engine.on('change', () => trial.run.sync())
+    button.addEventListener('click', () => trial.press())
+    new ResizeObserver(() => trial.requestUpdate()).observe(keys)
+    keys.append(trial)
+    trial.performUpdate()
+    return trial
   }
 
   window.phoneTry = { mount }

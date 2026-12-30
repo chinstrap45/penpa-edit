@@ -8,7 +8,8 @@
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
   const { styleSample } = window.stylePictures
-  const { toolPicture, toolName, penpaName, wrappingName, shapeSetsOf } = window.toolPictures
+  const { pictureKeeper, toolName, penpaName, wrappingName, shapeSetsOf } = window.toolPictures
+  const { LitElement, html, nothing, repeat } = window.lit
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
@@ -18,140 +19,156 @@
 
   const isAmong = (places, tool) => places.some((place) => toolKey(place) === toolKey(tool))
 
-  const faceOf = (picture, name, more = []) => el('span', { class: 'ph-mode-face' }, [picture, el('span', { class: 'ph-mode-name' }, [name]), ...more])
+  const faceOf = (picture, name, more = nothing) => html`<span class="ph-mode-face">${picture}<span class="ph-mode-name">${name}</span>${more}</span>`
 
-  function createModeColumn (tools, pins, keypad, onAdd) {
-    const node = el('div', { class: 'ph-modes', role: 'group', 'aria-label': 'Pinned tools' })
-    const follow = createFollower(pins)
-    // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
-    const offer = undoBar(drawSoon)
-    let removed = null
-    // For this visit only. Each keeps its place until it leaves, so picking one moves none.
-    let recent = []
-    let uses = 0
-    let drawn = ''
+  // A name with no room under its picture is drawn smaller, and one that still has none is left out.
+  const FITS = ['', 'is-tight', 'is-picture']
 
-    const { setOf } = shapeSetsOf(tools)
+  function onHoldStart (hold, e, act) {
+    clearTimeout(hold.timer)
+    hold.isHeld = false
+    if (e.isPrimary && e.button === 0) {
+      hold.start = e
+      hold.timer = setTimeout(() => {
+        hold.isHeld = true
+        window.vibration.tick('hold')
+        act()
+      }, HOLD_MS)
+    }
+  }
+
+  class PhoneModeColumn extends LitElement {
+    constructor () {
+      super()
+      window.engineController(this, 'change')
+      this.removed = null
+      // For this visit only. Each keeps its place until it leaves, so picking one moves none.
+      this.recent = []
+      this.uses = 0
+      this.pictureFor = pictureKeeper()
+      // By button: what a press on it has come to.
+      this.holds = new WeakMap()
+      // What an update has changed, which `updated` measures again. `fitNames` changes classes alone, which it leaves out.
+      this.changes = new window.MutationObserver(() => {})
+      this.changes.observe(this, { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-expanded', 'data-columns'] })
+    }
+
+    createRenderRoot () { return this }
+
+    // `pins`, `tools`, `keypad` and `onAdd` are set before it is on the page.
+    connectedCallback () {
+      super.connectedCallback()
+      if (this.follow) {
+        return
+      }
+      this.follow = createFollower(this.pins)
+      // Its Undo stands in the place of the pin just removed until the offer ends, so no other pin moves meanwhile.
+      this.offer = undoBar(() => this.requestUpdate())
+      this.pins.onChange(() => this.requestUpdate())
+    }
+
     // Of a tool that is a Shape in one of several sizes, or none.
-    const sizeOf = (tool) => (setOf(tool)?.isSized ? setOf(tool).variants.filter((variant) => variant.tool === tool).map(({ name }) => name) : [])
-    const nameOf = (pin) => toolName(findTool(tools, pin))
-    const bothNamesOf = (pin) => [nameOf(pin), penpaName(findTool(tools, pin))].filter(Boolean).join(': ')
+    sizeOf (tool) {
+      const set = this.setOf(tool)
+      return set?.isSized ? set.variants.filter((variant) => variant.tool === tool).map(({ name }) => name) : []
+    }
 
-    function unpin (pin) {
-      const at = pins.indexOf(pin)
-      pins.remove(pin, (undo) => {
-        removed = { pin, at }
-        offer.show(`Unpinned ${nameOf(pin)}.`, `Undo unpin of ${nameOf(pin)}`, undo)
+    nameOf (pin) { return toolName(findTool(this.tools, pin)) }
+
+    bothNamesOf (pin) { return [this.nameOf(pin), penpaName(findTool(this.tools, pin))].filter(Boolean).join(': ') }
+
+    unpin (pin) {
+      const at = this.pins.indexOf(pin)
+      this.pins.remove(pin, (undo) => {
+        this.removed = { pin, at }
+        this.offer.show(`Unpinned ${this.nameOf(pin)}.`, `Undo unpin of ${this.nameOf(pin)}`, undo)
       })
     }
 
-    function openHeld (pin) {
-      const isPinned = pins.has(pin)
-      const button = el('button', { type: 'button', class: 'ph-row' }, [isPinned ? 'Unpin' : 'Pin'])
-      button.addEventListener('click', () => {
+    openHeld (pin) {
+      const isPinned = this.pins.has(pin)
+      const button = window.phoneRows.templates.button(isPinned ? 'Unpin' : 'Pin', () => {
         window.phoneSheet.close()
         if (isPinned) {
-          unpin(pin)
+          this.unpin(pin)
         } else {
-          pins.toggle(pin)
+          this.pins.toggle(pin)
         }
       })
-      window.phoneSheet.open(bothNamesOf(pin), [button])
+      window.phoneSheet.open(this.bothNamesOf(pin), [button])
     }
 
-    function onHold (button, act) {
-      let timer = null
-      let start = null
-      let isHeld = false
-      const stop = () => clearTimeout(timer)
-      button.addEventListener('pointerdown', (e) => {
-        stop()
-        isHeld = false
-        if (e.isPrimary && e.button === 0) {
-          start = e
-          timer = setTimeout(() => {
-            isHeld = true
-            window.vibration.tick('hold')
-            act()
-          }, HOLD_MS)
-        }
-      })
-      button.addEventListener('pointermove', (e) => {
-        if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > DRAG_START_PX) {
-          stop()
-        }
-      })
-      button.addEventListener('pointerup', stop)
-      button.addEventListener('pointercancel', stop)
-      // The click of a lifted finger would land on the sheet that has just opened under it.
-      button.addEventListener('touchend', (e) => {
-        if (isHeld && e.cancelable) {
-          e.preventDefault()
-        }
-      })
-      button.addEventListener('contextmenu', (e) => e.preventDefault())
+    holdOf (button) {
+      let hold = this.holds.get(button)
+      if (!hold) {
+        hold = { timer: null, start: null, isHeld: false }
+        this.holds.set(button, hold)
+      }
+      return hold
     }
 
-    function pick (pin) {
+    moveHold ({ currentTarget, clientX, clientY }) {
+      const hold = this.holdOf(currentTarget)
+      if (hold.start && Math.hypot(clientX - hold.start.clientX, clientY - hold.start.clientY) > DRAG_START_PX) {
+        clearTimeout(hold.timer)
+      }
+    }
+
+    pick (pin) {
       if (toolKey(pin) !== toolKey(engine.getTool())) {
         // A style just chosen for the tool being left may not have been told as a change yet.
-        draw()
-        engine.setTool(toolCall(pins.has(pin) ? pins.at(pins.indexOf(pin)) : pin))
-      } else if (keypad.choicesBehind()) {
-        keypad.toggleChoices()
+        this.take()
+        engine.setTool(toolCall(this.pins.has(pin) ? this.pins.at(this.pins.indexOf(pin)) : pin))
+      } else if (this.keypad.choicesBehind()) {
+        this.keypad.toggleChoices()
       }
     }
 
-    function strip (tool, isOpen) {
+    strip (tool, isOpen) {
       const style = tool.styles.find((entry) => entry.style === engine.getTool().style)
-      const bar = el('span', { class: 'ph-strip', 'aria-hidden': 'true' })
-      bar.classList.toggle('is-open', isOpen)
-      bar.classList.toggle('is-on-white', Boolean(style?.sample))
-      bar.innerHTML = `${style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''}${ARROW}`
-      if (style?.swatch) {
-        bar.prepend(el('span', { class: 'ph-colour', style: `background:${style.swatch}` }))
+      const sample = style && !style.swatch ? styleSample(style.name, null, style.sample, null) : ''
+      const colour = style?.swatch ? `<span class="ph-colour" style="background:${style.swatch}"></span>` : ''
+      const look = `ph-strip${isOpen ? ' is-open' : ''}${style?.sample ? ' is-on-white' : ''}`
+      return html`<span class=${look} aria-hidden="true" .innerHTML=${`${colour}${sample}${ARROW}`}></span>`
+    }
+
+    modeButton (pin, isCurrent) {
+      const behind = isCurrent ? this.keypad.choicesBehind() : null
+      const isOpen = behind !== null && this.keypad.isChoosing()
+      const tool = findTool(this.tools, pin)
+      const sizes = this.sizeOf(tool).map((size) => html`<span class="ph-mode-size">${size}</span>`)
+      const label = behind ? `${this.nameOf(pin)}, tap for ${isOpen ? 'the keys' : behind}` : this.nameOf(pin)
+      const stop = (e) => clearTimeout(this.holdOf(e.currentTarget).timer)
+      return html`<button type="button" class="ph-mode" aria-pressed=${String(isCurrent)} aria-label=${label} aria-expanded=${behind ? String(isOpen) : nothing} @click=${() => this.pick(pin)} @pointerdown=${(e) => onHoldStart(this.holdOf(e.currentTarget), e, () => this.openHeld(pin))} @pointermove=${this.moveHold} @pointerup=${stop} @pointercancel=${stop} @touchend=${this.endTouch} @contextmenu=${(e) => e.preventDefault()}>${faceOf(this.pictureFor(tool), wrappingName(tool), sizes)}${behind ? this.strip(tool, isOpen) : nothing}</button>`
+    }
+
+    // The click of a lifted finger would land on the sheet that has just opened under it.
+    endTouch (e) {
+      if (this.holdOf(e.currentTarget).isHeld && e.cancelable) {
+        e.preventDefault()
       }
-      return bar
     }
 
-    function modeButton (pin, isCurrent) {
-      const behind = isCurrent ? keypad.choicesBehind() : null
-      const tool = findTool(tools, pin)
-      const button = el('button', { type: 'button', class: 'ph-mode', 'aria-pressed': String(isCurrent), 'aria-label': nameOf(pin) }, [
-        faceOf(toolPicture(tool), wrappingName(tool), sizeOf(tool).map((size) => el('span', { class: 'ph-mode-size' }, [size])))
-      ])
-      if (behind) {
-        const isOpen = keypad.isChoosing()
-        button.setAttribute('aria-expanded', String(isOpen))
-        button.setAttribute('aria-label', `${nameOf(pin)}, tap for ${isOpen ? 'the keys' : behind}`)
-        button.append(strip(tool, isOpen))
-      }
-      button.addEventListener('click', () => pick(pin))
-      onHold(button, () => openHeld(pin))
-      return button
+    addButton () {
+      const picture = html`<span class="ph-picture" aria-hidden="true" .innerHTML=${PLUS}></span>`
+      return html`<button type="button" class="ph-mode ph-add" aria-label="Add tools" @click=${this.onAdd}>${faceOf(picture, 'Add tools')}</button>`
     }
 
-    function addButton () {
-      const picture = el('span', { class: 'ph-picture', 'aria-hidden': 'true' })
-      picture.innerHTML = PLUS
-      const button = el('button', { type: 'button', class: 'ph-mode ph-add', 'aria-label': 'Add tools' }, [faceOf(picture, 'Add tools')])
-      button.addEventListener('click', onAdd)
-      return button
-    }
-
-    const longestUnused = () => recent.reduce((oldest, entry) => (entry.used < oldest.used ? entry : oldest))
+    longestUnused () { return this.recent.reduce((oldest, entry) => (entry.used < oldest.used ? entry : oldest)) }
 
     // Brings `recent` up to the tool in use, with no more than `room` in it. A tool in `places` has its button already.
-    function noteUse (current, places, room) {
-      recent = recent.filter(({ tool }) => !pins.has(tool))
+    noteUse (current, places, room) {
+      const { pins, setOf, tools } = this
+      this.recent = this.recent.filter(({ tool }) => !pins.has(tool))
+      const { recent } = this
       while (recent.length > room) {
-        recent.splice(recent.indexOf(longestUnused()), 1)
+        recent.splice(recent.indexOf(this.longestUnused()), 1)
       }
       // A tool a held Shift or Ctrl lends goes back when the key comes up.
       if (room === 0 || engine.getState().held || !findTool(tools, current) || isAmong(places, current)) {
         return
       }
-      const entry = { tool: toolRef(current), used: ++uses }
+      const entry = { tool: toolRef(current), used: ++this.uses }
       // Another size of a shape takes the place of the one before it.
       const set = setOf(current)
       const at = recent.findIndex(({ tool }) => toolKey(tool) === toolKey(current) || (set && setOf(tool) === set))
@@ -160,15 +177,23 @@
       } else if (recent.length < room) {
         recent.push(entry)
       } else {
-        recent[recent.indexOf(longestUnused())] = entry
+        recent[recent.indexOf(this.longestUnused())] = entry
       }
     }
 
-    // A name with no room under its picture is drawn smaller, and one that still has none is left out.
-    const FITS = ['', 'is-tight', 'is-picture']
-    function fitNames () {
-      node.querySelectorAll('.ph-mode').forEach((button) => {
-        const [face] = button.children
+    // The pins, with the one just removed still in its place; and how many tools used fit under them.
+    placesNow () {
+      const places = this.pins.snapshot()
+      if (this.removed) {
+        places.splice(this.removed.at, 0, this.removed.pin)
+      }
+      const hasAdd = places.length === 0
+      return { places, hasAdd, room: Math.max(0, PLACES_IN_ONE_COLUMN - places.length - (hasAdd ? 1 : 0)) }
+    }
+
+    fitNames () {
+      this.querySelectorAll('.ph-mode').forEach((button) => {
+        const face = button.querySelector('.ph-mode-face')
         FITS.some((fit) => {
           button.classList.remove(...FITS.filter(Boolean))
           if (fit) {
@@ -178,54 +203,67 @@
         })
       })
     }
-    new ResizeObserver(fitNames).observe(node)
 
-    // An unpin changes the pins before it offers its Undo, and an Undo ends its offer before it changes them: drawn in between, the tool
-    // in use would be neither pinned nor just removed, and would take another's place.
-    function drawSoon () {
-      queueMicrotask(draw)
+    // Brings the pins and the tools used up to the tool in use.
+    take () {
+      this.follow()
+      if (this.removed && (!this.offer.isShown() || this.pins.has(this.removed.pin))) {
+        this.removed = null
+      }
+      const { places, room } = this.placesNow()
+      this.noteUse(engine.getTool(), places, room)
     }
 
-    // Drawn again only when what it shows has changed, or a button would go from under the finger that holds it.
-    function draw () {
-      follow()
-      if (removed && (!offer.isShown() || pins.has(removed.pin))) {
-        removed = null
-      }
+    willUpdate () {
+      this.take()
+      this.focusedAt = [...this.firstElementChild?.children ?? []].findIndex((place) => place.contains(document.activeElement))
+    }
+
+    render () {
       const current = engine.getTool()
-      const places = pins.snapshot()
-      if (removed) {
-        places.splice(removed.at, 0, removed.pin)
-      }
-      const hasAdd = places.length === 0
-      const room = Math.max(0, PLACES_IN_ONE_COLUMN - places.length - (hasAdd ? 1 : 0))
-      noteUse(current, places, room)
+      const { places, hasAdd, room } = this.placesNow()
       // By the pins alone: a second column for a tool in use would change the size of the keys.
       const columns = places.length > PLACES_IN_ONE_COLUMN ? 2 : 1
-      const shown = [...places.slice(0, PLACES), ...recent.map(({ tool }) => tool)]
-      if (room === 0 && findTool(tools, current) && !isAmong(shown, current)) {
+      const shown = [...places.slice(0, PLACES), ...this.recent.map(({ tool }) => tool)]
+      if (room === 0 && findTool(this.tools, current) && !isAmong(shown, current)) {
         const last = Math.min(shown.length, columns * PLACES_IN_ONE_COLUMN - 1)
         // An Undo there keeps its place.
-        shown[removed && removed.at === last ? last - 1 : last] = toolRef(current)
+        shown[this.removed && this.removed.at === last ? last - 1 : last] = toolRef(current)
       }
-      const removedKey = removed && toolKey(removed.pin)
-      const signature = JSON.stringify([shown.map(toolKey), hasAdd, removedKey, toolKey(current), current.style, keypad.choicesBehind(), keypad.isChoosing()])
-      if (signature === drawn) {
-        return
+      const removedKey = this.removed && toolKey(this.removed.pin)
+      const items = shown.map((pin) => toolKey(pin) === removedKey
+        ? { key: 'undo', content: this.offer.node }
+        : { key: toolKey(pin), content: this.modeButton(pin, toolKey(pin) === toolKey(current)) })
+      if (hasAdd) {
+        items.push({ key: 'add', content: this.addButton() })
       }
-      drawn = signature
-      const focusedAt = [...node.children].findIndex((place) => place.contains(document.activeElement))
-      node.dataset.columns = columns
-      node.replaceChildren(...shown.map((pin) => (toolKey(pin) === removedKey ? offer.node : modeButton(pin, toolKey(pin) === toolKey(current)))), ...(hasAdd ? [addButton()] : []))
-      fitNames()
-      if (focusedAt !== -1) {
-        const place = node.children[Math.min(focusedAt, node.children.length - 1)]
-        ;(place.matches('button') ? place : place.querySelector('button')).focus({ preventScroll: true })
-      }
+      return html`<div class="ph-modes" role="group" aria-label="Pinned tools" data-columns=${columns}>${repeat(items, ({ key }) => key, ({ content }) => content)}</div>`
     }
 
-    pins.onChange(drawSoon)
-    return { node, draw }
+    firstUpdated () {
+      new ResizeObserver(() => this.fitNames()).observe(this.firstElementChild)
+    }
+
+    updated () {
+      if (this.changes.takeRecords().length) {
+        this.fitNames()
+      }
+      const { children } = this.firstElementChild
+      if (this.focusedAt !== -1) {
+        const place = children[Math.min(this.focusedAt, children.length - 1)]
+        const button = place.matches('button') ? place : place.querySelector('button')
+        if (button !== document.activeElement) {
+          button.focus({ preventScroll: true })
+        }
+      }
+    }
+  }
+  customElements.define('ph-mode-column', PhoneModeColumn)
+
+  function createModeColumn (tools, pins, keypad, onAdd) {
+    const column = el('ph-mode-column')
+    Object.assign(column, { tools, pins, keypad, onAdd, setOf: shapeSetsOf(tools).setOf })
+    return column
   }
 
   window.modeColumn = { createModeColumn, PLACES }

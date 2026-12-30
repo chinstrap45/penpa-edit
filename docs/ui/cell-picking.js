@@ -5,8 +5,8 @@
   'use strict'
 
   const { el } = window.uiKit
+  const { LitElement, html, nothing } = window.lit
 
-  const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.7 3.7 7.3-8"/></svg>'
   const HINT_DONE_SETTING = 'holdHintDone'
   // Who has typed this many knows how the page works.
   const DIGITS_TO_HINT_DONE = 10
@@ -26,71 +26,96 @@
     }
   }
 
-  // `play` has the keys and the modes. The hint stands over it.
-  function mount (play) {
-    const count = el('span')
-    const check = el('button', { type: 'button', class: 'ph-check', hidden: '' }, [count])
-    check.insertAdjacentHTML('afterbegin', CHECK)
-    let ended = null
-    // The second tap of a double tap would press what the check has just uncovered.
-    play.addEventListener('click', (e) => {
-      const { at, left, top, right, bottom } = ended ?? {}
+  // The check, over the keys and modes while cells are picked.
+  class PhonePickingCheck extends LitElement {
+    constructor () {
+      super()
+      window.engineController(this, 'change')
+      this.releaseBack = null
+      // As last shown.
+      this.picked = null
+      this.ended = null
+    }
+
+    createRenderRoot () { return this }
+
+    // A click where the check was, soon after it ended picking.
+    takesSecondTap (e) {
+      const { at, left, top, right, bottom } = this.ended ?? {}
       const isThere = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
       // A click from the keyboard has no `detail`.
-      if (isThere && e.detail > 0 && e.timeStamp - at < DOUBLE_TAP_MS) {
-        e.stopPropagation()
-      }
-    }, true)
-    check.addEventListener('click', (e) => {
-      const { left, top, right, bottom } = check.getBoundingClientRect()
-      ended = { at: e.timeStamp, left, top, right, bottom }
+      return isThere && e.detail > 0 && e.timeStamp - at < DOUBLE_TAP_MS
+    }
+
+    end (e) {
+      const { left, top, right, bottom } = e.currentTarget.getBoundingClientRect()
+      this.ended = { at: e.timeStamp, left, top, right, bottom }
       // The check goes away, and the keys come next.
-      play.querySelector('.ph-pad').focus({ preventScroll: true })
+      this.closest('.ph-play').querySelector('.ph-pad').focus({ preventScroll: true })
       engine.stopPicking()
-    })
-    play.append(check)
-    const hint = el('p', { class: 'ph-hint', role: 'status' })
-    // Not on the page once it is done, but for the opening it is done in: the board and the keys would move.
-    if (!isHintDone) {
-      play.before(hint)
     }
-    let hasSelected = false
-    let releaseBack = null
 
-    function drawCheck () {
+    willUpdate () {
       const isPicking = engine.isPicking()
-      if (isPicking === check.hidden) {
-        check.hidden = !isPicking
-        if (isPicking) {
-          releaseBack = window.phoneBack.watch(() => engine.stopPicking())
-        } else {
-          releaseBack()
-        }
+      if (isPicking && !this.releaseBack) {
+        this.releaseBack = window.phoneBack.watch(() => engine.stopPicking())
+      } else if (!isPicking && this.releaseBack) {
+        this.releaseBack()
+        this.releaseBack = null
       }
-      const picked = engine.countSelected()
-      if (isPicking && count.textContent !== String(picked)) {
-        count.textContent = picked
-        check.setAttribute('aria-label', `Done, ${picked} ${picked === 1 ? 'cell' : 'cells'} picked`)
+      if (isPicking) {
+        this.picked = engine.countSelected()
       }
     }
 
-    function drawHint () {
+    render () {
+      const { picked } = this
+      const label = picked === null ? nothing : `Done, ${picked} ${picked === 1 ? 'cell' : 'cells'} picked`
+      return html`<button type="button" class="ph-check" ?hidden=${!engine.isPicking()} aria-label=${label} @click=${this.end}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.7 3.7 7.3-8"/></svg><span>${picked}</span></button>`
+    }
+  }
+  customElements.define('ph-picking-check', PhonePickingCheck)
+
+  class PhoneHoldHint extends LitElement {
+    constructor () {
+      super()
+      window.engineController(this, 'change')
+      this.hasSelected = false
+    }
+
+    createRenderRoot () { return this }
+
+    willUpdate () {
       if (engine.isPicking() && !isHintDone) {
         endHint()
       }
-      hasSelected ||= engine.countSelected() > 0
-      const text = hasSelected && !isHintDone && engine.canPickCells() && !engine.getTimer().solved ? 'Hold a cell to pick more than one' : ''
-      if (hint.textContent !== text) {
-        hint.textContent = text
-      }
+      this.hasSelected ||= engine.countSelected() > 0
     }
 
-    function draw () {
-      drawCheck()
-      drawHint()
+    render () {
+      const isSaid = this.hasSelected && !isHintDone && engine.canPickCells() && !engine.getTimer().solved
+      return html`<p class="ph-hint" role="status">${isSaid ? 'Hold a cell to pick more than one' : ''}</p>`
     }
-    engine.on('change', draw)
-    draw()
+  }
+  customElements.define('ph-hold-hint', PhoneHoldHint)
+
+  // `play` has the keys and the modes. The hint stands over it.
+  function mount (play) {
+    const check = el('ph-picking-check')
+    // The second tap of a double tap would press what the check has just uncovered.
+    play.addEventListener('click', (e) => {
+      if (check.takesSecondTap(e)) {
+        e.stopPropagation()
+      }
+    }, true)
+    play.append(check)
+    check.performUpdate()
+    // Not on the page once it is done, but for the opening it is done in: the board and the keys would move.
+    if (!isHintDone) {
+      const hint = el('ph-hold-hint')
+      play.before(hint)
+      hint.performUpdate()
+    }
   }
 
   // Of the page's keys and of a real keyboard's.

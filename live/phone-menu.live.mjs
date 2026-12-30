@@ -279,6 +279,24 @@ describe('the phone page\'s menu', () => {
     assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
   })
 
+  it('changes only the clock\'s text when the clock ticks', async (t) => {
+    const page = await open(t)
+    await openMenu(page)
+    const time = sheet(page, 'Menu').locator('.ph-row-time')
+    await time.waitFor()
+    const shown = await time.innerText()
+    await sheet(page, 'Menu').evaluate((menu) => {
+      window.menuChanges = []
+      new MutationObserver((records) => window.menuChanges.push(...records))
+        .observe(menu, { subtree: true, childList: true, attributes: true, characterData: true })
+    })
+    await settleTo(async () => await time.innerText() !== shown, true, 'the clock ticks')
+    const elsewhere = await page.evaluate(() => window.menuChanges
+      .filter(({ target }) => !(target.nodeType === Node.TEXT_NODE ? target.parentElement : target).closest('.ph-row-time'))
+      .map(({ type, target }) => `${type} on ${target.nodeName} ${target.className ?? ''}`))
+    assert.deepEqual(elsewhere, [])
+  })
+
   it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved or the storage is full', async (t) => {
     const page = await open(t)
     await allowClipboard(page.context())
@@ -292,6 +310,14 @@ describe('the phone page\'s menu', () => {
     await row(page, 'Menu', 'Copy replay link').tap()
     await sheet(page, 'Menu').getByText('Copied the replay link.').waitFor()
     if (!inWebKit('clipboard-read').skip) assert.match(await readClipboard(page), UPSTREAM_PAGE)
+    // Copied again, the message is a new node, so it is announced again.
+    await sheet(page, 'Menu').getByRole('status').evaluate((node) => {
+      window.saidAgain = []
+      new MutationObserver((records) => window.saidAgain.push(...records.flatMap((record) => [...record.addedNodes].map((added) => added.textContent))))
+        .observe(node, { childList: true, subtree: true })
+    })
+    await row(page, 'Menu', 'Copy replay link').tap()
+    await settleTo(async () => (await page.evaluate(() => window.saidAgain)).includes('Copied the replay link.'), true, 'said again')
 
     await row(page, 'Menu', SIZE).tap()
     const size = sheet(page, SIZE)

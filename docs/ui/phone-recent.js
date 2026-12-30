@@ -6,6 +6,7 @@
   const { clockText, el, puzzleRow, solvedText } = window.uiKit
   const { phoneLink, phoneSheet } = window
   const { iconNode } = window.phoneRows
+  const { LitElement, html, nothing, repeat } = window.lit
 
   const TITLE = 'Recent puzzles'
 
@@ -22,19 +23,32 @@
     return details.filter(Boolean).map((detail) => detail.replaceAll(' ', '\u00a0')).join(' · ')
   }
 
-  // `leave(data)` opens a puzzle other than the open one. `whenEmpty` is what to show with nothing to list.
-  function createList (leave, whenEmpty = []) {
-    const problem = el('p', { class: 'ph-link-problem', role: 'alert' })
-    const node = el('div', { class: 'ph-recent' }, [problem])
+  class PhoneRecentList extends LitElement {
+    static properties = { rows: { state: true }, problem: { state: true } }
 
-    function row (puzzle) {
-      const isOpen = engine.hasPuzzle && puzzle.data === location.search + location.hash
+    constructor () {
+      super()
+      // `leave(data)` opens a puzzle other than the open one. `whenEmpty` is what to show with nothing to list.
+      this.leave = null
+      this.whenEmpty = nothing
+      this.rows = null
+      this.problem = ''
+    }
+
+    createRenderRoot () { return this }
+
+    connectedCallback () {
+      super.connectedCallback()
+      this.read()
+    }
+
+    rowOf (puzzle, isOpen) {
       const made = puzzleRow({
         ...puzzle,
         details: detailsOf(puzzle, isOpen),
         mark: puzzle.solved ? iconNode('solved') : null,
         thumbnail: () => engine.unsolvedPuzzles.thumbnail(puzzle.hash),
-        onOpen: () => isOpen ? phoneSheet.closeAll() : leave(puzzle.data)
+        onOpen: () => isOpen ? phoneSheet.closeAll() : this.leave(puzzle.data)
       })
       if (isOpen) {
         made.querySelector('button').setAttribute('aria-current', 'true')
@@ -42,27 +56,49 @@
       return made
     }
 
-    async function fill () {
+    // puzzleRow makes a node, so an entry that reads as before keeps the one it has.
+    async read () {
       try {
         const puzzles = await engine.unsolvedPuzzles.recent()
-        node.append(...(puzzles.length ? [el('ul', { class: 'ui-puzzle-list' }, puzzles.map(row))] : whenEmpty))
+        const kept = new Map(this.rows?.map((row) => [row.from, row]))
+        this.rows = puzzles.map((puzzle) => {
+          const isOpen = engine.hasPuzzle && puzzle.data === location.search + location.hash
+          const from = JSON.stringify([puzzle, isOpen])
+          return kept.get(from) ?? { hash: puzzle.hash, from, node: this.rowOf(puzzle, isOpen) }
+        })
+        this.problem = ''
       } catch (error) {
         console.warn('the recent puzzles could not be read:', error)
-        problem.textContent = 'The recent puzzles could not be read.'
+        this.problem = 'The recent puzzles could not be read.'
       }
+      await this.updateComplete
       // The read has finished, whatever it found.
-      node.dataset.listed = ''
+      this.dataset.listed = ''
     }
-    fill()
-    return node
+
+    listed () {
+      if (this.rows === null) {
+        return nothing
+      }
+      return this.rows.length ? html`<ul class="ui-puzzle-list">${repeat(this.rows, ({ hash }) => hash, ({ node }) => node)}</ul>` : this.whenEmpty
+    }
+
+    render () {
+      return [html`<p class="ph-link-problem" role="alert">${this.problem || nothing}</p>`, this.listed()]
+    }
+  }
+  customElements.define('ph-recent', PhoneRecentList)
+
+  function createList (leave, whenEmpty) {
+    const list = el('ph-recent', { class: 'ph-recent' })
+    Object.assign(list, { leave }, whenEmpty && { whenEmpty })
+    return list
   }
 
-  const open = () => phoneSheet.open(TITLE, [createList(phoneLink.leaveOpenPuzzle, [el('p', { class: 'ph-question' }, ['Puzzles you start are listed here.'])])])
+  const open = () => phoneSheet.open(TITLE, [createList(phoneLink.leaveOpenPuzzle, html`<p class="ph-question">Puzzles you start are listed here.</p>`)])
 
   // For the page with no puzzle, where phone.css hides it while it has nothing to say.
-  const createSection = () => el('section', { class: 'ph-recent-section', 'aria-label': TITLE }, [
-    el('h2', { class: 'ph-sheet-heading' }, [TITLE]), createList(phoneLink.goTo)
-  ])
+  const section = () => html`<section class="ph-recent-section" aria-label=${TITLE}><h2 class="ph-sheet-heading">${TITLE}</h2>${createList(phoneLink.goTo)}</section>`
 
-  window.phoneRecent = { TITLE, open, createSection }
+  window.phoneRecent = { TITLE, open, section }
 })()
