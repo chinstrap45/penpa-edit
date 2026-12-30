@@ -1,8 +1,8 @@
 // The key gate on a paused board (#1310). Live, since Node presses no key on a page and loads no Bridge.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DESK_SIZE, openPenpa, typedDigits, useBrowser, waitForDesk } from './page.mjs'
-import { DIGIT_CELL } from './boards.mjs'
+import { DESK_SIZE, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { DIGIT_CELL, newBoardSolveLink } from './boards.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -40,5 +40,31 @@ describe('a paused board', () => {
     await settleTo(covered, false, 'F4 resumes')
     await page.keyboard.press('F3')
     await settleTo(async () => (await held()).layer, 'solution', 'after F4 the board takes keys')
+  })
+
+  it('takes no key but F4 on the solve page', async (t) => {
+    const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    t.after(() => context.close())
+    const held = () => page.evaluate(() => {
+      const { historyLength, canRedo, tool } = engine.getState()
+      return { board: window.readEngineState(), historyLength, canRedo, tool }
+    })
+    const covered = () => page.evaluate(() => engine.getTimer().covered)
+    await setTool(page, { mode: 'surface' })
+    await clickCell(page, DIGIT_CELL)
+    await page.keyboard.press('Control+z')
+    await settleTo(async () => (await held()).canRedo, true)
+    await page.keyboard.press('F4')
+    await settleTo(covered, true)
+    const before = await held()
+    for (const pressed of ['7', 'ArrowRight', 'Delete', 'Backspace', 'Control+z', 'Control+y', 'z', 'Tab', ' ']) {
+      await page.evaluate(() => document.activeElement.blur())
+      await page.keyboard.press(pressed)
+      assert.deepEqual(await held(), before, `'${pressed}' on the paused board`)
+    }
+    await page.keyboard.press('F4')
+    await settleTo(covered, false, 'F4 resumes')
+    await page.keyboard.press('Control+y')
+    await settleTo(async () => (await held()).canRedo, false, 'after F4 the board takes keys')
   })
 })
