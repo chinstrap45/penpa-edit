@@ -177,7 +177,7 @@
           const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
           function withMark (data) {
-            // A link with no parameters has no puzzle to mark: it goes to upstream's front page as it is.
+            // A link with no parameters has no puzzle to mark.
             if (parameterText(data) === '' || isMarked(data)) {
               return data
             }
@@ -188,6 +188,9 @@
             }
             return `${query}${hashData}&${MARK}`
           }
+
+          // The query of the phone page's front page. Without it the page opens the last puzzle.
+          const PHONE_HOME = '?home'
 
           const upstreamAddress = (data) => UPSTREAM_URL + withMark(data)
 
@@ -236,7 +239,7 @@
             location.assign(location.pathname + (location.search === '' && !data.startsWith('?') ? '?' : '') + data)
           }
 
-          return { openHere, MARK, param, isMarked, isEditLink, isSolveLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
+          return { openHere, MARK, PHONE_HOME, param, isMarked, isEditLink, isSolveLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
         })()
 
         // The empty query `openHere` leaves. A real query that ends in `?` is a link's, and stays. live/penpa-link.mjs runs this file with no location.
@@ -249,8 +252,17 @@
         // The phones the phone page is open to: a tablet's user agent has no `Mobile`. For iPhones, make it /Android.*Mobile|iPhone/ on Chris's word (#1143).
         const PHONE_PAGE_AGENT = /Android.*Mobile/
 
-        const opensOnPhonePage = (data) => PHONE_PAGE_AGENT.test(navigator.userAgent) &&
-          window.penpaLink.isSolveLink(data) && !window.penpaLink.isMarked(data)
+        // Data with no puzzle stays behind: the phone page would read any `#` data as a broken link. The phone page makes no puzzles, so edit.html, which Pages serves as `edit` too, has no front page there.
+        function phonePageAddress (data) {
+          const { isMarked, isSolveLink, param, PHONE_HOME } = window.penpaLink
+          if (!PHONE_PAGE_AGENT.test(navigator.userAgent) || isMarked(data)) {
+            return null
+          }
+          if (param(data, 'p') === undefined) {
+            return /\/edit(\.html)?$/.test(location.pathname) ? null : `phone.html${PHONE_HOME}`
+          }
+          return isSolveLink(data) ? `phone.html${data}` : null
+        }
 
         // The desktop pages are not made for a touch-first screen (a phone or tablet, not a narrow desktop window). By location.replace, so Back does
         // not return here. The Review page frames solve.html and edit.html, so a framed page stays.
@@ -260,7 +272,7 @@
             return
           }
           const data = location.search + location.hash
-          location.replace(opensOnPhonePage(data) ? `phone.html${data}` : window.penpaLink.upstreamAddress(data))
+          location.replace(phonePageAddress(data) ?? window.penpaLink.upstreamAddress(data))
         }
 
         // index.html is no page of the fork's: a link carrying the Penpa+ button's mark goes to upstream's page, any other to edit.html
@@ -762,7 +774,8 @@
 <script>
     (() => {
         const failure = document.querySelector('.boot-failure');
-        failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+        // With no link the query is left out: upstream's page reads any query as one.
+        failure.querySelector('a').href = penpaLink.upstreamAddress(solvePage.hasLink() ? location.search + location.hash : '');
         // desk.css's dark colours and Web Awesome's hang on this class.
         const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');
         paintFailure();
