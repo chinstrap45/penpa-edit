@@ -1,4 +1,5 @@
-// The libraries each page loads (#1313): TinyColor alone, neither jQuery nor the Spectrum picker, and the clock that used jQuery.
+// The libraries each page loads (#1313): TinyColor alone, neither jQuery nor the Spectrum picker, and a clock that needs neither.
+// Live, since only a real page asks for scripts and shows the clock. The clock is driven by `sw_timer`: the engine page has no button for it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, openPhonePage, openSolvePage, useBrowser } from './page.mjs'

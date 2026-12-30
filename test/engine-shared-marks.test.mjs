@@ -73,4 +73,21 @@ describe('a cage corner joint', () => {
     })
     assert.deepEqual(joint, [(one[0] + two[0]) / 2, one[1]])
   })
+
+  it('stands where the two corners\' lines cross', () => {
+    const joint = inEngine(loadEngine(), () => {
+      const vertex = pu.point[pu.conflicts.xy_to_index(2, 2)].surround[0]
+      const corners = Object.keys(pu.point).filter((k) => pu.point[k].type === 4 && pu.point[k].surround[0] === vertex)
+      const [i1, i2] = corners.flatMap((a) => corners.map((b) => [a, b])).find(([a, b]) =>
+        pu.point[a].neighbor[0] !== pu.point[b].neighbor[0] && pu.point[pu.point[a].neighbor[0]].y === pu.point[pu.point[b].neighbor[0]].y)
+      // No square board has slanted lines, so the four corners are given places whose lines cross at (2, 2).
+      pu.get_cage_coordinates = (id) => {
+        if (id === i1) return [0, 0]
+        if (id === i2) return [4, 0]
+        return pu.point[id].neighbor[0] === pu.point[i1].neighbor[0] ? [1, 1] : [3, 1]
+      }
+      return pu.cageJoint(i1, i2, 0.17)
+    })
+    assert.deepEqual(joint, [2, 2])
+  })
 })

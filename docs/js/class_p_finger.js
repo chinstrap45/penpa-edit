@@ -100,8 +100,10 @@ addToPuzzle(class {
     })
     const { cursol, cursolS, last_press, drawing, picks_cells } = this
     // An open polygon takes a tap's corner with no undo entry.
-    const polygon = drawing && this[this.mode.qa].polygon.at(-1)?.slice()
-    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells }, at: null }
+    const open = drawing ? this[this.mode.qa].polygon.at(-1) : undefined
+    const polygon = open?.slice()
+    const trails = open !== undefined && open === this.trailing_polygon
+    this.before_finger = { stacks, polygon, trails, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells }, at: null }
   }
 
   // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Surface has the chosen
@@ -410,7 +412,7 @@ addToPuzzle(class {
 
   // caneff: leaves the board, the history and the selection as if the finger had never landed.
   take_back_finger () {
-    const { stacks, polygon, fields, at } = this.before_finger
+    const { stacks, polygon, trails, fields, at } = this.before_finger
     if (at === null) {
       return
     }
@@ -429,9 +431,10 @@ addToPuzzle(class {
     }
     Object.assign(this, fields)
     if (history_stands) {
-      this.end_gesture() // caneff: that Undo took the open polygon (#1216)
+      this.end_gesture() // caneff: the Undo's history stands, so what it left in hand ends too (#1216)
     } else if (polygon) {
       this[layer].polygon[this[layer].polygon.length - 1] = polygon
+      if (trails) this.trailing_polygon = polygon // the copy still ends in the mouse's vertex
     }
     this.redraw()
   }

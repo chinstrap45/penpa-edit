@@ -997,7 +997,7 @@ addToPuzzle(class {
 
   clearSmallMarks (k) {
     for (const slot of this.smallMarkSlots(k)) {
-      if (this[this.mode.qa].numberS[slot]) {
+      if (this.layer.numberS[slot]) {
         this.remove_value('numberS', slot)
       }
     }

@@ -54,12 +54,17 @@ const board = async (page) => {
 // Where a drag goes through a cell, in cells from its centre: Edge line draws along corners and Wall across left edges.
 const OFFSET = { corner: { x: -0.5, y: -0.5 }, edge: { x: -0.5, y: 0 } }
 
-async function drag (page, cells, along, button = 'left') {
+// The places in the page a drag through `cells` goes by.
+async function pixelsOf (page, cells, along) {
   const centres = []
   for (const cell of cells) centres.push(await cellPixel(page, cell))
   const pitch = centres[1].x - centres[0].x
   const { x: dx, y: dy } = OFFSET[along] ?? { x: 0, y: 0 }
-  const pixels = centres.map(({ x, y }) => ({ x: x + dx * pitch, y: y + dy * pitch }))
+  return centres.map(({ x, y }) => ({ x: x + dx * pitch, y: y + dy * pitch }))
+}
+
+async function drag (page, cells, along, button = 'left') {
+  const pixels = await pixelsOf(page, cells, along)
   await page.mouse.move(pixels[0].x, pixels[0].y)
   await page.mouse.down({ button })
   for (const { x, y } of pixels.slice(1)) await page.mouse.move(x, y, { steps: 4 })
@@ -97,16 +102,6 @@ describe('one undo takes back a whole drag', () => {
   }
 })
 
-// The pixels of cells' centres, or of their top left corners.
-const places = async (page, cells, corner = false) => {
-  const pitch = (await cellPixel(page, 1)).x - (await cellPixel(page, 0)).x
-  const found = []
-  for (const cell of cells) {
-    const { x, y } = await cellPixel(page, cell)
-    found.push(corner ? { x: x - pitch / 2, y: y - pitch / 2 } : { x, y })
-  }
-  return found
-}
 // A mouse drag that Ctrl+Z interrupts after its second place, and that goes on to the rest.
 async function interruptedDrag (page, pixels) {
   const [first, second, ...rest] = pixels
@@ -117,13 +112,6 @@ async function interruptedDrag (page, pixels) {
   for (const { x, y } of rest) await page.mouse.move(x, y, { steps: 4 })
   await page.mouse.up()
 }
-async function dragPixels (page, pixels) {
-  await page.mouse.move(pixels[0].x, pixels[0].y)
-  await page.mouse.down()
-  for (const { x, y } of pixels.slice(1)) await page.mouse.move(x, y, { steps: 4 })
-  await page.mouse.up()
-}
-
 describe('an undo in the middle of a mouse drag ends it', () => {
   const open = async (t) => {
     const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
@@ -136,19 +124,19 @@ describe('an undo in the middle of a mouse drag ends it', () => {
     it(`an undo in the middle of a ${name} drag ends it, and the next drag draws`, async (t) => {
       const { page } = await open(t)
       await setTool(page, tool)
-      await interruptedDrag(page, await places(page, [7, 8, 9, 10]))
+      await interruptedDrag(page, await pixelsOf(page, [7, 8, 9, 10]))
       assert.deepEqual((await answer(page)).line, {})
-      await dragPixels(page, await places(page, [19, 20]))
+      await drag(page, [19, 20])
       assert.equal(Object.keys((await answer(page)).line).length, 1)
     })
   }
 
-  it('an undo in the middle of a pen\'s edge drag leaves the next drag drawing from cell to cell', async (t) => {
+  it('an undo in the middle of a pen\'s edge drag ends it, and the next drag draws from cell to cell', async (t) => {
     const { page } = await open(t)
     await setTool(page, { mode: 'combi', submode: 'pen' })
-    await interruptedDrag(page, await places(page, [7, 8, 9], true))
+    await interruptedDrag(page, await pixelsOf(page, [7, 8, 9], 'corner'))
     assert.deepEqual((await answer(page)).lineE, {})
-    await dragPixels(page, await places(page, [19, 20, 21]))
+    await drag(page, [19, 20, 21])
     assert.equal(Object.keys((await answer(page)).line).length, 2)
   })
 })

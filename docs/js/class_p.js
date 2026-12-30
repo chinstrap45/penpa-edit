@@ -483,17 +483,54 @@ class Puzzle {
     this.redraw() // cursol
   }
 
+  // The layer being drawn on: the question's or the answer's.
+  get layer () {
+    return this[this.mode.qa]
+  }
+
+  // The Sub-mode and Style of the Mode in use.
+  get submode () {
+    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
+  }
+
+  get submode_style () {
+    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
+  }
+
+  // One mark, as an edit of its own unless `group` names an undo step for it to join.
+  putMark (feature, num, value, group = 0) {
+    this.editEntry(feature, num, group, () => { this.layer[feature][num] = value })
+  }
+
+  clearMark (feature, num, group = 0) {
+    this.editEntry(feature, num, group, () => { delete this.layer[feature][num] })
+  }
+
+  start_drag (num) {
+    this.drawing_mode = 100
+    this.first = num
+    this.last = num
+  }
+
+  reset_drag () {
+    this.drawing_mode = -1
+    this.first = -1
+    this.last = -1
+  }
+
   // caneff: ends a drag or a half-drawn mark that something else is about to interrupt (#1310). What it has already put on the
   // board stays, with its undo step; what waited for the release is dropped. Draws nothing.
-  end_gesture () {
+  end_gesture ({ for_history: forHistory = false } = {}) {
     if (this.drawing) {
       const { edit_mode } = this.mode[this.mode.qa]
       const kind = this.mode[this.mode.qa][edit_mode]?.[0]
       if (edit_mode === 'special' && kind === 'polygon') {
         // The vertex that trails a mouse is no corner; a finger's polygon has none.
-        const open = this[this.mode.qa].polygon.at(-1)
+        const open = this.layer.polygon.at(-1)
         if (open && open === this.trailing_polygon) {
           open.pop()
+          // One corner alone draws nothing, so it goes with its undo step; an Undo or Redo takes that step itself.
+          if (!forHistory) this.drop_special_start(kind)
         }
       } else if (edit_mode === 'special' && this.special_edit) {
         this.re_specialend(kind)

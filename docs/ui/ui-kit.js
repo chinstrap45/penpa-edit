@@ -8,7 +8,7 @@
   // What two boxes' edges may differ by and still count as level.
   const BOX_SLACK_PX = 0.5
   // Pauses the clock and, on a paused board, the one key that resumes it.
-  const PAUSE_KEY = 'F4'
+  const PAUSE_KEY = window.engine?.PAUSE_KEY
   // The dialog's heading and the menu item that opens it.
   const CHANGE_SIZE_TITLE = 'Add or remove rows and columns'
   const NOTICE_VISIBLE_MS = 8000

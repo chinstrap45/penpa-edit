@@ -4,50 +4,17 @@
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
 addToPuzzle(class {
-  // The layer being drawn on: the question's or the answer's.
-  get layer () {
-    return this[this.mode.qa]
+  // A drag's step joins two cells only when they are neighbours.
+  drag_line (num, feature, style) {
+    const joins = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1
+    if (joins) this.re_line(feature, this.line_key(num, this.last), style)
+    this.drag_step(num)
+    return joins
   }
 
-  // The Sub-mode and Style of the Mode in use.
-  get submode () {
-    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
-  }
-
-  get submode_style () {
-    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-  }
-
-  // One mark, as an edit of its own unless `group` names an undo step for it to join.
-  putMark (feature, num, value, group = 0) {
-    this.editEntry(feature, num, group, () => { this.layer[feature][num] = value })
-  }
-
-  clearMark (feature, num, group = 0) {
-    this.editEntry(feature, num, group, () => { delete this.layer[feature][num] })
-  }
-
-  start_drag (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
-  }
-
-  reset_drag () {
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
-  }
-
-  // A drag's step to `num`: `mark` where given, else a segment of `feature` from the cell reached, when the two are
-  // neighbours. Says whether they were joined.
-  drag_line (num, feature, style, mark) {
-    const joins = !mark && this.point[num].adjacent.indexOf(parseInt(this.last)) != -1
-    if (mark) mark()
-    else if (joins) this.re_line(feature, this.line_key(num, this.last), style)
+  drag_step (num) {
     this.last = num
     this.redraw()
-    return joins
   }
 
   /// ///////////////////////
@@ -1003,7 +970,10 @@ addToPuzzle(class {
           if (this.layer.symbol[num]) this.clearMark('symbol', num)
         }
       }
-      if (this.drag_line(num, 'line', this.submode_style, dot)) {
+      if (dot) {
+        dot()
+        this.drag_step(num)
+      } else if (this.drag_line(num, 'line', this.submode_style)) {
         this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
       }
     }
@@ -1087,7 +1057,12 @@ addToPuzzle(class {
           if (this.layer.surface[num]) this.remove_surface(num)
         }
       }
-      this.drag_line(num, 'line', this.submode_style, shade)
+      if (shade) {
+        shade()
+        this.drag_step(num)
+      } else {
+        this.drag_line(num, 'line', this.submode_style)
+      }
     }
   }
 
@@ -1155,7 +1130,10 @@ addToPuzzle(class {
           if (this.layer.symbol[num]) this.clearMark('symbol', num)
         }
       }
-      if (this.drag_line(num, 'line', 12, dot)) {
+      if (dot) {
+        dot()
+        this.drag_step(num)
+      } else if (this.drag_line(num, 'line', 12)) {
         this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
       }
     }

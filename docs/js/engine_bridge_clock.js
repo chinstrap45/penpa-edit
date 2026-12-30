@@ -195,6 +195,7 @@
   }
 
   Object.assign(engineParts, {
+    PAUSE_KEY,
     holds,
     endHolds,
     holdClockWhenSolved,

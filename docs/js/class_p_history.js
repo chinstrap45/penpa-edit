@@ -19,7 +19,7 @@ addToPuzzle(class {
   // Takes one step off the layer's undo or redo stack and puts its inverse on the other. The entries of one group are one step.
   // The undo stack holds a value as JSON text, the redo stack the value itself.
   stepHistory (direction, replay) {
-    this.end_gesture()
+    this.end_gesture({ for_history: true })
     const undoing = direction === 'undo'
     const qa = this.mode.qa
     const stacks = this[qa]

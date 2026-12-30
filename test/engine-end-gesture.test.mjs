@@ -1,10 +1,10 @@
 // Whatever interrupts a drag or an open polygon ends it: what it had put on the board stays with its undo step, and the rest of it
-// does nothing (#1310). A tool change is `end_gesture` itself, which the Bridge's `setTool` calls.
+// does nothing (#1310).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
-/* global pu, cell, corner, send, use, shown */
+/* global pu, cell, corner, send, use, shown, TOOL_TABLE */
 /* eslint-disable camelcase -- Penpa+'s own stack names */
 
 // Runs in the engine: points by grid x and y, one mouse event at a point, a tool pick, and what the board holds.
@@ -31,11 +31,13 @@ function defineHelpers () {
 function run (body, given) {
   const engine = loadEngine()
   inEngine(engine, defineHelpers)
+  inEngine(engine, defineInterruptions)
   return inEngine(engine, body, given)
 }
 
 // Runs in the engine: the interruption named `how`.
 function defineInterruptions () {
+  globalThis.TOOL_TABLE_COMPOSITES = TOOL_TABLE.composites.map(({ submode }) => submode)
   globalThis.interrupt = {
     'layer switch': () => pu.mode_qa(pu.mode.qa === 'pu_a' ? 'pu_q' : 'pu_a'),
     undo: () => pu.undo(),
@@ -48,13 +50,6 @@ function defineInterruptions () {
   }
 }
 const INTERRUPTIONS = ['layer switch', 'undo', 'redo', 'erase', 'reset', 'resize', 'tool change', 'Restart']
-
-const interrupted = (body, how) => {
-  const engine = loadEngine()
-  inEngine(engine, defineHelpers)
-  inEngine(engine, defineInterruptions)
-  return inEngine(engine, body, how)
-}
 
 // Runs in the engine: a Line drag over three cells with one more to come, interrupted by `how`.
 function lineDrag (how) {
@@ -94,13 +89,13 @@ function openPolygon (how) {
 for (const how of INTERRUPTIONS) {
   describe(how, () => {
     it('ends a Line drag: the rest of the drag draws nothing', () => {
-      const got = interrupted(lineDrag, how)
+      const got = run(lineDrag, how)
       assert.deepEqual(got.later, got.after)
       assert.deepEqual([got.drawing, got.last], [false, -1])
     })
 
     it('ends an open polygon: no vertex follows the mouse, and the next press starts another', () => {
-      const got = interrupted(openPolygon, how)
+      const got = run(openPolygon, how)
       assert.deepEqual(got.hovered, got.after)
       assert.deepEqual(got.startsAt, [2, true])
       // An erased polygon stays as an empty one.
@@ -113,6 +108,7 @@ for (const how of INTERRUPTIONS) {
 function everyTool ({ tools, right }) {
   const results = {}
   for (const [name, mode, submode] of tools) {
+    if (mode === 'combi' && !globalThis.TOOL_TABLE_COMPOSITES.includes(submode)) return { [`no tool ${submode}`]: false }
     pu.reset_board()
     pu.mode.qa = 'pu_a'
     use(mode, submode, mode === 'combi' ? '' : 1)
@@ -131,9 +127,9 @@ function everyTool ({ tools, right }) {
 }
 
 const COMPOSITES = ['linex', 'lineox', 'edgex', 'edgexoi', 'linedir', 'yajilin', 'rassisillai', 'tents', 'hashi', 'akari', 'mines', 'doublemines',
-  'star', 'battleship', 'blpo', 'blwh', 'shaka', 'edgesub', 'magnets', 'arrowS', 'numfl', 'alfl', 'pen', 'pendashed']
+  'star', 'battleship', 'blpo', 'blwh', 'shaka', 'edgesub', 'magnets', 'arrowS', 'numfl', 'alfl', 'pen', 'pendash', 'penarrow']
 const DRAGS = [
-  ...[['surface', ''], ['line', '1'], ['line', '2'], ['line', '3'], ['lineE', '1'], ['lineE', '3'], ['wall', ''], ['cage', '2'],
+  ...[['surface', ''], ['line', '1'], ['line', '2'], ['line', '3'], ['lineE', '1'], ['lineE', '3'], ['wall', ''], ['cage', '1'], ['cage', '2'],
     ['special', 'thermo'], ['special', 'arrows']].map(([mode, submode]) => [`${mode} ${submode}`, mode, submode]),
   ...COMPOSITES.map((name) => [name, 'combi', name])
 ]
@@ -254,5 +250,79 @@ describe('a pen\'s edge drag ended with no release', () => {
       return { narrowed, restored: pu.type.join() === own }
     })
     assert.deepEqual(got, { narrowed: true, restored: true })
+  })
+})
+
+describe('a mouse\'s polygon with one corner', () => {
+  const oneCorner = (how) => {
+    pu.mode.qa = 'pu_a'
+    pu.pu_a.number[cell(6, 6)] = ['1', 1, '1']
+    use('special', 'polygon', '')
+    send('move', corner(2, 2))
+    send('down_left', corner(2, 2))
+    send('up', corner(2, 2))
+    send('move', corner(5, 5))
+    globalThis.interrupt[how]()
+    return [pu.pu_a.polygon.length, pu.pu_a.command_undo.__a.length]
+  }
+
+  it('goes with its undo step at a layer switch or a tool change', () => {
+    for (const how of ['layer switch', 'tool change']) assert.deepEqual(run(oneCorner, how), [0, 0], how)
+  })
+
+  it('takes the one Undo that takes it', () => {
+    assert.deepEqual(run(oneCorner, 'undo'), [0, 0])
+  })
+})
+
+describe('a taken-back finger over a mouse\'s open polygon', () => {
+  it('leaves the trailing vertex to go at the tool change', () => {
+    const got = run(() => {
+      pu.mode.qa = 'pu_a'
+      use('special', 'polygon', '')
+      for (const num of [corner(2, 2), corner(5, 2)]) {
+        send('move', num)
+        send('down_left', num)
+        send('up', num)
+      }
+      send('move', corner(5, 5))
+      pu.start_finger()
+      pu.before_finger.at = [0, 0, corner(7, 7)]
+      pu.take_back_finger()
+      pu.end_gesture()
+      return pu.pu_a.polygon.map((polygon) => polygon.length)
+    })
+    assert.deepEqual(got, [2])
+  })
+})
+
+describe('a thermometer picked up, or a rectangle of Surface, ended with the button down', () => {
+  it('moves no end of the thermometer any further', () => {
+    const got = run(() => {
+      pu.mode.qa = 'pu_a'
+      use('special', 'thermo', '')
+      for (const [action, num] of [['down_left', cell(2, 2)], ['move', cell(3, 2)], ['up', cell(3, 2)], ['down_left', cell(3, 2)]]) send(action, num)
+      const picked = Boolean(pu.special_edit)
+      pu.end_gesture()
+      const after = JSON.stringify(shown())
+      send('move', cell(4, 2))
+      send('up', cell(4, 2))
+      return { picked, same: JSON.stringify(shown()) === after, held: pu.special_edit }
+    })
+    assert.deepEqual(got, { picked: true, same: true, held: null })
+  })
+
+  it('shades no rectangle at the release', () => {
+    const got = run(() => {
+      pu.mode.qa = 'pu_a'
+      use('surface', '')
+      pu.ondown_key = 'mousedown'
+      pu.rect_surface_draw = true
+      pu.drawing = true
+      pu.selection = [cell(2, 2), cell(3, 2)]
+      pu.end_gesture()
+      return [pu.rect_surface_draw, pu.selection.length]
+    })
+    assert.deepEqual(got, [false, 0])
   })
 })

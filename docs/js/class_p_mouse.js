@@ -342,7 +342,7 @@ addToPuzzle(class {
     this.dragLine('line', num)
   }
 
-  // Line and Edge share these; `store` is 'line' or 'lineE'
+  // Line and Edge differ only in their `store` and in two of their Sub-modes.
   dragLine (store, num) {
     if (this.mouse_mode === 'down_left') {
       this.drawing = true
@@ -350,7 +350,7 @@ addToPuzzle(class {
       this.last = num
     } else if (this.mouse_mode === 'move') {
       const inside = this.types[store === 'line' ? 0 : 1]
-      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '2' || inside.indexOf(this.point[num].type) !== -1) { // Not diagonal or diagonally inside
+      if (this.submode != '2' || inside.indexOf(this.point[num].type) !== -1) { // Not diagonal or diagonally inside
         this.dragSegment(store, num)
         this.last = num
       }
@@ -405,7 +405,7 @@ addToPuzzle(class {
 
   dragSegment (store, num) {
     if (this.drawing && this.last != num) {
-      let [submode, line_style] = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode]
+      let [submode, line_style] = [this.submode, this.submode_style]
       const point = this.point[num]
       const last = parseInt(this.last)
       let array = store
@@ -437,7 +437,7 @@ addToPuzzle(class {
   dragLineFree (store, num) {
     if (this.mouse_mode === 'down_left') {
       this.drawing = true
-      this.drawing_mode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
+      this.drawing_mode = this.submode_style
       this.last = num
       this.freelinecircle_g[0] = num
       this.redraw() // This is needed so that the circle appears for aid
@@ -460,7 +460,7 @@ addToPuzzle(class {
     if (num != this.last && this.last != -1) {
       const lines = this.split_line(store, this.line_key(num, this.last))
       let update = this.line_change(store, lines, this.drawing_mode)
-      const style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
+      const style = this.submode_style
 
       if (!((update.length === 0 && lines.length === 1) || update.length === 1)) {
         this.undoredo_counter = this.undoredo_counter + 1
@@ -484,7 +484,7 @@ addToPuzzle(class {
   }
 
   crossLine (store, num) {
-    if (this[this.mode.qa][store][num] === 98) { // Cross mark (x)
+    if (this.layer[store][num] === 98) { // Cross mark (x)
       this.editEntry(store, num, 0, () => this.eraseLine(store, num))
     } else {
       this.editEntry(store, num, 0, () => this.drawLine(store, num, 98))
@@ -1291,16 +1291,16 @@ addToPuzzle(class {
 
   // caneff: a press that has gone no further than its first cell draws nothing, so it and its undo entry go. Says whether it did.
   drop_special_start (arr) {
-    if (this[this.mode.qa][arr].at(-1)?.length !== 1) {
+    if (this.layer[arr].at(-1)?.length !== 1) {
       return false
     }
     // Its custom colour entry too, for a drag that came back to where it started.
-    if (this.custom_colors_on && this[this.mode.qa + '_col'][arr][this[this.mode.qa][arr].length - 1]) {
+    if (this.custom_colors_on && this[this.mode.qa + '_col'][arr][this.layer[arr].length - 1]) {
       this[this.mode.qa + '_col'][arr].pop()
     }
-    this[this.mode.qa].command_undo.pop()
+    this.layer.command_undo.pop()
     this[this.mode.qa + '_col'].command_undo.pop()
-    this[this.mode.qa][arr].pop()
+    this.layer[arr].pop()
     return true
   }
 
