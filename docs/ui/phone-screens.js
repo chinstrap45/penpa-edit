@@ -28,7 +28,7 @@
 
   // What takes the board's place with no puzzle on it, with the box for a link.
   class PhoneMessage extends LitElement {
-    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean } }
+    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean }, offersPenpa: { type: Boolean } }
 
     constructor () {
       super()
@@ -42,9 +42,13 @@
       const last = this.offersLast
         ? html`<button type="button" class="ph-text" @click=${() => location.assign(location.pathname)}>Open your last puzzle</button>`
         : nothing
+      // Upstream's address itself: index.html would send a phone back here.
+      const penpa = this.offersPenpa
+        ? html`<a class="ph-text ph-penpa" href=${window.penpaLink.upstreamAddress('')}>Open Penpa+</a>`
+        : nothing
       return [
         html`<div class="ph-message" role="alert"><h1>${this.heading}</h1><p>${this.text}</p></div>`,
-        html`<div class="ph-message-link">${this.form}${last}</div>`,
+        html`<div class="ph-message-link">${this.form}${last}${penpa}</div>`,
         this.recent
       ]
     }

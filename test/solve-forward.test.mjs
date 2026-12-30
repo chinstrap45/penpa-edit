@@ -163,10 +163,10 @@ describe('where a page sends a touch-first screen', () => {
   const UPSTREAM = 'https://swaroopg92.github.io/penpa-edit/'
   const SOLVE = '#m=solve&p=abc'
   // The address `forwardPhone` leaves for, or undefined where the page stays.
-  function leavesFor (data, userAgent, { isTouchFirst = true } = {}) {
-    const { protocol, href, search, hash } = new URL(`https://x.test/penpa-edit/solve.html${data}`)
+  function leavesFor (data, userAgent, { isTouchFirst = true, page = 'solve.html' } = {}) {
+    const { protocol, href, pathname, search, hash } = new URL(`https://x.test/penpa-edit/${page}${data}`)
     let address
-    const location = { protocol, href, search, hash, replace: (to) => { address = to } }
+    const location = { protocol, href, pathname, search, hash, replace: (to) => { address = to } }
     const window = { location }
     window.self = window.top = window
     vm.runInNewContext(`${script}\nforwardPhone()`, { URL, location, window, navigator: { userAgent }, matchMedia: () => ({ matches: isTouchFirst }) })
@@ -187,9 +187,28 @@ describe('where a page sends a touch-first screen', () => {
     })
   }
 
-  it('is upstream\'s site on an Android phone for an edit link, a replay link, a marked link and no puzzle', () => {
-    for (const data of ['#m=edit&p=abc', '#p=abc', `${SOLVE}&q=1&r=xyz`, `${SOLVE}&${link.MARK}`, '?fbclid=1', '']) {
+  const NO_PUZZLE = ['', '?fbclid=1', '#m=solve', '#section']
+
+  it('is upstream\'s site on an Android phone for an edit link, a replay link and a marked link', () => {
+    for (const data of ['#m=edit&p=abc', '#p=abc', `${SOLVE}&q=1&r=xyz`, `${SOLVE}&${link.MARK}`, `#${link.MARK}`]) {
       assert.equal(leavesFor(data, USER_AGENTS.androidPhone), UPSTREAM + link.withMark(data), data)
+    }
+  })
+
+  it('is the phone front page on an Android phone for an address with no puzzle, whose data stays behind', () => {
+    for (const data of NO_PUZZLE) {
+      assert.equal(leavesFor(data, USER_AGENTS.androidPhone), 'phone.html?home', data)
+    }
+  })
+
+  it('is upstream\'s site with no puzzle on any other touch-first screen, and from the Setter page', () => {
+    for (const data of NO_PUZZLE) {
+      for (const name of ['androidTablet', 'iPhone', 'iPad']) {
+        assert.equal(leavesFor(data, USER_AGENTS[name]), UPSTREAM + link.withMark(data), `${name}, ${data}`)
+      }
+      for (const page of ['edit.html', 'edit']) {
+        assert.equal(leavesFor(data, USER_AGENTS.androidPhone, { page }), UPSTREAM + link.withMark(data), `${page}, ${data}`)
+      }
     }
   })
 

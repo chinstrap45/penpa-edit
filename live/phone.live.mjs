@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
 import { addContrastHelpers, afterChange, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits, refuseStorageInPage, serveDocs, shadedCellIndices, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
+import { boardLink, BOARDS, centreOfCell, FINGER_PX, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { borderClueLinkInPage, linkFromNewBoard, shadeFirstCellInPage } from './boards.mjs'
@@ -606,7 +606,7 @@ describe('the phone page\'s grounds and dev strip', () => {
       })
       assert.ok(close.left - link.right >= 6, `${width}: ${close.left - link.right} px between them`)
       assert.ok(link.left >= 0 && close.right <= width, `${width}: both on the screen`)
-      assert.ok(close.width >= 44 && Math.min(close.height, link.height) >= 24, `${width}: × ${close.width}x${close.height}, link ${link.height} high`)
+      assert.ok(close.width >= FINGER_PX && Math.min(close.height, link.height) >= 24, `${width}: × ${close.width}x${close.height}, link ${link.height} high`)
       assert.deepEqual(hits, [true, true], `${width}`)
     }
   })

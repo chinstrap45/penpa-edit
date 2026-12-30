@@ -172,13 +172,13 @@ export const PHONE_EDITS = [
 `
   },
   {
-    name: 'the phone page with no link opens the last puzzle',
+    name: 'the phone page with no link opens the last puzzle, but for the phone front page',
     find: `        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
 `,
     replace: `        // The query and \`#\` data of the puzzle opened last, put in the address for boot() to load.
         solvePage.LAST_PUZZLE_KEY = 'chinstrap-phone-last-puzzle-v1';
         const lastPuzzle = localStorage.getItem(solvePage.LAST_PUZZLE_KEY);
-        if (lastPuzzle !== null && !solvePage.hasLink()) {
+        if (lastPuzzle !== null && !solvePage.hasLink() && location.search !== penpaLink.PHONE_HOME) {
             history.replaceState(null, '', location.pathname + lastPuzzle);
         }
         document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());

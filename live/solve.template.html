@@ -268,7 +268,8 @@
         if (desk && !getComputedStyle(failure).getPropertyValue('--ui-ink')) {
             for (let sheet = desk.nextElementSibling; sheet?.rel === 'stylesheet'; sheet = sheet.nextElementSibling) sheet.disabled = true;
         }
-        failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+        // With no link the query is left out: upstream's page reads any query as one.
+        failure.querySelector('a').href = penpaLink.upstreamAddress(solvePage.hasLink() ? location.search + location.hash : '');
         // Our sheets' dark colours and Web Awesome's hang on this class.
         const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');
         paintFailure();

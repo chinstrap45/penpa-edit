@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { addContrastHelpers, afterChange, AKARI_SOLVE, board, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { DIGIT_CELL, LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -382,9 +381,6 @@ const SOLVE_SCRIPTS = readFileSync(new URL('../docs/solve.html', import.meta.url
 const UI_SCRIPTS = SOLVE_SCRIPTS.filter((name) => name.startsWith('ui/'))
 
 const scriptRoute = (file) => new RegExp(`/${RegExp.escape(file)}(\\?|$)`)
-// `serveDocs` cuts each page's forward; this serves index.html with its own.
-const keepForward = (context) => context.route(/\/index\.html/, (route) => route.fulfill({ path: fileURLToPath(new URL('../docs/index.html', import.meta.url)), contentType: 'text/html' }))
-
 const block = (file) => (context) => context.route(scriptRoute(file), (route) => route.abort())
 
 // Serves `ui/board-view.js` with one of its calls replaced by a throw, which the desk build then makes.
@@ -559,11 +555,8 @@ describe('solve.html when the desk cannot be built', () => {
   })
 
   for (const [where, query] of [['the #', AKARI_SOLVE], ['the query', `?${AKARI_SOLVE.slice(1)}`]]) {
-    it(`leaves for upstream's page, by way of index.html, from a link with its puzzle in ${where}`, async (t) => {
-      const { page, errors } = await openBroken(t, query, async (context) => {
-        await block('ui/desk.js')(context)
-        await keepForward(context)
-      })
+    it(`leaves for upstream's page from a link with its puzzle in ${where}`, async (t) => {
+      const { page, errors } = await openBroken(t, query, block('ui/desk.js'))
       await failureShown(page)
       errors.length = 0
       await toPenpa(page).click()

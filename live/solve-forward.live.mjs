@@ -1,8 +1,9 @@
 // index.html is no page of the fork's (ADR 0002 § The split as built): it forwards. Served over one origin, as Pages serves the pages,
 // with the forward kept (`forward: true`); the board is compared by its givens, read the same way on both pages.
+/* global engine */
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { DESK_SIZE, GIVEN_CELL, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, shadedCellIndices, shadeInPage, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { DESK_SIZE, GIVEN_CELL, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, shadedCellIndices, shadeInPage, takePageErrors, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'
 import { phoneLink, shade, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, shadingInPage } from './setter-page.mjs'
@@ -214,23 +215,74 @@ describe('the site root with no link', () => {
     assert.equal(pathOf(page), '/solve.html')
   })
 
-  it('goes to upstream\'s front page, with no link or mark, on an Android phone', async (t) => {
-    const { context, page } = await openFork('', '', ANDROID_PHONE)
+  it('goes to upstream\'s front page, with no link or mark, on an iPhone and a tablet', async (t) => {
+    for (const [screen, options] of PENPA_SCREENS) {
+      for (const path of ['', 'solve.html']) {
+        const { context, page } = await openFork(path, '', options)
+        t.after(() => context.close())
+        await settleTo(() => page.url(), UPSTREAM, `${screen}, /${path}`)
+      }
+    }
+  })
+})
+
+// Waits for the phone page's board: its document replaces the forwarding one while the test looks.
+async function waitForPhonePage (page) {
+  await settleTo(() => pathOf(page), '/phone.html')
+  await page.waitForLoadState('load')
+  await page.evaluate(() => window.phoneReady)
+}
+
+describe('an address with no puzzle opened on an Android phone', () => {
+  const linkBox = (page) => page.getByRole('textbox', { name: 'Puzzle link' })
+
+  for (const [path, data] of [['', ''], ['solve.html', ''], ['', '?fbclid=1']]) {
+    it(`goes from /${path}${data} to the phone page's box for a link, and Back does not return`, async (t) => {
+      const { context, page } = await openFork(path, data, ANDROID_PHONE)
+      t.after(() => context.close())
+      await linkBox(page).waitFor()
+      assert.equal(pathOf(page), '/phone.html')
+      assert.equal(await page.getByRole('heading', { name: 'No puzzle here yet' }).isVisible(), true)
+      await page.goBack()
+      assert.equal(page.url(), 'about:blank')
+    })
+  }
+
+  it('shows the box and Recent puzzles where the phone page has a last puzzle, which its own address still opens', async (t) => {
+    const { context, page } = await openIndex(await phoneLink(browser(), { rules: '' }), ANDROID_PHONE)
     t.after(() => context.close())
-    await settleTo(() => page.url(), UPSTREAM, 'the front page')
+    await waitForPhonePage(page)
+    await shade(page)
+    await tapCell(page, 1, 1)
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true)
+    await page.goto(`${PENPA_ORIGIN}/`)
+    await linkBox(page).waitFor()
+    await page.getByRole('region', { name: 'Recent puzzles' }).getByText('Made up').waitFor()
+    await page.goto(`${PENPA_ORIGIN}/phone.html`)
+    await waitForPhonePage(page)
+    assert.equal(await page.evaluate(() => engine.getInfo().title), 'Made up')
+  })
+
+  it('reaches upstream\'s front page by Open in Penpa+ when the phone page does not finish loading', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', {
+      served: true,
+      forward: true,
+      contextOptions: ANDROID_PHONE,
+      ready: () => true,
+      setup: (context) => context.route(/\/js\/recorder\.js/, (route) => route.abort())
+    })
+    t.after(() => context.close())
+    await page.goto(`${PENPA_ORIGIN}/`)
+    await page.getByRole('link', { name: 'Open in Penpa+' }).tap()
+    await settleTo(() => page.url(), UPSTREAM)
+    // The browser logs the script it could not load.
+    takePageErrors()
   })
 })
 
 describe('a solve link opened on an Android phone', () => {
   let hashLink
   before(async () => { hashLink = await makeNumberSolveLink(browser()) })
-
-  // Waits for the phone page's board: its document replaces the forwarding one while the test looks.
-  async function waitForPhonePage (page) {
-    await settleTo(() => pathOf(page), '/phone.html')
-    await page.waitForLoadState('load')
-    await page.evaluate(() => window.phoneReady)
-  }
 
   for (const [path, form] of [['index.html', '#'], ['solve.html', '?'], ['edit.html', '#']]) {
     it(`goes from ${path} to the phone page with its data and board, in ${form} form`, async (t) => {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { inFirefoxRun } from './firefox.mjs'
 import { addContrastHelpers, allowClipboard, LAPTOP, refuseStorageInPage, openPastePage, openPhonePage, openSolvePage, openPenpa, PENPA_ORIGIN, readClipboard, serveDocs, setTheme, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -18,6 +19,7 @@ const OTHER_ORIGIN = 'https://other.test'
 const PLANTED = `
   window.plant = (message) => setTimeout(() => { throw new Error(message) })
   window.reject = (message) => setTimeout(() => { Promise.reject(new Error(message)) })
+  window.parse = (text) => setTimeout(() => JSON.parse(text))
 `
 const SECRET_QUERY = 'm=solve&p=SECRETDATA'
 const SAYS = 'Something went wrong. You may need to reload the page.'
@@ -182,7 +184,8 @@ describe('a failure of the page\'s own code', () => {
     const text = await copied(page)
 
     assert.match(text, /^Error: boom /m)
-    assert.match(text, /^\s+at .*https:\/\/penpa\.test\/planted\.js:\d+:\d+/m, 'the stack keeps its line and column')
+    // Chromium's form of a stack line, or Firefox's.
+    assert.match(text, /^(?:\s+at .*|\S*@)https:\/\/penpa\.test\/planted\.js:\d+:\d+\)?$/m, 'the stack keeps its line and column')
     assert.match(text, /^Page: https:\/\/penpa\.test\/solve\.html \(prod\)$/m)
     assert.match(text, new RegExp(`^Version: ${await page.evaluate(() => window.ver)}$`, 'm'))
     assert.ok(text.includes(`\nBrowser: ${await page.evaluate(() => navigator.userAgent)}\n`), text)
@@ -195,9 +198,8 @@ describe('a failure of the page\'s own code', () => {
   it('leaves out what a parse error quotes of its input', async (t) => {
     const { page } = await openSolve(t)
 
-    await page.evaluate(() => setTimeout(() => JSON.parse('{"e":"7 3 9"} trailing')))
-    await page.evaluate(() => setTimeout(() => JSON.parse('secret 7 3 9')))
-    await takeRaised(2)
+    await plant(page, 'parse', '{"e":"7 3 9"} trailing')
+    await plant(page, 'parse', 'secret 7 3 9')
 
     const text = await copied(page)
     assert.match(text, /^SyntaxError: /m)
@@ -243,16 +245,17 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Error: another$/m)
   })
 
-  it('shows nothing for a script of another origin or scheme, or for the ResizeObserver notice', async (t) => {
+  it('shows nothing for a script of another origin or scheme, for inline script an extension put in the page, or for the ResizeObserver notice', async (t) => {
     const { page } = await openSolve(t)
 
     await page.addScriptTag({ content: "setTimeout(() => { throw new Error('extension') })\n//# sourceURL=chrome-extension://abcd/content.js" })
     await page.addScriptTag({ content: "setTimeout(() => { Promise.reject(new Error('extension rejection')) })\n//# sourceURL=moz-extension://abcd/content.js" })
+    await page.addScriptTag({ content: "setTimeout(() => { throw new Error('unnamed extension') })" })
     await page.evaluate((url) => new Promise((resolve, reject) => {
       const script = Object.assign(document.createElement('script'), { src: url, crossOrigin: 'anonymous', onload: resolve, onerror: reject })
       document.head.append(script)
     }), `${OTHER_ORIGIN}/foreign.js`)
-    await takeRaised(3)
+    await takeRaised(4)
     await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.', filename: location.href })))
     await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'from the notice itself', filename: new URL('ui/error-notice.js', location.href).href })))
     assert.equal(await notices(page).count(), 0)
@@ -260,6 +263,17 @@ describe('a failure of the page\'s own code', () => {
     await plant(page, 'plant', 'ours')
     await settleTo(() => said(page), [SAYS])
     assert.match(await copied(page), /^Error: ours$/m)
+  })
+
+  it('shows nothing for a rejection in a script an extension put in the page', { skip: !inFirefoxRun() && 'only Firefox names such a script in the stack' }, async (t) => {
+    const { page } = await openSolve(t)
+
+    await page.addScriptTag({ content: "setTimeout(() => { Promise.reject(new Error('unnamed extension rejection')) })" })
+    await takeRaised(1)
+    assert.equal(await notices(page).count(), 0)
+
+    await plant(page, 'reject', 'ours')
+    await settleTo(() => said(page), [SAYS])
   })
 
   it('cannot loop on an error inside its own code', async (t) => {

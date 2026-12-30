@@ -2,9 +2,9 @@
 // the list, opens another address and lays the rows out.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, typedDigits, useBrowser } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { assertReads, boardLink, FINGER_PX, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inFirefoxRun } from './firefox.mjs'
@@ -73,19 +73,9 @@ async function openThree (t, last = 'Last') {
   return page
 }
 
-async function assertReads (page, texts) {
-  for (const colorScheme of ['light', 'dark']) {
-    await page.emulateMedia({ colorScheme })
-    await waitForTheme(page, colorScheme === 'dark')
-    const ratios = await Promise.all((await texts.all()).map(textRatio))
-    assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
-  }
-}
-
 describe('Recent puzzles in the menu', () => {
   it('has each puzzle with progress, the newest first, with its size, its time and a mark on a solved one, in room and in both themes', async (t) => {
     const page = await openThree(t, LONG)
-    await addContrastHelpers(page)
     await openRecent(page)
     await settleTo(() => titles(page), [LONG, 'Solved one', 'First'])
     const details = await page.locator('.ui-puzzle-details').allInnerTexts()
@@ -100,7 +90,7 @@ describe('Recent puzzles in the menu', () => {
       await page.setViewportSize({ width: 412, height })
       await waitForBar(page, height)
       const boxes = await rows(page).evaluateAll((nodes) => nodes.map((node) => { const { left, right, height } = node.getBoundingClientRect(); return { left, right, height, wide: node.scrollWidth > node.clientWidth } }))
-      assert.deepEqual(boxes.filter((box) => box.left < 0 || box.right > 412 || box.height < 44 || box.wide), [], `412x${height}`)
+      assert.deepEqual(boxes.filter((box) => box.left < 0 || box.right > 412 || box.height < FINGER_PX || box.wide), [], `412x${height}`)
       const pictures = await page.locator('.ui-puzzle-thumb').evaluateAll((nodes) => nodes.filter((node) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth).length)
       assert.equal(pictures, 0, 'no picture is larger than its box')
     }
@@ -252,14 +242,13 @@ describe('Recent puzzles with no puzzle open', () => {
     await openBare()
     await settleTo(() => rows(page).count(), 15)
     assert.equal(await page.getByRole('textbox', { name: 'Puzzle link' }).isVisible(), true)
-    await addContrastHelpers(page)
     await assertReads(page, listed.locator('.ph-sheet-heading, .ui-puzzle-row:first-child :is(.ui-puzzle-title, .ui-puzzle-author, .ui-puzzle-details, .ui-puzzle-time)'))
     for (const height of PHONE_HEIGHTS) {
       await page.setViewportSize({ width: 412, height })
       await waitForBar(page, height)
       const wide = await page.locator('.ph-board, .ph-board *').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().right > 412).map((node) => node.className))
       assert.deepEqual(wide, [], `412x${height}: nothing is wider than the page`)
-      assert.deepEqual(await rows(page).evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height < 44).length), 0, `412x${height}`)
+      assert.deepEqual(await rows(page).evaluateAll((nodes, least) => nodes.filter((node) => node.getBoundingClientRect().height < least).length, FINGER_PX), 0, `412x${height}`)
     }
     const last = rowOf(page, 'First')
     const bar = await page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().top)
