@@ -359,7 +359,7 @@ describe('a Battleship press near a cell\'s edge, released just inside the next'
   }
 })
 
-describe('a layer switched while a polygon is being drawn', () => {
+describe('a layer switched while a shape is being drawn', () => {
   // Corners are cells' (x, y). `closed` puts a finished polygon on the layer gone to; `by` draws with the mouse or a finger.
   function switchMidPolygon ({ from, to, closed, open, by }) {
     for (const layer of [to, from]) {
@@ -409,7 +409,7 @@ describe('a layer switched while a polygon is being drawn', () => {
   const closed = [[6, 1], [8, 1], [8, 3], [6, 1]]
   for (const [key, from, to] of [['F3', 'pu_q', 'pu_a'], ['F2', 'pu_a', 'pu_q']]) {
     for (const [name, before] of [['an empty layer', null], ['a layer with a finished polygon', closed]]) {
-      it(`${key} to ${name} ends it, and the next polygon is a new one with its own undo step`, () => {
+      it(`${key} to ${name} ends a polygon, and the next polygon is a new one with its own undo step`, () => {
         const kept = before ? [['61', '81', '83']] : []
         assert.deepEqual(run(switchMidPolygon, { from, to, closed: before, open, by: 'mouse' }),
           { left: [['22', '52', '55']], hovered: kept, drawn: [...kept, ['16', '36', '38']], undone: kept, drawing: false })
@@ -417,11 +417,34 @@ describe('a layer switched while a polygon is being drawn', () => {
     }
   }
 
-  it('keeps every corner a finger tapped', () => {
+  it('keeps every corner of a polygon a finger tapped', () => {
     assert.deepEqual(run(switchMidPolygon, { from: 'pu_q', to: 'pu_a', closed: null, open, by: 'finger' }).left, [['22', '22', '52', '55']])
   })
 
-  it('goes on when the layer picked is the one in use', () => {
+  it('ends a thermometer\'s drag too, leaving one on the other layer as it was', () => {
+    const got = run(() => {
+      for (const layer of ['pu_a', 'pu_q']) {
+        pu.mode_qa(layer)
+        pu.mode_set('special')
+        pu.submode_check('special', 'thermo')
+      }
+      const finished = [cell(6, 6), cell(6, 7)]
+      pu.pu_a.thermo = [finished]
+      const send = (action, num) => {
+        pu.mouse_mode = action
+        pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
+      }
+      send('down_left', cell(2, 2))
+      send('move', cell(2, 3))
+      pu.mode_qa('pu_a')
+      send('move', cell(2, 4))
+      send('up', cell(2, 4))
+      return { problem: pu.pu_q.thermo, solution: pu.pu_a.thermo, expected: [[[cell(2, 2), cell(2, 3)]], [finished]] }
+    })
+    assert.deepEqual([got.problem, got.solution], got.expected)
+  })
+
+  it('leaves a polygon open when the layer picked is the one in use', () => {
     assert.equal(run(() => {
       pu.mode_set('special')
       pu.submode_check('special', 'polygon')

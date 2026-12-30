@@ -1616,7 +1616,7 @@ class Puzzle {
   }
 
   mode_qa (mode) {
-    // caneff: a polygon stays open between clicks, and the other layer's list does not hold it (#1298)
+    // caneff: a half-drawn shape is in this layer's list, so the other layer must not go on with it; a polygon stays open between clicks (#1298)
     if (this.drawing && mode !== this.mode.qa) {
       const { edit_mode, special } = this.mode[this.mode.qa]
       if (edit_mode === 'special' && special[0] === 'polygon' && this.trailing_polygon) {
