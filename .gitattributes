@@ -78,6 +78,7 @@ test/header-text.test.mjs merge=ours
 test/changed-text.test.mjs merge=ours
 test/canonical-state.test.mjs merge=ours
 test/ui-fuzz-rules.test.mjs merge=ours
+test/engine-shared-marks.test.mjs merge=ours
 test/ui-fuzz-nightly.test.mjs merge=ours
 test/userscript.test.mjs merge=ours
 test/owned-files.test.mjs merge=ours

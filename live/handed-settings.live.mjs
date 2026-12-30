@@ -116,14 +116,14 @@ const reLine = (drawingMode, before) => customColours(`(() => {
   return pu.pu_q_col.line[e] ?? null
 })()`)
 
-// `re_lineX` or `re_lineEX`, over an edge holding `before`.
-const cross = (method, array, before) => customColours(`(() => {
+// `crossLine`, over an edge holding `before`.
+const cross = (array, before) => customColours(`(() => {
   T.board('line')
   T.pick()
   const e = T.middle()
   pu.pu_q.${array}[e] = ${before}
   pu.pu_q_col.${array}[e] = '#000000'
-  pu.${method}(e)
+  pu.crossLine('${array}', e)
   return pu.pu_q_col.${array}[e] ?? null
 })()`)
 
@@ -278,10 +278,10 @@ const ROWS = {
   'a stretch over erased Lines erases their colour': reLine(0, 3),
   'a single stroke stores the Line\'s colour': reLine(100, 'undefined'),
   'a stretch stores the Line\'s colour': reLine(3, 'undefined'),
-  'removing a Line cross removes its colour': cross('re_lineX', 'line', 98),
-  'a Line cross takes its colour': cross('re_lineX', 'line', 'undefined'),
-  'removing an Edge cross removes its colour': cross('re_lineEX', 'lineE', 98),
-  'an Edge cross takes its colour': cross('re_lineEX', 'lineE', 'undefined'),
+  'removing a Line cross removes its colour': cross('line', 98),
+  'a Line cross takes its colour': cross('line', 'undefined'),
+  'removing an Edge cross removes its colour': cross('lineE', 98),
+  'an Edge cross takes its colour': cross('lineE', 'undefined'),
   'a Special stroke keeps its colour': customColours('(() => { const c = T.board(); T.pick(); pu.pu_q.thermo = [[c]]; pu.last = c; pu.re_special(c + 1, "thermo"); return pu.pu_q_col.thermo?.[0] ?? null })()'),
   'a Special stroke released where it began drops its colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return pu.pu_q_col.thermo.length })()'),
   'a Special click on a start clears that one\'s colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c, c + 1], [c]]; pu.pu_q_col.thermo = [T.CC, T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return JSON.stringify(pu.pu_q_col.thermo[0]) })()'),

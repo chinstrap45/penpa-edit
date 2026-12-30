@@ -30,7 +30,7 @@ export const PLANTS = [
     bug: 'a drag in Line draws no segment',
     file: 'class_p_mouse.js',
     handler: 'mouse_line',
-    find: 'this.re_linemove(num)',
+    find: 'this.dragLine(\'line\', num)',
     replace: ''
   },
   {
@@ -38,7 +38,7 @@ export const PLANTS = [
     bug: 'releasing a Line Free drag draws no line',
     file: 'class_p_mouse.js',
     handler: 'mouse_linefree',
-    find: 'this.re_lineup_free(num)',
+    find: 'this.dragLineFree(\'line\', num)',
     replace: ''
   },
   {
@@ -54,7 +54,7 @@ export const PLANTS = [
     bug: 'a drag in Edge draws no segment',
     file: 'class_p_mouse.js',
     handler: 'mouse_lineE',
-    find: 'this.re_linemoveE(num)',
+    find: 'this.dragLine(\'lineE\', num)',
     replace: ''
   },
   {
@@ -62,7 +62,7 @@ export const PLANTS = [
     bug: 'releasing an Edge Free drag draws no line',
     file: 'class_p_mouse.js',
     handler: 'mouse_lineEfree',
-    find: 'this.re_lineEup_free(num)',
+    find: 'this.dragLineFree(\'lineE\', num)',
     replace: ''
   },
   {
