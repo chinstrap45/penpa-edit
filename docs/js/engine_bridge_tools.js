@@ -438,8 +438,8 @@
     getTabChoices () {
       boardCanvas()
       requireSetterPage('getTabChoices')
-      return PenpaText.modes.EN.map((name, i) => ({
-        name, label: PenpaText.modes[UserSettings.app_language][i], chosen: pu.tab_set.includes(name)
+      return PenpaText.modes.EN.map((name) => ({
+        name, label: name, chosen: pu.tab_set.includes(name)
       }))
     },
 

@@ -212,7 +212,6 @@
   const COOKIES = {
     auto_save_history: asBoolean,
     check_pencil_marks: asBoolean,
-    app_language: asText,
     conflict_detection: JSON.parse,
     custom_colors_on: asBoolean,
     ignore_line_style: asBoolean,
@@ -220,7 +219,6 @@
     mousemiddle_button: JSON.parse,
     reload_button: asBoolean,
     secondcolor: JSON.parse,
-    shorten_links: asBoolean,
     starbattle_dots: JSON.parse,
     sudoku_centre_size: JSON.parse,
     sudoku_normal_size: JSON.parse,

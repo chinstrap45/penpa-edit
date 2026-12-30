@@ -2,7 +2,7 @@
 // the background image's canvas (#1002): each read takes a changed setting on the open board. Node cannot see it: the engine runs only in a page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, serveDocs, useBrowser, withPage } from './page.mjs'
+import { useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -199,12 +199,6 @@ const ROWS = {
     values: [38, 50],
     run: '(() => { T.board(); pu.canvasxy_update(); return pu.canvasx })()'
   },
-  'a shortened link from a local page names the fork': {
-    setting: 'shorten_links',
-    values: [false, true],
-    base: 'http://localhost',
-    run: '(() => { T.board(); return pu.maketext_baseurl() })()'
-  },
   'the pause cover takes the theme': {
     setting: 'color_theme',
     values: [1, 2],
@@ -356,7 +350,7 @@ const HOST_ROWS = {
   })()`,
   'a setting changed on the open board is on the puzzle at once': `(() => {
     T.board()
-    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, secondcolor: 5, shortcuts_enabled: false, shorten_links: true, starbattle_dots: 3, sudoku_centre_size: 3 }
+    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, secondcolor: 5, shortcuts_enabled: false, starbattle_dots: 3, sudoku_centre_size: 3 }
     const fieldOf = (name) => name === 'conflict_detection' ? 'show_conflicts' : name
     const behind = []
     const check = () => Object.keys(changes).forEach((name) => { if (pu[fieldOf(name)] !== UserSettings[fieldOf(name)]) behind.push(name) })
@@ -380,25 +374,17 @@ const HOST_ROWS = {
   })`
 }
 
-// What `act` does on a page holding `T`, served from `base` when one is given.
-async function onPage (base, act) {
-  const run = async (page) => {
+// What `act` does on a page holding `T`.
+async function onPage (act) {
+  return withPage(browser(), '', async (page) => {
     await page.evaluate(installInPage)
     return act(page)
-  }
-  if (!base) return withPage(browser(), '', run, { served: true })
-  const setup = (context) => serveDocs(context, base)
-  const { context, page } = await openPenpa(browser(), '', { url: `${base}/engine-test.html`, setup })
-  try {
-    return await run(page)
-  } finally {
-    await context.close()
-  }
+  }, { served: true })
 }
 
 async function answers (name) {
   const row = ROWS[name]
-  return onPage(row.base, async (page) => {
+  return onPage(async (page) => {
     const seen = []
     for (const value of row.values) {
       seen.push(await page.evaluate(([setting, value, onNewPuzzle, run]) => {
@@ -413,7 +399,7 @@ async function answers (name) {
   })
 }
 
-const assertHosted = (name) => onPage(undefined, async (page) => {
+const assertHosted = (name) => onPage(async (page) => {
   assert.equal(await page.evaluate((run) => new Function(`return ${run}`)(), HOST_ROWS[name]), true, name) // eslint-disable-line no-new-func
 })
 

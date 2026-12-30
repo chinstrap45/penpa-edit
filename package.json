@@ -18,7 +18,6 @@
       "browser"
     ],
     "globals": [
-      "$",
       "COMPRESS_SUB",
       "CustomColor",
       "Color",
