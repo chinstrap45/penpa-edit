@@ -16,7 +16,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 ## The engine
 
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps. Not "core" or "backend".
-- **Bridge**: the calls and events through which the fork's pages read and drive the **Engine** (`docs/js/engine_bridge.js`), and the only way they do. Not "engine API".
+- **Bridge**: the calls and events through which the fork's pages read and drive the **Engine** (`docs/js/engine_bridge*.js`, one `engine` object), and the only way they do. Not "engine API".
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
 - **Mode**: one of Penpa+'s top-row input modes (Surface, Line, Number, Shape, Sudoku, ...).
 - **Sub-mode**: the choice within a **Mode** (Number's Normal, Long, Candidates, ...).

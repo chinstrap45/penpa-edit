@@ -19,7 +19,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 
 :root { --ui-text-xs: 11px; --ui-text-s: 13px; --ui-text-m: 14px; --ui-text-l: 16px; --ui-text-xl: 22px; --ui-radius-s: 4px; --ui-radius-m: 6px; --ui-radius-l: 10px; }
 
-/* The accent is the board selection's blue (`SELECTION_COLOUR` in `engine_bridge.js`). */
+/* The accent is the board selection's blue (`SELECTION_COLOUR` in `class_p_draw.js`). */
 :root { --ui-accent: oklch(0.55 0.13 255); --ui-accent-light: oklch(0.7 0.11 255); --ui-accent-deep: oklch(0.48 0.13 255); --ui-accent-pale: oklch(0.74 0.09 255); --ui-accent-tint: oklch(0.94 0.025 255); --ui-accent-shade: oklch(0.36 0.055 255); --ui-accent-ring: var(--ui-accent); }
 .wa-dark { --ui-accent-ring: var(--ui-accent-light); }
 /* Web Awesome's brand blue, named again on each theme class, where its own theme sets it. */

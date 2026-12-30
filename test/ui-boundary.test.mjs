@@ -1,5 +1,6 @@
 // The solve UI (docs/ui/) reaches Penpa+ only through `engine`: no UI file may name Penpa+'s puzzle object, its settings, its
-// timer, its popup library or an element id of its page. A Node check, since only a grep can see a name that does nothing in silence.
+// timer, its popup library or an element id of its page, nor what the Bridge's files share among themselves. A Node check, since only a
+// grep can see a name that does nothing in silence.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -12,7 +13,12 @@ const UI_DIR = join(ROOT, 'docs/ui')
 const UI_EXTENSIONS = /\.(js|css|html)$/
 const VENDOR_DIR = 'vendor'
 
-const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal']
+// The last three are the globals the Bridge's files share (engine_calls.js, engine_bridge.js).
+const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal', 'engineParts', 'engineCalls', 'addToEngine']
+
+// The files of the Bridge: the one `engine` object's.
+const BRIDGE_FILES = readdirSync(join(ROOT, 'docs/js')).filter((name) => /^engine_(bridge\w*|calls)\.js$/.test(name))
+  .map((name) => join(ROOT, 'docs/js', name))
 
 function legacyIds (html) {
   return new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))
@@ -65,12 +71,12 @@ const STREAM_FIT_PARTS = [
 
 const streamFitLines = (text) => text.split('\n').flatMap((lineText, i) => (STREAM_FIT_PARTS.some((part) => part.pattern.test(lineText)) ? [i + 1] : []))
 
-const shippedFiles = () => [...uiFiles(UI_DIR), join(ROOT, 'docs/js/engine_bridge.js'), join(ROOT, 'docs/solve.html')]
+const shippedFiles = () => [...uiFiles(UI_DIR), ...BRIDGE_FILES, join(ROOT, 'docs/solve.html')]
 
 describe('the shipped page', () => {
   it('reads the files the page runs', () => {
     const read = shippedFiles().map((file) => relative(ROOT, file))
-    for (const file of ['docs/ui/desk.js', 'docs/ui/desk.css', 'docs/js/engine_bridge.js', 'docs/solve.html']) {
+    for (const file of ['docs/ui/desk.js', 'docs/ui/desk.css', 'docs/js/engine_bridge.js', 'docs/js/engine_bridge_board.js', 'docs/solve.html']) {
       assert.equal(read.includes(file), true, `${file} is read`)
     }
   })
@@ -101,6 +107,9 @@ describe('the check', () => {
     UserSettings: 'UserSettings.displaysize = 20',
     sw_timer: 'sw_timer.pause()',
     Swal: 'Swal.fire({ title: "x" })',
+    engineParts: 'engineParts.cropBlankRing()',
+    engineCalls: 'engineCalls([], () => {})',
+    addToEngine: 'addToEngine("ui", { peek () {} })',
     'a legacy DOM id': 'document.querySelector("#dvique").remove()',
     'a legacy DOM id (getElementById)': 'document.getElementById(name)',
     'a legacy DOM id (CSS)': '#stop_watch { display: none }'

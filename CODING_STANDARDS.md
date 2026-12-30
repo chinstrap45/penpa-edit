@@ -109,4 +109,5 @@ The Phone page's own screens are Lit elements (`adr/0003-lit-on-the-phone-page.m
 
 22. **A file holds one topic.** A new topic gets its own file, not a new section of an old one. The lint holds our scripts and
     style sheets to 1,000 lines (`live/size-limits.json` lists those that were over): a file that reaches the limit is split
-    by topic, never squeezed to fit. A topic of the Engine is a `docs/js/class_p_*.js`, added to Puzzle with `addToPuzzle`.
+    by topic, never squeezed to fit. A topic of the Engine is a `docs/js/class_p_*.js`, added to Puzzle with `addToPuzzle`; a topic of the Bridge is a
+    `docs/js/engine_bridge_*.js`, added to `engine` with `addToEngine`.

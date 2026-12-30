@@ -441,7 +441,7 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
 export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
   UserSettings.gridtype = 'square'
   create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
-  // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
+  // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge_board.js).
   const margin = 2
   const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
   const { top, bottom, left, right } = typeof ring === 'number' ? { top: ring, bottom: ring, left: ring, right: ring } : ring
