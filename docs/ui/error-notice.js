@@ -6,7 +6,7 @@
 
   const { el } = window.uiKit
 
-  // The page's scripts lie beside it or under it; an extension's or a userscript's do not.
+  // The page's scripts lie beside it or under it; an extension's or a userscript's do not, but for `INJECTED`.
   const OWN = new URL('./', location.href).href
   const THIS_FILE = '/ui/error-notice.js'
   const ADDRESS = /(?:\b[a-z][a-z0-9+.-]*:\/\/|\b(?:blob|data):)\S+/i

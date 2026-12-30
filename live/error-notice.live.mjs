@@ -244,7 +244,7 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Error: another$/m)
   })
 
-  it('shows nothing for a script of another origin or scheme, or for the ResizeObserver notice', async (t) => {
+  it('shows nothing for a script of another origin or scheme, for inline script an extension put in the page, or for the ResizeObserver notice', async (t) => {
     const { page } = await openSolve(t)
 
     await page.addScriptTag({ content: "setTimeout(() => { throw new Error('extension') })\n//# sourceURL=chrome-extension://abcd/content.js" })
