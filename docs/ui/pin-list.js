@@ -16,7 +16,7 @@
   const ANSWER_TOOLS = {
     surface: ['surface/', 'combi/blpo', 'combi/yajilin', 'multicolor/'],
     number: ['sudoku/1', 'number/1', 'number/10', 'combi/numfl', 'combi/alfl'],
-    loopline: ['line/1', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin', 'combi/hashi', 'combi/rassisillai', 'line/2', 'line/3', 'line/5'],
+    loopline: ['line/1', 'combi/pen', 'combi/linex', 'combi/lineox', 'combi/linedir', 'combi/yajilin', 'combi/hashi', 'combi/rassisillai', 'line/2', 'line/3', 'line/5'],
     loopedge: ['lineE/1', 'combi/edgex', 'combi/edgexoi', 'combi/edgesub', 'lineE/2', 'lineE/3', 'lineE/6'],
     wall: ['wall/'],
     square: ['symbol/square_LL'],

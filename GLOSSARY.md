@@ -75,6 +75,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up.
 - **Trial**: the solve page's way to guess: Try marks the undo history, and Keep or Discard later keeps or undoes everything entered since. Trials nest; puzz.link calls it trial mode.
 - **Stage**: one Try's mark in a **Trial**, ended by Keep, Discard, Restart, an undo by hand to before it or, on the **Phone page**, solving the puzzle.
+- **Pen, Pen dashed**: the fork's own combined tools, on square grids: a drag draws a solid or a dashed line, a click steps the mark on a cell's centre, an edge or a corner, and the right button erases. They write Penpa+'s own lines and symbols, and a link names Line x in their place.
 
 ## Board coordinates
 

@@ -116,6 +116,7 @@ test/link-bytes.expected.json merge=ours
 test/engine-make-solution.test.mjs merge=ours
 test/engine-unchecked-marks.test.mjs merge=ours
 test/engine-finger.test.mjs merge=ours
+test/engine-pen.test.mjs merge=ours
 test/tap-rule.mjs merge=ours
 test/engine-form-fields.test.mjs merge=ours
 test/engine-new-grid-state.test.mjs merge=ours

@@ -289,6 +289,8 @@ class Puzzle_square extends Puzzle {
                     case "akari":
                         type = [0, 2, 3];
                         break;
+                    case "pen": // caneff: the pen tools mark cells, edges and corners (#1277)
+                    case "pendash":
                     case "edgex":
                     case "edgexoi":
                     case "star":

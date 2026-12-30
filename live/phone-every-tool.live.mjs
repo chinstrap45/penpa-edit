@@ -16,7 +16,7 @@ describe('the marks of every combined tool', () => {
       const page = await open(t, ['Digits', 'Shade'], { board: fields })
       await addContrastHelpers(page)
       const tools = await page.evaluate(() => engine.listTools().filter((tool) => engine.listMarks(tool).length).map(({ mode, submode }) => ({ mode, submode })))
-      assert.equal(tools.length, 14)
+      assert.equal(tools.length, 16)
       await inEachLook(page, async (where) => {
         await useTool(page, 'Digits')
         await afterChange(page)

@@ -126,7 +126,30 @@ const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value:
 // Its version is the way it points, which the finger's place says.
 const ARROWHEAD = { mark: 'arrowhead', at: 'edge', feature: 'symbol', value: [null, 'inequality', 2] }
 const MINE = { ...cellSymbol('mine', 4, 'sun_moon', 2), clears_dots: true }
+// caneff: the pen tools (#1277). A mark is one of Penpa+'s symbols or its × on the line layer, and clicks on a place step through
+// its kind's list, in order, then to empty.
+const PEN_STYLES = Object.fromEntries(TOOL_TABLE.composites.filter((tool) => tool.penStyles).map((tool) => [tool.submode, tool.penStyles]))
+const DASHED_LINE_STYLES = PEN_STYLES.pendash
+const penSymbol = (mark, ...value) => ({ mark, feature: 'symbol', value })
+const PEN_RING = penSymbol('circle', 1, 'circle_SS', 2)
+const PEN_CELL_CIRCLE = penSymbol('circle', 1, 'ox_E', 2)
+const PEN_CELL_CROSS = penSymbol('cross', 4, 'ox_E', 2)
+const PEN_DOT = penSymbol('dot', 12, 'circle_SS', 2)
+const PEN_MARKS = {
+  cell: [PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT],
+  edge: [{ mark: 'cross', feature: 'line', value: HELPER_CROSS }, PEN_RING],
+  corner: [PEN_CELL_CROSS, PEN_RING]
+}
+// In cells: how near a corner or an edge's middle the mouse marks it, and how near a line it takes the line.
+const PEN_CORNER_REACH = 0.2
+const PEN_EDGE_REACH = 0.3
+const PEN_LINE_REACH = 0.2
+// In cells: how far a right drag goes between two places it erases at.
+const PEN_SWEEP_STEP = 0.1
+// The keypad's marks, a finger's: `any` lands on the nearest cell, edge or corner, each with its own form of the mark.
+const PEN_FINGER_TOOL = { marks: [{ ...PEN_CELL_CIRCLE, at: 'any' }, { ...PEN_CELL_CROSS, at: 'any' }, { ...PEN_DOT, at: 'cell' }] }
 const FINGER_TOOLS = {
+  ...Object.fromEntries(Object.keys(PEN_STYLES).map((submode) => [submode, PEN_FINGER_TOOL])),
   star: { marks: [cellSymbol('star', 2, 'star', 2), CELL_CROSS, GREEN_DOT] },
   blwh: { marks: [cellSymbol('white-circle', 1, 'circle_M', 2), cellSymbol('black-circle', 2, 'circle_M', 2)], spares: () => true },
   tents: { marks: [cellSymbol('tent', 2, 'tents', 2), cellSymbol('dot', 8, 'ox_B', 2), edgeCross('line')] },
@@ -159,6 +182,8 @@ const THROUGH_CORNERS = { through: 'corner' }
 const SLANTED_PATH = { ...THROUGH_CELLS, slanted: true }
 const LINE_TOOLS = {
   combi: {
+    pen: SLANTED_PATH,
+    pendash: SLANTED_PATH,
     linex: THROUGH_CELLS,
     linedir: THROUGH_CELLS,
     lineox: THROUGH_CELLS,
@@ -1560,6 +1585,11 @@ class Puzzle {
   subcombimode (mode, skipredraw = false) {
     this.mode[this.mode.qa].combi[0] = mode
 
+    // caneff: the style is shared by the Composite tools, so a pen starts at its own kind's first (#1277)
+    if (PEN_STYLES[mode] && !PEN_STYLES[mode].includes(this.mode[this.mode.qa].combi[1])) {
+      this.mode[this.mode.qa].combi[1] = PEN_STYLES[mode][0]
+    }
+
     // Set default style for line/edge for older puzzle data
     const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents', 'edgex', 'edgexoi'].includes(mode)
     if (linelike && this.mode[this.mode.qa].combi[1] === '') {
@@ -1647,6 +1677,16 @@ class Puzzle {
     return text
   }
 
+  // caneff: Penpa+'s site knows no pen tool, and a drag there throws with a tool it does not know, so what is written for it to
+  // open names Line x with the pen's line style (#1277).
+  __mode_for_link () {
+    const named = (layer) => {
+      const { combi } = this.mode[layer]
+      return PEN_STYLES[combi[0]] ? { ...this.mode[layer], combi: ['linex', ...combi.slice(1)] } : this.mode[layer]
+    }
+    return { ...this.mode, pu_q: named('pu_q'), pu_a: named('pu_a') }
+  }
+
   __export_version_shared (options = {}) {
     let text = ''
 
@@ -1656,7 +1696,7 @@ class Puzzle {
     text += JSON.stringify(this.version) + '\n'
 
     // Save submode/style/combi settings
-    text += JSON.stringify(this.mode) + '\n'
+    text += JSON.stringify(this.__mode_for_link()) + '\n'
 
     // Don't save theme setting in solving as solver might want his own theme, but having this placeholder to match the size with other url modes
     text += JSON.stringify('x') + '\n'
@@ -1715,11 +1755,12 @@ class Puzzle {
     let text = this.__export_text_shared(multi, drawEdges)
 
     text += JSON.stringify(this.space) + '\n'
+    const mode = this.__mode_for_link()
     if (answer) {
-      text += JSON.stringify(this.mode) + '\n'
+      text += JSON.stringify(mode) + '\n'
     } else {
-      const edit_mode = this.mode.pu_a.edit_mode
-      text += [this.mode.grid, edit_mode, this.mode.pu_a[edit_mode]].map(part => JSON.stringify(part)).join('~') + '\n'
+      const edit_mode = mode.pu_a.edit_mode
+      text += [mode.grid, edit_mode, mode.pu_a[edit_mode]].map(part => JSON.stringify(part)).join('~') + '\n'
     }
 
     // No need to save replay information in the link
@@ -3984,7 +4025,8 @@ class Puzzle {
 
   mark_point (x, y) {
     const [cells, corners, edges] = this.types
-    return this.nearest_on_grid(x, y, { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges] }[this.finger_mark().at])
+    const places = { cell: cells, edge: edges, 'corner or edge': [...corners, ...edges], any: [...cells, ...corners, ...edges] }
+    return this.nearest_on_grid(x, y, places[this.finger_mark().at])
   }
 
   line_tool () {
@@ -4093,6 +4135,13 @@ class Puzzle {
     const chosen = this.finger_mark()
     if (!chosen) {
       return false
+    }
+    if (PEN_STYLES[this.mode[this.mode.qa].combi[0]]) {
+      // A pen's drag draws its line, so its chosen mark comes by a tap alone.
+      if (this.mouse_mode === 'down_left') {
+        this.pen_toggle(num, chosen.mark)
+      }
+      return true
     }
     const mark = chosen === ARROWHEAD ? { ...chosen, value: this.arrowhead_toward(x, y, num) } : chosen
     // drawing_mode: 1 to lay and 0 to clear, or 1 until a ship end is drawn.
@@ -5733,6 +5782,10 @@ class Puzzle {
 
   mouse_combi (x, y, num) {
     if (this.from_finger && this.finger_combi(x, y, num)) return // caneff: the chosen mark, or a line's start and end; with Combo, the tool's next mark
+    if (PEN_STYLES[this.mode[this.mode.qa].combi[0]]) {
+      this.mouse_pen(x, y, num) // caneff: the pen tools (#1277)
+      return
+    }
     switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
       case 'linex':
       case 'edgex':
@@ -6055,6 +6108,177 @@ class Puzzle {
       this.drawing_mode = -1
       this.last = -1
     }
+  }
+
+  // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached, and `drawing_mode` is 100 until
+  // the first segment makes it 1, drawing, or 0, erasing. `pen_sweep` is the right button's: where it was pressed, where it was
+  // last seen, and whether it has gone far enough to be a drag.
+  mouse_pen (x, y, num) {
+    const [cells] = this.types
+    if (this.mouse_mode === 'down_left') {
+      this.first = this.tapped ?? this.pen_place(x, y)
+      this.last = this.nearest_on_grid(x, y, cells)
+      this.drawing_mode = 100
+    } else if (this.mouse_mode === 'down_right') {
+      this.drawing_mode = -1
+      this.pen_sweep = { from: [x, y], at: [x, y], is_drag: false }
+      const place = this.pen_place(x, y)
+      if (this.pen_mark_at(place)) {
+        this.pen_set(place)
+      } else {
+        this.pen_erase_line(x, y)
+      }
+    } else if (this.mouse_mode === 'move') {
+      if (this.pen_sweep) {
+        this.pen_sweep_to(x, y)
+      } else if (this.drawing_mode !== -1 && num !== this.last && cells.includes(this.point[num].type)) {
+        const { adjacent, adjacent_dia } = this.point[num]
+        if ([...adjacent, ...adjacent_dia].includes(this.last)) {
+          this.pen_segment([this.last, num].sort((a, b) => a - b).join())
+        }
+        this.last = num
+      }
+    } else {
+      // A press that drew nothing and ends where it began is a click.
+      if (this.mouse_mode === 'up' && this.drawing_mode === 100 && (this.tapped ?? this.pen_place(x, y)) === this.first) {
+        this.pen_click(this.first)
+      }
+      this.pen_sweep = null
+      this.drawing_mode = -1
+      this.first = -1
+      this.last = -1
+    }
+    this.redraw()
+  }
+
+  // The place a mouse marks at x, y: a corner near enough, else an edge near enough, else the cell.
+  pen_place (x, y) {
+    const [cells, corners, edges] = this.types
+    const within = (types, reach) => {
+      const num = this.nearest_on_grid(x, y, types)
+      return num !== -1 && Math.hypot(this.point[num].x - x, this.point[num].y - y) <= reach * this.size ? num : null
+    }
+    return within(corners, PEN_CORNER_REACH) ?? within(edges, PEN_EDGE_REACH) ?? this.nearest_on_grid(x, y, cells)
+  }
+
+  pen_marks (place) {
+    const [cells, corners] = this.types
+    const { type } = this.point[place]
+    return PEN_MARKS[cells.includes(type) ? 'cell' : corners.includes(type) ? 'corner' : 'edge']
+  }
+
+  pen_mark_at (place) {
+    return this.pen_marks(place).find((mark) => this.holds_finger_mark(place, mark))
+  }
+
+  // Whether a given, or a mark another tool made, keeps the pen from marking the place.
+  pen_is_taken (place) {
+    const given = this.mode.qa === 'pu_a' && (this.pu_q.symbol[place] || this.pu_q.line[place] === HELPER_CROSS)
+    const { symbol, line } = this[this.mode.qa]
+    return Boolean(given || (!this.pen_mark_at(place) && (symbol[place] || line[place])))
+  }
+
+  pen_set (place, mark) {
+    const held = this.pen_mark_at(place)
+    this.undoredo_counter++
+    if (held) {
+      this.remove_value(held.feature, place, true)
+    }
+    if (mark) {
+      this.set_value(mark.feature, place, structuredClone(mark.value), null)
+    }
+  }
+
+  pen_click (place) {
+    if (!this.pen_is_taken(place)) {
+      const marks = this.pen_marks(place)
+      this.pen_set(place, marks[marks.indexOf(this.pen_mark_at(place)) + 1])
+    }
+  }
+
+  // A finger's tap with the mark `name` chosen: the mark on, or off where it already is.
+  pen_toggle (place, name) {
+    const mark = this.pen_marks(place).find((each) => each.mark === name)
+    if (mark && !this.pen_is_taken(place)) {
+      this.pen_set(place, this.pen_mark_at(place) === mark ? undefined : mark)
+      this.redraw()
+    }
+  }
+
+  pen_segment (key) {
+    if (this.mode.qa === 'pu_a' && this.pu_q.line[key]) return // a given
+    const [submode, style] = this.mode[this.mode.qa].combi
+    const styles = PEN_STYLES[submode]
+    const held = this[this.mode.qa].line[key]
+    const is_own = held !== undefined && this.pen_line_kind(held) === this.pen_line_kind(styles[0])
+    if (this.drawing_mode === 100) {
+      this.drawing_mode = is_own ? 0 : 1
+    }
+    if (this.drawing_mode === 0 && is_own) {
+      this.editEntry('line', key, 0, () => this.eraseLine('line', key))
+    } else if (this.drawing_mode === 1 && !is_own) {
+      this.editEntry('line', key, 0, () => this.drawLine('line', key, styles.includes(style) ? style : styles[0]))
+    }
+  }
+
+  pen_line_kind (style) {
+    return DASHED_LINE_STYLES.includes(style) ? 'dashed' : 'solid'
+  }
+
+  pen_sweep_to (x, y) {
+    const sweep = this.pen_sweep
+    sweep.is_drag ||= Math.hypot(x - sweep.from[0], y - sweep.from[1]) > PEN_LINE_REACH * this.size
+    if (!sweep.is_drag) return
+    const [from_x, from_y] = sweep.at
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - from_x, y - from_y) / (PEN_SWEEP_STEP * this.size)))
+    for (let step = 1; step <= steps; step++) {
+      const at_x = from_x + (x - from_x) * step / steps
+      const at_y = from_y + (y - from_y) * step / steps
+      const place = this.pen_place(at_x, at_y)
+      if (this.pen_mark_at(place)) {
+        this.pen_set(place)
+      }
+      this.pen_erase_line(at_x, at_y)
+    }
+    sweep.at = [x, y]
+  }
+
+  // The whole connected line, of one kind and colour, nearest to x, y and within reach of it. Givens are on their own layer.
+  pen_erase_line (x, y) {
+    const { line } = this[this.mode.qa]
+    const colours = this[this.mode.qa + '_col'].line
+    const segments = Object.keys(line).filter((key) => key.includes(',') && line[key] !== HELPER_CROSS)
+    const distance = (key) => {
+      const [a, b] = key.split(',').map((num) => this.point[num])
+      const along = Math.min(1, Math.max(0, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2)))
+      return Math.hypot(a.x + along * (b.x - a.x) - x, a.y + along * (b.y - a.y) - y)
+    }
+    let hit = null
+    let least = PEN_LINE_REACH * this.size
+    for (const key of segments) {
+      const far = distance(key)
+      if (far <= least) {
+        hit = key
+        least = far
+      }
+    }
+    if (hit === null) return
+    const look = (key) => [this.pen_line_kind(line[key]),
+      (this.custom_colors_on && colours[key]) || CustomColor.default_line_style_color(line[key])].join()
+    const wanted = look(hit)
+    const alike = segments.filter((key) => look(key) === wanted)
+    const ends = new Set(hit.split(','))
+    const joined = new Set()
+    let grew = true
+    while (grew) {
+      grew = false
+      for (const key of alike.filter((each) => !joined.has(each) && each.split(',').some((num) => ends.has(num)))) {
+        joined.add(key)
+        key.split(',').forEach((num) => ends.add(num))
+        grew = true
+      }
+    }
+    joined.forEach((key) => this.remove_value('line', key, true))
   }
 
   re_combi_blpo (num) {

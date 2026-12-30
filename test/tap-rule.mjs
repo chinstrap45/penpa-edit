@@ -24,7 +24,7 @@ export function tapLanding ([x, y], places) {
 // The Drag rule (#1220): what a finger's drag of two cells draws from each place of SAMPLES.
 const PATH_SUBMODES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe']
 export const LINE_TOOLS = {
-  cell: ['line/1', 'line/2', 'line/3', 'line/5', ...['linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi'].map((submode) => `combi/${submode}`),
+  cell: ['line/1', 'line/2', 'line/3', 'line/5', ...['pen', 'pendash', 'linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi'].map((submode) => `combi/${submode}`),
     ...PATH_SUBMODES.map((submode) => `special/${submode}`)],
   corner: ['lineE/1', 'lineE/2', 'lineE/3', 'lineE/6', 'combi/edgex', 'combi/edgexoi']
 }
