@@ -4,7 +4,7 @@
   'use strict'
 
   const { el } = window.uiKit
-  const { NOT_SAVED_QUESTION } = window.puzzleActions
+  const { NOT_SAVED_QUESTION, isProgressSaved } = window.puzzleActions
   const { phoneSheet } = window
   const { LitElement, html, nothing } = window.lit
 
@@ -14,16 +14,6 @@
   function goTo (data) {
     phoneSheet.closeAll()
     window.phoneBack.leave(() => window.penpaLink.openHere(data))
-  }
-
-  // The save finishes before the page is left, since one made on unload alone can lose the race.
-  async function isProgressSaved () {
-    try {
-      return await engine.saveProgress()
-    } catch (error) {
-      console.warn('the progress could not be saved before another puzzle opens:', error)
-      return false
-    }
   }
 
   class PhoneLink extends LitElement {

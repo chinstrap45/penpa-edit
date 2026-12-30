@@ -1623,6 +1623,12 @@ class Puzzle {
   }
 
   mode_qa (mode) {
+    // caneff: a polygon stays open between clicks, and the other layer must not go on with it (#1298)
+    const { edit_mode, special } = this.mode[this.mode.qa]
+    if (mode !== this.mode.qa && this.drawing && edit_mode === 'special' && special[0] === 'polygon') {
+      if (this.trailing_polygon) this[this.mode.qa].polygon.at(-1)?.pop()
+      this.drawing = false
+    }
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw
     this.redraw() // cursol
@@ -7621,21 +7627,22 @@ class Puzzle {
                     (this.pu_q.symbol[num] &&
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.drawing_mode === 1) {
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[this.last] = [2, 'battleship_B', 2]
+        const cell = this.last // caneff: the cell pressed; a short drag may end in the next one (#1298)
+        if (!this[this.mode.qa].symbol[cell]) {
+          this.editEntry('symbol', cell, 0, () => {
+            this[this.mode.qa].symbol[cell] = [2, 'battleship_B', 2]
           })
-        } else if (this[this.mode.qa].symbol[num][0] === 2) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[this.last] = [1, 'battleship_B', 2]
+        } else if (this[this.mode.qa].symbol[cell][0] === 2) {
+          this.editEntry('symbol', cell, 0, () => {
+            this[this.mode.qa].symbol[cell] = [1, 'battleship_B', 2]
           })
-        } else if (this[this.mode.qa].symbol[num][0] === 1) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[this.last] = [8, 'battleship_B', 2]
+        } else if (this[this.mode.qa].symbol[cell][0] === 1) {
+          this.editEntry('symbol', cell, 0, () => {
+            this[this.mode.qa].symbol[cell] = [8, 'battleship_B', 2]
           })
         } else {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
+          this.editEntry('symbol', cell, 0, () => {
+            delete this[this.mode.qa].symbol[cell]
           })
         }
       } else if (this.drawing_mode == 5 && (this.last === num)) {

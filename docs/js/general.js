@@ -743,7 +743,7 @@ async function load(urlParam, type = 'url', origurl = null) {
                         pu.user_tags[0] = "classic";
                         break;
                 }
-            } else if (title_words[0].toLowerCase() === "star" && title_words[1].toLowerCase() === "battle") {
+            } else if (title_words[0].toLowerCase() === "star" && title_words[1]?.toLowerCase() === "battle") {
                 pu.user_tags[0] = "starbattle";
             } else if (title_words[0].toLowerCase() === "tomtom") {
                 pu.user_tags[0] = "tomtom";
@@ -751,7 +751,7 @@ async function load(urlParam, type = 'url', origurl = null) {
                 pu.user_tags[0] = "fillomino";
             } else if (title_words[0].toLowerCase() === "pentominous") {
                 pu.user_tags[0] = "pentominous";
-            } else if (title_words[0].toLowerCase() === "spiral" && title_words[1].toLowerCase() === "galaxies") {
+            } else if (title_words[0].toLowerCase() === "spiral" && title_words[1]?.toLowerCase() === "galaxies") {
                 pu.user_tags[0] = "spiralgalaxies";
             } else if (title_words[0].toLowerCase() === "araf") {
                 pu.user_tags[0] = "araf";

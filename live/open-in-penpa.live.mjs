@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { answerLeaving, board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
+import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -62,6 +63,16 @@ describe('the Penpa+ action', () => {
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     await context.close()
+  })
+
+  it('asks the same question when the save fails because the storage is full', async (t) => {
+    const { context, page } = await openWithEntries()
+    t.after(() => context.close())
+    await page.evaluate(refuseWritesInPage)
+    await open(page)
+    await page.getByRole('dialog', { name: 'Progress is not being saved' }).waitFor()
+    await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
+    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
   })
 
   it('asks once, not in the browser\'s words too, when the page is allowed no storage', async (t) => {
