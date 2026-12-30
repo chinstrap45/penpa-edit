@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, listedTools, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
+import { afterChange, listedTools, openPenpa, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

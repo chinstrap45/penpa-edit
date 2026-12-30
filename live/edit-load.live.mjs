@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { answerLeaving, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
+import { answerLeaving, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
 import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage } from './setter-page.mjs'
+import { NURIKABE_IMPORT } from './boards.mjs'
 
 const browser = useBrowser()
 

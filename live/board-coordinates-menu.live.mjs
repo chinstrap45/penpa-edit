@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton } from './page.mjs'
+import { board, currentTool, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -2,9 +2,10 @@
 // so a check says where a mark went without hard-coding Penpa+'s point numbers.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, shareOf, useBrowser } from './page.mjs'
+import { openSolvePage, shareOf, useBrowser } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { placePixels } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -3,12 +3,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
-import {
-  AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
-  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
-} from './page.mjs'
+import { AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool } from './page.mjs'
 import { inFirefox } from './firefox.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

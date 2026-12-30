@@ -1,4 +1,5 @@
-import { chipName, newBoardSolveLink, openSolvePage } from './page.mjs'
+import { chipName, openSolvePage } from './page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 export const pinnedCard = (page) => page.getByRole('region', { name: 'Pinned' })
 // Sets the card's width itself, which lays nothing else out again.

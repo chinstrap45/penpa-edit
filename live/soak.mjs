@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { random } from './fuzz.mjs'
-import { DESK_SIZE, linkFromNewBoard, listedTools, newBoardSolveLinkInPage, openPenpa, takePageErrors, useTool, waitForDesk } from './page.mjs'
+import { DESK_SIZE, listedTools, openPenpa, takePageErrors, useTool, waitForDesk } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { median } from './time-solve.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage } from './boards.mjs'
 
 // How many times its start a measurement may end at. Set from runs of this driver over 3100 actions on 2026-12-25, on the
 // shared box at a load of 23-28, one with the autosave of before #978 and one with the fixed one:

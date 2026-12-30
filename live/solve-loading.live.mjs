@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

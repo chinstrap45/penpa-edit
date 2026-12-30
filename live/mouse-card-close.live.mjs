@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize, pressInView } from './page.mjs'
+import { openSolvePage, useBrowser, waitForDesk, cellSize, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { leftColumnBottom, TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
+import { cardsMenuItem, closeCardsMenu, openCardsMenu, toggleInCardsMenu } from './cards-menu.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 // The link carries rules: with none there is no Rules card.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'

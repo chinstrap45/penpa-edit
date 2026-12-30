@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
+import { currentTool, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
+import { toggleInCardsMenu } from './cards-menu.mjs'
 
 const browser = useBrowser()
 

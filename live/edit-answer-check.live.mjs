@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { makeNumberSolveLink, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { setSize } from './board-coordinates.mjs'
 import { cellPixel, clickCell, placePixels } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf, setVersionInPage } from './setter-page.mjs'
+import { readCardsMenu, toggleInCardsMenu } from './cards-menu.mjs'
 
 const browser = useBrowser()
 

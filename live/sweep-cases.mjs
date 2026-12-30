@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { outside, overlapping, overlappingCards, readHeaderInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX, readDesk } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { cellSize, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, waitForDesk } from './page.mjs'
+import { cellSize, openPenpa, openSolvePage, waitForDesk } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 export const SIDE_SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1440, height: 900 },
   { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]

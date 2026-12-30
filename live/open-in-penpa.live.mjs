@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { answerLeaving, board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
+import { answerLeaving, board, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, MARK_CELL, SHADED_CELL } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -2,13 +2,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
-import {
-  addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
-  refuseStorageInPage, serveDocs, shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC
-} from './page.mjs'
+import { addContrastHelpers, afterChange, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits, refuseStorageInPage, serveDocs, shadedCellIndices, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLink, BOARDS, centreOfCell, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
+import { borderClueLinkInPage, linkFromNewBoard, shadeFirstCellInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

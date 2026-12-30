@@ -7,9 +7,10 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
-import { newBoardSolveLink, openSolvePage, useBrowser } from '../live/page.mjs'
+import { openSolvePage, useBrowser } from '../live/page.mjs'
 import { deletePreset, savePreset } from '../live/pin-card.mjs'
 import { loadScripts, memoryStorage, plain } from './ui-sandbox.mjs'
+import { newBoardSolveLink } from '../live/boards.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']

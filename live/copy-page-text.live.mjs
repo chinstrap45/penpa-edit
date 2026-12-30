@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser, allowClipboard, readClipboard } from './page.mjs'
+import { ANSWER_CELL, readSolverDigits, useBrowser, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { inFirefox } from './firefox.mjs'
+import { DIGIT_CELL, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

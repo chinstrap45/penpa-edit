@@ -3,11 +3,12 @@
 import fc from 'fast-check'
 import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, headPoint, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk, chooseAction } from '../page.mjs'
+import { closeSettings, openSettings, showSection, waitForDesk, chooseAction } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
 import { PIN_KEYS } from './rules.mjs'
+import { CLOSEABLE_CARDS, cardsMenuItem, closeCardsMenu, openCardsMenu } from '../cards-menu.mjs'
 
 export const WINDOW_SIZES = [
   { width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1536, height: 864 }, { width: 1600, height: 900 }, { width: 1920, height: 1080 }

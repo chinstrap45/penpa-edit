@@ -1,10 +1,11 @@
 // The cases of Line + direction marks' one-stroke right drag, run on each page by its live file through that page's own calls.
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
-import { board, linkFromNewBoard } from './page.mjs'
+import { board } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { cellPixel, pointPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const SIZE = 4
 export const at = (row, column) => (row - 1) * SIZE + (column - 1)

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
-import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
+import { listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

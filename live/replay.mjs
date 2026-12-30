@@ -32,7 +32,7 @@ import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { checkpointWords, changedKeys, diffLine, entries, isSetterRecording, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected } from './recordings.mjs'
-import { linkFromNewBoard, openPenpa, openReloader, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { openPenpa, openReloader, WELCOME_KEY, WELCOME_SEEN, withPage } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 // The replay page's clock is installed and paused at this instant before the page opens, so the timer and every
@@ -98,7 +98,7 @@ export async function cellPixel (page, index) {
 export const numberPlaces = (page) => page.evaluate(() => Object.keys(readEngineState().pu_a.number ?? {}).map((key) => (pu.centerlist.includes(Number(key)) ? 'cell' : 'edge')))
 
 export async function makeSurfaceSolveLink (browser) {
-  return linkHash(await linkFromNewBoard(browser, surfaceSolveLinkInPage, ANSWER_CELLS))
+  return linkHash(await withPage(browser, '', (page) => page.evaluate(surfaceSolveLinkInPage, ANSWER_CELLS)))
 }
 
 export async function openRecordingPage (browser, query) {

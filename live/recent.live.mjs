@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { CARDS, overlappingCards, readDeskInPage, steady } from './desk-layout.mjs'
 import { pinChips } from './pin-card.mjs'
-import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool, useUnpinnedTool, chooseAction } from './page.mjs'
+import { afterChange, cardBodyButtons, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool, useUnpinnedTool, chooseAction } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -202,6 +202,7 @@ const SOLVE_FILES_READING_PU = [
   'live/controls.live.mjs',
   // The modules a solve-page live file imports, each with why it reads `pu.`.
   'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
+  'live/boards.mjs', // builds the made-up boards and links (moved out of page.mjs, #1308)
   'live/check-live.mjs', // the deploy check reads the board each served page opened
   'live/edit-load.mjs', // the board read the same way on the engine page and edit.html
   'live/edit-new-grid.mjs', // builds and reads new grids on the engine page

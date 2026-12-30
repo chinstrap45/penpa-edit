@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLink, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -1,8 +1,9 @@
 // A solve page whose progress cannot be saved says so in the Setter page's red notice, once per kind of failure, with Dismiss.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderHeader, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser, chooseAction } from './page.mjs'
+import { LAPTOP, placeUnderHeader, typeDigitInPage, useBrowser, chooseAction } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, MARK_CELL, SHADED_CELL, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

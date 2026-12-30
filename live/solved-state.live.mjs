@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseAction, controlButton, allowClipboard, readClipboard } from './page.mjs'
+import { ANSWER_CELL, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseAction, controlButton, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

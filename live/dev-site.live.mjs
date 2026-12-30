@@ -5,9 +5,10 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
-import { UPSTREAM_SITE, AKARI_SOLVE, animationsDone, openPenpa, serveDocs, setTheme, SITE_NAME, titledNumberLink, useBrowser, waitForDesk } from './page.mjs'
+import { UPSTREAM_SITE, AKARI_SOLVE, animationsDone, openPenpa, serveDocs, setTheme, SITE_NAME, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
+import { titledNumberLink } from './boards.mjs'
 
 const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')

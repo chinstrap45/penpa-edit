@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { openSolvePage, setTool, useBrowser } from './page.mjs'
 import { cellPixel } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 

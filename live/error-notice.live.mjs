@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, allowClipboard, LAPTOP, refuseStorageInPage, openPastePage, openPhonePage, openSolvePage, openPenpa, PENPA_ORIGIN, puzzleSolveLinkInPage, linkFromNewBoard, readClipboard, serveDocs, setTheme, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, allowClipboard, LAPTOP, refuseStorageInPage, openPastePage, openPhonePage, openSolvePage, openPenpa, PENPA_ORIGIN, readClipboard, serveDocs, setTheme, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 /* global engine */
 

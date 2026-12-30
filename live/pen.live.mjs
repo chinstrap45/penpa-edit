@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { DESK_SIZE, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { DESK_SIZE, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
 import { key, openPhone, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { cellPixel } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 

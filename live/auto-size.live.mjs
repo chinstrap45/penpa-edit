@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { FOOTER_GAP_PX, MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
-import { LAPTOP, LONG_RULES_PUZZLE, currentTool, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
+import { LAPTOP, currentTool, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage, solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 

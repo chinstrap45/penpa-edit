@@ -1,8 +1,9 @@
 // Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch, closeView, openView } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, setTheme, OLD_GUTTER_TINT, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch, closeView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard } from './boards.mjs'
 
 export const SWITCH = 'Show board coordinates'
 
@@ -629,3 +630,10 @@ export const keptNodes = (page) => page.evaluate(() => {
   const now = [...document.querySelectorAll('.ui-grid-coordinate')]
   return { labels: now.length, same: now.filter((node, i) => node === window.keptLabels[i]).length, added: window.addedElements }
 })
+
+export function labelsInPage () {
+  return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
+    const r = node.getBoundingClientRect()
+    return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+  })
+}

@@ -6,8 +6,9 @@ import { afterEach, describe, it } from 'node:test'
 import { contrastViolations, openIn } from './contrast.mjs'
 import { assertOpensEntry, IDS, openReview } from './gallery-page.mjs'
 import { GALLERY_FILE, galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
-import { LONG_RULES_PUZZLE, openSolvePage, useBrowser } from './page.mjs'
+import { openSolvePage, useBrowser } from './page.mjs'
 import { CELL_FLOORS, itFitsSideColumns, itShowsWholeBoard, linkFor, SIDE_SIZES, TYPICAL_SIDE, TYPICAL_WINDOW } from './sweep-cases.mjs'
+import { LONG_RULES_PUZZLE } from './boards.mjs'
 
 const browser = useBrowser()
 
