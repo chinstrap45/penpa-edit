@@ -90,7 +90,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
-  The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
+  The nightly tier, `NIGHTLY_FILES` there, is the UI fuzz's own test, `live/ui-fuzz.live.mjs`, alone (#1283): it is in no selected set, only in the full one (`npm run test:live`). An edit to it runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, `webkit` as below, any other value an error), and `live/run-live.mjs` then
   leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`).
   `PENPA_BROWSER=webkit` runs the phone page's files (`live/phone*.live.mjs`) in WebKit, Safari's engine, as an iPhone:

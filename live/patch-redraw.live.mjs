@@ -1,5 +1,5 @@
 // A board over PatchRedraw's size repaints patches, and they look as a whole redraw does (#987). Canvas pixels and the
-// draw's clip need a browser. The sweeps over board set-ups and shapes are the nightly tier's (`patch-redraw-sweep.live.mjs`).
+// draw's clip need a browser. The sweeps over board set-ups and shapes are in `patch-redraw-sweep.live.mjs`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { assertLooksWhole, changed, openBoard, randomRun, STEPS } from './patch-redraw.mjs'

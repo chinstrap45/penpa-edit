@@ -1,5 +1,5 @@
 // The Tap rule and the Drag rule with every tool of the phone page. Live, since the tools and their marks are the engine bridge's to list, which needs a
-// page. A sweep, so nightly: a PR runs a case of each kind in test/engine-finger.test.mjs, and a real tap and drag in live/phone-touch.live.mjs.
+// page. A sweep: a case of each kind is in test/engine-finger.test.mjs, and a real tap and drag in live/phone-touch.live.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from '../test/tap-rule.mjs'
