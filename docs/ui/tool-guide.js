@@ -58,9 +58,9 @@
     'combi/linex': ['lines', 'Line + edge ×', 'Drag a line through cell centres; right on an edge: ×.'],
     'combi/lineox': ['lines', 'Line + cell ○ ×', 'Drag a line; click a cell: ○, again ×.'],
     'combi/linedir': ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
-    'combi/pen': ['lines', 'Pen', 'Drag a line; click a cell, edge or corner: a mark; right: erase.'],
-    'combi/pendash': ['lines', 'Pen dashed', 'Drag a dashed line; click a cell, edge or corner: a mark; right: erase.'],
-    'combi/penarrow': ['lines', 'Pen arrows', 'Drag a line with arrowheads; click a cell, edge or corner: a mark; right: erase.'],
+    'combi/pen': ['lines', 'Draw', 'Drag a line, or from a corner an edge line; click a cell, edge or corner: a mark; right: erase.'],
+    'combi/pendash': ['lines', 'Draw dashed', 'Drag a dashed line, or from a corner an edge line; click a cell, edge or corner: a mark; right: erase.'],
+    'combi/penarrow': ['lines', 'Draw arrows', 'Drag a line with arrowheads; click a cell, edge or corner: a mark; right: erase.'],
     'combi/yajilin': ['lines', 'Shade + line', 'Click shades a cell, drag draws a line; right: dot or edge ×.'],
     'combi/hashi': ['lines', 'Bridges', 'Drag between cells: a bridge, again: double.'],
     'combi/rassisillai': ['lines', 'Line + cell marks', 'Drag a line through cells; clicks mark cells.'],
@@ -205,9 +205,10 @@
   })
   const penRows = (kind, other) => ({
     left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
-    right: 'the mark there cleared; with no mark, the whole line of one kind and colour',
-    drag: `${kind} line through cell centres, diagonals too; starting on a ${kind} line: clear them; a ${other} or arrow line is replaced`,
-    more: [['Right drag', 'every pen mark and line it crosses cleared']]
+    right: 'the mark there cleared; with no mark, the whole line or edge line of one kind and colour',
+    drag: `from a corner: ${kind} edge line along grid lines; from anywhere else: ${kind} line through cell centres, diagonals too; ` +
+      `starting on a ${kind} one: clear them; a ${other} or arrow one is replaced`,
+    more: [['Right drag', 'every Draw mark, line and edge line it crosses cleared']]
   })
   const thermoRows = (click, drag) => ({ left: click, right: NOTHING, drag: `${drag}; drag back to undo a step`, more: [] })
   const move = (what) => ({ left: NOTHING, right: NOTHING, drag: `${what} you entered, moved to an empty cell`, more: [] })
@@ -267,10 +268,11 @@
     'combi/pen': penRows('solid', 'dashed'),
     'combi/pendash': penRows('dashed', 'solid'),
     'combi/penarrow': {
-      ...penRows('solid', 'dashed'),
       left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → arrowhead one way → the other way → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
+      right: 'the mark there cleared; with no mark, the whole line of one kind and colour',
       drag: 'line through cell centres, no diagonals, with an arrowhead on each edge it crosses, pointing the way of the drag; ' +
-        'starting on a line with an arrowhead: clear them; a solid or dashed line is replaced'
+        'starting on a line with an arrowhead: clear them; a solid or dashed line is replaced',
+      more: [['Right drag', 'every Draw mark and line it crosses cleared']]
     },
     'combi/yajilin': {
       left: `shaded cell → ${CYCLE_END}`,
@@ -547,14 +549,16 @@
         }
         made.names = rowNames(tool, label, place.plainName, parent)
         // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
-        made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
+        const names = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
+        // A search still finds a tool of the fork's own by the name it is stored under.
+        made.oldNames = tool.isOurs ? [] : names
         // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
-        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...made.oldNames]
+        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...names]
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
         made.shownNames = [label, place.plainName]
         // The mode's name is left out: every sub-mode shares it.
-        made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
+        made.hiddenNames = names.filter((name) => name !== tool.modeName && name !== tool.mode)
         made.subgroupNames = ancestors.slice(0, -1)
         made.groupName = ancestors.at(-1)
       }

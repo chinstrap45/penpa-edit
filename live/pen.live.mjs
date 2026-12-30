@@ -1,18 +1,19 @@
-// Pen, Pen dashed and Pen arrows on the solve, Setter and Phone pages (#1277, #1278). Live, since a mouse's press reaches the Engine through main_pointer.js,
+// The pens, Draw, Draw dashed and Draw arrows, on the solve, Setter and Phone pages (#1277, #1278, #1335). Live, since a mouse's press reaches the Engine through main_pointer.js,
 // which picks the point under it and refuses the ring outside the frame, and the tools' names, pictures and keys are the pages' own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { DESK_SIZE, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
-import { key, openPhone, tapCell } from './phone-page.mjs'
+import { cellSize, DESK_SIZE, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { centreOfCell, key, openPhone, place, tapCell, touchOf, withLastPinTools } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { cellPixel } from './replay.mjs'
+import { pinChipTexts } from './pin-card.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 
 const browser = useBrowser()
-const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12], ['penarrow', 'Pen arrows', 3]]
+const PENS = [['pen', 'Draw', 3], ['pendash', 'Draw dashed', 12], ['penarrow', 'Draw arrows', 3]]
 const ARROWHEADS = { penarrow: [[7, 'inequality', 2], [8, 'inequality', 2]] }
 
 const listedInPage = () => engine.listTools().filter(({ submode }) => ['pen', 'pendash', 'penarrow'].includes(submode))
@@ -23,6 +24,11 @@ async function marks (page) {
   const state = await page.evaluate(readEngineState)
   const { line, symbol } = state[state.mode.qa]
   return { line: Object.values(line).sort(), symbol: Object.values(symbol).sort() }
+}
+
+const edgeLines = async (page) => {
+  const state = await page.evaluate(readEngineState)
+  return Object.values(state[state.mode.qa].lineE)
 }
 
 async function mouse (page, path, button = 'left') {
@@ -54,6 +60,21 @@ async function drawsAndErases (page) {
     // Away from the edges' middles, where an arrowhead would be erased alone.
     await mouse(page, [second], 'right')
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, after the right button`)
+    // Along the top of the frame, the mouse passing outside it.
+    const alongFrame = [corner, { x: first.x, y: corner.y - 0.7 * half }, { x: corner.x + 4 * half, y: corner.y }]
+    const drawn = submode === 'penarrow' ? [] : [style, style]
+    await mouse(page, alongFrame)
+    assert.deepEqual(await edgeLines(page), drawn, `${name}, dragged from a corner`)
+    assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, dragged from a corner`)
+    await mouse(page, [{ x: first.x, y: corner.y }], 'right')
+    assert.deepEqual(await edgeLines(page), [], `${name}, edges after the right button`)
+    // Out across the frame in one move.
+    await mouse(page, alongFrame)
+    await page.mouse.move(first.x, first.y)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(first.x, corner.y - 1.2 * half)
+    await page.mouse.up({ button: 'right' })
+    assert.deepEqual(await edgeLines(page), [], `${name}, edges after a right drag out across the frame`)
   }
 }
 
@@ -72,7 +93,26 @@ describe('the pen tools', () => {
       await search.press('Enter')
       assert.equal(await page.evaluate(() => window.toolGuide.placeTool(engine.listTools().find((tool) => tool.submode === engine.getTool().submode && tool.mode === 'combi')).plainName), name)
     }
+    await search.click()
+    await search.fill('pen')
+    const found = page.getByRole('region', { name: 'Mode' }).getByRole('treeitem')
+    for (const [, name] of PENS) {
+      const row = found.filter({ has: page.getByText(name, { exact: true }) })
+      assert.equal(await row.count(), 1, `"pen" finds ${name}`)
+      assert.equal(await row.locator('.ui-tmatch').isVisible(), false, `${name} is given no Penpa+ name`)
+    }
+    await search.press('Escape')
     await drawsAndErases(page)
+  })
+
+  it('open from a pin saved under their stored name', async (t) => {
+    const setup = withLastPinTools(PENS.map(([submode]) => ({ mode: 'combi', submode, style: null })))
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { setup })
+    t.after(() => opened.context.close())
+    const { page } = opened
+    await settleTo(() => pinChipTexts(page), PENS.map(([, name]) => name))
+    await page.getByRole('region', { name: 'Pinned' }).locator('.ui-chip-main').nth(1).click()
+    await settleTo(() => page.evaluate(() => engine.getTool().submode), 'pendash')
   })
 
   it('are on the Setter page, drawing on the problem', async (t) => {
@@ -97,5 +137,33 @@ describe('the pen tools', () => {
       await tapCell(page, 1, 1)
       await settleTo(async () => (await marks(page)).symbol, [], `${name}, tapped again`)
     }
+  })
+
+  it('draw edges on the phone page with a finger from a corner, and are found by "pen"', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+    const touch = await touchOf(page)
+    const size = await cellSize(page)
+    const { x, y } = await centreOfCell(page, 1, 1)
+    const drag = async (from) => {
+      await touch('touchStart', from)
+      for (const part of [0.5, 1, 1.5, 2]) await touch('touchMove', { x: from.x + part * size, y: from.y })
+      await touch('touchEnd')
+    }
+    for (const [submode, name, style] of PENS.slice(0, 2)) {
+      await setTool(page, { mode: 'combi', submode })
+      await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
+      await settleTo(() => edgeLines(page), [style, style], `${name}, from a corner`)
+      assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, from a corner`)
+      await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
+      await settleTo(() => edgeLines(page), [], `${name}, from a corner again`)
+      await drag({ x: x + 0.4 * size, y: y + 0.15 * size })
+      await settleTo(async () => (await marks(page)).line, [style, style], `${name}, from beside an edge`)
+      await drag({ x, y })
+      await settleTo(async () => (await marks(page)).line, [], `${name}, from a centre again`)
+    }
+    await place(page, 'Tools').tap()
+    await page.getByRole('textbox', { name: 'Search tools' }).fill('pen')
+    const found = page.getByRole('region', { name: 'Found' }).getByRole('button')
+    await settleTo(async () => (await found.allInnerTexts()).filter((text) => text.startsWith('Draw')).sort(), PENS.map(([, name]) => name).sort())
   })
 })

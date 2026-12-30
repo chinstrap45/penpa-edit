@@ -146,12 +146,16 @@
     return row?.styles ?? null
   }
 
+  function penStylesOf (mode, submode) {
+    return mode === 'combi' ? TOOL_TABLE.composites.find((c) => c.submode === submode).penStyles : undefined
+  }
+
   function stylesOf (mode, submode) {
     const box = styleBoxOf(mode, submode)
     if (box === null) {
       return []
     }
-    const own = mode === 'combi' ? TOOL_TABLE.composites.find((c) => c.submode === submode).penStyles : undefined
+    const own = penStylesOf(mode, submode)
     return TOOL_TABLE.styles[box].filter(([style]) => own?.includes(style) ?? true).map(([style, name]) => {
       const swatch = COLOUR_STYLE_NAMES.has(name) ? colourOf(box, style) : null
       const sample = box === 'number' && style in TEXT_STYLE_DISC ? textSampleOf(style) : null
@@ -208,6 +212,7 @@
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
         labels: [TOOL_TABLE.modes[mode].label, ...sub.labels],
+        isOurs: penStylesOf(mode, sub.submode) !== undefined,
         // Whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
         onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
         drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
@@ -251,7 +256,8 @@
   })
 
   addToEngine('tools', {
-    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the English names Penpa+'s own menus give it.
+    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the English names Penpa+'s own menus give it,
+    // or, where `isOurs`, the fork's own names for a tool Penpa+ lacks.
     // A style has a display name, a `swatch` (null where the style is no colour), the `key` that picks a Surface or Multicolor
     // colour (null elsewhere) and, for Number's text styles drawn as outline or on a disc, a `sample` of how Penpa+ paints them.
     listTools () {
