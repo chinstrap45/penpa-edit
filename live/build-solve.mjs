@@ -113,6 +113,9 @@ const PHONE_UI_SCRIPTS = [
   'phone-menu', 'phone-bar', 'phone-notes', 'phone-screens', 'phone'
 ]
 
+// The solve page's style sheets after desk.css, in the order the template links them.
+const DESK_SHEETS = ['cards', 'board', 'card-bodies', 'solving', 'dark', 'dialogs', 'boot', 'menu-dialogs']
+
 export const PHONE_EDITS = [
   {
     name: 'the phone page opens on a phone: it forwards nobody',
@@ -183,7 +186,8 @@ export const PHONE_EDITS = [
   },
   {
     name: 'the phone page\'s own style sheet',
-    find: '    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">\n    <link rel="stylesheet" href="./ui/desk.css">\n',
+    find: '    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">\n' +
+      ['desk', ...DESK_SHEETS].map((name) => `    <link rel="stylesheet" href="./ui/${name}.css">\n`).join(''),
     replace: '    <link rel="stylesheet" href="./ui/phone.css">\n'
   },
   {

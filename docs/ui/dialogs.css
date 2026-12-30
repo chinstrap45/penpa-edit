@@ -1,0 +1,155 @@
+/* Settings, the paste page and failure message, and the Board size, Help, Penpa+ popup and Welcome dialogs. Loads in the order of the pages' links (solve.template.html). */
+.ui-settings-group { border: 0; border-top: 1px solid #ddd7c8; margin: 0 0 12px; padding: 8px 0 0; display: grid; gap: 10px; }
+.ui-settings-group legend { padding: 0 8px 0 0; }
+wa-dialog.ui-settings { --width: 680px; }
+wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
+.ui-set {
+    --ui-set-rail: oklch(0.975 0.005 90);
+    --ui-set-edge: oklch(0.88 0.015 90);
+    --ui-set-name: oklch(0.42 0.015 90);
+    --ui-set-chosen: oklch(0.42 0.12 255);
+    --ui-set-chosen-fill: var(--ui-accent-tint);
+    --ui-set-line: oklch(0.92 0.01 90);
+    --ui-set-hover: oklch(0.36 0.02 90 / .07);
+    --ui-set-row-space: 11px;
+    display: grid;
+    grid-template-columns: 156px 1fr;
+    box-sizing: border-box;
+    height: min(430px, 70vh);
+    border-top: 1px solid var(--ui-set-edge);
+}
+.ui-dark .ui-set {
+    --ui-set-rail: oklch(0.2 0.012 264);
+    --ui-set-edge: oklch(0.34 0.02 264);
+    --ui-set-name: oklch(0.8 0.012 264);
+    --ui-set-chosen: oklch(0.93 0.03 255);
+    --ui-set-chosen-fill: var(--ui-accent-shade);
+    --ui-set-line: oklch(0.34 0.02 264);
+    --ui-set-hover: oklch(1 0 0 / .07);
+}
+.ui-set-rail { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; padding: 12px 8px; background: var(--ui-set-rail); border-right: 1px solid var(--ui-set-edge); }
+.ui-set-rail [role="tab"] { flex: none; padding: 8px 10px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-set-name); font: 500 var(--ui-text-s)/1.35 var(--ui-font); text-align: left; cursor: pointer; }
+.ui-set-rail [role="tab"]:hover { background: var(--ui-set-hover); }
+.ui-set-rail [role="tab"][aria-selected="true"] { background: var(--ui-set-chosen-fill); color: var(--ui-set-chosen); font-weight: 600; }
+.ui-set-rail [role="tab"]:focus-visible { outline: var(--wa-focus-ring); outline-offset: -2px; }
+.ui-set-pane { overflow: auto; padding: 8px 24px 16px; }
+.ui-setting { padding: var(--ui-set-row-space) 0; }
+.ui-set-pane .ui-settings-about:first-child { padding-top: var(--ui-set-row-space); }
+.ui-set-pane .ui-settings-about a { color: var(--ui-accent-deep); text-decoration: underline; }
+.ui-dark .ui-set-pane .ui-settings-about a { color: var(--ui-accent-pale); }
+.ui-setting:not([hidden]) ~ .ui-setting:not([hidden]) { border-top: 1px solid var(--ui-set-line); }
+.ui-setting-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-setting :is(wa-switch, wa-select) { font-size: var(--ui-text-m); }
+.ui-setting wa-switch { display: block; }
+.ui-setting wa-switch::part(base) { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; }
+.ui-setting wa-switch::part(label) { margin: 0; }
+.ui-setting wa-select::part(form-control) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.ui-setting wa-select::part(form-control-label) { margin: 0; font-size: inherit; }
+.ui-setting wa-select::part(form-control-input) { flex: none; width: 190px; }
+/* "Same as my system" does not fit the width of the other selects. */
+.ui-setting wa-select.ui-theme-select::part(form-control-input) { width: 220px; }
+.ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
+.ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
+.ui-sub-setting { margin: 10px 0 0 20px; }
+.ui-colour-field { display: flex; align-items: center; gap: 12px; font-size: var(--ui-text-m); }
+.ui-colour-field .ui-colour-label { flex: 1; }
+.ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base) { background: oklch(0.955 0.01 90); border-color: oklch(0.87 0.015 90); color: oklch(0.3 0.015 90); }
+.ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base):hover { background: oklch(0.93 0.012 90); }
+.ui-tag { padding: 2px 8px; border-radius: 999px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); font-size: var(--ui-text-xs); font-weight: 700; white-space: nowrap; }
+.ui-help { flex-basis: 100%; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
+.ui-settings-note { color: var(--ui-note-ink); font-size: var(--ui-text-s); }
+.ui-dark .ui-settings-group { border-top-color: #3a3f4b; }
+.ui-dark .ui-settings-group legend, .ui-dark .ui-settings-note, .ui-dark .ui-help { color: #a9b0bd; }
+.ui-settings-about { color: var(--ui-note-ink); font-size: var(--ui-text-s); display: grid; gap: 6px; }
+.ui-settings-about p { margin: 0; }
+.ui-settings-contact { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-set-line); }
+.ui-dark .ui-settings-about { color: #a9b0bd; }
+.ui-dark .ui-tag { background: #2f3c5c; color: #b7caff; }
+
+.ui-picker-row { display: flex; gap: 6px; align-items: flex-start; }
+.ui-picker-row > .ui-picker { flex: 1; min-width: 0; }
+.ui-pin-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .6; }
+.ui-picker-row > .ui-pin-toggle { border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); }
+.ui-tpin { display: inline-flex; flex: none; }
+.ui-trow .ui-pin-toggle { padding: 2px 4px; }
+.ui-pin-toggle:hover, .ui-pin-toggle[aria-pressed="true"] { opacity: 1; }
+.ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
+.ui-dark .ui-picker-row > .ui-pin-toggle { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); color: oklch(0.9241 0.0075 260.73); }
+
+.ui-paste-page, .boot-failure { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste, .boot-failure-panel { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
+.ui-paste-column { display: flex; flex-direction: column; gap: 12px; margin: auto; padding: 24px 0; width: min(640px, 90vw); }
+.ui-paste-column > .ui-paste { width: auto; }
+.ui-unsolved { padding: 16px 24px 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
+.ui-unsolved h2 { margin: 0 0 8px; font-size: var(--ui-text-l); }
+.ui-puzzle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ui-puzzle-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.ui-dark .ui-unsolved { background: var(--ui-card-plain); box-shadow: 0 2px 10px oklch(0 0 0 / .5); }
+.ui-paste h1, .boot-failure h1 { font-size: var(--ui-text-xl); margin: 0; }
+.ui-paste-note, .boot-failure p { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
+.ui-dark .ui-paste-note, .boot-failure.wa-dark p { color: oklch(0.8 0.012 264); }
+.ui-paste-actions, .ui-paste-others { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ui-paste-others { margin-left: auto; }
+.ui-paste-or { opacity: .75; }
+.ui-paste-error-text { display: block; }
+.ui-paste-error-text + .ui-paste-error-text { margin-top: 4px; }
+.ui-form-problem a { color: inherit; font-weight: 600; }
+.ui-copy-notice.ui-copy-failed { width: min(36rem, 90vw); }
+.ui-copy-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.ui-copy-field { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-s); background: var(--ui-card-fill); color: var(--ui-ink); font: var(--ui-text-s) ui-monospace, monospace; }
+.ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+
+/* The failure message (live/build-solve.mjs puts it in the body): the paste page's look on plain elements. */
+.boot-failure { text-align: left; }
+.boot-failure.wa-dark .boot-failure-panel { background: var(--ui-card-fill); box-shadow: 0 2px 10px oklch(0 0 0 / .5); }
+.boot-failure p.boot-failure-actions { display: flex; align-items: center; gap: 16px; margin: 0; font-size: var(--ui-text-m); }
+.boot-failure button { padding: 8px 16px; border: 0; border-radius: var(--ui-radius-m); background: var(--ui-accent); color: oklch(1 0 0); font: 600 var(--ui-text-m) var(--ui-font); cursor: pointer; }
+.boot-failure a { color: var(--ui-accent-deep); }
+.boot-failure.wa-dark a { color: var(--ui-accent-pale); }
+.boot-failure :is(a, button):focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
+
+.ui-size-grid { display: grid; grid-template-columns: auto 132px auto; grid-template-rows: auto 88px auto; gap: 8px; place-items: center; }
+.ui-size-top { grid-area: 1 / 2; }
+.ui-size-left { grid-area: 2 / 1; }
+.ui-size-board { grid-area: 2 / 2; align-self: stretch; justify-self: stretch; display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--ui-label-ink); border-radius: var(--ui-radius-s); background: oklch(0.9848 0.0054 95.10); font-size: 15px; font-weight: 700; color: oklch(0.3528 0.0191 90.41); }
+.ui-size-right { grid-area: 2 / 3; }
+.ui-size-bottom { grid-area: 3 / 2; }
+.ui-size-side { display: flex; gap: 4px; }
+.ui-size-left, .ui-size-right { flex-direction: column-reverse; }
+.ui-size-side wa-button[data-refused] { opacity: .45; }
+.ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
+.ui-dark .ui-size-board { border-color: oklch(0.7554 0.0208 263.3); background: oklch(0.268 0.0147 264.3); color: oklch(0.9301 0.0057 264.5); }
+.ui-dark .ui-size-note { color: oklch(0.7554 0.0208 263.3); }
+.ui-help-sheet { --width: 44rem; }
+.ui-help-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.ui-help-tips { flex: 1; display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }
+.ui-shortcuts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 13rem 1fr; gap: 6px 16px; }
+.ui-shortcut { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
+.ui-shortcut-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.ui-shortcut kbd { display: inline-block; min-width: 2.2em; padding: 1px 6px; border: 1px solid oklch(0.8798 0.0213 88.73); border-radius: var(--ui-radius-s); font: var(--ui-text-s) ui-monospace, monospace; }
+.ui-shortcut-text .ui-tag { margin-left: 4px; }
+.ui-dark .ui-shortcut kbd { border-color: oklch(0.3565 0.0232 266.10); }
+
+/* `!important` beats the sheet SweetAlert adds after this one, and the inline styles it sets on a popup's parts. */
+.swal2-container .swal2-popup { display: block !important; width: 420px; padding: 20px 22px 18px; text-align: left; font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
+.swal2-container .swal2-icon { display: none !important; }
+.swal2-container .swal2-title, .swal2-container .swal2-html-container { padding: 0; color: inherit; text-align: left; }
+.swal2-container .swal2-title { font-size: var(--ui-text-l); font-weight: 700; }
+.swal2-container .swal2-html-container { margin: 12px 0 0; font-size: var(--ui-text-m); line-height: 1.45; }
+.swal2-container .swal2-html-container * { text-align: left !important; }
+.swal2-container .swal2-html-container :is(h1, h2, h3) { margin: 6px 0 0; font-size: var(--ui-text-m); font-weight: 600; color: inherit; }
+.swal2-container .swal2-actions { justify-content: flex-end; width: 100%; margin: 18px 0 0; }
+.swal2-container .swal2-styled.swal2-confirm { margin: 0; padding: 8px 16px; font-size: var(--ui-text-m); font-family: var(--ui-font); background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); border-radius: var(--wa-border-radius-m); }
+/* SweetAlert rings a focused button in its purple; a wa-button rings only a keyboard focus, in the page's focus colour. */
+.swal2-container .swal2-styled:is(:focus, :focus-visible) { box-shadow: none; }
+.swal2-container .swal2-styled:focus-visible { outline: var(--wa-focus-ring); outline-offset: var(--wa-focus-ring-offset); }
+
+wa-dialog.ui-welcome { --width: 660px; }
+.ui-welcome-columns { --ui-pic-ground: oklch(0.955 0.01 90); --ui-pic-paper: oklch(1 0 0); --ui-pic-line: oklch(0.82 0.015 90); --ui-pic-ink: oklch(0.36 0.02 90); display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ui-welcome-columns svg { display: block; width: 100%; border-radius: var(--ui-radius-l); background: var(--ui-pic-ground); }
+.ui-welcome-columns h3 { margin: 12px 0 4px; font-size: var(--ui-text-m); font-weight: 600; }
+.ui-welcome p { margin: 0; color: oklch(0.45 0.015 90); font-size: var(--ui-text-s); }
+.ui-welcome .ui-welcome-more { margin-top: 18px; }
+.ui-dark .ui-welcome-columns { --ui-pic-ground: oklch(0.22 0.012 264); --ui-pic-paper: oklch(0.34 0.018 264); --ui-pic-line: oklch(0.46 0.02 264); --ui-pic-ink: oklch(0.92 0.008 264); }
+.ui-dark .ui-welcome p { color: oklch(0.8 0.012 264); }

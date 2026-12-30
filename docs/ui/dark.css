@@ -1,0 +1,64 @@
+/* The dark theme of the cards and their lists, and the corner bars' and dialogs' buttons. Loads in the order of the pages' links (solve.template.html). */
+.ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); }
+.ui-dark .ui-card-board { background: var(--ui-board-fill); }
+.ui-root.ui-dark { --ui-title-ink: oklch(0.96 0.006 264); --ui-timer-dim: oklch(0.7 0.015 264); --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
+.ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
+/* On the amber ground the usual inks fall below WCAG AA contrast, so the Solution layer draws these stronger. */
+.ui-solution-layer .ui-root:not(.ui-dark) .ui-head { color: var(--ui-note-ink); }
+.ui-solution-layer .ui-dark .ui-head, .ui-solution-layer .ui-dark .ui-preset-save::part(base) { color: var(--ui-head-ink); }
+.ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
+.ui-dark .ui-answer-check { color: oklch(0.74 0.015 264); }
+.ui-dark .ui-rules-line a { color: #8fb4ff; }
+.ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
+.ui-dark .ui-paused-hint { color: #a9b0bd; }
+.ui-dark .ui-headline { color: oklch(0.93 0.008 264); }
+.ui-dark .ui-mrow.is-more, .ui-dark .ui-mrow.is-more .ui-mg { color: oklch(0.8 0.012 264); }
+.ui-dark .ui-mg kbd, .wa-dark wa-tooltip kbd { border-color: oklch(0.46 0.02 264); background: oklch(0.32 0.016 264); color: oklch(0.9 0.008 264); }
+.ui-dark .ui-search { background: oklch(0.2345 0.0124 264.30); color: oklch(0.9241 0.0075 260.73); border-color: var(--ui-dark-edge); }
+.ui-dark :is(.ui-list, .ui-characters) { border-color: var(--ui-dark-edge); }
+.ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
+.ui-dark .ui-trow[aria-selected="true"] { background: var(--ui-accent-shade); }
+.ui-dark .ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
+.ui-dark .ui-levelbtn { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); }
+.ui-dark .ui-tl1 > .ui-trow { color: #e3e6eb; }
+.ui-dark .ui-characters-sets .ui-levelbtn[aria-pressed="true"] { background: var(--ui-accent-shade); }
+.ui-dark .ui-sub, .ui-dark .ui-none, .ui-dark .ui-levels, .ui-dark .ui-tchev, .ui-dark .ui-tcount, .ui-dark .ui-tmatch, .ui-dark .ui-tpenpa { color: #a9b0bd; }
+.ui-dark .ui-entry:hover, .ui-dark .ui-entry-btn:hover { background: #30343e; }
+.ui-dark .ui-entry-btn { color: #a9b0bd; }
+.ui-dark .ui-entry-star[aria-pressed="true"] { color: #e0b84a; }
+.ui-dark .ui-undo-btn { color: var(--ui-accent-pale); }
+.ui-dark .ui-undo-bar { background: oklch(0.3 0.02 264); }
+.ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-shade); }
+.ui-dark .ui-group-title, .ui-dark .ui-entry-note, .ui-dark .ui-coordinates-why { color: oklch(0.7557 0.0202 262.99); }
+.ui-dark :is(.ui-stylebtn, .ui-charbtn) { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
+.ui-dark .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); background: oklch(0.3615 0.0616 262.88); }
+/* White in both themes, as the board is: the engine draws its shapes in black. */
+.ui-dark .ui-stylebtn.ui-versionbtn { background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); }
+.ui-dark .ui-stylebtn.ui-versionbtn[aria-pressed="true"] { background: oklch(0.9633 0.0144 264.50); }
+.ui-dark .ui-erase-btn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
+.ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
+.ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
+.ui-dark .ui-edgebtn[aria-pressed="true"] { background: oklch(0.42 0.02 264); color: oklch(0.96 0.006 264); box-shadow: none; }
+.ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); --ui-chip-ground: oklch(0.2844 0.0158 264.28); }
+.ui-dark .ui-chip { background: var(--ui-chip-ground); border-color: oklch(0.3825 0.0236 265.69); }
+.ui-dark .ui-chip:hover { background: #2f343e; }
+/* Lightened: a dark pin colour, and the neutral grey more so, is under 3:1 against its dark tint. */
+.ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
+/* A white ring, so a style dot still shows on the dark label. */
+.ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
+.ui-dark .ui-slot { --ui-slot-ink: oklch(0.72 0.015 264); border-color: oklch(0.42 0.022 264); }
+.ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); }
+
+/* The dark board: a black canvas ground, as Penpa+'s dark theme draws it. */
+.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
+/* A filter, so no canvas pixel changes, and the board dims with its gutter and bands as one piece. */
+.ui-dark .ui-card-board .ui-body.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
+/* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
+.ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
+
+:root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
+.ui-corner wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
+.ui-corner wa-button::part(base):hover { background: var(--ui-bar-lift); }
+/* Web Awesome fills a dialog's neutral buttons light in the dark theme. */
+.wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
+.wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }

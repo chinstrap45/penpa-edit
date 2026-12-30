@@ -1,0 +1,133 @@
+/* What the side cards hold: the rules text, the tool's name, mouse help, tool lists and styles; and the tool cue. Loads in the order of the pages' links (solve.template.html). */
+.ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
+/* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
+.ui-rules-line { min-height: 1.4em; }
+.ui-rules-item { display: flex; }
+.ui-rules-marker { flex: none; white-space: pre; }
+.ui-rules-item-text { min-width: 0; }
+.ui-rules-line a { color: var(--ui-accent-deep); }
+.ui-answer-check { width: fit-content; margin-top: 8px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); line-height: round(1.35em, 1px); color: var(--ui-label-ink); }
+/* With no rules text the line is all the card has under its header. */
+.is-line-alone .ui-body { min-height: 0; padding-block: 4px; }
+.is-line-alone .ui-answer-check { margin-top: 0; }
+
+.ui-mode { font-size: .86em; opacity: .72; }
+
+.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); --ui-pin-ink: var(--ui-tool-ink, oklch(1 0 0)); --ui-pin-ring: var(--ui-tool-ring, var(--ui-pin-colour)); display: flex; align-items: center; box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); margin-left: auto; padding-right: 10px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
+    /* One line, so a long name never makes the header taller. */
+    min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: var(--ui-radius-m); }
+.ui-tool-name > .ui-chip-num { width: calc(24px * var(--ui-text-scale)); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
+.ui-tool-name > .ui-chip-num[hidden] + .ui-tool-mark { margin-left: 10px; }
+.ui-tool-mark { display: flex; flex: none; align-items: center; zoom: var(--ui-text-scale); }
+.ui-tool-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.ui-headline { font-size: calc(var(--ui-text-l) * var(--ui-text-scale)); font-weight: 700; line-height: 1.2; color: oklch(0.27 0.015 90); margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-held { margin-left: 8px; padding: 1px 6px; border-radius: var(--ui-radius-s); background: oklch(0.7649 0.1399 72.95); color: oklch(0.2858 0.0595 78.62); font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
+.ui-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .25); }
+.ui-mark { display: inline-block; margin-right: 5px; vertical-align: -.2em; line-height: 0; }
+.ui-mark svg { width: 1.1em; height: 1.1em; }
+.ui-mrows { display: grid; gap: 4px; }
+.ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
+.ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
+.ui-mg { font-weight: 700; }
+/* A space in the "+"'s place, which the gesture's text does not hold: a line may break there, as at any space. */
+.ui-mg .ui-key-join::after { content: ' '; font-size: var(--ui-text-s); }
+.ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
+.ui-mg kbd, wa-tooltip kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
+.ui-keypad { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px 12px; margin-top: 4px; font-family: monospace; }
+.ui-mrow .ui-dot { width: 10px; height: 10px; margin: 0 0 0 4px; vertical-align: -1px; }
+
+.ui-picker { position: relative; }
+.ui-search { box-sizing: border-box; width: 100%; font: inherit; padding: 4px 8px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: inherit; }
+.ui-search:focus { outline: 2px solid var(--ui-accent-ring); outline-offset: -1px; }
+.ui-list, .ui-characters { position: fixed; z-index: 4; box-sizing: border-box; max-height: 360px; overflow: auto; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-list-ground); padding: 4px; box-shadow: 0 8px 24px var(--ui-list-shadow); }
+.ui-root { --ui-list-ground: oklch(1 0 0); --ui-list-shadow: oklch(0.3 0.02 90 / .22); }
+.ui-root.ui-dark { --ui-list-ground: oklch(0.2844 0.0158 264.28); --ui-list-shadow: oklch(0 0 0 / .5); }
+/* Sticky at the list's foot, over the padding, taking no room and no clicks. */
+:is(.ui-card-pins, .ui-card-mode) :is(.ui-list, .ui-characters) { --ui-fade: 36px; scroll-padding-bottom: var(--ui-fade); }
+:is(.ui-card-pins, .ui-card-mode) :is(.ui-list, .ui-characters).has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
+/* A card's stacking context holds its floating list, so the card with an open list stacks above every card. */
+.ui-card:has(:is(.ui-list, .ui-characters):not([hidden])) { z-index: calc(var(--ui-float-z) - 1); }
+.ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); margin: 8px 4px 3px; }
+.ui-entry { padding: 4px 8px; border-radius: var(--ui-radius-m); cursor: pointer; }
+.ui-entry:hover { background: #f0ede4; }
+.ui-entry-note { margin-left: 4px; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
+.ui-entry[aria-selected="true"], .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-tint); outline: 2px solid var(--ui-accent-pale); outline-offset: -2px; }
+.ui-levels { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
+.ui-levels-buttons { display: flex; gap: 4px; }
+.ui-levelbtn { font: inherit; font-size: var(--ui-text-xs); padding: 2px 8px; border: 1px solid var(--ui-field-edge); border-radius: 999px; background: oklch(0.9605 0.0108 95.16); color: inherit; cursor: pointer; }
+.ui-levelbtn:hover { background: #ebe8dc; }
+.ui-levelbtn:focus-visible, .ui-trow:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -2px; }
+.ui-tgroup { margin-left: 14px; }
+.ui-trow { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--ui-radius-m); cursor: pointer; user-select: none; }
+.ui-trow:hover { background: #f0ede4; }
+.ui-trow[aria-selected="true"] { background: var(--ui-accent-tint); font-weight: 700; }
+.ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
+.ui-tl1 > .ui-trow { font-weight: 700; font-size: var(--ui-text-xs); letter-spacing: .04em; text-transform: uppercase; color: oklch(0.3482 0.0173 93.25); margin-top: 2px; }
+.ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
+.ui-trow[aria-expanded="true"] > .ui-tchev { transform: rotate(90deg); }
+.ui-tpenpa { color: var(--ui-muted-ink); font-size: var(--ui-text-xs); font-weight: 400; }
+.ui-tmatch { margin-left: auto; color: var(--ui-muted-ink); font-size: var(--ui-text-xs); font-weight: 400; }
+.ui-tmatch:not([hidden]) + .ui-tcount { margin-left: 0; }
+.ui-tcount { margin-left: auto; color: var(--ui-muted-ink); font-size: var(--ui-text-xs); }
+.ui-none { padding: 6px 8px; color: var(--ui-muted-ink); }
+.ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
+.ui-toolcolour { width: 44px; height: 28px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
+.ui-sub { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); }
+.ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
+.ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: var(--ui-radius-l); background: oklch(0.91 0.012 90); }
+/* The gap closes in a narrow column so that the card does not cut the last swatch's mouse mark, which reaches 8px past the swatch less its
+   1px border. The room is the group's width and its own 2px and the card's 12px of padding; six swatches take 168px. */
+.ui-styles.is-grid { column-gap: clamp(0px, (100% + 15px - 176px * var(--ui-text-scale)) / 5, 3px); display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
+.ui-stylebtn { width: calc(28px * var(--ui-text-scale)); height: calc(28px * var(--ui-text-scale)); padding: 3px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-stylebtn svg { display: block; width: 100%; height: 100%; }
+.ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); box-shadow: 0 0 0 2px var(--ui-accent-ring); background: oklch(0.9633 0.0144 264.50); }
+.ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); padding: 0 10px; font: inherit; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
+.ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
+.ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
+/* A mouse on the colour of each click. Its light outer edge shows it on a dark swatch and on the dark card, so it has one look in both themes. */
+.ui-stylebtn:has(.ui-mousemark) { position: relative; }
+.ui-stylebtn .ui-mousemark { position: absolute; z-index: 1; top: calc(-9px * var(--ui-text-scale)); right: calc(-8px * var(--ui-text-scale)); width: calc(15px * var(--ui-text-scale)); height: calc(18px * var(--ui-text-scale)); pointer-events: none; }
+.ui-mouse-edge { fill: none; stroke: oklch(1 0 0); stroke-width: 3.5; }
+.ui-mouse-body { fill: oklch(1 0 0); stroke: oklch(0.2 0 0); stroke-width: 1.3; }
+.ui-mousemark .is-filled { fill: oklch(0.2 0 0); }
+.ui-stylebtn.ui-versionbtn { display: flex; flex-direction: column; align-items: center; height: auto; width: calc(36px * var(--ui-text-scale)); padding: 2px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.1; }
+.ui-versionbtn img { display: block; width: 100%; aspect-ratio: 1; }
+.ui-erase { display: flex; gap: 4px; margin-top: 6px; }
+.ui-erase[hidden] { display: none; }
+.ui-erase-btn { min-width: 0; min-height: calc(24px * var(--ui-text-scale)); padding: 1px 6px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.15; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-erase-btn:hover:not(:disabled) { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-erase-btn:disabled { opacity: .45; cursor: default; }
+.ui-erase-btn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
+.ui-characters-row { margin-top: 8px; }
+.ui-characters { display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: hidden; max-height: min(360px, var(--ui-list-room, 360px)); }
+.ui-characters > * { flex: none; }
+/* The padding leaves room for a focus ring, which the scroll would cut. */
+.ui-characters > .ui-characters-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; }
+.ui-characters[hidden], .ui-characters [hidden] { display: none; }
+.ui-characters-form { display: flex; gap: 6px; }
+.ui-characters-form .ui-search { flex: 1; min-width: 0; }
+.ui-characters-sets { display: flex; flex-wrap: wrap; gap: 3px; }
+.ui-characters-sets .ui-levelbtn[aria-pressed="true"] { font-weight: 700; border-color: var(--ui-accent-ring); background: var(--ui-accent-tint); }
+.ui-charbtn { min-width: calc(28px * var(--ui-text-scale)); height: calc(28px * var(--ui-text-scale)); padding: 3px; font: inherit; font-size: calc(var(--ui-text-l) * var(--ui-text-scale)); line-height: 1; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-charbtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-charbtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
+/* A white shape shows only on a ground. */
+.ui-versionbtn img.is-faint { background: oklch(0.72 0.012 264); border-radius: var(--ui-radius-m); }
+
+.ui-card-board { outline: 2px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ui-root { --ui-colour-ease: 120ms; }
+    .ui-card-board { transition: outline-color var(--ui-colour-ease); }
+    .ui-tool-name { transition-property: background-color, border-color, box-shadow; transition-duration: var(--ui-colour-ease); }
+    .ui-tool-name > .ui-chip-num { transition: background-color var(--ui-colour-ease); }
+}
+
+/* The tool cue (#957): the Board card's label's box a size up, the pin's colour at 30% on the margin, gone inside a second. */
+.ui-cue { position: fixed; z-index: 20; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; gap: .3em; height: var(--ui-cue-height); padding: 0 calc(16px * var(--ui-cue-scale)); font-size: calc(18px * var(--ui-cue-scale)); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; color: var(--ui-cue-ink); border: 1px solid color-mix(in srgb, var(--ui-pin-colour) 72%, black); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-pin-colour) 72%, black); border-radius: var(--ui-radius-m); background: color-mix(in srgb, var(--ui-pin-colour) 30%, var(--ui-cue-ground)); }
+.ui-cue .ui-mode { font-size: .78em; font-weight: 400; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .ui-cue { animation: ui-cue-out .3s ease-in calc(var(--ui-cue-life) - .3s) forwards; }
+}
+@keyframes ui-cue-out { to { opacity: 0; } }

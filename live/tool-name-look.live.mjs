@@ -403,7 +403,7 @@ describe('the style mark beside the tool name', () => {
   before(async () => { opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Normal'])) })
   after(async () => { await opened?.context.close() })
 
-  // The em height desk.css gives the mark's drawing.
+  // The em height card-bodies.css gives the mark's drawing.
   const MARK_EM = 1.1
 
   const plainStyle = (page, mode, submode, name) => page.evaluate(([m, sm, n]) => engine.listTools().find((t) => t.mode === m && t.submode === sm)
