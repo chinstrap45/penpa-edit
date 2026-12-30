@@ -264,7 +264,7 @@
         const failure = document.querySelector('.boot-failure');
         // The sheets after desk.css take their colours from it: without it they would draw this message unreadably, so they
         // go too, which leaves the style above.
-        const desk = document.querySelector('link[href="./ui/desk.css"]');
+        const desk = document.querySelector('link[href$="/desk.css"]');
         if (desk && !getComputedStyle(failure).getPropertyValue('--ui-ink')) {
             for (let sheet = desk.nextElementSibling; sheet?.rel === 'stylesheet'; sheet = sheet.nextElementSibling) sheet.disabled = true;
         }
