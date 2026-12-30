@@ -30,7 +30,7 @@
     render () {
       // What to do about them stands last.
       const lines = [...this.texts].sort((a, b) => (a === KEEP_OPEN) - (b === KEEP_OPEN))
-      return repeat(lines, (text) => text, (text) => html`<span>${text} </span>`)
+      return repeat(lines, (text) => text, (text) => html`<span>${`${text} `}</span>`)
     }
   }
   customElements.define('ph-note', PhoneNote)
