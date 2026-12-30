@@ -461,6 +461,9 @@ const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle 
 // with nothing to redo is reported as an undo and changes neither.
 let restarts = 0
 let savedBoard
+let savesBegun = 0
+// Which save `savedBoard` is from. One that fills a block of the history ends after its head has landed, so a later save can end first.
+let savedBoardFrom = 0
 const boardNow = () => [restarts, ...HISTORY_LAYERS.flatMap((layer) => ['command_undo', 'command_redo']
   .flatMap((name) => [name, ...pu[layer][name].__a]))]
 const boardChanged = () => {
@@ -494,8 +497,12 @@ async function saveProgressNow () {
   if (solving) {
     // Taken as the write takes the stacks, so a change made while it lands is still one to save.
     const written = boardNow()
+    const save = ++savesBegun
     await SolveProgress.write(hash)
-    savedBoard = written
+    if (save > savedBoardFrom) {
+      savedBoardFrom = save
+      savedBoard = written
+    }
     await UnsolvedPuzzles.keep(hash)
   } else {
     await localforage.setItem(hash, savedSolveLink())
@@ -530,7 +537,7 @@ function saveProgressOnLeave () {
   })
 }
 
-// Set once the visitor has agreed to lose what is not saved, until the page is next left.
+// Set once the visitor has agreed to lose what is not saved, until the page next tries to go, whether or not they then stay.
 let losingAgreed = false
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js and saved_puzzles.js call
 const agreeToLoseUnsaved = () => { losingAgreed = true }

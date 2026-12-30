@@ -1029,7 +1029,6 @@ export async function reloadAndStay (page, change = () => {}, arg) {
   assert.equal(await page.evaluate(() => window.isSamePage), true)
 }
 
-// Reloads the page and checks that the browser asks nothing.
 export async function reloadUnasked (page) {
   const asked = answerLeaving(page, { leave: true })
   await page.reload()
@@ -1037,14 +1036,18 @@ export async function reloadUnasked (page) {
   assert.deepEqual(asked, [], 'the browser asks nothing')
 }
 
-// In a page: holds every write to localforage until `window.letWrites()`.
-export function holdWritesInPage () {
+// In a page: holds the writes to localforage's keys that start with `prefix`, every key by default, until `window.letWrites()`.
+// `window.held` is true once one waits.
+export function holdWritesInPage (prefix = '') {
   const setItem = localforage.setItem.bind(localforage)
   const { promise, resolve } = Promise.withResolvers()
   window.letWrites = resolve
-  localforage.setItem = async (...args) => {
-    await promise
-    return setItem(...args)
+  localforage.setItem = async (key, value) => {
+    if (key.startsWith(prefix)) {
+      window.held = true
+      await promise
+    }
+    return setItem(key, value)
   }
 }
 

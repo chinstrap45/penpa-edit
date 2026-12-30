@@ -2699,7 +2699,7 @@
       return saveProgressNow()
     },
 
-    // For a page whose own question the solver has just answered: the browser asks no second one as the page is left.
+    // For a page whose own question the solver has just answered, so that the browser does not ask about the same changes.
     agreeToLoseUnsaved () { agreeToLoseUnsaved() },
 
     // Removes this puzzle's saved progress and stops Penpa+ saving it again until the page reloads, as Penpa+'s "Clear this

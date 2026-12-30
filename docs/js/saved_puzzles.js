@@ -106,12 +106,11 @@ const SavedPuzzles = (function () {
     saveFailure = null
   }
 
-  // The saves waiting in the list's queue or being written.
-  let runningSaves = 0
+  let unfinishedSaves = 0
 
   // A failed write is reported and the next change tries again.
   function save () {
-    runningSaves++
+    unfinishedSaves++
     return list.queue(async () => {
       try {
         await saveNow()
@@ -119,13 +118,13 @@ const SavedPuzzles = (function () {
         saveFailure = err
         noticeFailure('save this puzzle', err)
       } finally {
-        runningSaves--
+        unfinishedSaves--
       }
     })
   }
 
   let queuedSave = null
-  askToLeaveWhile(() => queuedSave !== null || runningSaves > 0 || saveFailure !== null)
+  askToLeaveWhile(() => queuedSave !== null || unfinishedSaves > 0 || saveFailure !== null)
   PuzzleCalls.subscribe({
     after: (call) => {
       if (!SAVED_KINDS.some((kind) => call.kinds.has(kind)) || currentId === null) {

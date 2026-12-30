@@ -668,7 +668,7 @@ describe('the Progress settings', () => {
     assert.match(after.hash, /[#&]l=solvedup(&|$)/, 'on: the copy is a solving copy')
   })
 
-  it('ask before leaving the page: a reload asks only while it is on', async (t) => {
+  it('ask before leaving the page: with every change saved, a reload asks only while it is on', async (t) => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
     const asked = answerLeaving(page, { leave: true })

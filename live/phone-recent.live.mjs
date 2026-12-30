@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
@@ -166,7 +167,7 @@ describe('Recent puzzles in the menu', () => {
     await shadeAndKeep(page, 1, 2)
     await goTo(page, await made({ title: 'Last' }))
     const asked = answerLeaving(page, { leave: true })
-    await page.evaluate(() => { localforage.setItem = () => Promise.reject(new DOMException('stubbed', 'QuotaExceededError')) })
+    await page.evaluate(refuseWritesInPage)
     await page.evaluate(shadeInPage, 3)
     await openRecent(page)
     await rowOf(page, 'First').tap()

@@ -61,7 +61,9 @@ export function numbersByLayerInPage () {
   return { problem: numbers('pu_q'), solution: numbers('pu_a') }
 }
 
-// In a page: localforage, which holds the Setter page's lists and puzzles, refuses every write.
+// In a page: localforage, which holds the Setter page's lists and puzzles, refuses every write until `window.letWrites()`.
 export function refuseWritesInPage () {
+  const { setItem } = localforage
+  window.letWrites = () => { localforage.setItem = setItem }
   localforage.setItem = async () => { throw new DOMException('the storage is full', 'QuotaExceededError') }
 }
