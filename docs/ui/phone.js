@@ -67,10 +67,20 @@
 
   // The board gives the note its room, so the keys keep theirs.
   function fitNote () {
-    part('page').style.setProperty('--ph-note', `${part('note').offsetHeight}px`)
+    const height = ['note', 'error'].reduce((sum, name) => sum + (part(name)?.offsetHeight ?? 0), 0)
+    part('page').style.setProperty('--ph-note', `${height}px`)
     // The note takes room the strip of a Try may have.
     tryPlace?.render()
   }
+
+  // Under the page's note, which `tell` puts first, and given its room as that is.
+  window.errorNotice.mount((node) => {
+    node.classList.add('ph-error')
+    part('keys').prepend(node)
+    part('note')?.after(node)
+    // In the next frame: a size changed inside a ResizeObserver's own callback is reported as a page error.
+    new ResizeObserver(() => requestAnimationFrame(fitNote)).observe(node)
+  })
 
   const KEEP_OPEN = 'Keep the page open until you finish.'
   const told = new Set()

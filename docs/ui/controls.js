@@ -211,6 +211,7 @@
     // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
+    window.errorNotice.mount((node) => noticeStack(root).append(node))
     if (engine.isSetterPage) {
       fillSetterPage(desk, undo, redo)
       return
