@@ -51,7 +51,7 @@ window.penpaLink = (() => {
   const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
   function withMark (data) {
-    // A link with no parameters has no puzzle to mark: it goes to upstream's front page as it is.
+    // A link with no parameters has no puzzle to mark.
     if (parameterText(data) === '' || isMarked(data)) {
       return data
     }
@@ -63,7 +63,7 @@ window.penpaLink = (() => {
     return `${query}${hashData}&${MARK}`
   }
 
-  // The query that keeps the phone page's box for a link up where it would open the last puzzle.
+  // The query of the phone page's front page. Without it the page opens the last puzzle.
   const PHONE_HOME = '?home'
 
   const upstreamAddress = (data) => UPSTREAM_URL + withMark(data)
@@ -126,8 +126,7 @@ const isTouchFirst = () => matchMedia('(pointer: coarse)').matches
 // The phones the phone page is open to: a tablet's user agent has no `Mobile`. For iPhones, make it /Android.*Mobile|iPhone/ on Chris's word (#1143).
 const PHONE_PAGE_AGENT = /Android.*Mobile/
 
-// The phone page's address for `data`, or null where it is not the page for it. Data with no puzzle stays behind: the page would read any `#`
-// data as a broken link. The phone page makes no puzzles, so edit.html, which Pages serves as `edit` too, has no front page there.
+// Data with no puzzle stays behind: the phone page would read any `#` data as a broken link. The phone page makes no puzzles, so edit.html, which Pages serves as `edit` too, has no front page there.
 function phonePageAddress (data) {
   const { isMarked, isSolveLink, param, PHONE_HOME } = window.penpaLink
   if (!PHONE_PAGE_AGENT.test(navigator.userAgent) || isMarked(data)) {

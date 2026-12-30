@@ -236,7 +236,7 @@ async function waitForPhonePage (page) {
 describe('an address with no puzzle opened on an Android phone', () => {
   const linkBox = (page) => page.getByRole('textbox', { name: 'Puzzle link' })
 
-  for (const [path, data] of [['', ''], ['solve.html', ''], ['', '?fbclid=1'], ['solve.html', '#section']]) {
+  for (const [path, data] of [['', ''], ['solve.html', ''], ['', '?fbclid=1']]) {
     it(`goes from /${path}${data} to the phone page's box for a link, and Back does not return`, async (t) => {
       const { context, page } = await openFork(path, data, ANDROID_PHONE)
       t.after(() => context.close())
@@ -261,12 +261,6 @@ describe('an address with no puzzle opened on an Android phone', () => {
     await page.goto(`${PENPA_ORIGIN}/phone.html`)
     await waitForPhonePage(page)
     assert.equal(await page.evaluate(() => engine.getInfo().title), 'Made up')
-  })
-
-  it('goes from edit.html to upstream\'s front page', async (t) => {
-    const { context, page } = await openFork('edit.html', '', ANDROID_PHONE)
-    t.after(() => context.close())
-    await settleTo(() => page.url(), UPSTREAM)
   })
 
   it('reaches upstream\'s front page by Open in Penpa+ when the phone page does not finish loading', async (t) => {

@@ -169,7 +169,7 @@ export const PHONE_EDITS = [
 `
   },
   {
-    name: 'the phone page with no link opens the last puzzle, but for its front page',
+    name: 'the phone page with no link opens the last puzzle, but for the phone front page',
     find: `        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
 `,
     replace: `        // The query and \`#\` data of the puzzle opened last, put in the address for boot() to load.

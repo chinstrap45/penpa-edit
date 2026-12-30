@@ -195,7 +195,7 @@ describe('where a page sends a touch-first screen', () => {
     }
   })
 
-  it('is the phone page\'s front page on an Android phone for an address with no puzzle, whose data stays behind', () => {
+  it('is the phone front page on an Android phone for an address with no puzzle, whose data stays behind', () => {
     for (const data of NO_PUZZLE) {
       assert.equal(leavesFor(data, USER_AGENTS.androidPhone), 'phone.html?home', data)
     }
