@@ -24,7 +24,7 @@ export const RULES_MIN_HEIGHT_PX = 80
 export const MOUSE_MIN_HEIGHT_PX = 140
 // desk.js's least height of a card another script adds.
 export const ADDED_MIN_HEIGHT_PX = 80
-// The least a resize bar leaves of a card with a one-line title at text scale 1: desk.css's title bar and desk.js's CARD_BODY_MIN_PX.
+// The least a resize bar leaves of a card with a one-line title at text scale 1: cards.css's title bar and desk.js's CARD_BODY_MIN_PX.
 export const SET_MIN_HEIGHT_PX = 74
 export const RULES_SHARE = 0.55
 // desk.js's step of a bar per arrow key.
@@ -45,7 +45,7 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
-// desk.css's padding of the Board card's body round the grid.
+// board.css's padding of the Board card's body round the grid.
 export const CARD_PADDING_PX = 8
 // desk.js's widest a measure or a scaled hand-set width makes a side column, the right one's wanted width aside.
 export const SIDE_COLUMN_MAX_PX = 640

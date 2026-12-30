@@ -359,7 +359,7 @@ describe('the cost of a change to one card', () => {
   // Between the 6 measured and the 561 of a page where such a rule spreads the change.
   const MOST_RESTYLED = 200
 
-  // A `:has()` on `body` or `html` can make every added node restyle the whole desk (desk.css, the loading screen's rules).
+  // A `:has()` on `body` or `html` can make every added node restyle the whole desk (boot.css, the loading screen's rules).
   it('restyles a few elements, not the whole desk', inFirefox('style-passes'), async (t) => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
     t.after(() => context.close())

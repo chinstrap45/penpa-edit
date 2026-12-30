@@ -577,7 +577,7 @@ function controlLookInPage (node) {
   return { fill: parse(style.backgroundColor), edge: parse(style.borderTopColor)[3], ink: parse(style.color) }
 }
 
-// desk.css's --ui-head-faint.
+// cards.css's --ui-head-faint.
 const FAINT_INK = { light: 'oklch(0.6 0.02 90)', dark: 'oklch(0.6 0.015 264)' }
 // desk.css's --ui-bar-lift.
 const BAR_LIFT = 'oklch(1 0 0 / .1)'

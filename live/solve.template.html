@@ -34,7 +34,7 @@
         var ver = "3.2.5"; // Also defined in class_p.js
     </script>
     <style>
-        /* The failure message where desk.css did not load either; `:where` lets desk.css win. */
+        /* The failure message where the style sheets did not load either; `:where` lets them win. */
         :where(.boot-failure) { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: oklch(1 0 0); color: oklch(0.25 0 0); font-family: system-ui, sans-serif; }
         :where(.boot-dark) :where(.boot-failure) { background: oklch(0.2 0 0); color: oklch(0.93 0 0); }
         :where(.boot-dark) :where(.boot-failure a) { color: oklch(0.8 0.09 255); }
@@ -45,6 +45,14 @@
     </style>
     <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
     <link rel="stylesheet" href="./ui/desk.css">
+    <link rel="stylesheet" href="./ui/cards.css">
+    <link rel="stylesheet" href="./ui/board.css">
+    <link rel="stylesheet" href="./ui/card-bodies.css">
+    <link rel="stylesheet" href="./ui/solving.css">
+    <link rel="stylesheet" href="./ui/dark.css">
+    <link rel="stylesheet" href="./ui/dialogs.css">
+    <link rel="stylesheet" href="./ui/boot.css">
+    <link rel="stylesheet" href="./ui/menu-dialogs.css">
     <script>
 {{js/solve_forward.js}}
     </script>
@@ -255,7 +263,7 @@
     (() => {
         const failure = document.querySelector('.boot-failure');
         failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
-        // desk.css's dark colours and Web Awesome's hang on this class.
+        // Our sheets' dark colours and Web Awesome's hang on this class.
         const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');
         paintFailure();
         solvePage.systemDark.addEventListener('change', paintFailure);

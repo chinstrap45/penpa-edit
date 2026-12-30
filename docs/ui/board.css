@@ -1,0 +1,51 @@
+/* The Board card's body: the grid, its coordinates and its gutter. Loads in the order of the pages' links (solve.template.html). */
+.ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
+.ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
+/* `margin: auto` centres a board that fits and lets an outgrown one scroll from the top left. */
+/* A transparent 1px border, the room the fit allows round the grid; the ground is clipped inside it, or it would draw a line. */
+.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border: 1px solid transparent; background-clip: padding-box; }
+.ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
+.ui-card-board canvas { background: #fff; }
+/* `--ui-margin-taken` is how much of Penpa+'s own margin the gutter lies over. The gutter is never narrower than that margin, so the board's
+   box holds the whole margin, and what the solver draws on the frame. */
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(var(--ui-coord-gutter), var(--ui-corner-name-room, 0px), var(--ui-margin-taken)); --ui-gutter-room: calc(var(--ui-coordinates-gutter) - var(--ui-margin-taken)); padding: var(--ui-gutter-room) 0 0 var(--ui-gutter-room); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
+.ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-gutter-room); }
+.ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
+.ui-mark-outlines { position: absolute; inset: 0; pointer-events: none; }
+/* The canvas stays white in both themes, so one colour serves. */
+.ui-mark-outline { position: absolute; box-sizing: border-box; border: 2px solid oklch(0.6 0.25 350); border-radius: 4px; box-shadow: 0 0 0 1px oklch(1 0 0); }
+.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: var(--ui-coord-size); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
+.ui-grid-coordinate[data-axis="column"] { transform: translate(-50%, calc(-50% + var(--ui-stick-y, 0px))); }
+.ui-grid-coordinate[data-axis="row"] { transform: translate(calc(-50% + var(--ui-stick-x, 0px)), -50%); }
+.ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
+.ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
+.ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
+/* Labels moved in onto the canvas, which stays white in dark, take the light theme's inks. */
+.ui-dark .ui-grid-on-canvas { --ui-gutter-ground: var(--ui-coord-band, oklch(1 0 0)); }
+.ui-dark .ui-grid-on-canvas :is(.ui-grid-coordinate, .ui-grid-corner-name) { color: var(--ui-coord-ink-light); }
+.ui-gutter-divider, .ui-dark .ui-grid-on-canvas .ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .22); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .22); }
+.ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
+.ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
+.ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
+.ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
+.ui-grid-coordinate-cornered { visibility: hidden; }
+/* The two lines are centred as one block, and the second keeps its height when empty, so the first stays put. */
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-grid-corner-unit { font-size: .7em; height: 1em; }
+.ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
+/* Over the labels, and clear of the ground a board's canvas has. */
+.ui-frame-marks { position: absolute; inset: 0; z-index: 1; }
+.ui-card-board .ui-grid-coordinates .ui-frame-marks canvas { position: absolute; background: transparent; }
+.ui-margin-cover { position: absolute; inset: 0; border-style: solid; border-color: var(--ui-gutter-ground); }
+.ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
+.ui-board-held .ui-gutter-band { pointer-events: none; }
+.ui-gutter-band[data-edge="top"], .ui-gutter-band[data-edge="bottom"] { left: var(--ui-stick-x); right: calc(0px - var(--ui-stick-end-x)); height: var(--ui-coordinates-gutter); }
+.ui-gutter-band[data-edge="left"], .ui-gutter-band[data-edge="right"] { top: var(--ui-stick-y); bottom: calc(0px - var(--ui-stick-end-y)); width: var(--ui-coordinates-gutter); }
+.ui-gutter-band[data-edge="top"] { top: var(--ui-stick-y); }
+.ui-gutter-band[data-edge="left"] { left: var(--ui-stick-x); }
+.ui-gutter-band[data-edge="bottom"] { bottom: calc(0px - var(--ui-stick-end-y)); }
+.ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
+/* The label sits on a half-pixel translate, so board-coordinates.js gives the band its own translate and size to land its edges on whole pixels. */
+.ui-grid-coordinate-selected::before, .ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
+.ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }

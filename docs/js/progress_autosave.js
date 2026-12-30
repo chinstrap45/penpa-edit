@@ -254,7 +254,7 @@ const SolveProgress = {
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge_clock.js reads
 const solvedMarkKey = (puzzleId) => `chinstrap-solved-v1-${puzzleId}`
 
-// Twice the 48px box desk.css shows it in, at up to 2 device px each, so it stays sharp. Penpa+ fills its canvas white in both
+// Twice the 48px box menu-dialogs.css shows it in, at up to 2 device px each, so it stays sharp. Penpa+ fills its canvas white in both
 // themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
 const BOARD_THUMB_PX = 96
 function boardThumbnail () {
