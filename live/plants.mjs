@@ -27,18 +27,18 @@ export const PLANTS = [
   },
   {
     id: 'line-drag-draws-nothing',
-    bug: 'a drag in Line draws no segment',
+    bug: 'Line ignores the mouse, so a drag draws nothing',
     file: 'class_p_mouse.js',
     handler: 'mouse_line',
-    find: 'this.re_linemove(num)',
+    find: 'this.dragLine(\'line\', num)',
     replace: ''
   },
   {
     id: 'line-free-release-draws-nothing',
-    bug: 'releasing a Line Free drag draws no line',
+    bug: 'Line Free ignores the mouse, so a drag draws nothing',
     file: 'class_p_mouse.js',
     handler: 'mouse_linefree',
-    find: 'this.re_lineup_free(num)',
+    find: 'this.dragLineFree(\'line\', num)',
     replace: ''
   },
   {
@@ -51,18 +51,18 @@ export const PLANTS = [
   },
   {
     id: 'edge-drag-draws-nothing',
-    bug: 'a drag in Edge draws no segment',
+    bug: 'Edge ignores the mouse, so a drag draws nothing',
     file: 'class_p_mouse.js',
     handler: 'mouse_lineE',
-    find: 'this.re_linemoveE(num)',
+    find: 'this.dragLine(\'lineE\', num)',
     replace: ''
   },
   {
     id: 'edge-free-release-draws-nothing',
-    bug: 'releasing an Edge Free drag draws no line',
+    bug: 'Edge Free ignores the mouse, so a drag draws nothing',
     file: 'class_p_mouse.js',
     handler: 'mouse_lineEfree',
-    find: 'this.re_lineEup_free(num)',
+    find: 'this.dragLineFree(\'lineE\', num)',
     replace: ''
   },
   {

@@ -57,16 +57,6 @@ const UserSettings = {
     return this._mousemiddle_button
   },
 
-  // Toggle language
-  _language: 'EN',
-  set app_language (newValue) {
-    this._language = newValue
-    this.attemptSave('app_language')
-  },
-  get app_language () {
-    return this._language
-  },
-
   // Conflict detection
   _conflict_detection: 1,
   set conflict_detection (newValue) {
@@ -318,19 +308,9 @@ const UserSettings = {
     return this._show_solution
   },
 
-  _shorten_links: false,
-  set shorten_links (newValue) {
-    this._shorten_links = parseBooleanish(newValue)
-    this.attemptSave('shorten_links')
-  },
-  get shorten_links () {
-    return this._shorten_links
-  },
-
   can_save: [
     'auto_save_history',
     'check_pencil_marks',
-    'app_language',
     'conflict_detection',
     'custom_colors_on',
     'ignore_line_style',
@@ -339,7 +319,6 @@ const UserSettings = {
     'outline_text',
     'reload_button',
     'secondcolor',
-    'shorten_links',
     'starbattle_dots',
     'sudoku_centre_size',
     'sudoku_normal_size'
@@ -423,7 +402,6 @@ const ENGINE_SETTINGS = Object.freeze({
   _ignore_line_style: 'ignore_line_style',
   _secondcolor: 'secondcolor',
   _shortcuts_enabled: 'shortcuts_enabled',
-  _shorten_links: 'shorten_links',
   _starbattle_dots: 'starbattle_dots',
   _sudoku_centre_size: 'sudoku_centre_size'
 })

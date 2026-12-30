@@ -444,8 +444,8 @@
     getTabChoices () {
       boardCanvas()
       requireSetterPage('getTabChoices')
-      return PenpaText.modes.EN.map((name, i) => ({
-        name, label: PenpaText.modes[UserSettings.app_language][i], chosen: pu.tab_set.includes(name)
+      return PenpaText.modes.EN.map((name) => ({
+        name, label: name, chosen: pu.tab_set.includes(name)
       }))
     },
 
@@ -504,19 +504,11 @@
       }
       // While still in Sudoku, the only mode whose key-up Penpa+ resets its hold counters in.
       endHolds()
-      // A polygon stays open between clicks, so `drawing` outlives the click that set it and the new tool would read it.
-      // Ending it is what Penpa+'s closing click does: the vertex that follows the pointer goes, then `drawing`.
       const now = pu.mode[pu.mode.qa]
       const isOtherTool = now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode
       if (isOtherTool) {
         pu.stop_picking()
-      }
-      if (pu.drawing && isOtherTool) {
-        if (now.edit_mode === 'special' && now.special[0] === 'polygon') {
-          pu[pu.mode.qa].polygon.slice(-1)[0]?.pop()
-        }
-        pu.drawing = false
-        pu.last = -1
+        pu.end_gesture()
       }
       // Every call below skips its redraw, so a switch draws the board once, at the end.
       const switched = pu.mode[pu.mode.qa].edit_mode !== mode

@@ -16,7 +16,7 @@ const script = (file) => compiled.get(file) ?? compiled.set(file, new vm.Script(
 function setUpHost () {
   const draw = () => new Proxy({ measureText: () => ({ width: 0 }) }, { get: (ctx, name) => ctx[name] ?? (() => {}) })
   const canvas = () => ({ width: 0, height: 0, style: {}, getContext: draw })
-  globalThis.UserSettings = { gridtype: 'square', displaysize: 38, conflict_detection: 1, custom_colors_on: false, draw_edges: false, shorten_links: false, show_conflicts: false, starbattle_dots: 2, secondcolor: 2, color_theme: 1, shortcuts_enabled: true, sudoku_centre_size: 1, ignore_line_style: false, loadFromCookies: () => {} }
+  globalThis.UserSettings = { gridtype: 'square', displaysize: 38, conflict_detection: 1, custom_colors_on: false, draw_edges: false, show_conflicts: false, starbattle_dots: 2, secondcolor: 2, color_theme: 1, shortcuts_enabled: true, sudoku_centre_size: 1, ignore_line_style: false, loadFromCookies: () => {} }
   Puzzle.host = {
     handSettings: (puzzle) => Object.assign(puzzle, UserSettings),
     connect (puzzle) {

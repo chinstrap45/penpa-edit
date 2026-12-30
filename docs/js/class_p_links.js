@@ -194,11 +194,16 @@ addToPuzzle(class {
   }
 
   maketext_baseurl () {
-    // Replace base URL with canonical github url if shortening, so links are still valid externally
-    if (this.shorten_links &&
-            (location.href.startsWith('http://localhost') || location.href.startsWith('file://'))) {
+    // Replace a local page's address with the canonical github url, so links are still valid externally
+    if (location.href.startsWith('http://localhost') || location.href.startsWith('file://')) {
       return 'https://chinstrap45.github.io/penpa-edit/'
-    } else if (location.hash) {
+    }
+    return this.own_baseurl()
+  }
+
+  // caneff: this page's own address, without the link's data: what its address bar can take
+  own_baseurl () {
+    if (location.hash) {
       // This is to account for old links and new links together
       return location.href.split('#')[0]
     } else {

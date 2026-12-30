@@ -116,7 +116,7 @@ function dragAcross (change) {
 }
 
 describe('a change in the middle of a drag', () => {
-  for (const [change, what, left] of [['none', 'none leaves one step', [0]], ['submode', 'a submode switched ends the step', [2, 0]], ['resize', 'a grid resized ends the step', [2, 0]]]) {
+  for (const [change, what, left] of [['none', 'none leaves one step', [0]], ['submode', 'a submode switched ends the step', [2, 0]], ['resize', 'a grid resized ends the drag', [0]]]) {
     it(what, () => {
       assert.deepEqual(inEngine(loadEngine(), dragAcross, change), left)
     })

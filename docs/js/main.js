@@ -35,10 +35,6 @@ onload = async function() {
     // caneff: engine_bridge.js defines `aroundBoot`, the solve UI's work round boot(); the engine runs without it
     (window.aroundBoot ?? ((run) => run()))(boot).catch(bootFailed);
 
-    document.addEventListener("beforeunload", function(eve) {
-        eve.returnValue = "Move page.";
-    }, {passive: false});
-
     //canvas
     canvas.addEventListener("touchend", onUp, {passive: false});
     canvas.addEventListener("mouseup", onUp, {passive: false});

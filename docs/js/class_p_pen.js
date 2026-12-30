@@ -33,7 +33,7 @@ addToPuzzle(class {
   // button's: where it was pressed, where it was last seen, the place pressed, and whether it has gone far enough to be a drag.
   mouse_pen (x, y, num) {
     const [cells, corners] = this.types
-    const undo = this[this.mode.qa].command_undo.__a
+    const undo = this.layer.command_undo.__a
     const recorded = undo.length
     if (this.mouse_mode === 'down_left') {
       this.pen_sweep = null
@@ -73,9 +73,7 @@ addToPuzzle(class {
         this.pen_set(this.pen_sweep.place)
       }
       this.pen_sweep = null
-      this.drawing_mode = -1
-      this.first = -1
-      this.last = -1
+      this.reset_drag()
       this.type = this.type_set()
     }
     // A hover, and a move that changes nothing, leave the board drawn as it is.
@@ -144,7 +142,7 @@ addToPuzzle(class {
   pen_is_taken (place) {
     const given = this.mode.qa === 'pu_a' && (this.pu_q.symbol[place] || this.pu_q.line[place] === HELPER_CROSS)
     const own = (feature) => this.pen_marks(place).some((mark) => mark.feature === feature && this.holds_finger_mark(place, mark))
-    const foreign = ['symbol', 'line'].some((feature) => this[this.mode.qa][feature][place] && !own(feature))
+    const foreign = ['symbol', 'line'].some((feature) => this.layer[feature][place] && !own(feature))
     return Boolean(given || foreign)
   }
 
@@ -185,7 +183,7 @@ addToPuzzle(class {
     if (feature === 'lineE' && !this.pen_is_grid_line(key)) return // a slant across a cell, or a way out of the frame
     if (this.mode.qa === 'pu_a' && this.pu_q[feature][key]) return // a given
     const style = this.mode[this.mode.qa].combi[1]
-    const held = this[this.mode.qa][feature][key]
+    const held = this.layer[feature][key]
     const arrows = this.pen_draws_arrows()
     const edge = this.pen_edge(key)
     const own_kind = arrows ? 'arrows' : this.pen_style_kind(style)
@@ -229,7 +227,7 @@ addToPuzzle(class {
 
   // A segment with an arrowhead on its edge is Draw arrows', either way round and in any style.
   pen_line_kind (feature, key) {
-    return this.pen_has_arrowhead(this.pen_edge(key)) ? 'arrows' : this.pen_style_kind(this[this.mode.qa][feature][key])
+    return this.pen_has_arrowhead(this.pen_edge(key)) ? 'arrows' : this.pen_style_kind(this.layer[feature][key])
   }
 
   pen_sweep_to (x, y) {
@@ -256,7 +254,7 @@ addToPuzzle(class {
 
   // The whole connected line or edge line, of one kind and colour, nearest to x, y and within reach of it. Givens are on their own layer.
   pen_erase_line (x, y, features = this.pen_draws_arrows() ? ['line'] : ['line', 'lineE']) {
-    const segments = features.flatMap((feature) => Object.entries(this[this.mode.qa][feature])
+    const segments = features.flatMap((feature) => Object.entries(this.layer[feature])
       .filter(([key, style]) => key.includes(',') && style !== HELPER_CROSS)
       .map(([key, style]) => ({ feature, key, style })))
     const distance = ({ key }) => {

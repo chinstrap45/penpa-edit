@@ -24,18 +24,6 @@ describe('number mode, circle submode (PR 216)', () => {
 })
 
 describe('long links and Load URL (PR 229)', () => {
-  it('reads back what the shorten-links setter was given', async () => {
-    const { context, page } = await openPenpa(browser())
-    const read = await page.evaluate(() => {
-      UserSettings.shorten_links = true
-      const on = UserSettings.shorten_links
-      UserSettings.shorten_links = false
-      return [on, UserSettings.shorten_links]
-    })
-    assert.deepEqual(read, [true, false])
-    await context.close()
-  })
-
   // Returns a reader of the clue count the link arrives with.
   const loadedClues = async (page, makeUrl) => {
     await page.evaluate(() => {

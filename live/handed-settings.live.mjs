@@ -2,7 +2,7 @@
 // the background image's canvas (#1002): each read takes a changed setting on the open board. Node cannot see it: the engine runs only in a page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, serveDocs, useBrowser, withPage } from './page.mjs'
+import { useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -116,14 +116,14 @@ const reLine = (drawingMode, before) => customColours(`(() => {
   return pu.pu_q_col.line[e] ?? null
 })()`)
 
-// `re_lineX` or `re_lineEX`, over an edge holding `before`.
-const cross = (method, array, before) => customColours(`(() => {
+// `crossLine`, over an edge holding `before`.
+const cross = (array, before) => customColours(`(() => {
   T.board('line')
   T.pick()
   const e = T.middle()
   pu.pu_q.${array}[e] = ${before}
   pu.pu_q_col.${array}[e] = '#000000'
-  pu.${method}(e)
+  pu.crossLine('${array}', e)
   return pu.pu_q_col.${array}[e] ?? null
 })()`)
 
@@ -199,12 +199,6 @@ const ROWS = {
     values: [38, 50],
     run: '(() => { T.board(); pu.canvasxy_update(); return pu.canvasx })()'
   },
-  'a shortened link from a local page names the fork': {
-    setting: 'shorten_links',
-    values: [false, true],
-    base: 'http://localhost',
-    run: '(() => { T.board(); return pu.maketext_baseurl() })()'
-  },
   'the pause cover takes the theme': {
     setting: 'color_theme',
     values: [1, 2],
@@ -278,10 +272,10 @@ const ROWS = {
   'a stretch over erased Lines erases their colour': reLine(0, 3),
   'a single stroke stores the Line\'s colour': reLine(100, 'undefined'),
   'a stretch stores the Line\'s colour': reLine(3, 'undefined'),
-  'removing a Line cross removes its colour': cross('re_lineX', 'line', 98),
-  'a Line cross takes its colour': cross('re_lineX', 'line', 'undefined'),
-  'removing an Edge cross removes its colour': cross('re_lineEX', 'lineE', 98),
-  'an Edge cross takes its colour': cross('re_lineEX', 'lineE', 'undefined'),
+  'removing a Line cross removes its colour': cross('line', 98),
+  'a Line cross takes its colour': cross('line', 'undefined'),
+  'removing an Edge cross removes its colour': cross('lineE', 98),
+  'an Edge cross takes its colour': cross('lineE', 'undefined'),
   'a Special stroke keeps its colour': customColours('(() => { const c = T.board(); T.pick(); pu.pu_q.thermo = [[c]]; pu.last = c; pu.re_special(c + 1, "thermo"); return pu.pu_q_col.thermo?.[0] ?? null })()'),
   'a Special stroke released where it began drops its colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return pu.pu_q_col.thermo.length })()'),
   'a Special click on a start clears that one\'s colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c, c + 1], [c]]; pu.pu_q_col.thermo = [T.CC, T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return JSON.stringify(pu.pu_q_col.thermo[0]) })()'),
@@ -356,7 +350,7 @@ const HOST_ROWS = {
   })()`,
   'a setting changed on the open board is on the puzzle at once': `(() => {
     T.board()
-    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, secondcolor: 5, shortcuts_enabled: false, shorten_links: true, starbattle_dots: 3, sudoku_centre_size: 3 }
+    const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, secondcolor: 5, shortcuts_enabled: false, starbattle_dots: 3, sudoku_centre_size: 3 }
     const fieldOf = (name) => name === 'conflict_detection' ? 'show_conflicts' : name
     const behind = []
     const check = () => Object.keys(changes).forEach((name) => { if (pu[fieldOf(name)] !== UserSettings[fieldOf(name)]) behind.push(name) })
@@ -380,25 +374,17 @@ const HOST_ROWS = {
   })`
 }
 
-// What `act` does on a page holding `T`, served from `base` when one is given.
-async function onPage (base, act) {
-  const run = async (page) => {
+// What `act` does on a page holding `T`.
+async function onPage (act) {
+  return withPage(browser(), '', async (page) => {
     await page.evaluate(installInPage)
     return act(page)
-  }
-  if (!base) return withPage(browser(), '', run, { served: true })
-  const setup = (context) => serveDocs(context, base)
-  const { context, page } = await openPenpa(browser(), '', { url: `${base}/engine-test.html`, setup })
-  try {
-    return await run(page)
-  } finally {
-    await context.close()
-  }
+  }, { served: true })
 }
 
 async function answers (name) {
   const row = ROWS[name]
-  return onPage(row.base, async (page) => {
+  return onPage(async (page) => {
     const seen = []
     for (const value of row.values) {
       seen.push(await page.evaluate(([setting, value, onNewPuzzle, run]) => {
@@ -413,7 +399,7 @@ async function answers (name) {
   })
 }
 
-const assertHosted = (name) => onPage(undefined, async (page) => {
+const assertHosted = (name) => onPage(async (page) => {
   assert.equal(await page.evaluate((run) => new Function(`return ${run}`)(), HOST_ROWS[name]), true, name) // eslint-disable-line no-new-func
 })
 

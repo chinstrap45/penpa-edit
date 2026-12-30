@@ -314,6 +314,7 @@ class Puzzle {
   }
 
   reset_board () {
+    this.end_gesture()
     this.reset_puzzle(this.mode.qa)
     this.reset_puzzle(this.mode.qa + '_col')
   }
@@ -366,7 +367,7 @@ class Puzzle {
 
     if (mode === 'number') {
       // Update cursolS after mode switch, because it is not set in all modes.
-      pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0)
+      pu.cursolS = pu.smallMarkSlots(pu.cursol)[0]
     }
 
     if (!skipredraw) { this.redraw() }
@@ -445,6 +446,8 @@ class Puzzle {
   }
 
   subcombimode (mode, skipredraw = false) {
+    // caneff: a press the last tool never saw released must not go on in this one
+    this.end_gesture()
     // caneff: each pen keeps a style of its own, so picking one leaves the other Composite tools' style as it was (#1277)
     const combi = this.mode[this.mode.qa].combi
     if (PEN_STYLES[combi[0]] || PEN_STYLES[mode]) {
@@ -454,11 +457,6 @@ class Puzzle {
       combi[1] = kept[PEN_STYLES[mode] ? mode : 'others'] ?? PEN_STYLES[mode]?.[0] ?? ''
     }
     combi[0] = mode
-    // caneff: a press the last tool never saw released must not go on in this one
-    this.pen_sweep = null
-    if (PEN_STYLES[mode]) {
-      this.drawing_mode = -1
-    }
 
     // Set default style for line/edge for older puzzle data
     const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents', 'edgex', 'edgexoi'].includes(mode)
@@ -476,15 +474,93 @@ class Puzzle {
   }
 
   mode_qa (mode) {
-    // caneff: a polygon stays open between clicks, and the other layer must not go on with it (#1298)
-    const { edit_mode, special } = this.mode[this.mode.qa]
-    if (mode !== this.mode.qa && this.drawing && edit_mode === 'special' && special[0] === 'polygon') {
-      if (this.trailing_polygon) this[this.mode.qa].polygon.at(-1)?.pop()
-      this.drawing = false
+    // caneff: what is in hand on one layer must not go on on the other (#1298, #1310)
+    if (mode !== this.mode.qa) {
+      this.end_gesture()
     }
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw
     this.redraw() // cursol
+  }
+
+  // The layer being drawn on: the question's or the answer's.
+  get layer () {
+    return this[this.mode.qa]
+  }
+
+  // The Sub-mode and Style of the Mode in use.
+  get submode () {
+    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
+  }
+
+  get submode_style () {
+    return this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
+  }
+
+  // One mark, as an edit of its own unless `group` names an undo step for it to join.
+  putMark (feature, num, value, group = 0) {
+    this.editEntry(feature, num, group, () => { this.layer[feature][num] = value })
+  }
+
+  clearMark (feature, num, group = 0) {
+    this.editEntry(feature, num, group, () => { delete this.layer[feature][num] })
+  }
+
+  start_drag (num) {
+    this.drawing_mode = 100
+    this.first = num
+    this.last = num
+  }
+
+  reset_drag () {
+    this.drawing_mode = -1
+    this.first = -1
+    this.last = -1
+  }
+
+  // caneff: ends a drag or a half-drawn mark that something else is about to interrupt (#1310). What it has already put on the
+  // board stays, with its undo step; what waited for the release is dropped. Draws nothing.
+  end_gesture ({ for_history: forHistory = false } = {}) {
+    if (this.drawing) {
+      const { edit_mode } = this.mode[this.mode.qa]
+      const kind = this.mode[this.mode.qa][edit_mode]?.[0]
+      if (edit_mode === 'special' && kind === 'polygon') {
+        // The vertex that trails a mouse is no corner; a finger's polygon has none.
+        const open = this.layer.polygon.at(-1)
+        if (open && open === this.trailing_polygon) {
+          open.pop()
+          // One corner alone draws nothing, so it goes with its undo step; an Undo or Redo takes that step itself.
+          if (!forHistory) this.drop_special_start(kind)
+        }
+      } else if (edit_mode === 'special' && this.special_edit) {
+        this.re_specialend(kind)
+      } else if (edit_mode === 'special') {
+        this.drop_special_start(kind)
+      } else if (edit_mode === 'move' && Object.values(this.start_point).some((from) => from !== this.last)) {
+        this.editEntry('move', [this.start_point, this.last], 0, () => {})
+      }
+    }
+    // What a release would have turned into marks: the cells of a killer cage, or of a rectangle of Surface.
+    if (this.rect_surface_draw || (this.drawing && this.cageselection.length)) {
+      this.selection = []
+    }
+    Object.assign(this, {
+      drawing: false,
+      drawing_mode: -1,
+      first: -1,
+      last: -1,
+      start_point: {},
+      freelinecircle_g: [-1, -1],
+      pen_sweep: null,
+      cageselection: [],
+      special_edit: null,
+      rect_select_base: null,
+      rect_surface_draw: false,
+      rect_surface_secondary: false,
+      linedrawing: false,
+      loop_counter: false,
+      type: this.type_set() // a pen's edge drag narrows it to the corners until its release (#1335)
+    })
   }
 
   // caneff: `part` is the line style (grid), the points (lat) or the frame (out); `value` is Penpa+'s number for the choice

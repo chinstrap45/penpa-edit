@@ -553,50 +553,9 @@ addToPuzzle(class {
             console.log('Cage corners that should not be connected are connected')
             continue
           }
-          const vertex = this.point[i1].surround[0]
-          // The corners are next to a pair of edges within their cell. If two corners are connected and are in different cells, the line should pass
-          // through one of these edge (same for both corners). Find the other edge of the pair (different for both corners), find the other vertex
-          // that is incident to that edge and find the corner that corresponds to that other vertex and face combination
-          let k1 = 0
-          let k2 = 0
-          for (let j = 0; j < this.point[vertex].edge_to_vertex.length; j++) {
-            if (this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i1].neighbor[0]) &&
-                            !this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i2].neighbor[0])) {
-              k1 = this.point[this.point[vertex].edge_to_vertex[j]].edge_to_vertex.filter(v => v != vertex)[0]
-            }
-            if (this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i2].neighbor[0]) &&
-                            !this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i1].neighbor[0])) {
-              k2 = this.point[this.point[vertex].edge_to_vertex[j]].edge_to_vertex.filter(v => v != vertex)[0]
-            }
-          }
-          const j1 = this.corner_table[this.point[i1].neighbor[0]][k1]
-          const j2 = this.corner_table[this.point[i2].neighbor[0]][k2]
-          // i1-j1 and i2-j2 can define lines. Find the intersection of both lines, and connect the intersection to i1, then the intersection to i2
           const pi1 = this.get_cage_coordinates(i1, r)
           const pi2 = this.get_cage_coordinates(i2, r)
-          let pj1, pj2, denom
-          let skip = false
-          let intersect = []
-          if (!this.point[j1] || !this.point[j2]) {
-            // Cannot find the other points for some reason
-            skip = true
-            denom = 0
-          }
-          if (!skip) {
-            pj1 = this.get_cage_coordinates(j1, r)
-            pj2 = this.get_cage_coordinates(j2, r)
-            denom = ((pj2[1] - pi2[1]) * (pj1[0] - pi1[0])) - ((pj2[0] - pi2[0]) * (pj1[1] - pi1[1]))
-          }
-          if (Math.abs(denom) < 0.0001) {
-            // Undefined intersection, just take midpoint
-            intersect = [(pi1[0] + pi2[0]) / 2, (pi1[1] + pi2[1]) / 2]
-          } else {
-            const deltY = pi1[1] - pi2[1]
-            const deltX = pi1[0] - pi2[0]
-            const numer = ((pj2[0] - pi2[0]) * deltY) - ((pj2[1] - pi2[1]) * deltX)
-            const coeff = numer / denom
-            intersect = [pi1[0] + (coeff * (pj1[0] - pi1[0])), pi1[1] + (coeff * (pj1[1] - pi1[1]))]
-          }
+          const intersect = this.cageJoint(i1, i2, r)
           set_line_style(this.ctx, this[pu].cage[i] + 100)
           if (this.custom_colors_on && this[pu + '_col'].cage[i]) {
             this.ctx.strokeStyle = this[pu + '_col'].cage[i]
@@ -650,42 +609,9 @@ addToPuzzle(class {
             console.log('Cage corners that should not be connected are connected')
             continue
           }
-          const vertex = this.point[i1].surround[0]
-          // The corners are next to a pair of edges within their cell. If two corners are connected and are in different cells, the line should pass
-          // through one of these edge (same for both corners). Find the other edge of the pair (different for both corners), find the other vertex
-          // that is incident to that edge and find the corner that corresponds to that other vertex and face combination
-          let k1 = 0
-          let k2 = 0
-          for (let j = 0; j < this.point[vertex].edge_to_vertex.length; j++) {
-            if (this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i1].neighbor[0]) &&
-                            !this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i2].neighbor[0])) {
-              k1 = this.point[this.point[vertex].edge_to_vertex[j]].edge_to_vertex.filter(v => v != vertex)[0]
-            }
-            if (this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i2].neighbor[0]) &&
-                            !this.point[this.point[vertex].edge_to_vertex[j]].neighbor.includes(this.point[i1].neighbor[0])) {
-              k2 = this.point[this.point[vertex].edge_to_vertex[j]].edge_to_vertex.filter(v => v != vertex)[0]
-            }
-          }
-          const j1 = this.corner_table[this.point[i1].neighbor[0]][k1]
-          const j2 = this.corner_table[this.point[i2].neighbor[0]][k2]
-          // i1-j1 and i2-j2 can define lines. Find the intersection of both lines, and connect the intersection to i1, then the intersection to i2
           const pi1 = this.get_cage_coordinates(i1, r)
           const pi2 = this.get_cage_coordinates(i2, r)
-          const pj1 = this.get_cage_coordinates(j1, r)
-          const pj2 = this.get_cage_coordinates(j2, r)
-          let intersect = []
-
-          const denom = ((pj2[1] - pi2[1]) * (pj1[0] - pi1[0])) - ((pj2[0] - pi2[0]) * (pj1[1] - pi1[1]))
-          if (Math.abs(denom) < 0.0001) {
-            // Undefined intersection, just take midpoint
-            intersect = [(pi1[0] + pi2[0]) / 2, (pi1[1] + pi2[1]) / 2]
-          } else {
-            const deltY = pi1[1] - pi2[1]
-            const deltX = pi1[0] - pi2[0]
-            const numer = ((pj2[0] - pi2[0]) * deltY) - ((pj2[1] - pi2[1]) * deltX)
-            const coeff = numer / denom
-            intersect = [pi1[0] + (coeff * (pj1[0] - pi1[0])), pi1[1] + (coeff * (pj1[1] - pi1[1]))]
-          }
+          const intersect = this.cageJoint(i1, i2, r)
           if (j === 0) {
             points.push(pi1)
           }
@@ -734,6 +660,39 @@ addToPuzzle(class {
     }
   }
 
+  // Where the lines from two connected corners in adjacent cells meet
+  cageJoint (i1, i2, r) {
+    const vertex = this.point[i1].surround[0]
+    // The corners are next to a pair of edges within their cell. If two corners are connected and are in different cells, the line should pass
+    // through one of these edge (same for both corners). Find the other edge of the pair (different for both corners), find the other vertex
+    // that is incident to that edge and find the corner that corresponds to that other vertex and face combination
+    let k1 = 0
+    let k2 = 0
+    for (let j = 0; j < this.point[vertex].edge_to_vertex.length; j++) {
+      const edge = this.point[this.point[vertex].edge_to_vertex[j]]
+      if (edge.neighbor.includes(this.point[i1].neighbor[0]) && !edge.neighbor.includes(this.point[i2].neighbor[0])) {
+        k1 = edge.edge_to_vertex.filter(v => v != vertex)[0]
+      }
+      if (edge.neighbor.includes(this.point[i2].neighbor[0]) && !edge.neighbor.includes(this.point[i1].neighbor[0])) {
+        k2 = edge.edge_to_vertex.filter(v => v != vertex)[0]
+      }
+    }
+    const j1 = this.corner_table[this.point[i1].neighbor[0]][k1]
+    const j2 = this.corner_table[this.point[i2].neighbor[0]][k2]
+    // i1-j1 and i2-j2 define lines, and the joint is where they cross
+    const pi1 = this.get_cage_coordinates(i1, r)
+    const pi2 = this.get_cage_coordinates(i2, r)
+    const midpoint = [(pi1[0] + pi2[0]) / 2, (pi1[1] + pi2[1]) / 2]
+    if (!this.point[j1] || !this.point[j2]) return midpoint // Cannot find the other points for some reason
+    const pj1 = this.get_cage_coordinates(j1, r)
+    const pj2 = this.get_cage_coordinates(j2, r)
+    const denom = ((pj2[1] - pi2[1]) * (pj1[0] - pi1[0])) - ((pj2[0] - pi2[0]) * (pj1[1] - pi1[1]))
+    if (Math.abs(denom) < 0.0001) return midpoint // Parallel lines
+    const numer = ((pj2[0] - pi2[0]) * (pi1[1] - pi2[1])) - ((pj2[1] - pi2[1]) * (pi1[0] - pi2[0]))
+    const coeff = numer / denom
+    return [pi1[0] + (coeff * (pj1[0] - pi1[0])), pi1[1] + (coeff * (pj1[1] - pi1[1]))]
+  }
+
   get_cage_coordinates (corner, radius) {
     const regulars = ['square', 'hex', 'tri', 'pyramid', 'iso', 'cairo_pentagonal', 'sudoku', 'kakuro', 'tetrakis_square', 'deltoidal_trihexagonal', 'penrose_P3']
     const cell = this.point[corner].neighbor[0]
@@ -748,7 +707,7 @@ addToPuzzle(class {
     return [this.point[vertex].x - 0.5 * radius * this.size * inward[0], this.point[vertex].y - 0.5 * radius * this.size * inward[1]]
   }
 
-  // Given a cage state, split the state into paths and loops so cages can be drawn "smartly". Unused for now
+  // Given a cage state, split the state into paths and loops so cages can be drawn "smartly".
   preprocess_cage (cage) {
     const output = []
     const neighbors = []

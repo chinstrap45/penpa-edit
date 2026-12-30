@@ -571,6 +571,7 @@ addToPuzzle(class {
   }
 
   resize_board (side, sign, celltype = 'black') {
+    this.end_gesture() // caneff: before the points move (#1310)
     const originalspace = [...this.space]
     if (celltype === 'white') {
       const spaceSide = ['t', 'b', 'l', 'r'].indexOf(side)
@@ -864,6 +865,7 @@ addToPuzzle(class {
   }
 
   rotate_reset () {
+    this.end_gesture() // caneff: (#1310)
     this.width_c = this.width0
     this.height_c = this.height0
     this.center_n = this.center_n0 // reset for maketext

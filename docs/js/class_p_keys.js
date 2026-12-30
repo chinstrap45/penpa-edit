@@ -137,11 +137,10 @@ addToPuzzle(class {
 
       // Also copy corner/side/vertex marks
       if (this.grid_is_square()) {
-        const corner_cursor = 4 * (k + this.nx0 * this.ny0)
-        const side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+        const slots = this.smallMarkSlots(k)
         for (let i = 0; i < 4; i++) {
-          if (puzzle.numberS[corner_cursor + i] !== undefined) { data['corner' + i] = puzzle.numberS[corner_cursor + i] }
-          if (puzzle.numberS[side_cursor + i] !== undefined) { data['side' + i] = puzzle.numberS[side_cursor + i] }
+          if (puzzle.numberS[slots[i]] !== undefined) { data['corner' + i] = puzzle.numberS[slots[i]] }
+          if (puzzle.numberS[slots[4 + i]] !== undefined) { data['side' + i] = puzzle.numberS[slots[4 + i]] }
           const v = this.point[k].surround[i]
           if (v !== undefined && !seen_vertices[v] && puzzle.number[v]) {
             data['vertex' + i] = puzzle.number[v]
@@ -197,11 +196,8 @@ addToPuzzle(class {
 
       // Delete corner/side marks
       if (this.grid_is_square()) {
-        const corner_cursor = 4 * (k + this.nx0 * this.ny0)
-        const side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+        this.clearSmallMarks(k)
         for (let i = 0; i < 4; i++) {
-          if (puzzle.numberS[corner_cursor + i] !== undefined) { this.remove_value('numberS', corner_cursor + i) }
-          if (puzzle.numberS[side_cursor + i] !== undefined) { this.remove_value('numberS', side_cursor + i) }
           const v = this.point[k].surround[i]
           if (puzzle.number[v] !== undefined) { this.remove_value('number', v) }
         }
@@ -297,11 +293,10 @@ addToPuzzle(class {
       }
 
       // Also copy corner/side marks
-      const corner_cursor = 4 * (k + this.nx0 * this.ny0)
-      const side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+      const slots = this.smallMarkSlots(k)
       for (var i = 0; i < 4; i++) {
-        if (data['corner' + i] !== undefined) { this.set_value('numberS', corner_cursor + i, data['corner' + i]) }
-        if (data['side' + i] !== undefined) { this.set_value('numberS', side_cursor + i, data['side' + i]) }
+        if (data['corner' + i] !== undefined) { this.set_value('numberS', slots[i], data['corner' + i]) }
+        if (data['side' + i] !== undefined) { this.set_value('numberS', slots[4 + i], data['side' + i]) }
         if (data['vertex' + i] !== undefined) { this.set_value('number', this.point[k].surround[i], data['vertex' + i]) }
       }
     }
@@ -360,16 +355,7 @@ addToPuzzle(class {
           // If there are corner or sides present then get rid of them
           // Only in Answer mode
           if (this.mode.qa === 'pu_a') {
-            var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-            var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-            for (var j = 0; j < 4; j++) {
-              if (this[this.mode.qa].numberS[corner_cursor + j]) { this.remove_value('numberS', corner_cursor + j) }
-            }
-
-            for (var j = 0; j < 4; j++) {
-              if (this[this.mode.qa].numberS[side_cursor + j]) { this.remove_value('numberS', side_cursor + j) }
-            }
+            this.clearSmallMarks(k)
           }
 
           if (/^\d$/.test(key) && this[this.mode.qa].number[k]) {
@@ -479,7 +465,7 @@ addToPuzzle(class {
           }
           break
         case '11': // Killer Sum
-          var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+          var [corner_cursor] = this.smallMarkSlots(k)
           if (this[this.mode.qa].numberS[corner_cursor]) {
             con = ' ' + this[this.mode.qa].numberS[corner_cursor][0]
           } else {
@@ -569,20 +555,7 @@ addToPuzzle(class {
               // If there are corner or sides present then get rid of them
               // Only in Answer mode
               if (this.mode.qa === 'pu_a') {
-                var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-                var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-                for (var j = 0; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                    this.remove_value('numberS', corner_cursor + j)
-                  }
-                }
-
-                for (var j = 0; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[side_cursor + j]) {
-                    this.remove_value('numberS', side_cursor + j)
-                  }
-                }
+                this.clearSmallMarks(k)
               }
 
               this.editEntry('number', k, this.undoredo_counter, () => {
@@ -629,25 +602,19 @@ addToPuzzle(class {
 
               // Collect all digits on the corners/sides of this cell
               con = ''
-              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+              const slots = this.smallMarkSlots(k)
 
               // Read all the existing digits from the corner and sides
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                  con += this[this.mode.qa].numberS[corner_cursor + j][0]
-                }
-              }
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[side_cursor + j]) {
-                  con += this[this.mode.qa].numberS[side_cursor + j][0]
+              for (const slot of slots) {
+                if (this[this.mode.qa].numberS[slot]) {
+                  con += this[this.mode.qa].numberS[slot][0]
                 }
               }
               // caneff: a gap before a mark means an old save started at slot 1; such a cell is repacked below
               var gapped = false
               let seen_empty = false
-              for (var j = 0; j < 8; j++) {
-                const slot_mark = this[this.mode.qa].numberS[(j < 4 ? corner_cursor : side_cursor) + (j % 4)]
+              for (const slot of slots) {
+                const slot_mark = this[this.mode.qa].numberS[slot]
                 if (!slot_mark) {
                   seen_empty = true
                 } else if (seen_empty) {
@@ -671,19 +638,17 @@ addToPuzzle(class {
                 added = true
               }
 
-              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-              const slot_of = (j) => (j < 4 ? corner_cursor : side_cursor) + (j % 4)
+              const slots = this.smallMarkSlots(k)
 
               // caneff: empty the slots past the last mark, then write: an old save's gapped cell where a slot differs, any other
               // cell every mark after a removal (in the chosen style) and only the new one after an addition.
               for (var j = con.length; j < length_limit; j++) {
-                if (this[this.mode.qa].numberS[slot_of(j)]) { this.remove_value('numberS', slot_of(j)) }
+                if (this[this.mode.qa].numberS[slots[j]]) { this.remove_value('numberS', slots[j]) }
               }
               for (var j = 0; j < Math.min(con.length, length_limit); j++) {
-                const have = this[this.mode.qa].numberS[slot_of(j)]
+                const have = this[this.mode.qa].numberS[slots[j]]
                 if (gapped ? !have || have[0] !== con[j] : remove || (added && j === con.length - 1)) {
-                  this.set_value('numberS', slot_of(j), [con[j], submode[1]])
+                  this.set_value('numberS', slots[j], [con[j], submode[1]])
                 }
               }
             }
@@ -849,20 +814,7 @@ addToPuzzle(class {
             this.remove_value('numberS', k)
           } else {
             // Remove the corner and side numbers
-            var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-            var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-            for (var j = 0; j < 4; j++) {
-              if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                this.remove_value('numberS', corner_cursor + j) // caneff: one undo step with the digit (#1010)
-              }
-            }
-
-            for (var j = 0; j < 4; j++) {
-              if (this[this.mode.qa].numberS[side_cursor + j]) {
-                this.remove_value('numberS', side_cursor + j) // caneff: one undo step with the digit (#1010)
-              }
-            }
+            this.clearSmallMarks(k) // caneff: one undo step with the digit (#1010)
             this.remove_value('number', k)
           }
         }
@@ -889,20 +841,7 @@ addToPuzzle(class {
                 this.remove_value('number', k)
               }
 
-              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                  this.remove_value('numberS', corner_cursor + j)
-                }
-              }
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[side_cursor + j]) {
-                  this.remove_value('numberS', side_cursor + j)
-                }
-              }
+              this.clearSmallMarks(k)
             }
           } else if (ctrl_key && !shift_key) {
             if (this.selection.length > 0) {
@@ -915,20 +854,7 @@ addToPuzzle(class {
           } else if (shift_key && !ctrl_key) {
             if (this.selection.length > 0) {
               for (var k of this.selection) {
-                var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-                var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-                for (var j = 0; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                    this.remove_value('numberS', corner_cursor + j)
-                  }
-                }
-
-                for (var j = 0; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[side_cursor + j]) {
-                    this.remove_value('numberS', side_cursor + j)
-                  }
-                }
+                this.clearSmallMarks(k)
               }
             }
           }
@@ -953,20 +879,7 @@ addToPuzzle(class {
         } else {
           if (this.selection.length > 0) {
             for (var k of this.selection) {
-              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                  this.remove_value('numberS', corner_cursor + j)
-                }
-              }
-
-              for (var j = 0; j < 4; j++) {
-                if (this[this.mode.qa].numberS[side_cursor + j]) {
-                  this.remove_value('numberS', side_cursor + j)
-                }
-              }
+              this.clearSmallMarks(k)
             }
           }
         }
@@ -1023,7 +936,7 @@ addToPuzzle(class {
               })
             }
           } else if (submode === '11') {
-            const corner_cursor = 4 * (k + this.nx0 * this.ny0)
+            const [corner_cursor] = this.smallMarkSlots(k)
             if (this[this.mode.qa].numberS[corner_cursor]) {
               this.editEntry('numberS', corner_cursor, this.undoredo_counter, () => {
                 number = this[this.mode.qa].numberS[corner_cursor][0].slice(1, -1)
@@ -1073,6 +986,21 @@ addToPuzzle(class {
       }
     }
     this.redraw()
+  }
+
+  // A square grid cell's small-mark slots in `numberS`: the four Corner slots, then the four Side slots
+  smallMarkSlots (k) {
+    const corner = 4 * (k + this.nx0 * this.ny0)
+    const side = 4 * (k + 2 * this.nx0 * this.ny0)
+    return [corner, corner + 1, corner + 2, corner + 3, side, side + 1, side + 2, side + 3]
+  }
+
+  clearSmallMarks (k) {
+    for (const slot of this.smallMarkSlots(k)) {
+      if (this.layer.numberS[slot]) {
+        this.remove_value('numberS', slot)
+      }
+    }
   }
 
   only_alphanumeric (str) {

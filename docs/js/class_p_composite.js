@@ -4,6 +4,19 @@
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
 addToPuzzle(class {
+  // A drag's step joins two cells only when they are neighbours.
+  drag_line (num, feature, style) {
+    const joins = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1
+    if (joins) this.re_line(feature, this.line_key(num, this.last), style)
+    this.drag_step(num)
+    return joins
+  }
+
+  drag_step (num) {
+    this.last = num
+    this.redraw()
+  }
+
   /// ///////////////////////
   // combi nation
   /// ///////////////////////
@@ -14,7 +27,7 @@ addToPuzzle(class {
       this.mouse_pen(x, y, num) // caneff: the pen tools (#1277)
       return
     }
-    switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
+    switch (this.submode) {
       case 'linex':
       case 'edgex':
       case 'linedir':
@@ -34,7 +47,7 @@ addToPuzzle(class {
         break
     }
     if (this.mouse_mode === 'down_left') {
-      switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
+      switch (this.submode) {
         case 'blpo':
           this.re_combi_blpo(num)
           break
@@ -142,7 +155,7 @@ addToPuzzle(class {
           break
       }
     } else if (this.mouse_mode === 'down_right') {
-      switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
+      switch (this.submode) {
         case 'blpo':
           this.re_combi_blpo_downright(num)
           break
@@ -190,14 +203,14 @@ addToPuzzle(class {
           break
         case 'mines':
         case 'doublemines':
-          this.re_combi_mines_downright(num)
+          this.re_combi_star_downright(num) // caneff: Mines draws as Star does
           break
         case 'battleship':
           this.re_combi_battleship_downright(num)
           break
       }
     } else if (this.mouse_mode === 'move') {
-      switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
+      switch (this.submode) {
         case 'blpo':
           this.re_combi_blpo_move(num)
           break
@@ -237,15 +250,13 @@ addToPuzzle(class {
         case 'battleship':
           this.re_combi_battleship_move(x, y, num)
           break
-        case 'star':
-          this.re_combi_star_move(num)
-          break
         case 'tents':
           this.re_combi_tents_move(num)
           break
+        case 'star':
         case 'mines':
         case 'doublemines':
-          this.re_combi_mines_move(num)
+          this.re_combi_star_move(num) // caneff: Mines draws as Star does
           break
         case 'akari':
           this.re_combi_akari_move(num)
@@ -261,7 +272,7 @@ addToPuzzle(class {
           break
       }
     } else if (this.mouse_mode === 'up') {
-      switch (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) {
+      switch (this.submode) {
         case 'blpo':
         case 'blwh':
         case 'linex':
@@ -340,14 +351,14 @@ addToPuzzle(class {
 
   re_combi_blpo (num) {
     this.drawing_mode = -1 // caneff: a press that changes nothing leaves the drag nothing to draw (#1237)
-    if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+    if (!this.layer.surface[num] && !this.layer.symbol[num]) {
       this.set_surface(num, 1, undefined)
       this.drawing_mode = 1
-    } else if (this[this.mode.qa].surface[num] === 1) {
+    } else if (this.layer.surface[num] === 1) {
       this.remove_surface(num)
       this.set_value('symbol', num, [8, 'ox_B', 2])
       this.drawing_mode = 2
-    } else if (this[this.mode.qa].symbol[num]?.[0] === 8) { // caneff: a cell shaded in another colour may have no symbol (#1237)
+    } else if (this.layer.symbol[num]?.[0] === 8) { // caneff: a cell shaded in another colour may have no symbol (#1237)
       this.remove_value('symbol', num)
       this.drawing_mode = 0
     }
@@ -356,13 +367,13 @@ addToPuzzle(class {
 
   re_combi_blpo_downright (num) {
     this.drawing_mode = -1 // caneff: as on the left press (#1237)
-    if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+    if (!this.layer.surface[num] && !this.layer.symbol[num]) {
       this.set_value('symbol', num, [8, 'ox_B', 2])
       this.drawing_mode = 2
-    } else if (this[this.mode.qa].surface[num] === 1) {
+    } else if (this.layer.surface[num] === 1) {
       this.remove_surface(num)
       this.drawing_mode = 0
-    } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 8) {
+    } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 8) {
       this.remove_value('symbol', num)
       this.set_surface(num, 1, undefined)
       this.drawing_mode = 1
@@ -373,14 +384,14 @@ addToPuzzle(class {
   re_combi_blpo_move (num) {
     if (num != this.last) {
       if (this.drawing_mode === 1) {
-        if (this[this.mode.qa].symbol[num]) { this.remove_value('symbol', num) }
+        if (this.layer.symbol[num]) { this.remove_value('symbol', num) }
         this.set_surface(num, 1, undefined)
       } else if (this.drawing_mode === 2) {
-        if (this[this.mode.qa].surface[num]) { this.remove_surface(num) }
+        if (this.layer.surface[num]) { this.remove_surface(num) }
         this.set_value('symbol', num, [8, 'ox_B', 2])
       } else if (this.drawing_mode === 0) {
-        if (this[this.mode.qa].surface[num]) { this.remove_surface(num) }
-        if (this[this.mode.qa].symbol[num]) { this.remove_value('symbol', num) }
+        if (this.layer.surface[num]) { this.remove_surface(num) }
+        if (this.layer.symbol[num]) { this.remove_value('symbol', num) }
       }
       this.last = num
     }
@@ -389,20 +400,14 @@ addToPuzzle(class {
 
   re_combi_blwh (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [1, 'circle_M', 2])
         this.drawing_mode = 1
-      } else if (this[this.mode.qa].symbol[num][0] === 1) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        })
+      } else if (this.layer.symbol[num][0] === 1) {
+        this.putMark('symbol', num, [2, 'circle_M', 2])
         this.drawing_mode = 2
-      } else if (this[this.mode.qa].symbol[num][0] === 2) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+      } else if (this.layer.symbol[num][0] === 2) {
+        this.clearMark('symbol', num)
         this.drawing_mode = 0
       }
       this.redraw()
@@ -411,20 +416,14 @@ addToPuzzle(class {
 
   re_combi_blwh_downright (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [2, 'circle_M', 2])
         this.drawing_mode = 2
-      } else if (this[this.mode.qa].symbol[num][0] === 2) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        })
+      } else if (this.layer.symbol[num][0] === 2) {
+        this.putMark('symbol', num, [1, 'circle_M', 2])
         this.drawing_mode = 1
-      } else if (this[this.mode.qa].symbol[num][0] === 1) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+      } else if (this.layer.symbol[num][0] === 1) {
+        this.clearMark('symbol', num)
         this.drawing_mode = 0
       }
       this.redraw()
@@ -434,18 +433,12 @@ addToPuzzle(class {
   re_combi_blwh_move (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
       if (this.drawing_mode === 1) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        })
+        this.putMark('symbol', num, [1, 'circle_M', 2])
       } else if (this.drawing_mode === 2) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        })
+        this.putMark('symbol', num, [2, 'circle_M', 2])
       } else if (this.drawing_mode === 0) {
-        if (this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
+        if (this.layer.symbol[num]) {
+          this.clearMark('symbol', num)
         }
       }
       this.redraw()
@@ -470,10 +463,10 @@ addToPuzzle(class {
         return
       }
       this.editEntry('symbol', this.last, 0, () => {
-        if (this[this.mode.qa].symbol[this.last] && this[this.mode.qa].symbol[this.last][0] === arrowdirection && this[this.mode.qa].symbol[this.last][1] === 'tri') {
-          delete this[this.mode.qa].symbol[this.last]
+        if (this.layer.symbol[this.last] && this.layer.symbol[this.last][0] === arrowdirection && this.layer.symbol[this.last][1] === 'tri') {
+          delete this.layer.symbol[this.last]
         } else {
-          this[this.mode.qa].symbol[this.last] = [arrowdirection, 'tri', 1]
+          this.layer.symbol[this.last] = [arrowdirection, 'tri', 1]
         }
       })
       this.drawing_mode = -1
@@ -484,14 +477,10 @@ addToPuzzle(class {
 
   re_combi_shaka_up (num) {
     if (this.types[0].indexOf(this.point[num].type) !== -1 && this.last === num) {
-      if (!this[this.mode.qa].symbol[num] || (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][1] === 'tri')) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 2]
-        })
-      } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 8) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+      if (!this.layer.symbol[num] || (this.layer.symbol[num] && this.layer.symbol[num][1] === 'tri')) {
+        this.putMark('symbol', num, [8, 'ox_B', 2])
+      } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 8) {
+        this.clearMark('symbol', num)
       }
       this.redraw()
     }
@@ -500,9 +489,7 @@ addToPuzzle(class {
   }
 
   re_combi_linex (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
@@ -510,27 +497,15 @@ addToPuzzle(class {
     if (this.drawing_mode != -1 &&
             this.mouse_click !== 2 &&
             this.types[0].indexOf(this.point[num].type) !== -1) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'line', this.submode_style)
     } else if ((this.types[2].indexOf(this.point[num].type) !== -1) && (this.ondown_key === 'mousedown')) {
       if (this.drawing_mode == 52) {
-        if (!this[this.mode.qa].line[num]) { // Insert cross
-          this.editEntry('line', num, 0, () => {
-            this[this.mode.qa].line[num] = 98
-          })
+        if (!this.layer.line[num]) { // Insert cross
+          this.putMark('line', num, 98)
         }
       } else if (this.drawing_mode == 50) {
-        if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.editEntry('line', num, 0, () => {
-            delete this[this.mode.qa].line[num]
-          })
+        if (this.layer.line[num] === 98) { // Remove Cross
+          this.clearMark('line', num)
         }
       }
       this.redraw()
@@ -538,25 +513,13 @@ addToPuzzle(class {
   }
 
   re_combi_lineox (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
   }
 
   re_combi_lineox_move (num) {
     if (this.drawing_mode != -1 && this.types[0].indexOf(this.point[num].type) !== -1) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-
-        // To track if user is drawing line or just placing symbols
-        this.linedrawing = true
-      }
-      this.last = num
-      this.redraw()
+      // To track if user is drawing line or just placing symbols
+      if (this.drag_line(num, 'line', this.submode_style)) this.linedrawing = true
     }
   }
 
@@ -571,31 +534,21 @@ addToPuzzle(class {
     }
 
     if (this.types[0].indexOf(this.point[num].type) !== -1 && this.last === num && this.first === num && !this.linedrawing) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = firstsymbol
-        })
-      } else if (this[this.mode.qa].symbol[num][0] === firstsymbol[0]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = secondsymbol
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, firstsymbol)
+      } else if (this.layer.symbol[num][0] === firstsymbol[0]) {
+        this.putMark('symbol', num, secondsymbol)
       } else {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
       }
     }
-    this.drawing_mode = -1
+    this.reset_drag()
     this.linedrawing = false
-    this.first = -1
-    this.last = -1
     this.redraw()
   }
 
   re_combi_linedir (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
   }
 
   re_combi_linedir_get_arrow_side (num, dir, to) {
@@ -685,7 +638,7 @@ addToPuzzle(class {
       return true
     }
     if (step !== -1) {
-      const qa = this[this.mode.qa]
+      const qa = this.layer
       const key = this.line_key(num, this.last)
       const [arrow, side] = this.re_combi_linedir_stroke(this.last, num)
       const has_line = qa.line[key] !== undefined
@@ -720,15 +673,7 @@ addToPuzzle(class {
             this.mouse_click !== 2 &&
             center) {
       // Left click and drag or touchdown and drag
-      const line_style = 3
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'line', 3)
     } else if ((horizontal || vertical) && (this.ondown_key === 'mousedown')) {
       // Modes
       // 56 - insert cross
@@ -738,20 +683,14 @@ addToPuzzle(class {
       // 52 - delete leftdir and insert rightdir
       // 50 - delete last symbol
       if (this.drawing_mode == 56) {
-        if (!this[this.mode.qa].symbol[num] && !this[this.mode.qa].line[num]) { // Insert cross
-          this.editEntry('line', num, 0, () => {
-            this[this.mode.qa].line[num] = 98
-          })
+        if (!this.layer.symbol[num] && !this.layer.line[num]) { // Insert cross
+          this.putMark('line', num, 98)
         }
       } else if (this.drawing_mode == 50) {
-        if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.editEntry('line', num, 0, () => {
-            delete this[this.mode.qa].line[num]
-          })
-        } else if (this[this.mode.qa].symbol[num]) { // Remove Symbol
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
+        if (this.layer.line[num] === 98) { // Remove Cross
+          this.clearMark('line', num)
+        } else if (this.layer.symbol[num]) { // Remove Symbol
+          this.clearMark('symbol', num)
         }
       }
       this.redraw()
@@ -774,59 +713,37 @@ addToPuzzle(class {
     if (!this.grid_is_square() && this.re_combi_linedir_is_edge(num)) [updir, downdir, horizontal, vertical] = [...this.re_combi_linedir_edge_arrows(num), true, false] // caneff: every edge cycles its two arrowheads across it
 
     if (horizontal) {
-      if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
-        this.editEntry('line', num, 0, () => {
-          this[this.mode.qa].line[num] = 98
-        })
+      if (!this.layer.line[num] && !this.layer.symbol[num]) { // Insert cross
+        this.putMark('line', num, 98)
         this.drawing_mode = 56
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.editEntry('line', num, 0, () => {
-          delete this[this.mode.qa].line[num]
-        })
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = updir
-        })
+      } else if (this.layer.line[num] === 98) { // Remove Cross
+        this.clearMark('line', num)
+        this.putMark('symbol', num, updir)
         this.drawing_mode = 55
-      } else if (this[this.mode.qa].symbol[num][0] === updir[0]) { // symbol in other direction
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = downdir
-        })
+      } else if (this.layer.symbol[num][0] === updir[0]) { // symbol in other direction
+        this.putMark('symbol', num, downdir)
         this.drawing_mode = 54
       } else { // Remove symbol
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
         this.drawing_mode = 50
       }
     } else if (vertical) {
-      if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
-        this.editEntry('line', num, 0, () => {
-          this[this.mode.qa].line[num] = 98
-        })
+      if (!this.layer.line[num] && !this.layer.symbol[num]) { // Insert cross
+        this.putMark('line', num, 98)
         this.drawing_mode = 56
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.editEntry('line', num, 0, () => {
-          delete this[this.mode.qa].line[num]
-        })
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = leftdir
-        })
+      } else if (this.layer.line[num] === 98) { // Remove Cross
+        this.clearMark('line', num)
+        this.putMark('symbol', num, leftdir)
         this.drawing_mode = 53
-      } else if (this[this.mode.qa].symbol[num][0] === leftdir[0]) { // Symbol in other direction
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = rightdir
-        })
+      } else if (this.layer.symbol[num][0] === leftdir[0]) { // Symbol in other direction
+        this.putMark('symbol', num, rightdir)
         this.drawing_mode = 52
       } else { // Remove symbol
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
         this.drawing_mode = 50
       }
     } else {
-      this.drawing_mode = 100
-      this.first = num
-      this.last = num
+      this.start_drag(num)
       this.lastx = x
       this.lasty = y
     }
@@ -877,26 +794,16 @@ addToPuzzle(class {
             break
         }
         if (!this.grid_is_square()) [arrowdir, side] = this.re_combi_linedir_toward_drag(this.last, x - this.lastx, y - this.lasty)
-        if (!this[this.mode.qa].line[side] && !this[this.mode.qa].symbol[side]) { // Insert symbol
-          this.editEntry('symbol', side, 0, () => {
-            this[this.mode.qa].symbol[side] = arrowdir
-          })
-        } else if (this[this.mode.qa].line[side]) { // If cross, delete cross and insert symbol
-          this.editEntry('line', side, 0, () => {
-            delete this[this.mode.qa].line[side]
-          })
-          this.editEntry('symbol', side, 0, () => {
-            this[this.mode.qa].symbol[side] = arrowdir
-          })
-        } else if (this[this.mode.qa].symbol[side]) { // If symbol in wrong direction, update symbol
-          if (this[this.mode.qa].symbol[side][0] !== arrowdir[0]) {
-            this.editEntry('symbol', side, 0, () => {
-              this[this.mode.qa].symbol[side] = arrowdir
-            })
+        if (!this.layer.line[side] && !this.layer.symbol[side]) { // Insert symbol
+          this.putMark('symbol', side, arrowdir)
+        } else if (this.layer.line[side]) { // If cross, delete cross and insert symbol
+          this.clearMark('line', side)
+          this.putMark('symbol', side, arrowdir)
+        } else if (this.layer.symbol[side]) { // If symbol in wrong direction, update symbol
+          if (this.layer.symbol[side][0] !== arrowdir[0]) {
+            this.putMark('symbol', side, arrowdir)
           } else {
-            this.editEntry('symbol', side, 0, () => {
-              delete this[this.mode.qa].symbol[side]
-            })
+            this.clearMark('symbol', side)
           }
         }
         this.redraw()
@@ -911,15 +818,11 @@ addToPuzzle(class {
   re_combi_cross_downright (num, symboltype = 'line') {
     if (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4) {
       if (symboltype === 'line') {
-        if (!this[this.mode.qa].line[num]) { // Insert cross
-          this.editEntry(symboltype, num, 0, () => {
-            this[this.mode.qa].line[num] = 98
-          })
+        if (!this.layer.line[num]) { // Insert cross
+          this.putMark(symboltype, num, 98)
           this.drawing_mode = 52
-        } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.editEntry(symboltype, num, 0, () => {
-            delete this[this.mode.qa].line[num]
-          })
+        } else if (this.layer.line[num] === 98) { // Remove Cross
+          this.clearMark(symboltype, num)
           this.drawing_mode = 50
         }
       } else {
@@ -938,57 +841,37 @@ addToPuzzle(class {
             edge_num = corners[0].toString() + ',' + corners[1].toString()
           }
 
-          if (!this[this.mode.qa].lineE[num] && !this[this.mode.qa].lineE[edge_num]) { // Insert cross
-            this.editEntry(symboltype, num, 0, () => {
-              this[this.mode.qa].lineE[num] = 98
-            })
+          if (!this.layer.lineE[num] && !this.layer.lineE[edge_num]) { // Insert cross
+            this.putMark(symboltype, num, 98)
             this.drawing_mode = 52
-          } else if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.editEntry(symboltype, num, 0, () => {
-              delete this[this.mode.qa].lineE[num]
-            })
+          } else if (this.layer.lineE[num] === 98) { // Remove Cross
+            this.clearMark(symboltype, num)
             this.drawing_mode = 50
           }
         } else {
-          if (!this[this.mode.qa].lineE[num]) { // Insert cross
-            this.editEntry(symboltype, num, 0, () => {
-              this[this.mode.qa].lineE[num] = 98
-            })
+          if (!this.layer.lineE[num]) { // Insert cross
+            this.putMark(symboltype, num, 98)
             this.drawing_mode = 52
-          } else if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.editEntry(symboltype, num, 0, () => {
-              delete this[this.mode.qa].lineE[num]
-            })
+          } else if (this.layer.lineE[num] === 98) { // Remove Cross
+            this.clearMark(symboltype, num)
             this.drawing_mode = 50
           }
         }
       }
     } else {
-      this.drawing_mode = 100
-      this.first = num
-      this.last = num
+      this.start_drag(num)
     }
     this.redraw()
   }
 
   re_combi_edgexoi (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
   re_combi_edgexoi_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 1) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'lineE'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'lineE', this.submode_style)
     }
   }
 
@@ -1003,24 +886,20 @@ addToPuzzle(class {
     }
 
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].surface[num]) {
+      if (!this.layer.surface[num]) {
         this.set_surface(num, firstcolor, undefined)
-      } else if (this[this.mode.qa].surface[num] === firstcolor) {
+      } else if (this.layer.surface[num] === firstcolor) {
         this.set_surface(num, secondcolor, undefined)
       } else {
         this.remove_surface(num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_edgex (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
@@ -1028,15 +907,7 @@ addToPuzzle(class {
     if (this.drawing_mode != -1 &&
             this.mouse_click != 2 &&
             this.point[num].type === 1) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'lineE'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'lineE', this.submode_style)
     } else if ((this.point[num].type === 2 || this.point[num].type === 3) && (this.ondown_key === 'mousedown')) {
       if (this.gridtype === 'square') {
         // Ignore if edge already exist
@@ -1054,30 +925,22 @@ addToPuzzle(class {
         }
 
         if (this.drawing_mode == 52) {
-          if (!this[this.mode.qa].lineE[num] && !this[this.mode.qa].lineE[edge_num]) { // Insert cross
-            this.editEntry('lineE', num, 0, () => {
-              this[this.mode.qa].lineE[num] = 98
-            })
+          if (!this.layer.lineE[num] && !this.layer.lineE[edge_num]) { // Insert cross
+            this.putMark('lineE', num, 98)
           }
         } else if (this.drawing_mode == 50) {
-          if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.editEntry('lineE', num, 0, () => {
-              delete this[this.mode.qa].lineE[num]
-            })
+          if (this.layer.lineE[num] === 98) { // Remove Cross
+            this.clearMark('lineE', num)
           }
         }
       } else {
         if (this.drawing_mode == 52) {
-          if (!this[this.mode.qa].lineE[num]) { // Insert cross
-            this.editEntry('lineE', num, 0, () => {
-              this[this.mode.qa].lineE[num] = 98
-            })
+          if (!this.layer.lineE[num]) { // Insert cross
+            this.putMark('lineE', num, 98)
           }
         } else if (this.drawing_mode == 50) {
-          if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.editEntry('lineE', num, 0, () => {
-              delete this[this.mode.qa].lineE[num]
-            })
+          if (this.layer.lineE[num] === 98) { // Remove Cross
+            this.clearMark('lineE', num)
           }
         }
       }
@@ -1086,53 +949,41 @@ addToPuzzle(class {
   }
 
   re_combi_edgex_up (num) {
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_yajilin (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
   re_combi_yajilin_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
+      let dot
       if (this.drawing_mode === 5 && num != this.last) {
-        if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-          })
+        dot = () => {
+          if (!this.layer.surface[num] && !this.layer.symbol[num]) this.putMark('symbol', num, [8, 'ox_B', 1])
         }
       } else if (this.drawing_mode === 6 && num != this.last) {
-        if (this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
-        }
-      } else {
-        const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-        let array
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-          this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
+        dot = () => {
+          if (this.layer.symbol[num]) this.clearMark('symbol', num)
         }
       }
-      this.last = num
-      this.redraw()
+      if (dot) {
+        dot()
+        this.drag_step(num)
+      } else if (this.drag_line(num, 'line', this.submode_style)) {
+        this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
+      }
     }
   }
 
   re_combi_yajilin_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_surface(num, 1, undefined)
-      } else if (this[this.mode.qa].surface[num] === 1) {
+      } else if (this.layer.surface[num] === 1) {
         this.remove_surface(num)
         this.set_value('symbol', num, [8, 'ox_B', 1])
       } else {
@@ -1140,42 +991,38 @@ addToPuzzle(class {
       }
     } else if (!this.loop_counter &&
             (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4)) {
-      if (!this[this.mode.qa].line[num]) { // Insert cross
+      if (!this.layer.line[num]) { // Insert cross
         this.set_value('line', num, 98)
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
+      } else if (this.layer.line[num] === 98) { // Remove Cross
         this.remove_value('line', num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.loop_counter = false
     this.redraw()
   }
 
   re_combi_yajilin_up_reduced (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_surface(num, 1, undefined)
-      } else if (this[this.mode.qa].surface[num] === 1) {
+      } else if (this.layer.surface[num] === 1) {
         this.remove_surface(num)
       } else {
         this.remove_value('symbol', num)
         this.set_surface(num, 1, undefined)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_yajilin_downright (num) {
     if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_value('symbol', num, [8, 'ox_B', 1])
         this.drawing_mode = 5 // placing dots
-      } else if (this[this.mode.qa].surface[num] === 1) {
+      } else if (this.layer.surface[num] === 1) {
         this.remove_surface(num)
         this.set_value('symbol', num, [8, 'ox_B', 1])
         this.drawing_mode = 5 // placing dots
@@ -1184,9 +1031,9 @@ addToPuzzle(class {
         this.drawing_mode = 6 // removing dots
       }
     } else if (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4) {
-      if (!this[this.mode.qa].line[num]) { // Insert cross
+      if (!this.layer.line[num]) { // Insert cross
         this.set_value('line', num, 98)
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
+      } else if (this.layer.line[num] === 98) { // Remove Cross
         this.remove_value('line', num)
       }
     }
@@ -1194,76 +1041,67 @@ addToPuzzle(class {
   }
 
   re_combi_rassisillai (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
   re_combi_rassisillai_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
+      let shade
       if (this.drawing_mode === 5 && num != this.last) {
-        if (!this[this.mode.qa].surface[num]) {
-          this.set_surface(num, 7, undefined)
+        shade = () => {
+          if (!this.layer.surface[num]) this.set_surface(num, 7, undefined)
         }
       } else if (this.drawing_mode === 6 && num != this.last) {
-        if (this[this.mode.qa].surface[num]) {
-          this.remove_surface(num)
-        }
-      } else {
-        const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-        let array
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
+        shade = () => {
+          if (this.layer.surface[num]) this.remove_surface(num)
         }
       }
-      this.last = num
-      this.redraw()
+      if (shade) {
+        shade()
+        this.drag_step(num)
+      } else {
+        this.drag_line(num, 'line', this.submode_style)
+      }
     }
   }
 
   re_combi_rassisillai_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_value('symbol', num, [1, 'ox_G', 1])
-      } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 1) {
+      } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 1) {
         this.remove_value('symbol', num)
         this.set_surface(num, 7, undefined)
       } else {
         this.remove_surface(num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_rassisillai_up_reduced (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_value('symbol', num, [1, 'ox_G', 1])
-      } else if (this[this.mode.qa].surface[num] === 7) {
+      } else if (this.layer.surface[num] === 7) {
         this.remove_surface(num)
         this.set_value('symbol', num, [1, 'ox_G', 1])
       } else {
         this.remove_value('symbol', num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_rassisillai_downright (num) {
     if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
+      if (!this.layer.surface[num] && !this.layer.symbol[num]) {
         this.set_surface(num, 7, undefined)
         this.drawing_mode = 5 // placing shaded yellow
-      } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 1) {
+      } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 1) {
         this.remove_value('symbol', num)
         this.set_surface(num, 7, undefined)
         this.drawing_mode = 5 // placing shaded yellow
@@ -1276,180 +1114,112 @@ addToPuzzle(class {
   }
 
   re_combi_akari (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
   re_combi_akari_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
+      let dot
       if (this.drawing_mode === 5 && num != this.last) {
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-          })
+        dot = () => {
+          if (!this.layer.symbol[num]) this.putMark('symbol', num, [8, 'ox_B', 1])
         }
       } else if (this.drawing_mode === 6 && num != this.last) {
-        if (this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
-        }
-      } else {
-        const line_style = 12
-        let array
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-          this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
+        dot = () => {
+          if (this.layer.symbol[num]) this.clearMark('symbol', num)
         }
       }
-      this.last = num
-      this.redraw()
+      if (dot) {
+        dot()
+        this.drag_step(num)
+      } else if (this.drag_line(num, 'line', 12)) {
+        this.loop_counter = true // to ignore cross feature when loop is drawn on mobile (to avoid accidental crosses)
+      }
     }
   }
 
   re_combi_akari_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        })
-      } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [3, 'sun_moon', 2])
+      } else if (this.layer.symbol[num][0] === 3) { // bulb is present then delete and place a dot
+        this.clearMark('symbol', num)
+        this.putMark('symbol', num, [8, 'ox_B', 1])
       } else {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
       }
     } else if (!this.loop_counter &&
             (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4)) {
-      if (!this[this.mode.qa].line[num]) { // Insert cross
-        this.editEntry('line', num, 0, () => {
-          this[this.mode.qa].line[num] = 98
-        })
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.editEntry('line', num, 0, () => {
-          delete this[this.mode.qa].line[num]
-        })
+      if (!this.layer.line[num]) { // Insert cross
+        this.putMark('line', num, 98)
+      } else if (this.layer.line[num] === 98) { // Remove Cross
+        this.clearMark('line', num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.loop_counter = false
     this.redraw()
   }
 
   re_combi_akari_up_reduced (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        })
-      } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [3, 'sun_moon', 2])
+      } else if (this.layer.symbol[num][0] === 3) { // bulb is present then delete and place a dot
+        this.clearMark('symbol', num)
       } else {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        })
+        this.clearMark('symbol', num)
+        this.putMark('symbol', num, [3, 'sun_moon', 2])
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_akari_downright (num) {
     if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [8, 'ox_B', 1])
         this.drawing_mode = 5 // placing dots
-      } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        })
+      } else if (this.layer.symbol[num][0] === 3) { // bulb is present then delete and place a dot
+        this.clearMark('symbol', num)
+        this.putMark('symbol', num, [8, 'ox_B', 1])
         this.drawing_mode = 5 // placing dots
       } else {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
         this.drawing_mode = 6 // removing dots
       }
     } else if (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4) {
-      if (!this[this.mode.qa].line[num]) { // Insert cross
-        this.editEntry('line', num, 0, () => {
-          this[this.mode.qa].line[num] = 98
-        })
-      } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.editEntry('line', num, 0, () => {
-          delete this[this.mode.qa].line[num]
-        })
+      if (!this.layer.line[num]) { // Insert cross
+        this.putMark('line', num, 98)
+      } else if (this.layer.line[num] === 98) { // Remove Cross
+        this.clearMark('line', num)
       }
     }
     this.last = num
   }
 
   re_combi_hashi (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
   }
 
   re_combi_hashi_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
-      let line_style
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        if (!this[this.mode.qa][array][key]) {
-          line_style = 3
-        } else if (this[this.mode.qa][array][key] === 3 || this[this.mode.qa][array][key] === 30) {
-          line_style = 30
-        } else {
-          line_style = 3
-        }
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      const held = this.layer.line[this.line_key(num, this.last)]
+      this.drag_line(num, 'line', held === 3 || held === 30 ? 30 : 3)
     }
   }
 
   re_combi_hashi_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [4, 'ox_G', 2]
-        })
-      } else if (this[this.mode.qa].symbol[num][0] === 4) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [4, 'ox_G', 2])
+      } else if (this.layer.symbol[num][0] === 4) {
+        this.clearMark('symbol', num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
@@ -1468,25 +1238,9 @@ addToPuzzle(class {
 
   re_combi_edgesub_move (num) {
     if (this.drawing_mode != -1 && this.drawing_move === 0 && this.point[num].type === 0) {
-      var line_style = 40
-      var array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'line', 40)
     } else if (this.drawing_mode != -1 && this.drawing_move === 1 && this.point[num].type === 1) {
-      var line_style = 3
-      var array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'lineE'
-        var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'lineE', 3)
     }
   }
 
@@ -1500,9 +1254,9 @@ addToPuzzle(class {
         this.last = num
         this.lastx = x
         this.lasty = y
-        if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 8) {
+        if (this.layer.symbol[num] && this.layer.symbol[num][0] === 8) {
           this.drawing_mode = 3
-        } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 7) {
+        } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 7) {
           this.drawing_mode = 2
         } else {
           this.drawing_mode = 1
@@ -1519,7 +1273,7 @@ addToPuzzle(class {
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.point[num].type === 0) {
         this.last = num
-        if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 7) {
+        if (this.layer.symbol[num] && this.layer.symbol[num][0] === 7) {
           this.drawing_mode = 5
         } else {
           this.drawing_mode = 4
@@ -1535,34 +1289,26 @@ addToPuzzle(class {
                     (this.pu_q.symbol[num] &&
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.drawing_mode === 5) {
-        if (this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
+        if (this.layer.symbol[num]) {
+          this.clearMark('symbol', num)
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 4) {
-        if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 7) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
-          })
+        if (!this.layer.symbol[num] || this.layer.symbol[num][0] !== 7) {
+          this.putMark('symbol', num, [7, 'battleship_B', 2])
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 3) {
-        if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 8) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [8, 'battleship_B', 2]
-          })
+        if (!this.layer.symbol[num] || this.layer.symbol[num][0] !== 8) {
+          this.putMark('symbol', num, [8, 'battleship_B', 2])
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 2) {
-        if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 7) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
-          })
+        if (!this.layer.symbol[num] || this.layer.symbol[num][0] !== 7) {
+          this.putMark('symbol', num, [7, 'battleship_B', 2])
           this.redraw()
         }
         this.last = -1
@@ -1573,10 +1319,8 @@ addToPuzzle(class {
         const battleshipdirection = this.direction_battleship4(x, y, this.lastx, this.lasty)
         // battleshipdirection = 1 (left pointing), 0 (up pointing), 3 (right pointing), 2 (down pointing)
         const a = [6, 5, 4, 3]
-        if (!this[this.mode.qa].symbol[this.last] || this[this.mode.qa].symbol[this.last][0] !== a[battleshipdirection]) {
-          this.editEntry('symbol', this.last, 0, () => {
-            this[this.mode.qa].symbol[this.last] = [a[battleshipdirection], 'battleship_B', 2]
-          })
+        if (!this.layer.symbol[this.last] || this.layer.symbol[this.last][0] !== a[battleshipdirection]) {
+          this.putMark('symbol', this.last, [a[battleshipdirection], 'battleship_B', 2])
           this.redraw()
         }
         this.drawing_mode = -1
@@ -1593,39 +1337,23 @@ addToPuzzle(class {
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.drawing_mode === 1) {
         const cell = this.last // caneff: the cell pressed; a short drag may end in the next one (#1298)
-        if (!this[this.mode.qa].symbol[cell]) {
-          this.editEntry('symbol', cell, 0, () => {
-            this[this.mode.qa].symbol[cell] = [2, 'battleship_B', 2]
-          })
-        } else if (this[this.mode.qa].symbol[cell][0] === 2) {
-          this.editEntry('symbol', cell, 0, () => {
-            this[this.mode.qa].symbol[cell] = [1, 'battleship_B', 2]
-          })
-        } else if (this[this.mode.qa].symbol[cell][0] === 1) {
-          this.editEntry('symbol', cell, 0, () => {
-            this[this.mode.qa].symbol[cell] = [8, 'battleship_B', 2]
-          })
+        if (!this.layer.symbol[cell]) {
+          this.putMark('symbol', cell, [2, 'battleship_B', 2])
+        } else if (this.layer.symbol[cell][0] === 2) {
+          this.putMark('symbol', cell, [1, 'battleship_B', 2])
+        } else if (this.layer.symbol[cell][0] === 1) {
+          this.putMark('symbol', cell, [8, 'battleship_B', 2])
         } else {
-          this.editEntry('symbol', cell, 0, () => {
-            delete this[this.mode.qa].symbol[cell]
-          })
+          this.clearMark('symbol', cell)
         }
       } else if (this.drawing_mode == 5 && (this.last === num)) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
       } else if (this.drawing_mode == 4 && (this.last === num)) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
-        })
+        this.putMark('symbol', num, [7, 'battleship_B', 2])
       } else if (this.drawing_mode == 3 && (this.last === num)) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
-        })
+        this.putMark('symbol', num, [7, 'battleship_B', 2])
       } else if (this.drawing_mode == 2 && (this.last === num)) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
       }
       this.redraw()
     }
@@ -1676,17 +1404,17 @@ addToPuzzle(class {
   // repeats. `clearsNeighbours`: the first mark takes the dots around the cell away in the same undo step. `onCorners`: any
   // other point toggles the small circle.
   re_combi_marks (num, marks, { clearsNeighbours = true, onCorners = true } = {}) {
-    const symbol = this[this.mode.qa].symbol
+    const symbol = this.layer.symbol
     const type = this.point[num].type
     if (type === 0) {
       if (!symbol[num]) {
         this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
         if (clearsNeighbours) {
           for (const near of this.get_neighbors(num)) {
-            if (symbol[near]) this.editEntry('symbol', near, this.undoredo_counter, () => { delete symbol[near] })
+            if (symbol[near]) this.clearMark('symbol', near, this.undoredo_counter)
           }
         }
-        this.editEntry('symbol', num, this.undoredo_counter, () => { symbol[num] = marks[0] })
+        this.putMark('symbol', num, marks[0], this.undoredo_counter)
       } else {
         const at = marks.findIndex((mark) => mark[0] === symbol[num][0])
         const next = at === -1 ? undefined : marks[at + 1]
@@ -1720,15 +1448,11 @@ addToPuzzle(class {
   re_combi_star_downright (num) {
     switch (this.point[num].type) {
       case 0:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          })
+        if (!this.layer.symbol[num]) {
+          this.putMark('symbol', num, [0, 'star', 2])
           this.drawing_mode = 1
         } else {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
+          this.clearMark('symbol', num)
           this.drawing_mode = 2
         }
         this.redraw()
@@ -1737,14 +1461,10 @@ addToPuzzle(class {
       case 2:
       case 3:
       case 4:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          })
+        if (!this.layer.symbol[num]) {
+          this.putMark('symbol', num, [12, 'circle_SS', 2])
         } else {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
+          this.clearMark('symbol', num)
         }
         this.redraw()
         break
@@ -1754,14 +1474,10 @@ addToPuzzle(class {
   re_combi_star_move (num) {
     if (this.point[num].type === 0) {
       if (this.drawing_mode === 1 &&
-                (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] != 0)) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-        })
-      } else if (this.drawing_mode === 2 && this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+                (!this.layer.symbol[num] || this.layer.symbol[num][0] != 0)) {
+        this.putMark('symbol', num, [0, 'star', 2])
+      } else if (this.drawing_mode === 2 && this.layer.symbol[num]) {
+        this.clearMark('symbol', num)
       }
       this.redraw()
     }
@@ -1783,32 +1499,14 @@ addToPuzzle(class {
     this.re_combi_marks(num, [[4, 'sun_moon', 2], [5, 'sun_moon', 2], [0, 'star', 2]])
   }
 
-  re_combi_mines_downright (num) {
-    this.re_combi_star_downright(num) // caneff: Mines draws as Star does
-  }
-
-  re_combi_mines_move (num) {
-    this.re_combi_star_move(num) // caneff: Mines draws as Star does
-  }
-
   re_combi_tents (num) {
-    this.drawing_mode = 100
-    this.first = num
-    this.last = num
+    this.start_drag(num)
     this.redraw()
   }
 
   re_combi_tents_move (num) {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-        array = 'line'
-        const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-        this.re_line(array, key, line_style)
-      }
-      this.last = num
-      this.redraw()
+      this.drag_line(num, 'line', this.submode_style)
     }
   }
 
@@ -1823,48 +1521,40 @@ addToPuzzle(class {
     }
 
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = firstsymbol
-        })
-      } else if (this[this.mode.qa].symbol[num][0] === firstsymbol[0]) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = secondsymbol
-        })
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, firstsymbol)
+      } else if (this.layer.symbol[num][0] === firstsymbol[0]) {
+        this.putMark('symbol', num, secondsymbol)
       } else {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
+        this.clearMark('symbol', num)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
   re_combi_magnets (num) {
-    if (!this[this.mode.qa].symbol[num] && this[this.mode.qa].surface[num] != 1) {
+    if (!this.layer.symbol[num] && this.layer.surface[num] != 1) {
       this.set_value('symbol', num, [2, 'math_G', 2])
-    } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 2) {
+    } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 2) {
       this.set_value('symbol', num, [3, 'math_G', 2])
-    } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 3) {
+    } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 3) {
       this.remove_value('symbol', num)
       this.set_surface(num, 1, undefined)
-    } else if (this[this.mode.qa].surface[num] && this[this.mode.qa].surface[num] == 1) {
+    } else if (this.layer.surface[num] && this.layer.surface[num] == 1) {
       this.remove_surface(num)
     }
     this.redraw()
   }
 
   re_combi_magnets_downright (num) {
-    if (!this[this.mode.qa].symbol[num] && this[this.mode.qa].surface[num] != 1) {
+    if (!this.layer.symbol[num] && this.layer.surface[num] != 1) {
       this.set_surface(num, 1, undefined)
-    } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 2) {
+    } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 2) {
       this.remove_value('symbol', num)
-    } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 3) {
+    } else if (this.layer.symbol[num] && this.layer.symbol[num][0] === 3) {
       this.set_value('symbol', num, [2, 'math_G', 2])
-    } else if (this[this.mode.qa].surface[num] && this[this.mode.qa].surface[num] == 1) {
+    } else if (this.layer.surface[num] && this.layer.surface[num] == 1) {
       this.remove_surface(num)
       this.set_value('symbol', num, [3, 'math_G', 2])
     }
@@ -1873,15 +1563,11 @@ addToPuzzle(class {
 
   re_combi_arrowS_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (this[this.mode.qa].symbol[this.last] && this[this.mode.qa].symbol[this.last][1] === 'arrow_S') {
-        this.editEntry('symbol', this.last, 0, () => {
-          delete this[this.mode.qa].symbol[this.last]
-        })
+      if (this.layer.symbol[this.last] && this.layer.symbol[this.last][1] === 'arrow_S') {
+        this.clearMark('symbol', this.last)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
@@ -1904,9 +1590,7 @@ addToPuzzle(class {
         return
       }
       const a = [3, 1, 5, 7, 2, 4, 8, 6]
-      this.editEntry('symbol', this.last, 0, () => {
-        this[this.mode.qa].symbol[this.last] = [a[arrowdirection], 'arrow_S', 2]
-      })
+      this.putMark('symbol', this.last, [a[arrowdirection], 'arrow_S', 2])
       this.drawing_mode = -1
       this.last = -1
       this.redraw()
@@ -1915,19 +1599,13 @@ addToPuzzle(class {
 
   re_combi_numfl_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].number[this.last] || this[this.mode.qa].number[this.last][0] != '5') {
-        this.editEntry('number', this.last, 0, () => {
-          this[this.mode.qa].number[this.last] = ['5', 2, '1']
-        })
+      if (!this.layer.number[this.last] || this.layer.number[this.last][0] != '5') {
+        this.putMark('number', this.last, ['5', 2, '1'])
       } else {
-        this.editEntry('number', this.last, 0, () => {
-          delete this[this.mode.qa].number[this.last]
-        })
+        this.clearMark('number', this.last)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
@@ -1950,9 +1628,7 @@ addToPuzzle(class {
         return
       }
       const a = ['4', '1', '2', '3', '6', '9', '8', '7']
-      this.editEntry('number', this.last, 0, () => {
-        this[this.mode.qa].number[this.last] = [a[arrowdirection], 2, '1']
-      })
+      this.putMark('number', this.last, [a[arrowdirection], 2, '1'])
       this.drawing_mode = -1
       this.last = -1
       this.redraw()
@@ -1961,19 +1637,13 @@ addToPuzzle(class {
 
   re_combi_alfl_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
-      if (!this[this.mode.qa].number[this.last] || this[this.mode.qa].number[this.last][0] != 'E') {
-        this.editEntry('number', this.last, 0, () => {
-          this[this.mode.qa].number[this.last] = ['E', 2, '1']
-        })
+      if (!this.layer.number[this.last] || this.layer.number[this.last][0] != 'E') {
+        this.putMark('number', this.last, ['E', 2, '1'])
       } else {
-        this.editEntry('number', this.last, 0, () => {
-          delete this[this.mode.qa].number[this.last]
-        })
+        this.clearMark('number', this.last)
       }
     }
-    this.drawing_mode = -1
-    this.first = -1
-    this.last = -1
+    this.reset_drag()
     this.redraw()
   }
 
@@ -1996,9 +1666,7 @@ addToPuzzle(class {
         return
       }
       const a = ['D', 'A', 'B', 'C', 'F', '-', 'H', 'G']
-      this.editEntry('number', this.last, 0, () => {
-        this[this.mode.qa].number[this.last] = [a[arrowdirection], 2, '1']
-      })
+      this.putMark('number', this.last, [a[arrowdirection], 2, '1'])
       this.drawing_mode = -1
       this.last = -1
       this.redraw()
