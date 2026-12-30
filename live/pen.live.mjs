@@ -38,6 +38,8 @@ async function drawsAndErases (page) {
     const [first, second, below] = [await cellPixel(page, 0), await cellPixel(page, 1), await cellPixel(page, columns + 1)]
     const edge = { x: (first.x + second.x) / 2, y: first.y }
     const corner = await pointPixel(page, await page.evaluate(() => pu.point[pu.centerlist[0]].surround[0]))
+    await mouse(page, [{ x: first.x - (second.x - first.x), y: first.y }])
+    assert.deepEqual(await page.evaluate(marksInPage), { line: {}, symbol: {} }, `${name}, outside the frame`)
     await mouse(page, [first, second, below])
     await mouse(page, [edge])
     await mouse(page, [corner])
