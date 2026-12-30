@@ -92,6 +92,7 @@
   "live/fold.live.mjs": 15,
   "live/keys-focus.live.mjs": 20,
   "live/built-page.live.mjs": 8,
+  "live/built-site.live.mjs": 4,
   "live/solve-page.live.mjs": 11,
   "live/solve-progress.live.mjs": 39,
   "live/selection-outline.live.mjs": 7,
