@@ -486,6 +486,8 @@ describe('a right column squeezed under its least automatic width', () => {
       assert.ok(Math.min(...names) >= READABLE_NAME_PX, `a tool's name has ${Math.min(...names)}px`)
       await page.keyboard.press('Escape')
       await useTool(page, TOOLS['the Character picker'])
+      // Low enough that the sets alone fill the panel.
+      await page.setViewportSize({ width: PLAIN.width, height: 640 })
       await modeCard(page).getByRole('button', { name: 'Characters…' }).click()
       await nothingPastTheSide(page, 'the characters')
       const panel = await modeCard(page).getByRole('group', { name: 'Characters' }).boundingBox()
