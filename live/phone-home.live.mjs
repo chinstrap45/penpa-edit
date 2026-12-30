@@ -1,5 +1,5 @@
-// The phone page as an app on the home screen, and a pasted link opened in it. Live, since only a browser reads a manifest, keeps an address
-// and goes back.
+// The phone page as an app on the home screen, a pasted link opened in it, and its front page's link to Penpa+. Live, since only a
+// browser reads a manifest, keeps an address, goes back and lays out.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
 import { answerLeaving, addContrastHelpers, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { assertReads, boardLink, cellSize, FINGER_PX, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
@@ -22,8 +22,6 @@ after(() => rmSync(scratch, { recursive: true, force: true }))
 
 const DEV_URL = `${FORK_URL}dev/`
 const PASTE = 'Open a puzzle link'
-// The least a finger hits, in px each way.
-const FINGER = 44
 const noLink = (page) => page.getByRole('heading', { name: 'No puzzle here yet' })
 const field = (page) => page.getByRole('textbox', { name: 'Puzzle link' })
 const openKey = (page) => page.getByRole('button', { name: 'Open', exact: true })
@@ -247,15 +245,9 @@ describe('the way to Penpa+ from the phone page\'s front page', () => {
     const { context, page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
     t.after(() => context.close())
     await noLink(page).waitFor()
-    await addContrastHelpers(page)
-    for (const colorScheme of ['light', 'dark']) {
-      await page.emulateMedia({ colorScheme })
-      await waitForTheme(page, colorScheme === 'dark')
-      const ratio = await textRatio(toPenpa(page))
-      assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
-    }
+    await assertReads(page, toPenpa(page))
     const [link, form] = [await toPenpa(page).boundingBox(), await page.locator('.ph-link').boundingBox()]
-    assert.ok(Math.min(link.width, link.height) >= FINGER, `${link.width} x ${link.height}`)
+    assert.ok(Math.min(link.width, link.height) >= FINGER_PX, `${link.width} x ${link.height}`)
     assert.ok(link.y >= form.y + form.height, 'under the box')
     await toPenpa(page).tap()
     await page.waitForURL(UPSTREAM_URL)
@@ -275,7 +267,6 @@ describe('the way to Penpa+ from the phone page\'s front page', () => {
     const [link, list] = [await toPenpa(page).boundingBox(), await recent.boundingBox()]
     assert.ok(link.y + link.height <= list.y, 'over Recent puzzles')
 
-    await page.goto('about:blank')
     await page.goto(`${PENPA_ORIGIN}/phone.html#m=solve&p=!!!notbase64`)
     await page.getByRole('heading', { name: "This link didn't open" }).waitFor()
     assert.equal(await toPenpa(page).count(), 0, 'a link that did not open')
