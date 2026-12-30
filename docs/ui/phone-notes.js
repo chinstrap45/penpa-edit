@@ -4,7 +4,7 @@
 
   const { LitElement, html, repeat } = window.lit
 
-  const KEEP_OPEN = 'Keep the page open until you finish.'
+  const { KEEP_OPEN } = window.puzzleActions
   let onRoom = () => {}
 
   const part = (name) => document.querySelector(`.ph-${name}`)

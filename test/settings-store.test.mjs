@@ -54,6 +54,7 @@ describe('the cookies Penpa+ kept its settings in', () => {
     const sandbox = {
       window: {},
       console,
+      DOMException,
       localStorage: { getItem: (key) => held[key] ?? null, removeItem: () => {}, setItem },
       document: {
         get cookie () { return 'secondcolor=3' },
@@ -171,6 +172,50 @@ describe('a store from a newer version of the page', () => {
     store.set('theme', 'dark')
     assert.equal(store.get('theme'), 'dark')
     assert.equal(load(storage).store.get('theme'), undefined)
+  })
+})
+
+describe('a write the browser refuses', () => {
+  const KEY = 'chinstrap-settings'
+  function load (storage) {
+    const { sandbox, warnings } = loadScripts(['js/settings_store.js'], { localStorage: storage, document: { cookie: '' }, DOMException })
+    return { store: sandbox.settingsStore, warnings }
+  }
+  const full = () => { throw new DOMException('full', 'QuotaExceededError') }
+
+  it('holds the value for this page, and is told once, to a late listener too', () => {
+    const storage = memoryStorage()
+    const { store } = load(storage)
+    let told = 0
+    store.onRefused(() => told++)
+    storage.setItem = full
+    store.set('theme', 'dark')
+    store.set('boardBrightness', 80)
+    assert.equal(store.get('theme'), 'dark')
+    assert.equal(store.get('boardBrightness'), 80)
+    assert.equal(told, 1)
+    let late = 0
+    store.onRefused(() => late++)
+    assert.equal(late, 1)
+  })
+
+  it('is stored whole by the next write that is taken', () => {
+    const storage = memoryStorage()
+    const setItem = storage.setItem
+    const { store } = load(storage)
+    storage.setItem = full
+    store.set('theme', 'dark')
+    storage.setItem = setItem
+    store.set('boardBrightness', 80)
+    assert.deepEqual(JSON.parse(storage.getItem(KEY)).settings, { theme: 'dark', boardBrightness: 80 })
+  })
+
+  it('keeps the old keys and reads them for this page', () => {
+    const storage = memoryStorage({ 'chinstrap-solve-theme-v1': 'dark' })
+    storage.setItem = full
+    const { store } = load(storage)
+    assert.equal(store.get('theme'), 'dark')
+    assert.equal(storage.getItem('chinstrap-solve-theme-v1'), 'dark')
   })
 })
 

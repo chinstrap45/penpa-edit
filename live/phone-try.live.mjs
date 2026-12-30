@@ -111,7 +111,7 @@ describe('a trial and the board\'s size', () => {
       }).observe(document.querySelector('.ph-keys'), { childList: true })
     })
     await tapCell(page, 0, 0)
-    await page.getByRole('alert').getByText('Your progress is not being saved in this browser.').waitFor()
+    await page.getByRole('alert').getByText('Your progress is not being saved: this browser\'s storage for the page is full.').waitFor()
     assert.equal(await page.evaluate(() => window.stripWithNote), false)
     assert.equal(await isInBar(page), true)
     assert.deepEqual(await boardNow(page), before)

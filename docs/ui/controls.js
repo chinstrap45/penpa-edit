@@ -4,7 +4,7 @@
 
   const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText } = window.uiKit
   const { createTrialRun } = window.trial
-  const { RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, copyReplayLink, openInPenpa } = window.puzzleActions
+  const { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, onSaveFailed, restart: restartPuzzle, copyReplayLink, openInPenpa } = window.puzzleActions
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
@@ -229,6 +229,11 @@
       noticeStack(root).append(node)
       keepBoardClear(node, cards.board.node.querySelector(':scope > .ui-head'))
     })
+    settingsStore.onRefused(() => {
+      const notice = floatingNotice()
+      noticeStack(root).append(notice.node)
+      notice.show(SETTINGS_NOT_SAVED)
+    })
     if (engine.isSetterPage) {
       fillSetterPage(desk, undo, redo)
       return
@@ -313,10 +318,7 @@
 
     const restartDialog = confirmDialog({
       ...RESTART_QUESTION,
-      onConfirm: () => {
-        trial.clear()
-        engine.restart()
-      }
+      onConfirm: () => restartPuzzle(trial)
     })
 
     // The header's Resume is an icon, so the cover that names "Resume" has a button of its own.
@@ -376,27 +378,16 @@
     const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
     const image = { label: SAVE_IMAGE_TITLE, icon: ICONS.image, run: () => window.saveImage.open() }
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
-    // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
     root.append(restartDialog, notSavedDialog, solvedDialog)
     noticeStack(root).append(saveNotice.node, copyNotice)
-    const toldSaveFailures = new Set()
     // Its own notice, so a failed save's does not take its place.
     if (engine.progressUnread) {
       const readNotice = floatingNotice()
       noticeStack(root).prepend(readNotice.node)
       readNotice.show(PROGRESS_UNREAD)
     }
-    engine.on('saveFailed', (error) => {
-      const kind = error?.name
-      if (toldSaveFailures.has(kind)) {
-        return
-      }
-      toldSaveFailures.add(kind)
-      saveNotice.show(kind === 'QuotaExceededError'
-        ? 'Your progress is not being saved: this browser\'s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.'
-        : 'Your progress is not being saved in this browser. Keep the page open until you finish.')
-    })
+    onSaveFailed((text) => saveNotice.show(`${text} ${KEEP_OPEN}`))
 
     function renderTimer () {
       // Only the solver's own pause covers the board: a solve stops the clock and leaves the board usable.

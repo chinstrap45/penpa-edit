@@ -12,6 +12,30 @@
     confirm: 'Restart puzzle'
   }
 
+  // Each true on every page, whatever else it holds.
+  const KEEP_OPEN = 'Keep the page open until you finish.'
+  const progressNotSaved = (error) => (error?.name === 'QuotaExceededError'
+    ? 'Your progress is not being saved: this browser\'s storage for the page is full.'
+    : 'Your progress is not being saved in this browser.')
+  const SETTINGS_NOT_SAVED = 'Your settings are not being saved in this browser. They hold until you close this page.'
+
+  // `say(text)` with each failed autosave, once for each kind of failure.
+  function onSaveFailed (say) {
+    const told = new Set()
+    engine.on('saveFailed', (error) => {
+      if (!told.has(error?.name)) {
+        told.add(error?.name)
+        say(progressNotSaved(error))
+      }
+    })
+  }
+
+  // Starts the puzzle again, the Try `trial` holds first: the history is empty then, so one begun with nothing entered would still be on.
+  function restart (trial) {
+    trial.clear()
+    engine.restart()
+  }
+
   const PROGRESS_UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
 
   // The link carries the solver's entries, since upstream's site cannot read this one's progress. upstreamAddress marks the link so the
@@ -50,5 +74,5 @@
 
   const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
 
-  window.puzzleActions = { RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, isProgressSaved, openInPenpa, copyReplayLink }
+  window.puzzleActions = { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, onSaveFailed, restart, isProgressSaved, openInPenpa, copyReplayLink }
 })()

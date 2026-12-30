@@ -714,97 +714,32 @@ describe('preset undo', () => {
 })
 
 describe('a preset or favourite the storage refuses', () => {
-  const REFUSED = 'Your presets cannot be saved: this browser\'s storage is full or blocked.'
+  const REFUSED = 'Your settings are not being saved in this browser. They hold until you close this page.'
 
-  it('says so, shows no Saved or Deleted line, and lists what is stored', inPinnedPage(async (page) => {
+  it('applies for this page, with one notice, and leaves what is stored', inPinnedPage(async (page) => {
     await savePreset(page, 'Mine')
-    await savePreset(page, 'Other')
-    await openList(page)
-    await star(page, 'Mine').click()
-    await page.keyboard.press('Escape')
-    await closed(page)
-    const stored = () => Promise.all([savedSetting(page, 'pinPresets'), savedSetting(page, 'pinPresetStars')])
+    // As localStorage holds it: the settings store would answer with what the page holds.
+    const stored = () => page.evaluate((key) => localStorage.getItem(key), SETTINGS_KEY)
     const before = await stored()
     await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
-
     const notice = page.getByRole('alert').filter({ hasText: REFUSED })
-    const told = async (what) => {
-      await notice.waitFor()
-      assert.equal(await notice.count(), 1, `${what}: one notice`)
-      await notice.getByRole('button', { name: 'Dismiss' }).click()
-      await notice.waitFor({ state: 'hidden' })
-      assert.deepEqual(await stored(), before, `${what}: storage is unchanged`)
-    }
-    const listed = async () => {
-      await openList(page)
-      assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Mine'])
-      assert.deepEqual(await optionsOfGroup(page, 'Your presets'), ['Other'])
-      await page.keyboard.press('Escape')
-      await closed(page)
-    }
 
     await savePreset(page, 'New')
-    await told('save')
-    assert.equal(await nameField(page).inputValue(), 'New', 'the name is kept to try again')
-    await nameField(page).press('Escape')
-    await listed()
-
-    await pinnedCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
-    await savePreset(page, 'Mine')
-    await told('replace')
-    assert.equal(await undoLine(page).getByText(/Replaced/).count(), 0)
-    await nameField(page).press('Escape')
-
+    await notice.waitFor()
     await openList(page)
-    await star(page, 'Other').click()
-    await told('star')
+    await star(page, 'New').click()
     await page.keyboard.press('Escape')
     await closed(page)
-    await listed()
-
-    await deletePreset(page, 'Other')
-    await notice.waitFor()
-    // Before the notice is dismissed: that closes the list, which clears a Deleted line.
-    assert.equal(await undoLine(page).getByText(/Deleted/).count(), 0)
-    await told('delete')
-    await page.keyboard.press('Escape')
-    await closed(page)
-    await listed()
-  }))
-
-  it('says so when an Undo is refused, in one notice, and leaves what is stored', inPinnedPage(async (page) => {
-    await savePreset(page, 'Mine')
-    await pinnedCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
-    await savePreset(page, 'Mine')
-    await undoLine(page).getByText(/Replaced/).waitFor()
-    const replaced = await savedSetting(page, 'pinPresets')
-    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
-    const notice = page.getByRole('alert').filter({ hasText: REFUSED })
-    await undoLine(page).getByRole('button', { name: 'Undo replace of Mine' }).click()
-    await notice.waitFor()
-    assert.deepEqual(await savedSetting(page, 'pinPresets'), replaced)
-    await savePreset(page, 'New')
-    await nameField(page).press('Escape')
-    assert.equal(await notice.count(), 1, 'a second refusal adds no second notice')
-  }))
-
-  it('says so when the Undo of a delete is refused, and leaves the preset deleted', inPinnedPage(async (page) => {
-    await savePreset(page, 'Mine')
     await deletePreset(page, 'Mine')
-    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
-    await undoLine(page).getByRole('button', { name: 'Undo delete of Mine' }).click()
-    await page.getByRole('alert').filter({ hasText: REFUSED }).waitFor()
-    assert.equal(await savedSetting(page, 'pinPresets'), null)
-  }))
-
-  it('takes the message down once a later save is stored', inPinnedPage(async (page) => {
-    await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY, until: 'once' })
-    await savePreset(page, 'Mine')
-    const notice = page.getByRole('alert').filter({ hasText: REFUSED })
-    await notice.waitFor()
-    await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).click()
-    await notice.waitFor({ state: 'hidden' })
-    assert.deepEqual(await savedSetting(page, 'pinPresets').then((presets) => presets.map((p) => p.name)), ['Mine'])
+    await page.keyboard.press('Escape')
+    await closed(page)
+    await openList(page)
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['New'])
+    assert.equal((await optionsOfGroup(page, 'Your presets')).includes('Mine'), false)
+    await page.keyboard.press('Escape')
+    await closed(page)
+    assert.equal(await notice.count(), 1)
+    assert.deepEqual(await stored(), before, 'storage is unchanged')
   }))
 })
 

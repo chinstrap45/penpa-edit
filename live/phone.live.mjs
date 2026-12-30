@@ -323,7 +323,8 @@ const SCREENS = [[PHONE_HEIGHTS[0], 'light'], [PHONE_HEIGHTS[1], 'dark']]
 
 describe('what the phone page says of its storage', () => {
   const PINS = 'Your pinned tools are not being saved in this browser.'
-  const PROGRESS = 'Your progress is not being saved in this browser.'
+  // The writes `failProgress` refuses are a full storage's.
+  const PROGRESS = 'Your progress is not being saved: this browser\'s storage for the page is full.'
   const UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
   const KEEP_OPEN = 'Keep the page open until you finish.'
   const said = (page) => page.getByRole('alert').innerText().then((text) => text.trim())
@@ -387,7 +388,8 @@ describe('what the phone page says of its storage', () => {
           })
         }
       })
-      await settleTo(() => said(page), [UNREAD, PROGRESS, KEEP_OPEN].join(' '))
+      // A page allowed no storage at all is not told it is full.
+      await settleTo(() => said(page), [UNREAD, 'Your progress is not being saved in this browser.', KEEP_OPEN].join(' '))
     })
   }
 })

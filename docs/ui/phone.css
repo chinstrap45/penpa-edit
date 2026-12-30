@@ -262,9 +262,6 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 /* A sheet's body keeps what sticks off its padding. */
 .ph-sheet .ph-offer { bottom: calc(-20px - var(--ph-safe-bottom)); }
-.ph-sheet-note { margin: 0; padding: 8px 0; border-top: 1px solid var(--ph-line); color: var(--ph-quiet); line-height: 1.25; }
-/* With no Undo line under it the note is the sheet's foot. */
-.ph-offer:has(.ui-undo-bar:empty) .ph-sheet-note { padding-bottom: calc(8px + var(--ph-safe-bottom)); }
 .ph-sheet .ph-offer .ui-undo-bar:not(:empty) { padding-bottom: var(--ph-safe-bottom); }
 :is(.ph-preset-save, .ph-link-line) { display: flex; gap: 4px; padding: 2px 0 6px; }
 .ph-sheet-heading { margin: 0; padding: 14px 0 6px; color: var(--ph-quiet); font-size: 15px; font-weight: 600; line-height: 1.25; }
