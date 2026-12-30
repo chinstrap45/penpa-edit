@@ -195,7 +195,8 @@
     const list = el('div', { class: 'ui-list', hidden: '' }, [toolTree.levels, toolTree.tree, none])
     const toolOptions = el('div', { class: 'ui-toolopts' })
     const picker = el('div', { class: 'ui-picker' }, [input, list])
-    window.floatList(input, list)
+    // A restacked column's field is too narrow for the tree's names.
+    window.floatList(input, list, () => (body.closest('.is-restacked') ? body : input))
     const characters = window.characterPicker.create(body)
     const erase = eraseButtons()
     body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions, characters.node, erase.row)

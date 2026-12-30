@@ -49,7 +49,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Rules card**: the side **Card** headed by the puzzle's title and author, with the rules under them. It folds but never closes.
 - **Answer check card**: the Setter page's **Card** that sets the answer check: which layers of the solution a solve is compared on. It says how many marks in a compared layer are still not compared, and can outline them on the board.
 - **Fold**: shrinking a side **Card** to its title bar, and back. Not closing it.
-- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**, down to its title bar and about a row of its content.
+- **Resize bar**: the strip dragged to change a side column's width or the height of one of its **Cards**, down to its title bar and about a row of its content. The right column's goes further than any window narrows it, to one pin per row (Chris, 2026-12-30).
 - **Cards menu**: the menu that shows or hides each **Card** but the Board and Rules, and resets the layout.
 - **View menu**: the menu in the Board card's header for how the board is shown, there when the header has no room for its buttons.
 - **Actions**: the solve page's icon buttons at its top right for what is not used mid-solve, such as Restart and Save image. Those that do not fit are in its ⋯ menu. Not the UI fuzz's **Action**.

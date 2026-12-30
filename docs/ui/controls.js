@@ -153,20 +153,20 @@
   }
 
   // `controls` is the box in the corner the other files add their buttons to. `firstOut` is the order in which actions that do not fit go
-  // into "⋯".
-  function cornerActions (controls, actions, firstOut) {
+  // into "⋯". An action with a `node` has that for its button. `isKept`: only a tight column may put them there (desk.js).
+  function cornerActions (controls, actions, firstOut, { isKept = false } = {}) {
     const corner = controls.parentElement
-    const buttons = new Map(actions.map((action) => [action, iconButton(action.icon, action.label, action.run).node]))
+    const buttons = new Map(actions.map((action) => [action, action.node ?? iconButton(action.icon, action.label, action.run).node]))
     const trigger = iconButton(ICONS.more, 'More', () => {}).node
     const more = actionMenu(trigger, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
     const itemOf = (action) => more.items[actions.indexOf(action)]
     const groupEnd = divider()
-    const group = el('div', { class: 'ui-corner-actions' }, [...buttons.values(), more.node, groupEnd])
+    const group = el('div', { class: `ui-corner-actions${isKept ? ' is-kept' : ''}` }, [...buttons.values(), more.node, ...(isKept ? [] : [groupEnd])])
     corner.prepend(group)
 
     const isCut = () => group.getBoundingClientRect().left < corner.getBoundingClientRect().left + parseFloat(getComputedStyle(corner).paddingLeft) - BOX_SLACK_PX
     function showButtons (outCount) {
-      firstOut.forEach((action, i) => { buttons.get(action).hidden = i < outCount })
+      firstOut.forEach((action, i) => { buttons.get(action).classList.toggle('is-out', i < outCount) })
       more.node.classList.toggle('is-empty', outCount === 0)
       // The least corner is Cards, Help, Settings and "⋯" alone.
       groupEnd.hidden = outCount === actions.length
@@ -186,7 +186,7 @@
       shownOut = outCount
       more.node.open = false
       // Web Awesome's arrow keys stop on a hidden item too, so the menu holds only what is out.
-      const isOut = (action) => buttons.get(action).hidden
+      const isOut = (action) => buttons.get(action).classList.contains('is-out')
       more.items.forEach((item) => item.remove())
       more.node.append(...actions.filter(isOut).map(itemOf))
       const moved = actions.find((action) => [buttons.get(action), itemOf(action)].includes(focused))
@@ -205,6 +205,8 @@
       itemOf(action).disabled = disabled
     }
   }
+
+  window.cornerActions = cornerActions
 
   // While `notice` is up, the board card holds what it hangs over its header clear, and a fitted board is fitted in what is left.
   function keepBoardClear (notice, head) {
