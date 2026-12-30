@@ -349,7 +349,7 @@ describe('a pen\'s drag from a corner', () => {
       assert.deepEqual(undone, EMPTY)
     })
 
-    it(`${submode}: erases its own kind in either style, and replaces the other, each in one undo step`, () => {
+    it(`${submode}: erases its own kind in another style too, and replaces the other, each in one undo step`, () => {
       const [, erased, undone] = run([{ left: EDGE_ROW }, { left: EDGE_ROW }, { undo: true }], { submode })
       assert.deepEqual([erased, undone], [EMPTY, edges(edgeLines(own))])
       assert.deepEqual(last([edge([1.5, 1.5], [2.5, 1.5], alike), edge([2.5, 1.5], [3.5, 1.5], other), { left: EDGE_ROW }], { submode }), edges({ '2.5,1.5 3.5,1.5': other }))
@@ -365,9 +365,15 @@ describe('a pen\'s drag from a corner', () => {
     }
   })
 
-  it('gives Draw dashed\'s edges the custom colour picked, which sets them apart from a black one they join', () => {
-    const steps = [{ custom: '#ff0000' }, { left: EDGE_ROW }, edge([3.5, 1.5], [4.5, 1.5], 13), { right: [[2, 1.5]] }]
+  it('gives Draw dashed\'s edges the custom colour picked: the right button takes them with a red one they join, and leaves a black one', () => {
+    const red = [edge([0.5, 1.5], [1.5, 1.5], 13), { put: ['pu_a_col', 'lineE', [[0.5, 1.5], [1.5, 1.5]], 'rgba(255,0,0,1)'] }]
+    const steps = [{ custom: '#ff0000' }, ...red, edge([3.5, 1.5], [4.5, 1.5], 13), { left: EDGE_ROW }, { right: [[2, 1.5]] }]
     assert.deepEqual(last(steps, { submode: 'pendash' }), edges({ '3.5,1.5 4.5,1.5': 13 }))
+  })
+
+  it('gives Draw dashed\'s edges no custom colour while the picker shows the thin dash\'s own', () => {
+    const steps = [{ custom: '#444444' }, edge([3.5, 1.5], [4.5, 1.5], 12), { left: EDGE_ROW }, { right: [[2, 1.5]] }]
+    assert.deepEqual(last(steps, { submode: 'pendash', style: 12 }), EMPTY)
   })
 
   it('draws edges with Draw in the style chosen', () => {

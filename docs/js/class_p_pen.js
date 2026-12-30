@@ -185,7 +185,8 @@ addToPuzzle(class {
     const key = this.line_key(this.last, num)
     if (feature === 'lineE' && !this.pen_is_grid_line(key)) return // a slant across a cell, or a way out of the frame
     if (this.mode.qa === 'pu_a' && this.pu_q[feature][key]) return // a given
-    const style = this.pen_style_on(feature, this.mode[this.mode.qa].combi[1])
+    const picked = this.mode[this.mode.qa].combi[1]
+    const style = this.pen_style_on(feature, picked)
     const held = this.layer[feature][key]
     const arrows = this.pen_draws_arrows()
     const edge = this.pen_edge(key)
@@ -200,7 +201,13 @@ addToPuzzle(class {
       this.pen_erase_segment(feature, key)
     } else if (this.drawing_mode === 1) {
       if (!is_own) {
-        this.editEntry(feature, key, 0, () => this.drawLine(feature, key, style))
+        this.editEntry(feature, key, 0, () => {
+          this.drawLine(feature, key, style)
+          // The page's picker starts at the picked style's own colour, which is no custom one.
+          if (this.custom_colors_on && tinycolor.equals(this.get_customcolor(), CustomColor.default_line_style_color(picked))) {
+            delete this[this.mode.qa + '_col'][feature][key]
+          }
+        })
       }
       if (arrows) {
         this.pen_point(edge, num)
@@ -228,7 +235,6 @@ addToPuzzle(class {
     return DASHED_LINE_STYLES.includes(style) ? 'dashed' : 'solid'
   }
 
-  // The style a pen gives a segment of `feature` when `style` is picked.
   pen_style_on (feature, style) {
     return feature === 'lineE' && this.pen_style_kind(style) === 'dashed' ? DASHED_EDGE_STYLE : style
   }
