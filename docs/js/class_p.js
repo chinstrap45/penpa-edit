@@ -1616,14 +1616,11 @@ class Puzzle {
   }
 
   mode_qa (mode) {
-    // caneff: a half-drawn shape is in this layer's list, so the other layer must not go on with it; a polygon stays open between clicks (#1298)
-    if (this.drawing && mode !== this.mode.qa) {
-      const { edit_mode, special } = this.mode[this.mode.qa]
-      if (edit_mode === 'special' && special[0] === 'polygon' && this.trailing_polygon) {
-        this[this.mode.qa].polygon.at(-1)?.pop()
-      }
+    // caneff: a polygon stays open between clicks, and the other layer must not go on with it (#1298)
+    const { edit_mode, special } = this.mode[this.mode.qa]
+    if (mode !== this.mode.qa && this.drawing && edit_mode === 'special' && special[0] === 'polygon') {
+      if (this.trailing_polygon) this[this.mode.qa].polygon.at(-1)?.pop()
       this.drawing = false
-      this.last = -1
     }
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw

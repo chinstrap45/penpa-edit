@@ -20,7 +20,7 @@
 
   const NOT_SAVED_QUESTION = {
     label: 'Progress is not being saved',
-    text: 'Saving in this browser is off or was cleared, so what you entered is not kept on this page. Open anyway takes it with you to Penpa+.',
+    text: 'Saving in this browser is off, was cleared or did not work, so what you entered is not kept on this page. Open anyway takes it with you to Penpa+.',
     cancel: 'Stay here',
     confirm: 'Open anyway',
     onConfirm: () => {
