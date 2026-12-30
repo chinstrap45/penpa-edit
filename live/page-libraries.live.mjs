@@ -31,7 +31,8 @@ describe('the scripts and the clock on every page (#1313)', () => {
         sw_timer.stop()
         sw_timer.start({ precision: 'secondTenths' })
       })
-      await settleTo(async () => (await text()) !== ZERO, true, 'the clock runs')
+      // The text is written once a second, so the wait outlasts settle's one second for a value that has not moved.
+      await settleTo(async () => (await text()) !== ZERO, true, 'the clock runs', { patient: true })
       await page.evaluate(() => sw_timer.pause())
       const held = await text()
       assert.notEqual(held, ZERO)
