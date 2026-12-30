@@ -100,15 +100,15 @@ describe('the address a link opens on', () => {
   })
 })
 
-// engine_bridge.js tells a puzz.link link from a Penpa+ link with its own copy of the test Penpa+'s Load URL makes (import_url in
+// engine_bridge_links.js tells a puzz.link link from a Penpa+ link with its own copy of the test Penpa+'s Load URL makes (import_url in
 // general.js): a change to either alone fails here.
 describe('the Setter page\'s puzz.link test', () => {
   const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
 
   it('is the one import_url uses', () => {
-    const ours = source('engine_bridge.js').match(/const PUZZLINK_URL = \/(.+)\/\n/)
+    const ours = source('engine_bridge_links.js').match(/const PUZZLINK_URL = \/(.+)\/\n/)
     const penpas = source('general.js').match(/} else if \(urlstring\.match\(\/(.+)\/\)\) \{/)
-    assert.notEqual(ours, null, 'PUZZLINK_URL is in engine_bridge.js')
+    assert.notEqual(ours, null, 'PUZZLINK_URL is in engine_bridge_links.js')
     assert.notEqual(penpas, null, 'import_url\'s test is in general.js')
     assert.equal(ours[1], penpas[1])
   })

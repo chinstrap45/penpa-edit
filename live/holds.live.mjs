@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool, chooseAction } from './page.mjs'
+import { cardBodyButtons, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool, chooseAction } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { linkFromNewBoard, newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 
@@ -162,7 +163,7 @@ describe('a Shift let go while focus is in a text field', () => {
 })
 
 // Penpa+ reads a key pressed within 15 ms of a Shift's key-up in Sudoku as Shift still held, and turns Corner on in whatever mode is current
-// then (main.js onKeyDown); a hold the UI ends is no such key-up.
+// then (main_keys.js onKeyDown); a hold the UI ends is no such key-up.
 describe('a Shift hold ended by Shift+Tab to a Line pin', () => {
   let opened
   before(async () => { opened = await openSolve(['Sudoku Normal', 'Line Normal']) })

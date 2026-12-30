@@ -1,10 +1,12 @@
 /* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HistoryStore, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, holdWritesInPage, reloadAndStay, reloadUnasked, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, refuseStorageInPage, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, refuseStorageInPage, setPageHidden, setTool, shadeInPage, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
+import { countThumbnailsInPage, countWrittenEntriesInPage, entriesPerEdit, historyStacksInPage, holdClock, holdWritesInPage, reloadAndStay, reloadUnasked, strayChunks, thumbnailsMade as made } from './saving.mjs'
+import { openNumberBoard, shadeManyInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

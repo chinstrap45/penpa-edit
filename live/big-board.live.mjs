@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardAgainstCard, goToEnginePage, newBoardSolveLink, openPenpa, openSolvePage, useBrowser, cellSize } from './page.mjs'
+import { boardAgainstCard, openPenpa, openSolvePage, useBrowser, cellSize } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { newBoardSolveLink } from './boards.mjs'
+
+async function goToEnginePage (page) {
+  const { search, hash } = new URL(page.url())
+  await page.goto(new URL('/engine-test.html' + search + hash, page.url()).href)
+}
 
 const browser = useBrowser()
 

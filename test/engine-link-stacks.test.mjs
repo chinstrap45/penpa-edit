@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkTextInPage } from '../live/page.mjs'
 import { inEngine, loadEngine } from './engine-node.mjs'
+import { linkTextInPage } from '../live/boards.mjs'
 
 /* global create_newboard, pu */
 

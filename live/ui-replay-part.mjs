@@ -22,7 +22,7 @@ const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].
 // The generated recordings (a header `tier`) replayed on every PR: one for each input the UI driver makes differently
 // from a plain press, so a change that breaks one fails the PR rather than the night.
 //   genre/compass: a drag along points halfway between two others;
-//   genre/shimaguni: Surface's two-digit colour, a `1` and then a digit within main.js's 300 ms window;
+//   genre/shimaguni: Surface's two-digit colour, a `1` and then a digit within main_keys.js's 300 ms window;
 //   paint/multicolor-clear-keys: Multicolor's colour digits, remapped;
 //   genre-tool/combi-linedir: a press outside the frame, which makes no engine call, then a drag onto the board;
 //   genre/alternation: a click under Shape mode's key panel, which floats over the board until moved aside;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
-import { SWITCH, MAX_CLEARANCE_PER_LABEL, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, gutterPx, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
+import { computedColour, boardCanvasInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
+import { SWITCH, MAX_CLEARANCE_PER_LABEL, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, gutterPx, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own, labelsInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)

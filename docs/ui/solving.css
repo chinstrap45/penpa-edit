@@ -1,0 +1,97 @@
+/* Pinned, Recent and presets, the timer, the trial strip, and the paused and solved states. Loads in the order of the pages' links (solve.template.html). */
+.ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
+/* One column where two would be narrower than a chip needs to keep its words whole (120px; Chris, 2026-12-06); 3px is half the
+   strip's gap. */
+.ui-pins { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale)))), 1fr)); }
+.ui-recent { display: flex; flex-wrap: wrap; }
+.ui-card-pins .ui-body { padding: 6px 10px; }
+/* Recent is as tall as its chips, so its body has no minimum of its own. */
+.ui-card-recent .ui-body { min-height: 0; }
+/* The Next pin slot is as tall as a chip, so the row it shares does not move with it. */
+/* `contain` keeps its words out of the strip's max-content columns, which pins.js measures a pin's name in. */
+.ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale)); border: 1px solid transparent; }
+.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
+.ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
+.ui-chip:hover { background: #f6f4ee; }
+.ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
+.ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.ui-chip[draggable="true"] { cursor: grab; }
+.ui-slot { --ui-slot-ink: oklch(0.48 0.015 90); contain: inline-size; display: flex; overflow: hidden; border: 1px dashed oklch(0.82 0.018 90); border-radius: var(--ui-radius-m); }
+.ui-slot .ui-chip-num { background: oklch(0.93 0.01 90); color: var(--ui-slot-ink); }
+.ui-slot-text { align-self: center; padding: 3px 4px 3px 0; color: var(--ui-slot-ink); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); line-height: 1.15; }
+.ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
+.ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
+/* One width, lettered or blank, so the labels line up. */
+.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale)) ui-monospace, monospace; }
+.ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
+/* A Pinned name is never cut (Chris, 2026-12-04): it wraps between words, then at pins.js's soft hyphens, inside a word only as a
+   last resort (Chris, 2026-12-06). Every chip and slot keeps room for two lines, so a row's height does not follow its pins. */
+.ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale)); }
+.ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
+.ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }
+.ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
+.ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
+.ui-preset-row > wa-button { flex: none; }
+/* A wa-button does not inherit its size, so it is given the card's text scale here. */
+.ui-card .ui-body :is(wa-button, wa-input) { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
+.ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
+.ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
+.ui-preset-row > wa-button::part(base) { height: var(--ui-preset-row-height); min-height: 0; padding: 0 8px; }
+.ui-preset-name-row wa-input { --wa-form-control-height: var(--ui-preset-row-height); }
+/* The name field's label is for assistive tech: the placeholder says what to type. */
+.ui-preset-name::part(form-control-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ui-entry-row { display: flex; align-items: center; gap: 2px; }
+.ui-entry-row > .ui-entry { flex: 1; min-width: 0; }
+.ui-entry-btn { display: flex; padding: 4px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-muted-ink); cursor: pointer; }
+.ui-entry-btn:hover { background: #f0ede4; color: inherit; }
+.ui-entry-star[aria-pressed="true"] { color: #b8860b; }
+.ui-entry-star[aria-pressed="true"] svg { fill: currentColor; }
+/* Above the open preset list, which floats over this line, so a delete can still be undone while the list is open. */
+.ui-undo-bar.is-over-list { position: relative; z-index: 5; }
+.ui-undo-bar { margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
+.ui-undo-bar:empty { display: none; }
+.ui-undo-btn { margin-left: 6px; border: 0; background: transparent; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; font: inherit; }
+.ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
+.ui-chip .ui-pin-toggle { padding: 0 8px; }
+.ui-chip .ui-pin-toggle { opacity: .55; }
+/* A pin's minus takes no room of its own (Chris, 2026-12-06): it lies over the end of the name, in the chip's own fill, while the
+   chip is hovered or holds focus. */
+.ui-pins .ui-chip { position: relative; }
+.ui-pins .ui-chip-unpin { position: absolute; top: 0; right: 0; bottom: 0; margin: 0; background: inherit; border-radius: 0 var(--ui-radius-m) var(--ui-radius-m) 0; opacity: 0; }
+.ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; }
+.ui-chip .ui-pin-toggle:hover, .ui-pins .ui-chip .ui-chip-unpin:is(:hover, :focus) { opacity: 1; }
+/* Inside the button: the chip clips what is drawn past its edge. */
+.ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
+
+.ui-timer { font: 600 calc(var(--ui-text-m) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-head-ink); flex: none; }
+.ui-timer.is-paused { color: var(--ui-timer-dim); }
+.ui-timer.is-solved { color: oklch(0.48 0.13 150); }
+.ui-dark .ui-timer.is-solved { color: oklch(0.8058 0.1363 149.46); }
+
+/* The trial strip, across the top of the Board card (#942). */
+.ui-root { --ui-trial-fill: oklch(0.9517 0.0508 88.57); --ui-trial-ink: oklch(0.3795 0.0810 72.61); --ui-trial-red: oklch(0.4750 0.1737 30.85); }
+.ui-root.ui-dark { --ui-trial-fill: oklch(0.3137 0.0502 84.67); --ui-trial-ink: oklch(0.9006 0.1064 84.68); --ui-trial-red: oklch(0.7971 0.1164 27.02); }
+.ui-trial { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: round(calc(26px * var(--ui-text-scale)), 1px); padding: 0 10px; white-space: nowrap; container: trial / inline-size; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); background: var(--ui-trial-fill); border-bottom: 1px solid color-mix(in oklch, var(--ui-trial-ink) 25%, transparent); }
+.ui-trial-all { display: inline-flex; align-items: center; gap: 4px; }
+.ui-trial wa-button { --wa-form-control-height: calc(22px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
+.ui-trial wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-trial-ink); }
+.ui-trial wa-button:not([disabled])::part(base):hover { background: color-mix(in oklch, var(--ui-trial-ink) 14%, transparent); }
+.ui-trial wa-button.ui-trial-discard::part(base), .ui-trial wa-dropdown-item.ui-trial-discard { color: var(--ui-trial-red); }
+.ui-trial-depth { font: 700 calc(var(--ui-text-xs) * var(--ui-text-scale)) var(--ui-font); letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; color: var(--ui-trial-ink); }
+.ui-trial-depth::after { content: ' \00b7'; }
+.ui-trial-more { display: none; margin-left: auto; }
+/* A 480px Board card, at the strip's own text size: the buttons grow with the text, and so does the width they need. */
+@container trial (width < 36.75em) {
+  .ui-trial-all { display: none; }
+  .ui-trial-more { display: block; }
+}
+
+/* Under the header, whose Pause resumes. */
+.ui-paused { position: absolute; inset: var(--ui-board-head-height) 0 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; border-radius: 0 0 var(--ui-radius-l) var(--ui-radius-l); background: oklch(0.9314 0.0140 88.69); color: oklch(0.3637 0.0127 267.18); font-size: var(--ui-text-xl); font-weight: 700; }
+.ui-paused wa-button { margin-top: 14px; }
+.ui-body[inert] { opacity: 0.45; }
+
+.ui-solved-title, .ui-solved-time { font-weight: 700; margin-bottom: 8px; }
+.ui-solved-message { white-space: pre-wrap; }
+.ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }

@@ -3,7 +3,7 @@
 // `live/**/*.live.mjs` skips it.
 //
 // Each plant has an `id`, the `bug` in words, its `file` under `docs/js/` (`docs/ui/` in `UI_PLANTS`), and a `find` and `replace` of one line's text. `handler`, when given,
-// names the method of `class_p.js` the change is in, and `find` is searched for in that method alone. `audit` names the finding of
+// names the method of `file` the change is in, and `find` is searched for in that method alone. `audit` names the finding of
 // `research/fork-audit-2026-11.md` whose fix the plant undoes.
 import { readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
@@ -20,7 +20,7 @@ export const PLANTS = [
   {
     id: 'surface-right-click-paints-left',
     bug: 'a right click in Surface paints the left button\'s colour',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_surface',
     find: 'this.re_surfaceR(num)',
     replace: 'this.re_surface_twobutton(num);'
@@ -28,7 +28,7 @@ export const PLANTS = [
   {
     id: 'line-drag-draws-nothing',
     bug: 'a drag in Line draws no segment',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_line',
     find: 'this.re_linemove(num)',
     replace: ''
@@ -36,7 +36,7 @@ export const PLANTS = [
   {
     id: 'line-free-release-draws-nothing',
     bug: 'releasing a Line Free drag draws no line',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_linefree',
     find: 'this.re_lineup_free(num)',
     replace: ''
@@ -44,7 +44,7 @@ export const PLANTS = [
   {
     id: 'line-helper-on-right-click',
     bug: 'Line Helper (x) marks on a right click instead of a left one',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_lineX',
     find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
@@ -52,7 +52,7 @@ export const PLANTS = [
   {
     id: 'edge-drag-draws-nothing',
     bug: 'a drag in Edge draws no segment',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_lineE',
     find: 'this.re_linemoveE(num)',
     replace: ''
@@ -60,7 +60,7 @@ export const PLANTS = [
   {
     id: 'edge-free-release-draws-nothing',
     bug: 'releasing an Edge Free drag draws no line',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_lineEfree',
     find: 'this.re_lineEup_free(num)',
     replace: ''
@@ -68,7 +68,7 @@ export const PLANTS = [
   {
     id: 'edge-helper-on-right-click',
     bug: 'Edge Helper (x) marks on a right click instead of a left one',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_lineEX',
     find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
@@ -76,7 +76,7 @@ export const PLANTS = [
   {
     id: 'wall-drag-draws-nothing',
     bug: 'a drag in Wall draws no wall',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_wall',
     find: 'this.re_wallmove(num)',
     replace: ''
@@ -84,7 +84,7 @@ export const PLANTS = [
   {
     id: 'number-cursor-off-by-one',
     bug: 'a left click in Number Arrow puts the cursor on the next point',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_number',
     find: 'this.lasty = y\n      this.cursol = num',
     replace: 'this.lasty = y;\n            this.cursol = num + 1;'
@@ -92,7 +92,7 @@ export const PLANTS = [
   {
     id: 'number-corner-cursor-off-by-one',
     bug: 'a left click in Number 1/4 or Side puts the cursor on the next corner or side',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_numberS',
     find: 'this.cursolS = num\n\n',
     replace: 'this.cursolS = num + 1\n\n'
@@ -100,7 +100,7 @@ export const PLANTS = [
   {
     id: 'sudoku-click-keeps-selection',
     bug: 'a click without Ctrl in Sudoku adds to the selection instead of replacing it',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_sudoku',
     find: 'if (!ctrl_key) {\n        this.selection = []',
     replace: 'if (ctrl_key) {\n                this.selection = [];'
@@ -108,7 +108,7 @@ export const PLANTS = [
   {
     id: 'shape-cursor-off-by-one',
     bug: 'a left click in Shape puts the cursor on the next point',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_symbol',
     find: 'if (this.mouse_mode === \'down_left\') {\n      this.cursol = num',
     replace: 'if (this.mouse_mode === "down_left") {\n            this.cursol = num + 1;'
@@ -116,7 +116,7 @@ export const PLANTS = [
   {
     id: 'cage-click-adds-no-cell',
     bug: 'a click in Cage Killer adds no cell to the cage',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_cage',
     find: 'if (num_index === -1) {\n          this.cageselection.push(num)',
     replace: 'if (num_index !== -1) {\n                    this.cageselection.push(num);'
@@ -124,7 +124,7 @@ export const PLANTS = [
   {
     id: 'special-drag-extends-nothing',
     bug: 'a drag in Special does not extend the shape past its first cell',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_special',
     find: 'this.re_special(num, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])',
     replace: ''
@@ -132,7 +132,7 @@ export const PLANTS = [
   {
     id: 'move-drag-moves-nothing',
     bug: 'a drag in Move moves nothing',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_move',
     find: 'this.re_movemove(num)',
     replace: ''
@@ -140,7 +140,7 @@ export const PLANTS = [
   {
     id: 'composite-black-dot-as-black-white',
     bug: 'the Composite Black/dot tool acts as Black/white',
-    file: 'class_p.js',
+    file: 'class_p_composite.js',
     handler: 'mouse_combi',
     find: 'case \'blpo\':\n          this.re_combi_blpo(num)',
     replace: 'case "blpo":\n                    this.re_combi_blwh(num);'
@@ -148,7 +148,7 @@ export const PLANTS = [
   {
     id: 'multicolor-digit-paints-nothing',
     bug: 'a digit in Multicolor adds its colour to no cell',
-    file: 'class_p.js',
+    file: 'class_p_keys.js',
     handler: 'keyMulticolor',
     find: 'if (!remove)',
     replace: 'if (remove)'
@@ -156,7 +156,7 @@ export const PLANTS = [
   {
     id: 'number-nine-takes-no-second-digit',
     bug: 'a digit typed after a 9 in Number replaces it instead of making a two-digit number',
-    file: 'class_p.js',
+    file: 'class_p_keys.js',
     handler: 'keyNumber',
     find: 'if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != \'7\') {',
     replace: 'if (con >= 1 && con <= 8 && this[this.mode.qa].number[k][2] != "7") {'
@@ -164,7 +164,7 @@ export const PLANTS = [
   {
     id: 'multicolor-delete-keeps-colour',
     bug: 'Delete in Multicolor leaves the selection\'s colour',
-    file: 'class_p.js',
+    file: 'class_p_keys.js',
     handler: 'key_space',
     find: 'if (this[this.mode.qa].surface[k])',
     replace: 'if (false)'
@@ -172,7 +172,7 @@ export const PLANTS = [
   {
     id: 'ctrl-space-keeps-number',
     bug: 'Ctrl+Space in Number or Shape leaves the cell\'s number',
-    file: 'class_p.js',
+    file: 'class_p_keys.js',
     handler: 'key_shiftspace',
     find: 'delete this[this.mode.qa].number[this.cursol]',
     replace: ''
@@ -180,7 +180,7 @@ export const PLANTS = [
   {
     id: 'backspace-corner-drops-two',
     bug: 'Backspace in Number 1/4 or Side deletes two characters',
-    file: 'class_p.js',
+    file: 'class_p_keys.js',
     handler: 'key_backspace',
     find: 'number = this[this.mode.qa].numberS[k][0].slice(0, -1)',
     replace: 'number = this[this.mode.qa].numberS[k][0].slice(0, -2);'
@@ -188,7 +188,7 @@ export const PLANTS = [
   {
     id: 'or-answer-empty-category-solves',
     bug: 'an empty OR answer category counts as solved',
-    file: 'class_p.js',
+    file: 'class_p_check.js',
     audit: 'C1',
     find: 'if (author_sol && this.solution[i].length > 0) {',
     replace: 'if (author_sol) {'
@@ -229,7 +229,7 @@ export const PLANTS = [
   {
     id: 'box-click-keeps-the-cell',
     bug: 'a click in Box on a cell of the grid leaves it in',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 're_board',
     find: 'this.centerlist.splice(index, 1)',
     replace: ''
@@ -237,7 +237,7 @@ export const PLANTS = [
   {
     id: 'move-release-not-logged',
     bug: 'a Move drag released on the board cannot be undone',
-    file: 'class_p.js',
+    file: 'class_p_mouse.js',
     handler: 'mouse_move',
     // The comment is what tells the release's record from the one made off the board.
     find: 'this.editEntry(\'move\', [this.start_point, this.last], 0, () => {}) // caneff: before start_point is emptied (#1065); not `num`, which may be occupied (#1267)',
@@ -246,7 +246,7 @@ export const PLANTS = [
   {
     id: 'undo-restores-nothing',
     bug: 'undo leaves the cell as it was drawn',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'this[store][arr][num] = undoing ? JSON.parse(a[2]) : a[2]',
     replace: 'if (!undoing) this[store][arr][num] = a[2];'
@@ -254,7 +254,7 @@ export const PLANTS = [
   {
     id: 'undo-leaves-the-cell',
     bug: 'undo does not take away a cell it drew',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'delete this[store][arr][num]',
     replace: 'if (!undoing) delete this[store][arr][num];'
@@ -262,7 +262,7 @@ export const PLANTS = [
   {
     id: 'undo-cannot-be-redone',
     bug: 'a step that is undone cannot be redone',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'push(value, value_col)',
     replace: ''
@@ -270,7 +270,7 @@ export const PLANTS = [
   {
     id: 'undo-takes-the-whole-history',
     bug: 'one undo takes every group of a step with it',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepHistory',
     find: 'if (group && !(a && a[4] == group)) {',
     replace: 'if (group && !(a && a[4] == group) && !undoing) {'
@@ -278,7 +278,7 @@ export const PLANTS = [
   {
     id: 'undo-leaves-the-list-item',
     bug: 'undo leaves a thermometer, arrow or cage list item in place',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())',
     replace: 'push(null, null);'
@@ -286,7 +286,7 @@ export const PLANTS = [
   {
     id: 'undo-move-stays',
     bug: 'undoing a Move leaves the cell where it went',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'this.moveValue(this[store][i], ...(back ? [a[2], num[i]] : [num[i], a[2]]))',
     replace: 'if (!back) this.moveValue(this[store][i], num[i], a[2]);'
@@ -294,7 +294,7 @@ export const PLANTS = [
   {
     id: 'undo-edge-delete-in-wrong-layer',
     bug: 'undoing an erased edge line looks in the answer layer',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : qa',
     replace: 'const store = (answer && arr === \'deletelineE\' && !undoing) ? \'pu_q\' : qa'
@@ -302,7 +302,7 @@ export const PLANTS = [
   {
     id: 'undo-not-kept-for-live-replay',
     bug: 'an undo is left out of the live replay',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'stacks.command_replay.push(done)',
     replace: 'if (!undoing) stacks.command_replay.push(done)'
@@ -310,7 +310,7 @@ export const PLANTS = [
   {
     id: 'redo-restores-nothing',
     bug: 'redo leaves the cell as it was undone',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'this[store][arr][num] = undoing ? JSON.parse(a[2]) : a[2]',
     replace: 'if (undoing) this[store][arr][num] = JSON.parse(a[2]);'
@@ -318,7 +318,7 @@ export const PLANTS = [
   {
     id: 'redo-leaves-the-cell',
     bug: 'redo does not take away a cell',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'delete this[store][arr][num]',
     replace: 'if (undoing) delete this[store][arr][num];'
@@ -326,7 +326,7 @@ export const PLANTS = [
   {
     id: 'redo-cannot-be-undone',
     bug: 'a step that is redone cannot be undone again',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'push(JSON.stringify(value), a_col && JSON.stringify(value_col))',
     replace: ''
@@ -334,7 +334,7 @@ export const PLANTS = [
   {
     id: 'redo-takes-the-whole-history',
     bug: 'one redo takes every group of a step with it',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepHistory',
     find: 'if (group && !(a && a[4] == group)) {',
     replace: 'if (group && !(a && a[4] == group) && undoing) {'
@@ -342,7 +342,7 @@ export const PLANTS = [
   {
     id: 'redo-leaves-the-list-item',
     bug: 'redo leaves a thermometer, arrow or cage list item out',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'this[store][arr].push(a[2])',
     replace: ''
@@ -350,7 +350,7 @@ export const PLANTS = [
   {
     id: 'redo-edge-delete-in-wrong-layer',
     bug: 'redoing an erased edge line looks in the answer layer',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : qa',
     replace: 'const store = (answer && arr === \'deletelineE\' && undoing) ? \'pu_q\' : qa'
@@ -358,7 +358,7 @@ export const PLANTS = [
   {
     id: 'redo-not-kept-for-live-replay',
     bug: 'a redo is left out of the live replay',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'stepEntry',
     find: 'stacks.command_replay.push(done)',
     replace: 'if (undoing) stacks.command_replay.push(done)'
@@ -366,7 +366,7 @@ export const PLANTS = [
   {
     id: 'record-keeps-no-history',
     bug: 'a cell drawn is not put in the history',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'push(num, json, color_json, store)',
     replace: ''
@@ -374,7 +374,7 @@ export const PLANTS = [
   {
     id: 'record-keeps-no-empty-cell',
     bug: 'a cell drawn on an empty cell is not put in the history',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'push(num, null, null, store)',
     replace: ''
@@ -382,7 +382,7 @@ export const PLANTS = [
   {
     id: 'record-keeps-no-list-item',
     bug: 'a thermometer, arrow or cage started is not put in the history',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'push(num, null, null, pu_mode, (answer || arr === \'killercages\') ? [groupcounter] : [])',
     replace: ''
@@ -390,7 +390,7 @@ export const PLANTS = [
   {
     id: 'record-keeps-no-move',
     bug: 'a Move is not put in the history',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'push(num[0], num[1], num[1], pu_mode) // num[0]:start_point num[1]:to_point',
     replace: ''
@@ -398,7 +398,7 @@ export const PLANTS = [
   {
     id: 'record-keeps-redo',
     bug: 'a new step leaves the redo history standing',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'stacks.command_redo = new Stack()',
     replace: ''
@@ -406,7 +406,7 @@ export const PLANTS = [
   {
     id: 'record-edge-delete-in-wrong-layer',
     bug: 'an erased edge line is recorded from the answer layer',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : pu_mode',
     replace: 'const store = pu_mode;'
@@ -414,7 +414,7 @@ export const PLANTS = [
   {
     id: 'record-forgets-the-group',
     bug: 'a grouped step is recorded without its group',
-    file: 'class_p.js',
+    file: 'class_p_history.js',
     handler: 'record',
     find: 'const group = (answer || groupcounter !== 0) ? [groupcounter] : []',
     replace: 'const group = [];'
@@ -452,7 +452,7 @@ function scopeOf (source, plant) {
 export function plantIn (source, plant) {
   const { start, end } = scopeOf(source, plant)
   const scope = source.slice(start, end)
-  // `find` and `replace` are written with `\n`; `class_p.js` and `general.js` end their lines with `\r\n`.
+  // `find` and `replace` are written with `\n`; `general.js` ends its lines with `\r\n`.
   const eol = source.includes('\r\n') ? '\r\n' : '\n'
   const [find, replace] = [plant.find, plant.replace].map((text) => text.replaceAll('\n', eol))
   const at = scope.indexOf(find)

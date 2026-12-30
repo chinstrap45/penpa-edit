@@ -1,12 +1,13 @@
-// Pen, Pen dashed and Pen arrows on the solve, Setter and Phone pages (#1277, #1278). Live, since a mouse's press reaches the Engine through main.js,
+// Pen, Pen dashed and Pen arrows on the solve, Setter and Phone pages (#1277, #1278). Live, since a mouse's press reaches the Engine through main_pointer.js,
 // which picks the point under it and refuses the ring outside the frame, and the tools' names, pictures and keys are the pages' own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { DESK_SIZE, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { DESK_SIZE, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
 import { key, openPhone, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { cellPixel } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 

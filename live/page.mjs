@@ -1,4 +1,4 @@
-/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS, THUMBNAIL_PAUSE_MS, keepThumbnailNow -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK_PREFIX -- progress_autosave.js defines it in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -24,11 +24,6 @@ export const PENPA_MARK = penpaLink.MARK
 export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 
 export const UPSTREAM_SITE = 'https://swaroopg92.github.io/penpa-edit/'
-
-export async function goToEnginePage (page) {
-  const { search, hash } = new URL(page.url())
-  await page.goto(new URL('/engine-test.html' + search + hash, page.url()).href)
-}
 
 // `pu.maketext_solve()` after importing Akari 1 of `test/public/example_urls.js`, whose snapshot holds 13 numbers.
 export const AKARI_SOLVE = '#m=solve&p=1VTtb7pIEP7uX9Hs124QBC2SNBff2qRpvXq1P68SY1BRUHQtL63BtH97Z3bxcNE2l7vchwvszOwzy+zMss9Er4kTulRT8dVNChoeQzP5qJg1PtTs6ftx4FoXtJHEHgvB8OJ4G1nl8jZJh+lQCfzNqrz9zVk5oV/WVHwVZaF4iq8slZUSKLGqGfoE124p/f3mhs6dIHLp3cuy2V413juNP8vVoa4/d+eXy3bveTkb/NJ6ql8O1W5gbh4e283g8jYdPniNN7fj1h4jNvUC15k56XBwtws2N+bCm2utO69lzp2NGr2a/fpbs3d9XbKzGkYlm2iEkgoMjYw+yZStJz75tAnPmlB9VNqnf1j7dGzZow+aPuemmZtP1p7oKrEMSnRNKF2oGleGIVSdq6pQNeEzxawuPq+Lz+sVoTAKxO9m8W1yQegVT1XsJAOwWgZgBwnAPGQANpcAzE0CMEsJwHzh+A5TzNvW8ikmZeRTqMPW8ylmeFgMdWnWHuQLl304SprqXLa5VLmscnnP13S4HHDZ4tLgssbXXOHPKJVsXVxb+an+/zC8nE9JOHemLlzPFltvWeTHLoErSSIWjCPhG7s7ZxoTS5Dn2CNhm2Q9cUMJChjbAknPRTi4JNBfbFjonnUh6M4W34VC15lQExbOCjm9O0Eg18J7kgRN/XAayFAMZD2eO2HI3iVk7cSeBEycGPpX5PlbOZK7KRxm7MgpitYgxc6P46NEdoQPuPcVamD/qFtpg6a3wKOjXkPTHjSQBytrOdhEbELgr1OyToLYn7KAwb4ZBgTgX1fA7OTmgPvRaglQU8HuZjaYL2CK4xrfC+TRstM+JZhAk3+NJlmzN6hAJIhzkRQAR6cEzRDKTWZslWRLNSRx4x+UAZEOZaApykDrTBlY3b8u4692XqigPvoQf0z9m31edOP/qHftMmaz8Ady584ifIbigP7A8iPvOfwbQh95i/gJezHZUwIDeobDgBZpDNApkwE8ITNg3/AZoxYpjVkVWY1bnRAbtzrm9uEijUoc+AI='
@@ -320,14 +315,7 @@ export const WELCOME_SEEN = 'seen'
 export const SITE_NAME = 'Penpa (chinstrap45 fork)'
 
 export const GIVEN_CELL = 0
-// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which the engine page does not have).
-export const BLACK_SURFACE = 4
 export const ANSWER_CELL = 1
-export const SAME_ROW_CELL = 2
-
-export const DIGIT_CELL = 12
-export const MARK_CELL = 13
-export const SHADED_CELL = 14
 
 export async function withPage (browser, query, act, options) {
   const { context, page } = await openPenpa(browser, query, options)
@@ -336,68 +324,6 @@ export async function withPage (browser, query, act, options) {
   } finally {
     await context.close()
   }
-}
-
-export const linkFromNewBoard = (browser, inPage, arg) => withPage(browser, '', (page) => page.evaluate(inPage, arg))
-
-// Every tab Penpa+ lists, for a link that shows the whole Mode tree.
-export const allTabs = (browser) => withPage(browser, '', (page) => page.evaluate(() => PenpaText.modes.EN.slice()))
-
-export const NURIKABE_IMPORT = 'https://puzz.link/p?nurikabe/v:/6/6/4j4p6h4p6j6'
-
-export const solveLinkOfImport = (browser, url) => linkFromNewBoard(browser, async (u) => {
-  await import_url(u)
-  const solve = pu.maketext_solve()
-  return solve.slice(solve.indexOf('#'))
-}, url)
-
-export const LONG_RULES_PUZZLE = {
-  title: 'Long rules',
-  author: '',
-  rules: 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna ' +
-    'aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex.\n\nCommodo consequat duis aute ' +
-    'irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur lorem ipsum dolor sit amet consectetur ' +
-    'adipiscing elit sed do eiusmod tempor.\n\nUt labore et dolore magna aliqua enim ad minim.',
-  tabs: ['Surface', 'Line Normal', 'Composite']
-}
-
-// A solve clone is the clone a solve page writes, marked `solvedup`.
-export const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
-export const ROUND_TRIP_KINDS = [...Object.keys(LINK_KINDS), 'solve clone']
-
-export function linkTextInPage (url) {
-  let text = decrypt_data(url.slice(url.indexOf('p=') + 2).split('&')[0])
-  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
-  return text
-}
-
-export function taggedSolveLinkInPage ({ tags }) {
-  create_newboard()
-  pu.user_tags = tags
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
-
-export function competitiveLinkInPage () {
-  create_newboard()
-  const url = pu.maketext_compsolve()
-  return url.slice(url.indexOf('#'))
-}
-
-// `&ui=penpa` is the mark that sends a replay link to upstream's site.
-export function unmarkedReplayLinkInPage () {
-  create_newboard()
-  pu.mode_qa('pu_a')
-  pu.set_surface(pu.centerlist[0], 1)
-  const url = pu.maketext_replay()
-  return url.slice(url.indexOf('#')).replace(/&ui=penpa/, '')
-}
-
-// `undoredo_counter++` makes it one Undo step of the solver's own.
-export function shadeFirstCellInPage () {
-  pu.undoredo_counter++
-  pu.set_surface(pu.centerlist[0], 1)
-  pu.redraw()
 }
 
 export const shadedCellsInPage = () => Object.keys(pu.pu_a.surface).length
@@ -416,86 +342,14 @@ export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
 
-// By Penpa+'s own calls: the engine page has no Bridge.
-export function useCompositeInPage (submode) {
-  pu.mode_set('combi')
-  pu.subcombimode(submode)
-}
-
-export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [], checks = [], points = false }) {
-  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: rows, space: Array(4).fill(outsideClues.length ? 1 : 0) })
-  outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
-  pu.share_info.title = title
-  pu.share_info.author = author
-  pu.share_info.rules = rules
-  UserSettings.tab_settings = tabs
-  if (points) pu.mode.grid[1] = '1'
-  pu.answer_check = new Set(checks)
-  const url = checks.length ? pu.maketext_solve_solution() : pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
-
-// A columns x rows grid whose cell list holds only the cells `ring` in from each side (one number, or `{ top, bottom, left, right }`), so
-// Penpa+ draws the thick frame round them. `clue` puts a given in the ring's top row, in column 1 (or at `[row, column]`), `hideLines`
-// hides that row's grid lines, and `clues` are `[row, column, digit]` givens.
-export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
-  UserSettings.gridtype = 'square'
-  create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
-  // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
-  const margin = 2
-  const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
-  const { top, bottom, left, right } = typeof ring === 'number' ? { top: ring, bottom: ring, left: ring, right: ring } : ring
-  const isFramed = (r, c) => r >= top && r < rows - bottom && c >= left && c < columns - right
-  pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - margin, (id % pu.nx0) - margin))
-  pu.make_frameline()
-  if (hideLines) {
-    for (let c = 0; c < columns; c++) {
-      const corners = pu.point[cellId(0, c)].surround
-      pu.pu_q.deletelineE[corners[0] < corners[1] ? `${corners[0]},${corners[1]}` : `${corners[1]},${corners[0]}`] = 1
-    }
-  }
-  for (const [r, c, digit] of clues) pu.pu_q.number[cellId(r, c)] = [digit, 1, '1']
-  if (clue) pu.pu_q.number[Array.isArray(clue) ? cellId(...clue) : cellId(0, 1)] = ['7', 1, '1']
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
-
-export function labelsInPage () {
-  return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
-    const r = node.getBoundingClientRect()
-    return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
-  })
-}
-
 export function buildNumberBoardInPage ({ given, answer }) {
   create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
 }
 
-export const titledNumberLink = (browser, title, author) => withPage(browser, '', (page) => page.evaluate(({ given, answer, title, author }) => {
-  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
-  pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
-  pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
-  pu.share_info.title = title
-  pu.share_info.author = author
-  const url = pu.maketext_solve_solution()
-  return url.slice(url.indexOf('#'))
-}, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
-
 function solveLinkInPage () {
   const url = pu.maketext_solve_solution()
-  return url.slice(url.indexOf('#'))
-}
-
-// A solve link whose givens are a digit, a shaded cell and an erased grid line. Returns the link's `#` part.
-export function givenMarksLinkInPage () {
-  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
-  pu.pu_q.number[pu.centerlist[0]] = ['1', 1, '1']
-  pu.pu_q.surface[pu.centerlist[1]] = 1
-  const corners = pu.point[pu.centerlist[0]].surround
-  pu.pu_q.deletelineE[[corners[1], corners[2]].sort((a, b) => a - b).join(',')] = 1
-  const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
 }
 
@@ -504,16 +358,6 @@ export const markCountsInPage = (layer) => ({
   surface: Object.keys(pu[layer].surface).length,
   erased: Object.keys(pu[layer].deletelineE).length
 })
-
-// A solve link with a circle on the middle of the first cell's outer side, half of it outside the grid. Returns the link's `#` part.
-export function borderClueLinkInPage () {
-  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
-  const cell = pu.point[pu.centerlist[0]]
-  const border = pu.point.findIndex((point) => point?.type === 3 && Math.abs(point.y - cell.y) < 1 && point.x < cell.x)
-  pu.pu_q.symbol[border] = [1, 'circle_L', 1]
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
 
 export function typeDigitInPage ({ index, digit }) {
   pu.mode_set('number')
@@ -556,12 +400,6 @@ export async function makeNumberSolveLink (browser) {
     return page.evaluate(solveLinkInPage)
   })
   return numberLink
-}
-
-export async function openNumberBoard (browser, options) {
-  const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
-  await setTool(opened.page, { mode: 'number', submode: '1' })
-  return opened
 }
 
 // The drawn canvas: Penpa+ keeps a hidden pause canvas beside it.
@@ -627,23 +465,6 @@ export async function openPhonePage (browser, query, { contextOptions, setup, ha
 }
 
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
-
-export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } = {}) {
-  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
-  if (names) UserSettings.tab_settings = names
-  if (rules) pu.share_info.rules = rules
-  if (drawEdges) UserSettings.draw_edges = true
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
-
-const newBoardLinks = new Map()
-
-export function newBoardSolveLink (browser, names, rules, drawEdges) {
-  const key = JSON.stringify([names ?? null, rules ?? null, drawEdges ?? null])
-  if (!newBoardLinks.has(key)) newBoardLinks.set(key, linkFromNewBoard(browser, newBoardSolveLinkInPage, { names, rules, drawEdges }))
-  return newBoardLinks.get(key)
-}
 
 export async function waitForDesk (page) {
   await page.getByRole('region', { name: 'Board' }).waitFor()
@@ -760,8 +581,6 @@ export async function flipSwitch (page, name) {
   await toggle.click()
 }
 
-// Longer than a tooltip takes to show, and than the quiet window after a dialog or menu closes.
-export const NO_TOOLTIP_MS = 700
 // Longer than a tooltip takes to show.
 const TOOLTIP_SHOWN_MS = 400
 
@@ -803,41 +622,6 @@ export const dialogAtRest = (page, selector = 'wa-dialog[open]') => page.waitFor
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
 
 export const recentCard = (page) => page.getByRole('region', { name: 'Recent' })
-
-// In the Cards menu's order.
-export const CLOSEABLE_CARDS = ['Mouse', 'Pinned', 'Mode', 'Recent']
-
-export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
-
-export async function openCardsMenu (page) {
-  // The tooltip of the right column's top × can reach over Cards.
-  await pointerAway(page)
-  await page.getByRole('button', { name: 'Cards', exact: true }).click()
-  await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
-}
-
-export async function readCardsMenu (page) {
-  await openCardsMenu(page)
-  const items = await page.locator('wa-dropdown[open] wa-dropdown-item').evaluateAll((nodes) =>
-    nodes.map((node) => ({ name: node.textContent.trim(), type: node.type, disabled: node.disabled, checked: node.checked })))
-  await closeCardsMenu(page)
-  return items
-}
-
-export async function closeCardsMenu (page) {
-  const item = cardsMenuItem(page, CLOSEABLE_CARDS[0])
-  // Escape again while the menu is still there: one pressed as it opens can be lost, seen in Firefox on a slow runner.
-  await settleTo(async () => {
-    if (await item.isVisible()) await page.keyboard.press('Escape')
-    return item.isVisible()
-  }, false, 'the Cards menu closes', { patient: true })
-}
-
-export async function toggleInCardsMenu (page, name) {
-  await openCardsMenu(page)
-  await cardsMenuItem(page, name).click()
-  await closeCardsMenu(page)
-}
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
@@ -1019,38 +803,6 @@ export function answerLeaving (page, { leave }) {
   return asked
 }
 
-// Reloads the page, checks that the browser asks and that the visitor who stays has the same page. `change`, a page function, runs in the
-// reload's own task.
-export async function reloadAndStay (page, change = () => {}, arg) {
-  const asked = answerLeaving(page, { leave: false })
-  await page.evaluate(() => { window.isSamePage = true })
-  await page.evaluate(`setTimeout(() => { (${change})(${JSON.stringify(arg)}); location.reload() })`)
-  await settleTo(() => asked, ['beforeunload'], 'the browser asks')
-  assert.equal(await page.evaluate(() => window.isSamePage), true)
-}
-
-export async function reloadUnasked (page) {
-  const asked = answerLeaving(page, { leave: true })
-  await page.reload()
-  await waitForDesk(page)
-  assert.deepEqual(asked, [], 'the browser asks nothing')
-}
-
-// In a page: holds the writes to localforage's keys that start with `prefix`, every key by default, until `window.letWrites()`.
-// `window.held` is true once one waits.
-export function holdWritesInPage (prefix = '') {
-  const setItem = localforage.setItem.bind(localforage)
-  const { promise, resolve } = Promise.withResolvers()
-  window.letWrites = resolve
-  localforage.setItem = async (key, value) => {
-    if (key.startsWith(prefix)) {
-      window.held = true
-      await promise
-    }
-    return setItem(key, value)
-  }
-}
-
 // The one localStorage key every fork setting is kept under (docs/js/settings_store.js). `savedSetting` gives null for a setting left at its default.
 export const SETTINGS_KEY = 'chinstrap-settings'
 export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
@@ -1074,80 +826,3 @@ export function refuseStorageInPage ({ prefix, until }) {
 }
 
 export const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
-
-// In a page: `count` shadings on the answer (the question on the Setter page), one undo step each.
-export function shadeManyInPage (count) {
-  pu.mode_set('surface')
-  for (let i = 0; i < count; i++) {
-    pu.undoredo_counter++
-    pu.set_surface(pu.centerlist[i % pu.centerlist.length], i % 2 ? 1 : 8)
-  }
-  pu.redraw()
-}
-
-// Stops the page's timers, which then run only as far as `page.clock.runFor` takes them.
-export async function holdClock (page) {
-  // A timer set before the hold runs on in real time and can no longer be cleared, so the thumbnail waiting since the page opened is made
-  // now. The save that asks for it waits one task itself.
-  await page.evaluate(async () => {
-    await new Promise((resolve) => setTimeout(resolve))
-    await keepThumbnailNow()
-  })
-  await page.clock.install()
-  // `pauseAt` takes only a time the clock has not reached yet.
-  await page.clock.pauseAt(Date.now() + 1000)
-}
-
-export const thumbnailsMade = (page) => page.evaluate(() => window.thumbnailsMade)
-export const thumbnailPause = (page) => page.evaluate(() => THUMBNAIL_PAUSE_MS)
-
-// In a page: from here, counts the thumbnails made in `window.thumbnailsMade`.
-export function countThumbnailsInPage () {
-  window.thumbnailsMade = 0
-  const make = window.boardThumbnail
-  window.boardThumbnail = () => {
-    window.thumbnailsMade++
-    return make()
-  }
-}
-
-// In a page: every history stack of the puzzle, as text.
-export const historyStacksInPage = () => JSON.stringify(HISTORY_LAYERS
-  .map((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a)))
-
-// In a page: from here, counts the history entries each write to storage holds, in `window.entriesWritten`.
-export function countWrittenEntriesInPage () {
-  window.entriesWritten = 0
-  const setItem = localforage.setItem.bind(localforage)
-  localforage.setItem = (key, value) => {
-    if (key.startsWith(HISTORY_CHUNK_PREFIX)) window.entriesWritten += value.length
-    for (const { tail } of Object.values(value?.stacks ?? {})) window.entriesWritten += tail.length
-    for (const stack of Object.values(value?.history ?? {}).flatMap(Object.values)) window.entriesWritten += stack.length
-    return setItem(key, value)
-  }
-}
-
-// The history blocks in storage that the head under `headKey` does not name, and the named ones that are gone.
-export const strayChunks = (page, headKey) => page.evaluate(async (key) => {
-  const head = await localforage.getItem(key)
-  const prefix = `${HISTORY_CHUNK_PREFIX}${key}:`
-  const named = Object.values(head?.stacks ?? {}).flatMap(({ chunks }) => chunks).map((id) => prefix + id)
-  const stored = (await localforage.keys()).filter((name) => name.startsWith(prefix))
-  return { unnamed: stored.filter((name) => !named.includes(name)), gone: named.filter((name) => !stored.includes(name)) }
-}, headKey)
-
-// The most history entries one save writes after one edit: the last, partial block of each of the twelve stacks in the head,
-// and a block of each of the four stacks an edit adds to, when it fills one.
-export const entriesPerEdit = (page) => page.evaluate(() => 16 * HISTORY_CHUNK)
-
-// In a page: each read of the list under `listKey` waits, so a write that does not lock reads what another tab is about to replace.
-export function slowReadsInPage (listKey) {
-  const getItem = localforage.getItem.bind(localforage)
-  localforage.getItem = async (key) => {
-    const value = await getItem(key)
-    if (key === listKey) {
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-    return value
-  }
-}

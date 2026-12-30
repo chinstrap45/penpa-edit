@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, MEASURE_VERSION, readDeskInPage, RIGHT_COLUMN_NARROW_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
+import { openSolvePage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
 import { itShowsWholeBoard, readBoard, TYPICAL_WINDOW } from './sweep-cases.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

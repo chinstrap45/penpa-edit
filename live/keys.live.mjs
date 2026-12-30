@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import {
-  AKARI_SOLVE, ANSWER_CELL, DESK_SIZE, board, makeNumberSolveLink, openPenpa, openSolvePage, typeDigitInPage, typedDigits, useBrowser, waitForDesk
+  AKARI_SOLVE, ANSWER_CELL, DESK_SIZE, afterChange, board, makeNumberSolveLink, openPenpa, openSolvePage, typeDigitInPage, typedDigits, useBrowser, waitForDesk
 } from './page.mjs'
+import { boardLink, openPhone } from './phone-page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -103,6 +104,23 @@ describe('browser keys', () => {
     await page.keyboard.press('F2')
     await page.keyboard.press('F3')
     assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false)
+  })
+})
+
+// The Phone page loads none of keys.js or pins.js, so a plugged-in keyboard's keys reach Penpa+'s own handler.
+describe('a keyboard on the Phone page', () => {
+  it('steps no Tab set, opens no clone and changes no layer', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+    await page.evaluate(() => { pu.tab_set = ['Surface', 'Wall'] })
+    const seen = () => page.evaluate(() => ({ mode: pu.mode[pu.mode.qa].edit_mode, layer: pu.mode.qa, dialog: engine.getState().penpaDialogOpen }))
+    const before = await seen()
+    const opened = []
+    page.context().on('page', (other) => opened.push(other))
+    for (const key of ['Enter', 'Control+d', 'F2', 'F3']) {
+      await page.keyboard.press(key)
+    }
+    await afterChange(page)
+    assert.deepEqual([await seen(), opened.length], [before, 0])
   })
 })
 

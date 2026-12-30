@@ -1,6 +1,7 @@
 // Penpa+'s own objects stay in this file, since a live file that opens the solve page may not read them (test/ui-boundary.test.mjs).
 /* global HistoryStore, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY -- the page defines them */
-import { linkFromNewBoard, waitForDesk } from './page.mjs'
+import { waitForDesk } from './page.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 // In a page: `given` is a digit put in the first cell. Returns the edit link's `#` part.
 export function editLinkInPage ({ columns, rows = columns, given }) {

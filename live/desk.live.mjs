@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting, openPenpa, setTheme, waitForDesk, DESK_SIZE, pressInView } from './page.mjs'
+import { boardAgainstCard, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting, openPenpa, setTheme, waitForDesk, DESK_SIZE, pressInView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { CARDS } from './desk-layout.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -462,7 +462,7 @@ const pauseCover = {
     cover.height = this.resol * this.canvasy
   },
   show_pause_layer () {
-    // general.js covers the board whenever it redraws the grid with a paused clock, as the desk's fit and zoom do. A solved
+    // new_board.js covers the board whenever it redraws the grid with a paused clock, as the desk's fit and zoom do. A solved
     // clock is paused, so a solved board would be covered by its first resize. main.js pauses a hidden tab and on return
     // restarts the clock only while no cover shows, so a redraw while hidden raises none: only the solver's pause does.
     const redrawWhileHidden = document.hidden && !pageClock.solverPausing && !this.is_covered()

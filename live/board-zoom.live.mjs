@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme, pressInView, openView } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, useBrowser, cellSize, setTheme, pressInView, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
+import { solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 
@@ -116,7 +117,7 @@ describe('a zoom the solver set', () => {
 
 describe('a selected cell', () => {
   // A faint grey: the fill moves a channel of the cell's pixel by at least MIN and no channel by more than MAX.
-  // The window brackets the fill's alpha in docs/js/engine_bridge.js (0.05 x (255 - 110) = about 7 on white): change one, change both.
+  // The window brackets the fill's alpha in docs/js/class_p_draw.js (0.05 x (255 - 110) = about 7 on white): change one, change both.
   const FILL_MIN_SHIFT = 5
   const FILL_MAX_SHIFT = 10
   const FILL_MAX_HUE = 2

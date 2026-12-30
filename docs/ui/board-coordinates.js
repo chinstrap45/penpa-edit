@@ -32,7 +32,7 @@
     band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#ffffff' },
     highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#e5e7eb' }
   }
-  // `pickerStart`: as near desk.css's default as a #rrggbb comes, not the colour drawn.
+  // `pickerStart`: as near board.css's default as a #rrggbb comes, not the colour drawn.
   const UNSET_NAME = 'default'
   // Sent on the window so other controls that show an option (the Board coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'

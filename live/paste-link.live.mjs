@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { answerLeaving, AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
+import { answerLeaving, AKARI_SOLVE, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL } from './boards.mjs'
 
 const browser = useBrowser()
 

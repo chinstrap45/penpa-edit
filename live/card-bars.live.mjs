@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, moveCard, SET_MIN_HEIGHT_PX, tabTo, readDesk } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, listedTools, loadLink, newBoardSolveLink, openPenpa, setTool, shadedCellIndices, useTool, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
+import { currentTool, listedTools, loadLink, openPenpa, setTool, shadedCellIndices, useTool, openSolvePage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
 import { nameField, pinChips, pinnedCard } from './pin-card.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLink, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

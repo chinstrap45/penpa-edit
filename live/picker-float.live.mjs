@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { allTabs, openSolvePage, useBrowser, newBoardSolveLink } from './page.mjs'
+import { openSolvePage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { allTabs, newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

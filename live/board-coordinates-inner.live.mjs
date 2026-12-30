@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen, contrastHelpersInPage, WCAG_AA_TEXT } from './page.mjs'
+import { AKARI_SOLVE, boardCanvasInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen, contrastHelpersInPage, WCAG_AA_TEXT } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PER_LABEL, labelFontPx, GUTTER_TINT_CSS, bodyViewInPage, gutterPx, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage, CROSS, frameBoxInPage, placesOf, assertBandEven, setSize } from './board-coordinates.mjs'
-
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, screenshotPixels, MAX_CLEARANCE_PER_LABEL, labelFontPx, GUTTER_TINT_CSS, bodyViewInPage, gutterPx, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard, SELECT_TOOL, keepNodes, keptNodes, bandsInPage, isShownInPage, CROSS, frameBoxInPage, placesOf, assertBandEven, setSize, labelsInPage } from './board-coordinates.mjs'
+import { LONG_RULES_PUZZLE, insetFrameBoardInPage, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 const browser = useBrowser()
 
 const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, SELECTION_SWITCH]

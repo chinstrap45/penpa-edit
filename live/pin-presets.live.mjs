@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting, setTool, refuseStorageInPage, SETTINGS_KEY } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, currentTool, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting, setTool, refuseStorageInPage, SETTINGS_KEY } from './page.mjs'
 import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets, modeCard, chipColours, undoLine, toolNamed, PIN_TAB_SET, withPinnedPage, pinLabels, pinChipTexts, deleteButton, deletePreset } from './pin-card.mjs'
 import { settleTo, settle } from './settle.mjs'
+import { allTabs, newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 const linkHash = () => newBoardSolveLink(browser(), PIN_TAB_SET)

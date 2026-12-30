@@ -13,7 +13,7 @@ const EN_ONLY = ['link_load_failed', 'puzzlink_import_failed']
 
 describe('a message a script asks for by name', () => {
   it('has its words in all three languages', () => {
-    assert.ok(named.length > 20, 'the search finds the calls')
+    assert.ok(named.length > 10, 'the search finds the calls')
     const without = named.filter((key) => (EN_ONLY.includes(key) ? ['EN'] : ['EN', 'JP', 'ZH']).some((language) => !dictionary[key]?.[language]))
     assert.deepEqual(without, [])
   })

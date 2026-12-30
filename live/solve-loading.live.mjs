@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, UPSTREAM_SITE, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 
@@ -471,14 +472,17 @@ describe('solve.html when the desk cannot be built', () => {
       })
     }
 
-    it(`stays readable in the ${theme} theme when our style sheet is blocked too`, async (t) => {
-      const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
-        await context.route(/\/ui\/desk\.css/, (route) => route.abort())
-        await block('ui/desk.js')(context)
-      }, { theme })
-      await failureShown(page, { framesWatched: false })
-      for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
-    })
+    // desk.css holds the colours the other sheets draw with; dialogs.css holds the message's own rules.
+    for (const [which, sheets] of [['desk.css', /\/ui\/desk\.css/], ['dialogs.css', /\/ui\/dialogs\.css/], ['every sheet of ours', /\/ui\/[a-z-]+\.css/]]) {
+      it(`stays readable in the ${theme} theme when ${which} is blocked too`, async (t) => {
+        const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
+          await context.route(sheets, (route) => route.abort())
+          await block('ui/desk.js')(context)
+        }, { theme })
+        await failureShown(page, { framesWatched: false })
+        for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
+      })
+    }
   }
 
   for (const [why, query, file] of [['on a link', AKARI_SOLVE, 'ui/desk.js'], ['over the paste page of a page with no link', '', 'ui/welcome.js']]) {
@@ -571,7 +575,12 @@ describe('solve.html when the desk cannot be built', () => {
     ['js/general.js', AKARI_SOLVE, 'a link'],
     // The bridge then stops partway, with boot() wrapped and no `engine` yet.
     ['js/tool_calls.js', AKARI_SOLVE, 'a link'],
-    ['js/main.js', AKARI_SOLVE, 'a link']
+    ['js/main.js', AKARI_SOLVE, 'a link'],
+    // One part of a class or of the page's handlers: the others load and run without it.
+    ['js/class_p_mouse.js', AKARI_SOLVE, 'a link'],
+    ['js/class_p_check.js', AKARI_SOLVE, 'a link'],
+    ['js/main_pointer.js', AKARI_SOLVE, 'a link'],
+    ['js/new_board.js', AKARI_SOLVE, 'a link']
   ]) {
     it(`says so on ${on} when ${file} throws as it starts`, async (t) => {
       const { page, errors } = await openBroken(t, query, throwsAtLoad(file))

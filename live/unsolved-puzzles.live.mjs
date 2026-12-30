@@ -1,9 +1,11 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, KEPT_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js and kept_list.js define them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { answerLeaving, slowReadsInPage, ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { answerLeaving, ANSWER_CELL, board, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, typedDigits, useBrowser, waitForDesk, shadeInPage, storedSolveProgress, setPageHidden } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { countThumbnailsInPage, holdClock, slowReadsInPage, thumbnailsMade as made, thumbnailPause as pause } from './saving.mjs'
+import { DIGIT_CELL, titledNumberLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -220,7 +220,7 @@
 
   onDeskReady((desk) => {
     const { root, corners, boardHead, cards } = desk
-    // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
+    // The shortcuts are Penpa+'s own keys (main_keys.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
     window.errorNotice.mount((node) => {
@@ -245,7 +245,7 @@
     discard.node.classList.add('ui-trial-discard')
     discardAll.node.classList.add('ui-trial-discard')
     const allButtons = el('span', { class: 'ui-trial-all' }, [keepAll.node, discardAll.node])
-    // Where the Board card is narrow, desk.css swaps the two "all" buttons for this menu.
+    // Where the Board card is narrow, solving.css swaps the two "all" buttons for this menu.
     const moreLabel = 'Keep all or discard all'
     const moreButton = el('wa-button', { slot: 'trigger', appearance: 'plain', size: 's' },
       [el('span', { 'aria-hidden': 'true' }, ['\u25be']), el('span', { class: 'ui-sr-only' }, [moreLabel])])

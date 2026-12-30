@@ -1,8 +1,9 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
 import assert from 'node:assert/strict'
-import { addContrastHelpers, afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, PHONE_HEIGHTS, puzzleSolveLinkInPage, textRatio, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, openPhonePage, PHONE_HEIGHTS, textRatio, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 export const RULES = 'Shade some cells.\nNo two shaded cells touch.'
 

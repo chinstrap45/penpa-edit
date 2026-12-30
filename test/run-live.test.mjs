@@ -7,7 +7,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, isCommentOnly, LOCAL_HELPER_MAX, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, NIGHTLY_FILES, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
+import { chooseLiveFiles, isCommentOnly, LOCAL_HELPER_MAX, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, NIGHTLY_FILES, pageReach, liveReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/tools.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
@@ -28,6 +28,12 @@ const BUT_FUZZ = PER_PR.filter((file) => file !== FUZZ_FILE)
 const BUT_ENGINE = PER_PR.filter((file) => !ENGINE_FILES.includes(file))
 
 describe('chooseLiveFiles', () => {
+  it('takes every topic file of the engine as an input of the fuzz', () => {
+    const topics = globSync(['docs/js/class_p.js', 'docs/js/class_p_*.js'], { cwd: REPO })
+    assert.ok(topics.length > 1)
+    for (const file of topics) assert.ok(choose([file]).files.includes(FUZZ_FILE), file)
+  })
+
   it('runs every live file but the safety net when each changed file is on the skip list outside live/ and test/', () => {
     const changed = ['docs/ui/pins.js', 'docs/ui/desk.css', 'research/notes.md', 'adr/0001-x.md', 'docs/agents.md',
       'GLOSSARY.md']
@@ -618,5 +624,17 @@ describe('startOrder', () => {
       assert.ok(live.has(file), `${file} is a live file`)
       assert.ok(Number.isFinite(s) && s >= 0, `${file} has a time`)
     }
+  })
+})
+
+describe('what a change to the made-up boards selects', () => {
+  const all = globSync(LIVE_GLOB, { cwd: REPO }).sort()
+  const reach = liveReach(REPO, all)
+
+  it('runs only the live files that use the made-up boards for a change to live/boards.mjs', () => {
+    const users = all.filter((file) => reach.get(file).has('live/boards.mjs') && !NIGHTLY_FILES.includes(file))
+    const { files } = chooseLiveFiles(['live/boards.mjs'], all, engineInputs(REPO, all), fuzzInputs(REPO, all), reach)
+    assert.ok(users.length > 0 && users.length < all.length, `${users.length} of ${all.length} live files use the boards`)
+    assert.deepEqual(files, users)
   })
 })

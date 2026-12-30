@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
-import { afterChange, board, DIGIT_CELL, newBoardSolveLink, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { afterChange, board, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { cellPixel, numberPlaces } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

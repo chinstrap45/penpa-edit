@@ -1,7 +1,7 @@
 # penpa-edit (caneff's fork of Penpa+)
 
 Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
-The fork has split from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI is ours and reaches the engine only through the Bridge; `docs/js/class_p.js` is ours and holds the engine alone (`adr/0002-upstream-engine-own-ui.md`).
+The fork has split from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI is ours and reaches the engine only through the Bridge (one `engine` object, built by `docs/js/engine_bridge.js` and its topic files `engine_bridge_*.js`); `docs/js/class_p.js` and its topic files (`class_p_*.js`) are ours and hold the engine alone (`adr/0002-upstream-engine-own-ui.md`).
 The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermonkey script, Penpa+ Redirect, whose home is `chinstrap45/sudokupad-scripts` (`penpa-redirect.user.js`), sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here, except one marked `ui=penpa`, which the Penpa+ button sent to upstream's site (#906) (Chris,
 2026-11-09). A change to how the fork's links work (a new page, the `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover that moves installed copies to it (Chris, 2026-12-24). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
@@ -18,7 +18,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
   § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. The driver shows no conflict where it drops upstream's change to an owned file, so read those diffs by hand. The PR lands with a merge commit, never a squash, which would bring every change up again at the next merge (#1209). Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
   stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
-- **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
+- **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p_links.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
   `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html`, `docs/edit.html` and `docs/phone.html` are built
@@ -89,8 +89,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 ## End-to-end seam
 
 - **Seam**: `npm run lint && npm test && npm run test:live:changed` (CI's own selection; a worker's local check before it pushes is the Narrowed command, whose live set is narrower and leaves the rest to CI). Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the cap counts the Playwright browsers, and stays spelled out so it does not move with `job-run`'s default (`research/live-memory-peaks-2026-12.md` § Why the seam's cap is 4G); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396; before you change it, read its header), which also fails a line of
-  `docs/js/class_p.js` that names `document`, `$(`, `Swal` or `UserSettings`: the engine takes what a page supplies through `Puzzle.host`
-  (`docs/js/settings.js`). `npm test` runs the Node checks under
+  `docs/js/class_p.js` or a `class_p_*.js` that names `document`, `$(`, `Swal` or `UserSettings`: the engine takes what a page supplies through `Puzzle.host`
+  (`docs/js/settings.js`). It also fails a script or style sheet of ours over 1,000 lines; `live/size-limits.json` lists the files over it, each with its present size: a listed file may only shrink, its entry lowered with it, and an entry no longer needed fails too. `npm test` runs the Node checks under
   `test/` (the `engine-*` ones load the engine with no page, `test/engine-node.mjs`), some of them in headless Chromium (Playwright).
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it

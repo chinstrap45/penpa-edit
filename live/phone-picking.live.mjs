@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, afterChange, boardCanvasInPage, makeNumberSolveLink, newBoardSolveLink, PHONE_HEIGHTS, savedSetting, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, boardCanvasInPage, makeNumberSolveLink, PHONE_HEIGHTS, savedSetting, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 

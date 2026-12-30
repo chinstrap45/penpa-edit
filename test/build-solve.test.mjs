@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { EDIT_EDITS, PHONE_EDITS, buildEdit, buildPhone, buildSolve } from '../live/build-solve.mjs'
 
@@ -157,7 +157,7 @@ describe("the live tests' engine page", () => {
   const scripts = (html) => [...html.matchAll(/^\s*"(\.\/(?:js\/|identity)[^"]*\.js)"/gm)].map((match) => match[1])
 
   it('loads the scripts solve.html lists, bar the Bridge', () => {
-    const wanted = scripts(read('solve.html')).filter((file) => file !== './js/engine_bridge.js')
+    const wanted = scripts(read('solve.html')).filter((file) => !/^\.\/js\/(engine_(bridge\w*|calls)|sudoku_text|picture_layout)\.js$/.test(file))
     assert.ok(wanted.length > 20, 'solve.html lists its scripts (the premise)')
     assert.deepEqual(scripts(read('engine-test.html')).sort(), wanted.sort())
   })
@@ -175,6 +175,10 @@ describe("the built pages and Penpa+'s controls", () => {
   }
 
   it('the Bridge looks up no element of the page by itself', () => {
-    assert.doesNotMatch(read('js/engine_bridge.js'), /getElementById|querySelector|\$\('#/)
+    const bridge = readdirSync(new URL('../docs/js/', import.meta.url)).filter((name) => /^engine_(bridge\w*|calls)\.js$/.test(name))
+    assert.ok(bridge.length > 1, 'the Bridge\'s files are read (the premise)')
+    for (const name of bridge) {
+      assert.doesNotMatch(read(`js/${name}`), /getElementById|querySelector|\$\('#/, name)
+    }
   })
 })

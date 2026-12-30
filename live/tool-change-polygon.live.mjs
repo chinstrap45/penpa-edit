@@ -3,9 +3,10 @@
 // `engine.setTool`, so the tests call it; the pin key's own path is the fuzz replay in the ticket.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { openSolvePage, setTool, useBrowser } from './page.mjs'
 import { pointPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

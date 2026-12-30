@@ -104,3 +104,10 @@ The Phone page's own screens are Lit elements (`adr/0003-lit-on-the-phone-page.m
     focus and scroll survive an update.
 21. **Code that measures or focuses what a render drew awaits `updateComplete` first.** A caller that must have the nodes in the
     same turn calls `performUpdate()`, as `phone-sheet.js` does to open its `<dialog>`.
+
+## Files
+
+22. **A file holds one topic.** A new topic gets its own file, not a new section of an old one. The lint holds our scripts and
+    style sheets to 1,000 lines (`live/size-limits.json` lists those over it, each at its present size): a file that reaches the limit is split
+    by topic, never squeezed to fit. A topic of the Engine is a `docs/js/class_p_*.js`, added to Puzzle with `addToPuzzle`; a topic of the Bridge is a
+    `docs/js/engine_bridge_*.js`, added to `engine` with `addToEngine`.

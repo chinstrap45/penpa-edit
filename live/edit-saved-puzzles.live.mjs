@@ -1,10 +1,12 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { answerLeaving, holdWritesInPage, reloadAndStay, reloadUnasked, slowReadsInPage, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { answerLeaving, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, shadeInPage, setPageHidden } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, refuseWritesInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
+import { countThumbnailsInPage, countWrittenEntriesInPage, entriesPerEdit, historyStacksInPage, holdClock, holdWritesInPage, reloadAndStay, reloadUnasked, slowReadsInPage, thumbnailsMade as made, thumbnailPause as pause } from './saving.mjs'
+import { shadeManyInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

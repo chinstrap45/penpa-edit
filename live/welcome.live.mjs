@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, controlButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
+import { afterChange, dialogAtRest, makeNumberSolveLink, openSolvePage, controlButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
+import { DIGIT_CELL } from './boards.mjs'
 
 const browser = useBrowser()
 

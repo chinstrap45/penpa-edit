@@ -1,4 +1,4 @@
-// On a triangular or uniform grid `fix_points` (class_p.js) sorts edges by pixel distances, whose rounding differs at each cell size.
+// On a triangular or uniform grid `fix_points` (class_p_geometry.js) sorts edges by pixel distances, whose rounding differs at each cell size.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'

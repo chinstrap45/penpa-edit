@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { settleTo } from './settle.mjs'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
+import { openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

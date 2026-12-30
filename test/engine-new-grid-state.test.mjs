@@ -1,8 +1,11 @@
 // The New grid state on Puzzle: each grid type's size, white space and grid lines come back from a link.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { LINK_KINDS, ROUND_TRIP_KINDS } from '../live/page.mjs'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
+
+// A solve clone is the clone a solve page writes, marked `solvedup`.
+const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
+const ROUND_TRIP_KINDS = [...Object.keys(LINK_KINDS), 'solve clone']
 
 /* global UserSettings, create_newboard, encrypt_data, pu */
 

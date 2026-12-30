@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { controlButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseAction, moreItem, openMore, allowClipboard, readClipboard } from './page.mjs'
+import { controlButton, openPenpa, PENPA_MARK, readSolverDigits, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseAction, moreItem, openMore, allowClipboard, readClipboard } from './page.mjs'
 import { setRightCardsClosed } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
+import { DIGIT_CELL, MARK_CELL, SHADED_CELL, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

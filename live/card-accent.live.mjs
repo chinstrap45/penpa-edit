@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, showSection, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, openSettings, showSection, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset, nameField } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { newBoardSolveLink } from './boards.mjs'
+import { openCardsMenu } from './cards-menu.mjs'
 
 const browser = useBrowser()
 

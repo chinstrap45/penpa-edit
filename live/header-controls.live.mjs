@@ -2,12 +2,11 @@
 // Live, since places, widths, wrapping and focus are the browser's.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import {
-  afterChange, allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
-  narrowBoard, openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, setTheme, shadeManyInPage, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk
-} from './page.mjs'
+import { afterChange, allowClipboard, controlButton, cellSize, chooseSetterItem, flipSettingsSwitch, LAPTOP, loadLink, moreItem, narrowBoard, openPenpa, openSolvePage, openView, saveSetting, setterMenuItem, setTheme, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk } from './page.mjs'
 import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
+import { CLOSEABLE_CARDS, cardsMenuItem, openCardsMenu } from './cards-menu.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage, shadeManyInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

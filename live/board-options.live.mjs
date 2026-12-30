@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, showSection, savedSetting } from './page.mjs'
+import { openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, showSection, savedSetting } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { SWITCH, CORNER_SWITCH, LETTERS_SWITCH, boardLinkOf } from './board-coordinates.mjs'
+import { solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 

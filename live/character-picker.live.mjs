@@ -1,10 +1,11 @@
 // The Character picker on the solve and Setter pages: clicks, typing and focus, which only a page can show.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { newBoardSolveLink, openPenpa, openSolvePage, readSolverDigits, readSolverMarks, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { openPenpa, openSolvePage, readSolverDigits, readSolverMarks, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

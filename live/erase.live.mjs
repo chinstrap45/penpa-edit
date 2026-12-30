@@ -2,10 +2,11 @@
 // erased grid lines are the link's own, the buttons' labels and disabled state, or the saved progress.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { chooseSetterItem, controlButton, givenMarksLinkInPage, linkFromNewBoard, markCountsInPage, newBoardSolveLink, openSolvePage, openPenpa, setterMenuItem, setTool, storedSolveProgress, useBrowser, waitForDesk } from './page.mjs'
+import { chooseSetterItem, controlButton, markCountsInPage, openSolvePage, openPenpa, setterMenuItem, setTool, storedSolveProgress, useBrowser, waitForDesk } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
+import { givenMarksLinkInPage, linkFromNewBoard, newBoardSolveLink } from './boards.mjs'
 
 /* global engine */
 

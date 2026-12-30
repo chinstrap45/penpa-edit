@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
+import { afterChange, contrastHelpersInPage, openSolvePage, setTool, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 import { modeCard, withPinnedPage } from './pin-card.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)

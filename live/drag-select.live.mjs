@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { SELECT_TOOL, boardLinkOf } from './board-coordinates.mjs'
-import { cellCentres, newBoardSolveLink, openSolvePage, selectedCells as selected, setTool, shadedCellIndices, useBrowser } from './page.mjs'
+import { cellCentres, openSolvePage, selectedCells as selected, setTool, shadedCellIndices, useBrowser } from './page.mjs'
 import { cellPixel } from './replay.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

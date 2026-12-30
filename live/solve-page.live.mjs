@@ -3,12 +3,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
-import {
-  AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
-  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
-} from './page.mjs'
+import { AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool } from './page.mjs'
 import { inFirefox } from './firefox.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 
@@ -333,11 +331,11 @@ describe('the key gate with one of Penpa+\'s key handlers left out of it', () =>
         return e.message
       }
     }))
-    assert.match(String(message), /missed main\.js's key handlers/)
+    assert.match(String(message), /missed main_keys\.js's key handlers/)
     // keys.js made the same call at boot, and its throw is a page error.
     await settleTo(() => errors.length > 0, true, 'a page error')
     const raised = takePageErrors()
-    assert.ok(raised.every((e) => /missed main\.js's key handlers/.test(e)), raised.join('\n'))
+    assert.ok(raised.every((e) => /missed main_keys\.js's key handlers/.test(e)), raised.join('\n'))
   })
 })
 
@@ -361,7 +359,7 @@ describe('the cost of a change to one card', () => {
   // Between the 6 measured and the 561 of a page where such a rule spreads the change.
   const MOST_RESTYLED = 200
 
-  // A `:has()` on `body` or `html` can make every added node restyle the whole desk (desk.css, the loading screen's rules).
+  // A `:has()` on `body` or `html` can make every added node restyle the whole desk (boot.css, the loading screen's rules).
   it('restyles a few elements, not the whole desk', inFirefox('style-passes'), async (t) => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
     t.after(() => context.close())

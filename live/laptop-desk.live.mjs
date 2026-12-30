@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards, leftColumnBottom } from './desk-layout.mjs'
-import { controlButton, cellSize, hoverUntilTooltip, openView, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
+import { controlButton, cellSize, hoverUntilTooltip, openView, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { linkFor } from './sweep-cases.mjs'
+import { LONG_RULES_PUZZLE } from './boards.mjs'
 
 const browser = useBrowser()
 
