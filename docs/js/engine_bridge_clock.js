@@ -195,7 +195,6 @@
   }
 
   Object.assign(engineParts, {
-    PAUSE_KEY,
     holds,
     endHolds,
     holdClockWhenSolved,
@@ -208,6 +207,9 @@
   })
 
   addToEngine('clock', {
+    // The key that pauses and resumes; a paused board takes no other.
+    PAUSE_KEY,
+
     // Ends a held Shift or Ctrl: the tool before the hold comes back, and the key's real key-up then changes nothing.
     releaseHolds () {
       boardCanvas()
