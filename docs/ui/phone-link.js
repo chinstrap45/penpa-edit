@@ -4,7 +4,7 @@
   'use strict'
 
   const { el } = window.uiKit
-  const { NOT_SAVED_QUESTION } = window.puzzleActions
+  const { NOT_SAVED_QUESTION, isProgressSaved } = window.puzzleActions
   const { phoneSheet } = window
 
   const TITLE = 'Open a puzzle link'
@@ -13,16 +13,6 @@
   function goTo (data) {
     phoneSheet.closeAll()
     window.phoneBack.leave(() => window.penpaLink.openHere(data))
-  }
-
-  // The save finishes before the page is left, since one made on unload alone can lose the race.
-  async function isProgressSaved () {
-    try {
-      return await engine.saveProgress()
-    } catch (error) {
-      console.warn('the progress could not be saved before another puzzle opens:', error)
-      return false
-    }
   }
 
   // `leave(data)` opens the puzzle a link that could be read holds.

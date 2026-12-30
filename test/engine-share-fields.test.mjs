@@ -85,6 +85,13 @@ describe('what else reads the Share fields', () => {
     assert.deepEqual(inEngine(opened, () => pu.user_tags), ['classic'])
   })
 
+  for (const [title, tags] of [['Star', []], ['Spiral', []], ['Star Battle', ['starbattle']], ['Spiral Galaxies', ['spiralgalaxies']]]) {
+    it(`a link with no tags titled "${title}" opens with ${tags.length ? `the tag ${tags}` : 'no tag'}`, async () => {
+      const opened = await openLink(linkOf('maketext', { ...FIELDS, title }))
+      assert.deepEqual(inEngine(opened, () => ({ title: pu.share_info.title, tags: pu.user_tags })), { title, tags })
+    })
+  }
+
   it('a solved puzzle answers with the message', async () => {
     const opened = await openLink(linkOf('maketext_solve_solution'))
     assert.equal(inEngine(opened, (answer) => {

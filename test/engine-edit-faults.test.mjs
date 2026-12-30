@@ -1,4 +1,4 @@
-// Undo, colour, replay and answer-check faults of the edit handlers (#1065).
+// Undo, colour, replay, layer and answer-check faults of the edit handlers (#1065, #1298).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
@@ -311,4 +311,123 @@ describe('cut and paste of a coloured cell', () => {
       assert.deepEqual(got, { cut: null, pasted: colour, pasteUndone: '#0000ff', cutUndone: colour })
     })
   }
+})
+
+describe('a Battleship press near a cell\'s edge, released just inside the next', () => {
+  // `from` and `beside` are the marks the two cells hold before the press.
+  function shortDrag ({ layer, from, beside }) {
+    pu.mode.qa = layer
+    pu.mode_set('combi')
+    pu.subcombimode('battleship')
+    const [a, b] = [cell(2, 2), cell(3, 2)]
+    if (from) pu[layer].symbol[a] = from
+    if (beside) pu[layer].symbol[b] = beside
+    const marks = () => [a, b].map((k) => pu[layer].symbol[k] ?? null)
+    const edge = (pu.point[a].x + pu.point[b].x) / 2
+    const send = (action, x, num) => {
+      pu.mouse_mode = action
+      pu.mouseevent(x, pu.point[a].y, num)
+    }
+    send('down_left', edge - 1, a)
+    send('move', edge + 1, b)
+    send('up', edge + 1, b)
+    const drawn = marks()
+    const group = pu[layer].command_undo.__a.at(-1)[4] ?? 0
+    const replayed = pu[layer].command_replay.__a.map((entry) => entry[1] === a)
+    pu.undo()
+    const undone = marks()
+    pu.redo()
+    return { drawn, undone, redone: marks(), group, replayed }
+  }
+
+  const ship = (version) => [version, 'battleship_B', 2]
+  for (const layer of ['pu_q', 'pu_a']) {
+    for (const [name, from, beside, drawn] of [
+      ['an empty cell takes a ship', null, null, ship(2)],
+      ['a ship\'s middle becomes a circle', ship(2), null, ship(1)],
+      ['a circle becomes a dot', ship(1), null, ship(8)],
+      ['a ship\'s end is cleared', ship(3), null, null],
+      ['the mark beside it does not count', null, ship(1), ship(2)]
+    ]) {
+      it(`${name}, and undo and redo step that cell (${layer})`, () => {
+        const got = run(shortDrag, { layer, from, beside })
+        assert.deepEqual([got.drawn, got.undone, got.redone], [[drawn, beside], [from, beside], [drawn, beside]])
+        assert.equal(got.group, 0)
+        assert.equal(got.replayed.every(Boolean), true, 'the replay names the same cell')
+      })
+    }
+  }
+})
+
+describe('a layer switched while a polygon is being drawn', () => {
+  // Corners are cells' (x, y). `closed` puts a finished polygon on the layer gone to; `by` draws with the mouse or a finger.
+  function switchMidPolygon ({ from, to, closed, open, by }) {
+    for (const layer of [to, from]) {
+      pu.mode.qa = layer
+      pu.mode_set('special')
+      pu.submode_check('special', 'polygon')
+    }
+    const names = new Map()
+    const at = ([x, y]) => {
+      const num = pu.point[cell(x, y)].surround[0]
+      names.set(num, `${x}${y}`)
+      return num
+    }
+    const send = (action, num) => {
+      const { x, y } = pu.point[num]
+      if (by === 'finger') {
+        if (action === 'down_left') pu.start_finger()
+        if (action !== 'move') pu.fingerevent(action, x, y, num)
+        return
+      }
+      pu.mouse_mode = action
+      pu.mouseevent(x, y, num)
+    }
+    const click = (corner) => {
+      for (const action of ['move', 'down_left', 'up']) send(action, at(corner))
+    }
+    const polygons = (layer) => pu[layer].polygon.map((polygon) => polygon.map((num) => names.get(num)))
+    if (closed) {
+      pu.mode_qa(to)
+      closed.forEach(click)
+      pu.mode_qa(from)
+    }
+    open.forEach(click)
+    send('move', at([8, 8]))
+    pu.mode_qa(to)
+    const left = polygons(from)
+    send('move', at([7, 7]))
+    const hovered = polygons(to)
+    const corners = [[1, 6], [3, 6], [3, 8], [1, 6]]
+    corners.forEach(click)
+    const drawn = polygons(to)
+    pu.undo()
+    return { left, hovered, drawn, undone: polygons(to), drawing: pu.drawing }
+  }
+
+  const open = [[2, 2], [5, 2], [5, 5]]
+  const closed = [[6, 1], [8, 1], [8, 3], [6, 1]]
+  for (const [key, from, to] of [['F3', 'pu_q', 'pu_a'], ['F2', 'pu_a', 'pu_q']]) {
+    for (const [name, before] of [['an empty layer', null], ['a layer with a finished polygon', closed]]) {
+      it(`${key} to ${name} ends it, and the next polygon is a new one with its own undo step`, () => {
+        const kept = before ? [['61', '81', '83']] : []
+        assert.deepEqual(run(switchMidPolygon, { from, to, closed: before, open, by: 'mouse' }),
+          { left: [['22', '52', '55']], hovered: kept, drawn: [...kept, ['16', '36', '38']], undone: kept, drawing: false })
+      })
+    }
+  }
+
+  it('keeps every corner a finger tapped', () => {
+    assert.deepEqual(run(switchMidPolygon, { from: 'pu_q', to: 'pu_a', closed: null, open, by: 'finger' }).left, [['22', '22', '52', '55']])
+  })
+
+  it('goes on when the layer picked is the one in use', () => {
+    assert.equal(run(() => {
+      pu.mode_set('special')
+      pu.submode_check('special', 'polygon')
+      pu.re_polygondown(pu.point[cell(2, 2)].surround[0])
+      pu.mode_qa(pu.mode.qa)
+      return pu.drawing
+    }), true)
+  })
 })
