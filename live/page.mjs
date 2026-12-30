@@ -342,12 +342,6 @@ export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
 
-// By Penpa+'s own calls: the engine page has no Bridge.
-export function useCompositeInPage (submode) {
-  pu.mode_set('combi')
-  pu.subcombimode(submode)
-}
-
 export function buildNumberBoardInPage ({ given, answer }) {
   create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']

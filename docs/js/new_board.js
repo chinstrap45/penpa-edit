@@ -1,5 +1,5 @@
 // Making a board: the blank board a page opens, New grid, a grid of each type and a redraw at another cell size.
-// It keeps upstream's style, like general.js, which it was cut from.
+// It keeps upstream's style, as general.js does.
 
 function create() {
     UserSettings.loadFromCookies("gridtype_size");

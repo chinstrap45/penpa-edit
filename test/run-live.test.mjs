@@ -28,6 +28,12 @@ const BUT_FUZZ = PER_PR.filter((file) => file !== FUZZ_FILE)
 const BUT_ENGINE = PER_PR.filter((file) => !ENGINE_FILES.includes(file))
 
 describe('chooseLiveFiles', () => {
+  it('takes every topic file of the engine as an input of the fuzz', () => {
+    const topics = globSync(['docs/js/class_p.js', 'docs/js/class_p_*.js'], { cwd: REPO })
+    assert.ok(topics.length > 1)
+    for (const file of topics) assert.ok(choose([file]).files.includes(FUZZ_FILE), file)
+  })
+
   it('runs every live file but the safety net when each changed file is on the skip list outside live/ and test/', () => {
     const changed = ['docs/ui/pins.js', 'docs/ui/desk.css', 'research/notes.md', 'adr/0001-x.md', 'docs/agents.md',
       'GLOSSARY.md']
@@ -621,7 +627,7 @@ describe('startOrder', () => {
   })
 })
 
-describe('the split of the live harness (#1308)', () => {
+describe('what a change to the made-up boards selects', () => {
   const all = globSync(LIVE_GLOB, { cwd: REPO }).sort()
   const reach = liveReach(REPO, all)
 

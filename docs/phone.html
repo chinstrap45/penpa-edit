@@ -612,9 +612,13 @@
         solvePage.paintTheme = paintBoot;
         paintBoot();
         solvePage.systemDark.addEventListener('change', paintBoot);
-        // A script that did not load; ours and Penpa+'s are all named from "./". Its error does not bubble.
+        // A script that did not load; ours and Penpa+'s are all named from "./". Its error does not bubble. The engine's and
+        // the board's handler files hold one class or one page's handlers between them, so one that throws as it starts
+        // (`currentScript` is set only then) leaves the rest half working: that fails too.
+        const PART = /^\.\/js\/(class_p_\w+|main_\w+|new_board)\.js/;
         window.addEventListener('error', (event) => {
-            if (event.target.tagName === 'SCRIPT' && event.target.getAttribute('src')?.startsWith('./')) {
+            const unloaded = event.target.tagName === 'SCRIPT' && event.target.getAttribute('src')?.startsWith('./');
+            if (unloaded || PART.test(document.currentScript?.getAttribute('src'))) {
                 solvePage.showFailure();
             }
         }, true);

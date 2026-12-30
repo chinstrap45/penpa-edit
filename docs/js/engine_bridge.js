@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
-// element id; this file does. It must load after general.js and before main.js's onload runs boot().
+// element id; the Bridge's files (engine_bridge*.js) do. This one must load after general.js and before main.js's onload runs boot().
 /* global PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
-   CONFLICT_OFF_ALL, engineCalls -- progress_autosave.js, class_p.js, settings.js, general.js and engine_calls.js define them */
+   CONFLICT_OFF_ALL, engineCalls -- progress_autosave.js, settings.js, general.js and engine_calls.js define them */
 (function () {
   'use strict'
 
@@ -444,13 +444,9 @@
       } else if (event === 'systemTheme') {
         systemThemeHandlers.add(handler)
       } else if (event === 'solved') {
-        engineParts.solvedHandlers.add(handler)
+        engineParts.onSolved(handler)
       } else if (event === 'timer') {
-        boardCanvas()
-        if (!engineParts.timerHandlers.size) {
-          engineParts.TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, engineParts.wakeTimerHandlers))
-        }
-        engineParts.timerHandlers.add(handler)
+        engineParts.onTimer(handler)
       } else {
         changeHandlers.add(handler)
       }

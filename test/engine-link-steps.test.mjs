@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 
-/* global readParams, guessGenre, create_newboard, pu */
+/* global readParams, guessGenre, create_newboard, pu, startTimer */
 
 const engine = loadEngine()
 const readInEngine = (text) => inEngine(engine, (given) => readParams(given), text)
@@ -72,5 +72,23 @@ describe('the genre step of opening a link', () => {
 
   it('keeps the setter\'s own tags', async () => {
     assert.deepEqual(await tagsOnOpening({ title: 'Killer Sudoku', tags: ['thermo'] }), ['thermo'])
+  })
+})
+
+describe('the timer a saved solve carries', () => {
+  // The start values `saved` gives the clock, taken from a stand-in for the page's own.
+  const startValues = (saved) => inEngine(loadEngine(), (given) => {
+    const started = []
+    globalThis.sw_timer = { stop () {}, start: (options) => started.push(options.startValues) }
+    startTimer(given)
+    return started[0]
+  }, saved)
+
+  it('reads four parts, which have no days, as hours to tenths', () => {
+    assert.deepEqual(startValues('1:2:3:4'), { hours: 1, minutes: 2, seconds: 3, secondTenths: 4 })
+  })
+
+  it('reads five parts as days to tenths', () => {
+    assert.deepEqual(startValues('1:2:3:4:5'), { days: 1, hours: 2, minutes: 3, seconds: 4, secondTenths: 5 })
   })
 })

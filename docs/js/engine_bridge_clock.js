@@ -167,6 +167,16 @@
     timerHandlers.forEach((handler) => handler())
   }
 
+  const onSolved = (handler) => solvedHandlers.add(handler)
+
+  function onTimer (handler) {
+    boardCanvas()
+    if (!timerHandlers.size) {
+      TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, wakeTimerHandlers))
+    }
+    timerHandlers.add(handler)
+  }
+
   function isHeld () {
     const now = engine.getTool()
     return [...holds.values()].some((before) => before.mode !== now.mode || before.submode !== now.submode)
@@ -179,11 +189,9 @@
     isHeld,
     latchSolved,
     solvedKey,
-    solvedHandlers,
-    waitForShowIfHidden,
-    timerHandlers,
-    wakeTimerHandlers,
-    TIMER_EVENTS
+    onSolved,
+    onTimer,
+    waitForShowIfHidden
   })
 
   addToEngine('clock', {

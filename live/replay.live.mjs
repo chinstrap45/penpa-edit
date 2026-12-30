@@ -139,7 +139,7 @@ describe('the engine driver', () => {
     assert.equal(checkpoints.at(-1).state, state)
   })
 
-  // `re_combi_akari_up_reduced` runs only once `main.js` has copied the mouse's `ondown_key` onto `pu` on a mousedown.
+  // `re_combi_akari_up_reduced` runs only once `main_pointer.js` has copied the mouse's `ondown_key` onto `pu` on a mousedown.
   it('replays a Composite click that behaves one way for a mouse and another for touch', async () => {
     const { state, recording } = await record(query, async (page) => {
       await page.evaluate(pickModeInPage, { mode: 'combi' })

@@ -19,7 +19,7 @@ describe('the Sudoku text reader', () => {
 
   it('cuts one line into a square', () => {
     assert.deepEqual(parse('1.0.\n'), rows('1.', '0.'))
-    assert.deepEqual(parse('12 34 AB cd'.repeat(1) + ' 12345678'), rows('1234', 'ABcd', '1234', '5678'))
+    assert.deepEqual(parse('12 34 AB cd' + ' 12345678'), rows('1234', 'ABcd', '1234', '5678'))
   })
 
   it('refuses one line that makes no square', () => {

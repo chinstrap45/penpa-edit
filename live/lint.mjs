@@ -1,7 +1,7 @@
 // The lint: StandardJS over the JavaScript and shellcheck (error severity) over the shell scripts that
 // `.gitattributes` marks `merge=ours`, so upstream's files never take a style change of ours. The engine's files are also
 // failed on any line that names the page's `document`, `$(`, `Swal` or `UserSettings`. A script or style sheet of ours over
-// LINE_LIMIT lines fails, unless SIZE_LIST holds it at a size it has not passed.
+// LINE_LIMIT lines fails, unless SIZE_LIST holds it at its present size, which only goes down.
 // StandardJS comes from `node_modules`; shellcheck is the system's, found on PATH (`sudo apt-get install shellcheck`; GitHub's
 // ubuntu runners ship it), never a copy downloaded while the lint runs (Chris, 2026-11-24).
 // Usage: node live/lint.mjs   (from the repo root; exits non-zero on a finding, a missing tool or an empty scope)
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const JS_EXTENSIONS = ['.js', '.mjs']
 const SHELL_EXTENSIONS = ['.sh']
-// docs/js/general.js, new_board.js (cut from it), main.js and main_*.js (cut from main.js) keep upstream's style: reformatting one would bury each change to it.
+// docs/js/general.js, new_board.js, main.js and main_*.js keep upstream's style: reformatting one would bury each change to it.
 export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/general.js', 'docs/js/new_board.js', 'docs/js/main.js', 'docs/js/main_keys.js', 'docs/js/main_pointer.js']
 
 // The engine takes what a page supplies through Puzzle.host, so no line of it names the page's (#924).
@@ -27,7 +27,7 @@ function pageCode (root, files) {
 }
 
 export const LINE_LIMIT = 1000
-// `{ "<file>": <lines> }`: the files that were over the limit, each with the size it may not pass.
+// `{ "<file>": <lines> }`: the files over the limit, each with its present size.
 export const SIZE_LIST = 'live/size-limits.json'
 const SIZED_EXTENSIONS = [...JS_EXTENSIONS, ...SHELL_EXTENSIONS, '.css']
 // Code of others that sits in an owned directory, and a generated list.
@@ -40,7 +40,11 @@ function sizes (root, owned) {
     .sort()
     .map((file) => [file, readFileSync(join(root, file), 'utf8').split('\n').length - 1]))
   const over = [...lines].flatMap(([file, count]) => {
-    if (list[file] !== undefined) return count > list[file] ? [`${file}: ${count} lines, listed at ${list[file]} in ${SIZE_LIST}: a listed file may only shrink`] : []
+    if (list[file] !== undefined) {
+      if (count > list[file]) return [`${file}: ${count} lines, listed at ${list[file]} in ${SIZE_LIST}: a listed file may only shrink`]
+      // An entry above the file's size would let it grow back.
+      return count < list[file] && count > LINE_LIMIT ? [`${SIZE_LIST}: ${file} has shrunk to ${count} lines: lower its entry from ${list[file]}`] : []
+    }
     return count > LINE_LIMIT ? [`${file}: ${count} lines, over the limit of ${LINE_LIMIT}: split it by topic`] : []
   })
   const stale = Object.keys(list).flatMap((file) => {

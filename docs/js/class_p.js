@@ -253,7 +253,7 @@ class Puzzle {
       rhombitrihex: 20,
       deltoidal: 20,
       penrose: 20
-    } // also defined in general.js
+    } // also defined in new_board.js
     this.version = [3, 2, 5] // Also defined in HTML Script Loading in header tag to avoid Browser Cache Problems
     this.undoredo_disable = false
     this.comp = false

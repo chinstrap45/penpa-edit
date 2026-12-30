@@ -575,7 +575,12 @@ describe('solve.html when the desk cannot be built', () => {
     ['js/general.js', AKARI_SOLVE, 'a link'],
     // The bridge then stops partway, with boot() wrapped and no `engine` yet.
     ['js/tool_calls.js', AKARI_SOLVE, 'a link'],
-    ['js/main.js', AKARI_SOLVE, 'a link']
+    ['js/main.js', AKARI_SOLVE, 'a link'],
+    // One part of a class or of the page's handlers: the others load and run without it.
+    ['js/class_p_mouse.js', AKARI_SOLVE, 'a link'],
+    ['js/class_p_check.js', AKARI_SOLVE, 'a link'],
+    ['js/main_pointer.js', AKARI_SOLVE, 'a link'],
+    ['js/new_board.js', AKARI_SOLVE, 'a link']
   ]) {
     it(`says so on ${on} when ${file} throws as it starts`, async (t) => {
       const { page, errors } = await openBroken(t, query, throwsAtLoad(file))

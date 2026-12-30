@@ -186,9 +186,9 @@ describe('the size limit', () => {
     assert.deepEqual(sizes(files, undefined, ['live/**', 'docs/ui/**', 'docs/js/libs/**', 'docs/gallery-puzzles.js']), [])
   })
 
-  it('passes a listed file at its listed size or smaller, and fails one that grew', () => {
+  it('passes a listed file at its listed size, and fails one that grew or one whose entry it has shrunk under', () => {
     assert.deepEqual(sizes({ 'live/a.mjs': lines(1200) }, { 'live/a.mjs': 1200 }), [])
-    assert.deepEqual(sizes({ 'live/a.mjs': lines(1100) }, { 'live/a.mjs': 1200 }), [])
+    assert.deepEqual(sizes({ 'live/a.mjs': lines(1100) }, { 'live/a.mjs': 1200 }), [`${SIZE_LIST}: live/a.mjs has shrunk to 1100 lines: lower its entry from 1200`])
     assert.deepEqual(sizes({ 'live/a.mjs': lines(1201) }, { 'live/a.mjs': 1200 }), [`live/a.mjs: 1201 lines, listed at 1200 in ${SIZE_LIST}: a listed file may only shrink`])
   })
 

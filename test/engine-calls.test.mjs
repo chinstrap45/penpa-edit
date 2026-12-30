@@ -21,6 +21,12 @@ describe('the Engine\'s calls', () => {
     assert.equal(engine.undo(), 'a')
   })
 
+  it('throws on a topic it does not list, and adds none of its calls', () => {
+    const { engine, addToEngine } = made(['a'])
+    assert.throws(() => addToEngine('b', { redo () {} }), /^Error: the Engine lists no topic b$/)
+    assert.deepEqual(Object.keys(engine), [])
+  })
+
   it('keeps a getter a getter', () => {
     const { engine, addToEngine } = made(['a'])
     let seen = 0

@@ -1,11 +1,17 @@
 /* global saveProgressNow -- progress_autosave.js defines it in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, shadeInPage, useBrowser, useCompositeInPage } from './page.mjs'
+import { openPenpa, shadeInPage, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+// By Penpa+'s own calls: the engine page has no Bridge.
+function useCompositeInPage (submode) {
+  pu.mode_set('combi')
+  pu.subcombimode(submode)
+}
 
 const SAVED_CELL = 12
 const NEW_CELL = 20
