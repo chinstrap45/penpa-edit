@@ -1,4 +1,4 @@
-// The cases of the viewport sweeps that `sweeps-typical.live.mjs` runs on every PR, shared with the nightly tier's sweep files
+// The cases of the viewport sweeps that `sweeps-typical.live.mjs` runs, shared with the sweep files
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'

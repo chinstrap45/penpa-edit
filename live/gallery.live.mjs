@@ -1,4 +1,4 @@
-// Nightly tier (#973); the file's freshness and the first puzzle's own board are in `sweeps-typical.live.mjs`.
+// The file's freshness and the first puzzle's own board are in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertOpensEntry, boardFrame, IDS, openReview, selectedId } from './gallery-page.mjs'
