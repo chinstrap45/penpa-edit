@@ -11,7 +11,7 @@ const readInPage = (mode) => ({
 const read = (page, mode) => page.evaluate(readInPage, mode)
 const subModeOf = async (page, mode) => (await read(page, mode)).values[0]
 
-// Runs in the page: a clock that moves a second at every look, so no two keys fall inside main.js's quick-release window.
+// Runs in the page: a clock that moves a second at every look, so no two keys fall inside main_keys.js's quick-release window.
 const slowClockInPage = () => {
   let now = Date.now()
   Date.now = () => { now += 1000; return now }
@@ -84,29 +84,6 @@ const SCENARIOS = {
     await setMode(page, 'surface')
     await page.keyboard.press('2')
     assert.deepEqual(await read(page, 'surface'), { tool: 'surface', values: ['', 8] })
-  },
-
-  async tab (page) {
-    await page.evaluate(() => {
-      UserSettings.tab_settings = ['sub_line3', 'sub_number10'].map((id) => PenpaText.modes.EN[PenpaText.modes.mapping.indexOf(id)])
-    })
-    await setMode(page, 'surface')
-    const landed = []
-    for (let press = 0; press < 2; press++) {
-      await page.keyboard.press('Tab')
-      landed.push(await page.evaluate(() => {
-        const mode = pu.mode[pu.mode.qa].edit_mode
-        return `${mode}/${pu.mode[pu.mode.qa][mode][0]}`
-      }))
-    }
-    assert.deepEqual(landed.sort(), ['line/3', 'number/10'])
-  },
-
-  async shortcut (page) {
-    await page.evaluate(() => { UserSettings.shortcuts_enabled = true })
-    await setMode(page, 'surface')
-    await page.keyboard.press('x')
-    assert.deepEqual([(await read(page, 'sudoku')).tool, await subModeOf(page, 'sudoku')], ['sudoku', '2'])
   },
 
   async cage (page) {

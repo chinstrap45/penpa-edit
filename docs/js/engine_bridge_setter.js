@@ -94,7 +94,7 @@
         throw new RangeError(`engine.setLayer: the layer is 'problem' or 'solution', got ${String(layer)}`)
       }
       pu.mode_qa(LAYER_QA[layer])
-      // The border colour F2 and F3 give each layer (main.js checkFunctionKeys).
+      // The board's border shows the layer.
       pu.obj.style.borderColor = layer === 'problem' ? Color.BLACK_LIGHT : Color.GREEN_LIGHT
     },
 

@@ -160,8 +160,7 @@
       applyPin(() => list.stepFrom(delta, engine.getTool()))
     }
 
-    // Penpa+ never sees Tab or Enter, since it would step its own Tab set. keys.js gives a focused button its Enter before this runs. With
-    // no pins neither key is ours.
+    // keys.js gives a focused button its Enter before this runs. With no pins neither Tab nor Enter is ours.
     window.uiKeys.add((e) => {
       if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) {
         return

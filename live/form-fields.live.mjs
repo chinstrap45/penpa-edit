@@ -50,16 +50,7 @@ const SCENARIOS = {
       })
       assert.deepEqual(saved, [])
     })
-  },
-  'the Tab key uses the puzzle\'s set': () => onPage('', async (page) => {
-    await page.evaluate(() => { pu.tab_set = ['Surface', 'Wall'] })
-    const modes = []
-    for (let press = 0; press < 2; press++) {
-      await page.keyboard.press('Tab')
-      modes.push(await page.evaluate(() => pu.mode[pu.mode.qa].edit_mode))
-    }
-    assert.deepEqual(modes, ['wall', 'surface'])
-  })
+  }
 }
 
 describe('the form state on Puzzle', () => {

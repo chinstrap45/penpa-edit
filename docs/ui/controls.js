@@ -220,7 +220,7 @@
 
   onDeskReady((desk) => {
     const { root, corners, boardHead, cards } = desk
-    // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
+    // The shortcuts are Penpa+'s own keys (main_keys.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
     window.errorNotice.mount((node) => {

@@ -17,7 +17,7 @@
 //   { kind: 'mode', mode, submode, style }, the engine's own names and values for a mode change, `submode` being
 //     the tool in Shape and Composite, Number's step adding its `orientation`, and a setter's step its `layer`
 //     (`pu_q`, `pu_a`);
-//   { kind: 'select', cells: 'none' | 'all' }, Escape and Ctrl+A, which `main.js` handles with no engine call;
+//   { kind: 'select', cells: 'none' | 'all' }, Escape and Ctrl+A, which `main_keys.js` handles with no engine call;
 //   { kind: 'undo' } and { kind: 'redo' };
 //   { kind: 'unsupported', what }, an input the format cannot replay (an Alt-drag rectangle selection, a key that
 //     changed the selection to neither none nor all), refused here.
@@ -128,7 +128,7 @@ function applyStepInPage (step) {
   switch (step.kind) {
     case 'pointer': {
       const { action, button, ctrl, x, y, num } = step
-      // `window_click` in main.js copies the device's press event onto `pu` at the first mousedown on the page, and
+      // `window_click` in main_pointer.js copies the device's press event onto `pu` at the first mousedown on the page, and
       // some Composite tools act differently for a mouse than for touch once it has.
       if (action === 'down' && !pu.ondown_key) pu.ondown_key = 'mousedown'
       if (action === 'down' || action === 'double') pu.select_remove = ctrl && pu.selection.indexOf(num) !== -1
@@ -293,7 +293,7 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
 }
 
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a
-// press makes no engine call (`onDown` in main.js) and the move there makes none either (`onMove`). A left press in the
+// press makes no engine call (`onDown` in main_pointer.js) and the move there makes none either (`onMove`). A left press in the
 // Composite tools `cellOnlyTools` picks among cells alone, so only an unused cell serves there.
 function unusedPixelInPage ({ near, cellOnlyTools }) {
   const canvas = document.getElementById('canvas')
@@ -317,7 +317,7 @@ function outsideCanvasInPage () {
   return { x: box.left, y: box.top - 1 }
 }
 
-// The Composite tools whose left press `coord_point` resolves among cells alone (`improve_modes` in main.js, a local the
+// The Composite tools whose left press `coord_point` resolves among cells alone (`improve_modes` in main_pointer.js, a local the
 // page cannot read; `replay.live.mjs` checks the two lists agree).
 export const CELL_ONLY_TOOLS = ['star', 'yajilin', 'mines', 'doublemines', 'akari']
 
@@ -327,13 +327,13 @@ export const EDGE_DRAG = { tools: ['linex', 'edgex', 'linedir', 'edgexoi', 'tent
 
 export const RECORDED_CELL_PX = 38
 
-// How far the UI driver moves the page's clock before each step. `main.js` reads `Date.now()` for its key windows (15
+// How far the UI driver moves the page's clock before each step. `main_keys.js` reads `Date.now()` for its key windows (15
 // ms after a Shift release in Sudoku, 300 ms after a 1 in Surface), which a clock paused at one instant always meets.
 const STEP_GAP_MS = 1000
 // Longer than one animation frame, which draws the Mode card.
 const FRAME_MS = 20
 
-// The key, as Playwright's `keyboard.press` names it, that makes `main.js` make a key step's call. A call `main.js`
+// The key, as Playwright's `keyboard.press` names it, that makes `main_keys.js` make a key step's call. A call `main_keys.js`
 // makes only from a remapped key has no entry and is refused: Sudoku's Backspace (`key_space` with code 8).
 // Multicolor's colour digits (a number argument) are `startUiDriver`'s, which reads the page's remap, and so are
 // Surface's two-digit colours (`1` then a digit). Sudoku's Shift and Ctrl marks are recorded as a sub-mode step around
@@ -341,7 +341,7 @@ const FRAME_MS = 20
 function keyOf ({ call, args }) {
   switch (call) {
     case 'key_number':
-      // Shift+Space is the one key `main.js` turns into a space.
+      // Shift+Space is the one key `main_keys.js` turns into a space.
       if (args.length === 1 && args[0] === ' ') return 'Shift+Space'
       if (args.length === 1 && typeof args[0] === 'string' && args[0].length === 1) return args[0]
       break
@@ -365,19 +365,19 @@ function noKey ({ call, args }) {
   return new Error(`no key makes ${call}(${args.map((a) => JSON.stringify(a)).join(', ')})`)
 }
 
-// Surface's two-digit colour, `1` and then a digit (`key_number("12")`), which `main.js` makes from the digit pressed
+// Surface's two-digit colour, `1` and then a digit (`key_number("12")`), which `main_keys.js` makes from the digit pressed
 // within 300 ms of letting go of a `1`.
 const isTwoDigitColour = (step) => step.kind === 'key' && step.call === 'key_number' && /^1\d$/.test(step.args[0])
 
-// Multicolor's colour digit (`key_number(3)`), which `main.js` makes, with its style, from a remapped digit key.
+// Multicolor's colour digit (`key_number(3)`), which `main_keys.js` makes, with its style, from a remapped digit key.
 const isMulticolorKey = (step) => step.kind === 'key' && step.call === 'key_number' && typeof step.args[0] === 'number'
 
-// A Multicolor style step the next step's colour key made: the key sets the style first (`main.js`), so the pair is
+// A Multicolor style step the next step's colour key made: the key sets the style first (`main_keys.js`), so the pair is
 // one key press.
 const isKeyStyle = (step, next) => step.kind === 'mode' && step.mode === 'multicolor' && next !== undefined &&
   isMulticolorKey(next) && next.args[0] === step.style
 
-// A step a key press makes, whose release ends `main.js`'s window after a `1`.
+// A step a key press makes, whose release ends `main_keys.js`'s window after a `1`.
 const isKeyPress = (step) => ['key', 'select', 'undo', 'redo'].includes(step.kind)
 
 // The indices of `steps` made within a two-digit colour's window: those after its `1` up to the colour itself. Each
@@ -502,7 +502,7 @@ function modeCardChoices (page, step, afterInput) {
   }
 }
 
-// The button to press at `steps[i]` when it starts a gesture whose press made no engine call, else null. `main.js`
+// The button to press at `steps[i]` when it starts a gesture whose press made no engine call, else null. `main_pointer.js`
 // makes no call for a press on a point outside the frame (`restrict_mouse`) or one not in use, nor for a move onto one
 // not in use, so such a gesture is recorded as its later moves and an `up` with no `down`, or as the `up` alone. Its
 // press was made where the `out` its first move made leaves the mouse, or on a point out of use before its first
@@ -593,7 +593,7 @@ function startUiDriver (page, steps, choices) {
   }
 
   return async (step) => {
-    // 1 ms keeps the digit inside `main.js`'s 300 ms window after a `1`.
+    // 1 ms keeps the digit inside `main_keys.js`'s 300 ms window after a `1`.
     clock += quick.has(stepsMade) ? 1 : STEP_GAP_MS
     // A solver scrolls a board taller than the window into view before solving: Chromium sends no event to a pointer
     // below the viewport, and the gesture leaves the canvas.

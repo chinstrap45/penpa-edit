@@ -938,7 +938,7 @@ addToPuzzle(class {
   }
 
   // caneff: a right-button drag through cell centres draws the line and its arrowheads in one stroke. Upstream dropped this
-  // for breaking touch (swaroopg92/penpa-edit#184); main.js sets mouse_click 2 in a move only for a held right button, so a
+  // for breaking touch (swaroopg92/penpa-edit#184); main_pointer.js sets mouse_click 2 in a move only for a held right button, so a
   // touch never comes here. It records under the press's undo group, which make_arrow does not, so one undo takes back the
   // stroke. Until a segment is drawn, drawing_mode stays 100 and this.last the pressed cell, so a drag that reaches no
   // neighbouring centre still gets re_combi_linedir_up's one arrowhead.

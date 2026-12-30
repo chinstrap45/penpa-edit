@@ -85,7 +85,7 @@
   // Keys whose hold was ended early: their real key-up, and the auto-repeats of the key still down, never reach Penpa+.
   const releasedKeys = new Set()
 
-  // Penpa+'s own condition for starting a hold (main.js onKeyDown): the first press, in Sudoku mode, with no other modifier.
+  // Penpa+'s own condition for starting a hold (main_keys.js onKeyDown): the first press, in Sudoku mode, with no other modifier.
   function startsHold (e) {
     const otherModifier = e.key === 'Shift' ? e.ctrlKey || e.metaKey || e.altKey : e.shiftKey || e.altKey
     return HOLD_KEYS.includes(e.key) && !e.repeat && !otherModifier && pu.mode[pu.mode.qa].edit_mode === 'sudoku'
@@ -111,7 +111,7 @@
     }
   })
 
-  // What the UI asks for a key before Penpa+'s handler (main.js onKeyDown, onKeyUp) gets it. Nothing stops propagation, so other
+  // What the UI asks for a key before Penpa+'s handler (main_keys.js onKeyDown, onKeyUp) gets it. Nothing stops propagation, so other
   // listeners (Web Awesome's) see every key.
   let keyHandler = null
   // A hold ends on its key's key-up wherever focus is: the UI may answer for that key-up, and Penpa+ ignores one aimed
@@ -272,7 +272,7 @@
         throw new TypeError('engine.onKey: handler must be a function')
       }
       if (gatedHandlers !== GATED_HANDLERS) {
-        throw new Error('engine.onKey: the gate missed main.js\'s key handlers, so it would do nothing')
+        throw new Error('engine.onKey: the gate missed main_keys.js\'s key handlers, so it would do nothing')
       }
       if (keyHandler) {
         throw new Error('engine.onKey: a key handler is already set')
