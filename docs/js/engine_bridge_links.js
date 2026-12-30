@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { engine, addToEngine, boardCanvas, linkLines, requireSetterPage, withFields } = engineParts
+  const { engine, addToEngine, boardCanvas, requireSetterPage, withFields } = engineParts
 
   function onUpstreamSite (link) {
     return window.penpaLink.upstreamAddress(link.slice(link.search(/[?#]/)))
@@ -22,7 +22,7 @@
   function linkDamage (data) {
     let header
     try {
-      header = linkLines(window.penpaLink.param(data, 'p'))[0].split(',')
+      header = decodeLink(window.penpaLink.param(data, 'p'))[0].split(',')
     } catch (error) {
       console.warn('engine: the link did not decode', error)
       return DAMAGED_LINK

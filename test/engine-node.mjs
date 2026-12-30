@@ -1,12 +1,12 @@
 // The engine (`docs/js/class_p.js`, its topic files and the grid classes) in Node: the page it is handed is this file's own `Puzzle.host`,
-// whose canvas draws nothing. It reaches a new board (`make_class`, `create_newboard` in general.js), the engine's calls,
+// whose canvas draws nothing. It reaches a new board (`make_class`, `create_newboard` in new_board.js), the engine's calls,
 // the links it writes and opening one (`openLink`). What a page shows, and what the Bridge (`engine_bridge*.js`) adds, stay live checks.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
 const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
   'class_p.js', ...['geometry', 'links', 'check', 'history', 'keys', 'finger', 'mouse', 'composite', 'draw'].map((topic) => `class_p_${topic}.js`),
-  'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'genre_tags.js', 'general.js']
+  'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'genre_tags.js', 'new_board.js', 'general.js']
 
 const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
 const compiled = new Map()
