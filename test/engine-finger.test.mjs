@@ -757,8 +757,8 @@ describe('a press on Polygon after undo or redo took the open polygon', () => {
     assert.deepEqual(draw('mouse', [a, b, c, a, problem, a, solution, undo, redo]).polygons, closed)
   })
 
-  it('leaves a Line drag going when an Undo takes a polygon under it', () => {
-    assert.deepEqual(inEngine(loadEngine(), lineDragAfterPolygon, 'undo'), { lines: 2, corners: [] })
+  it('ends a Line drag when an Undo takes a polygon under it', () => {
+    assert.deepEqual(inEngine(loadEngine(), lineDragAfterPolygon, 'undo'), { lines: 0, corners: [] })
   })
 
   it('draws a polygon with no Undo as before, closed by a click on its first corner', () => {

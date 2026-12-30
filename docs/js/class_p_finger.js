@@ -403,8 +403,7 @@ addToPuzzle(class {
     if (at === null) {
       return
     }
-    this.first = -1 // a drag cut off is no tap
-    this.fingerevent('up', ...at) // every tool leaves its half-drawn state on a release, not all of them on an `out`
+    this.end_gesture() // no release: a drag cut off is no tap, and places nothing
     const { layer, undo } = stacks[0]
     while (this[layer].command_undo.size() > undo) {
       this.undo()
@@ -418,12 +417,10 @@ addToPuzzle(class {
       }
     }
     Object.assign(this, fields)
-    if (polygon) {
-      if (history_stands) {
-        this.drawing = false // caneff: that Undo took the open polygon (#1216)
-      } else {
-        this[layer].polygon[this[layer].polygon.length - 1] = polygon
-      }
+    if (history_stands) {
+      this.end_gesture() // caneff: that Undo took the open polygon (#1216)
+    } else if (polygon) {
+      this[layer].polygon[this[layer].polygon.length - 1] = polygon
     }
     this.redraw()
   }

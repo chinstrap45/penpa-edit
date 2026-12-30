@@ -19,6 +19,7 @@ addToPuzzle(class {
   // Takes one step off the layer's undo or redo stack and puts its inverse on the other. The entries of one group are one step.
   // The undo stack holds a value as JSON text, the redo stack the value itself.
   stepHistory (direction, replay) {
+    this.end_gesture()
     const undoing = direction === 'undo'
     const qa = this.mode.qa
     const stacks = this[qa]
@@ -58,12 +59,6 @@ addToPuzzle(class {
     const done_col = a_col && [...a_col]
 
     if (num === -1 && LIST_FEATURES.includes(arr)) {
-      // caneff: the list's last polygon may now be a closed one, which a press must not add to (#1216). Another tool's drag goes on.
-      if (arr === 'polygon' && this.mode[qa].edit_mode === 'special' && this.mode[qa].special[0] === 'polygon') {
-        // The vertex that trails a mouse is no corner, so a redo must not bring it back.
-        if (undoing && this.drawing && this[store][arr].at(-1) === this.trailing_polygon) this.trailing_polygon.pop()
-        this.drawing = false
-      }
       if (undoing) {
         if (this[store][arr].length > 0) {
           push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())
@@ -333,6 +328,9 @@ addToPuzzle(class {
 
   // caneff: one undo step. An erased list item stays as an empty one, as a click leaves a thermometer, so no index moves.
   erase_marks (marks) {
+    this.end_gesture()
+    // Ending a drag may have taken back the list item it was starting.
+    marks = marks.filter(([feature, key]) => !LIST_FEATURES.includes(feature) || this[this.mode.qa][feature][key])
     if (marks.length === 0) return false
     const group = ++this.undoredo_counter
     for (const [feature, key] of marks) {
