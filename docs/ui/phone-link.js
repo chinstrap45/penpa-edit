@@ -6,6 +6,7 @@
   const { el } = window.uiKit
   const { NOT_SAVED_QUESTION, isProgressSaved } = window.puzzleActions
   const { phoneSheet } = window
+  const { LitElement, html, nothing, repeat } = window.lit
 
   const TITLE = 'Open a puzzle link'
 
@@ -15,23 +16,28 @@
     window.phoneBack.leave(() => window.penpaLink.openHere(data))
   }
 
-  // `leave(data)` opens the puzzle a link that could be read holds.
-  function createForm (leave = goTo) {
-    const field = el('input', { type: 'text', class: 'ph-field', 'aria-label': 'Puzzle link', placeholder: 'https://…', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go' })
-    const submit = el('button', { type: 'submit', class: 'ph-text', disabled: '' }, ['Open'])
-    const problem = el('p', { class: 'ph-link-problem', role: 'alert' })
-    field.addEventListener('input', () => {
-      problem.textContent = ''
-      submit.disabled = field.value.trim() === ''
-    })
-    const form = el('form', { class: 'ph-link' }, [
-      el('div', { class: 'ph-link-line' }, [field, submit]),
-      problem,
-      el('p', { class: 'ph-link-note' }, ['Takes Penpa+, puzz.link, pzv.jp and pzprxs links.'])
-    ])
-    form.addEventListener('submit', (e) => {
+  class PhoneLink extends LitElement {
+    static properties = { problem: { state: true }, isBlank: { state: true } }
+
+    constructor () {
+      super()
+      this.leave = goTo
+      this.problem = ''
+      this.tries = 0
+      this.isBlank = true
+      engine.ignoreChangesIn(this)
+    }
+
+    createRenderRoot () { return this }
+
+    onInput (e) {
+      this.problem = ''
+      this.isBlank = e.target.value.trim() === ''
+    }
+
+    onSubmit (e) {
       e.preventDefault()
-      const text = field.value.trim()
+      const text = e.target.querySelector('input').value.trim()
       if (text === '') {
         return
       }
@@ -43,12 +49,25 @@
         read = { message: 'This link could not be opened.' }
       }
       if (read.data === undefined) {
-        problem.textContent = read.message
+        // A new node at each try, so the same message is announced again.
+        this.tries += 1
+        this.problem = read.message
+        this.requestUpdate()
         return
       }
-      leave(read.data)
-    })
-    engine.ignoreChangesIn(form)
+      this.leave(read.data)
+    }
+
+    render () {
+      return html`<form class="ph-link" @submit=${this.onSubmit}><div class="ph-link-line"><input type="text" class="ph-field" aria-label="Puzzle link" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" @input=${this.onInput}><button type="submit" class="ph-text" ?disabled=${this.isBlank}>Open</button></div><p class="ph-link-problem" role="alert">${this.problem ? repeat([this.tries], (tries) => tries, () => this.problem) : nothing}</p><p class="ph-link-note">Takes Penpa+, puzz.link, pzv.jp and pzprxs links.</p></form>`
+    }
+  }
+  customElements.define('ph-link', PhoneLink)
+
+  // `leave(data)` opens the puzzle a link that could be read holds.
+  function createForm (leave = goTo) {
+    const form = el('ph-link')
+    form.leave = leave
     return form
   }
 

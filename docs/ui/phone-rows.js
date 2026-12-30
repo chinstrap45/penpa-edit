@@ -1,10 +1,11 @@
-// The rows of the phone page's sheets: a button, a switch, a few choices side by side and a list of them. A row's `icon` is one of the
-// names in ICONS.
+// The rows of the phone page's sheets: a button, a switch, a few choices side by side, a list of them and the replay link's copy. A row's
+// `icon` is one of the names in ICONS.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { copyByHand, el } = window.uiKit
+  const { copyByHand } = window.uiKit
+  const { LitElement, html, nothing, render, repeat } = window.lit
 
   const digit = (x, y) => `<text x="${x}" y="${y}" font-family="system-ui, sans-serif" font-size="8" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">1</text>`
   const ICONS = {
@@ -24,60 +25,64 @@
     restart: '<path d="M5 5v5h5"/><path d="M5.5 10a7.5 7.5 0 1 1-1 5"/>'
   }
 
-  function iconNode (icon) {
-    const node = el('span', { class: 'ph-row-icon', 'aria-hidden': 'true' })
-    node.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[icon]}</svg>`
-    return node
-  }
-  const iconOf = (icon) => (icon ? [iconNode(icon)] : [])
-  const nameNode = (label) => el('span', { class: 'ph-row-name' }, [label])
+  // Each row is a template. The makers under them give a row as a node, for the modules both pages use.
+  const templates = {
+    icon: (icon) => html`<span class="ph-row-icon" aria-hidden="true" .innerHTML=${`<svg viewBox="0 0 24 24">${ICONS[icon]}</svg>`}></span>`,
 
-  // A button that shows `icon`, a whole <svg>, and is named by `attrs`.
-  function iconKey (icon, attrs, onPress) {
-    const button = el('button', { type: 'button', class: 'ph-icon', ...attrs })
-    button.innerHTML = icon
-    button.addEventListener('click', onPress)
-    return button
-  }
+    button: (label, onPress, { icon, isDanger = false, isDisabled = false } = {}) =>
+      html`<button type="button" class=${isDanger ? 'ph-row is-discard' : 'ph-row'} ?disabled=${isDisabled} @click=${onPress}>${iconOf(icon)}${nameOf(label)}</button>`,
 
-  function buttonRow (label, onPress, { icon, isDanger = false } = {}) {
-    const row = el('button', { type: 'button', class: isDanger ? 'ph-row is-discard' : 'ph-row' }, [...iconOf(icon), nameNode(label)])
-    row.addEventListener('click', onPress)
-    return row
-  }
+    switch: (label, isOn, onChange, { icon } = {}) =>
+      html`<label class="ph-row">${iconOf(icon)}${nameOf(label)}<input type="checkbox" role="switch" .checked=${isOn} @change=${(e) => onChange(e.target.checked)}></label>`,
 
-  function switchRow (label, isOn, onChange, { icon } = {}) {
-    const input = el('input', { type: 'checkbox', role: 'switch' })
-    input.checked = isOn
-    input.addEventListener('change', () => onChange(input.checked))
-    return el('label', { class: 'ph-row' }, [...iconOf(icon), nameNode(label), input])
-  }
+    // `icon` is a whole <svg>, and `label` names the button. A toggle says whether it `isPressed`.
+    iconKey: (icon, label, onPress, { isPressed, isDisabled } = {}) =>
+      html`<button type="button" class="ph-icon" aria-label=${label} aria-pressed=${isPressed ?? nothing} ?disabled=${isDisabled} .innerHTML=${icon} @click=${onPress}></button>`,
 
-  function choiceRow (label, choices, chosen, onChange, { icon } = {}) {
-    const inputs = choices.map(([value, name]) => {
-      const input = el('input', { type: 'radio', name: label, value })
-      input.checked = value === chosen
-      input.addEventListener('change', () => onChange(value))
-      return el('label', { class: 'ph-choice' }, [input, name])
-    })
-    return el('fieldset', { class: 'ph-row', 'aria-label': label }, [...iconOf(icon), nameNode(label), el('div', { class: 'ph-choices' }, inputs)])
-  }
+    choice: (label, choices, chosen, onChange, { icon } = {}) =>
+      html`<fieldset class="ph-row" aria-label=${label}>${iconOf(icon)}${nameOf(label)}<div class="ph-choices">${choices.map(([value, name]) =>
+        html`<label class="ph-choice"><input type="radio" name=${label} value=${value} .checked=${value === chosen} @change=${() => onChange(value)}>${name}</label>`)}</div></fieldset>`,
 
-  function selectRow (label, choices, onChange) {
-    const select = el('select', { class: 'ph-select' }, choices.map(([value, name]) => el('option', { value: String(value) }, [name])))
-    select.addEventListener('change', () => onChange(choices[select.selectedIndex][0]))
-    return el('label', { class: 'ph-row' }, [nameNode(label), select])
+    select: (label, choices, onChange) =>
+      html`<label class="ph-row">${nameOf(label)}<select class="ph-select" @change=${(e) => onChange(choices[e.target.selectedIndex][0])}>${choices.map(([value, name]) =>
+        html`<option value=${String(value)}>${name}</option>`)}</select></label>`
   }
+  const iconOf = (icon) => (icon ? templates.icon(icon) : nothing)
+  const nameOf = (label) => html`<span class="ph-row-name">${label}</span>`
+
+  function nodeOf (template) {
+    const fragment = document.createDocumentFragment()
+    render(template, fragment)
+    return fragment.firstElementChild
+  }
+  const iconNode = (icon) => nodeOf(templates.icon(icon))
+  const buttonRow = (...row) => nodeOf(templates.button(...row))
+  const switchRow = (...row) => nodeOf(templates.switch(...row))
+  const selectRow = (...row) => nodeOf(templates.select(...row))
 
   // Copies the replay link and says under itself how that went.
-  function replayRows () {
-    const told = el('div', { class: 'ph-copied', role: 'status' })
-    const copy = buttonRow('Copy replay link', async () => {
-      const { message, failed, text } = await window.puzzleActions.copyReplayLink()
-      told.replaceChildren(message, ...(failed && text ? [copyByHand(text)] : []))
-    }, { icon: 'link' })
-    return [copy, told]
-  }
+  class PhoneReplay extends LitElement {
+    static properties = { told: { state: true } }
 
-  window.phoneRows = { iconNode, iconKey, buttonRow, switchRow, choiceRow, selectRow, replayRows }
+    constructor () {
+      super()
+      this.told = nothing
+      this.times = 0
+    }
+
+    createRenderRoot () { return this }
+
+    async copy () {
+      const { message, failed, text } = await window.puzzleActions.copyReplayLink()
+      this.times += 1
+      this.told = [message, failed && text ? copyByHand(text) : nothing]
+    }
+
+    render () {
+      return [templates.button('Copy replay link', () => this.copy(), { icon: 'link' }), html`<div class="ph-copied" role="status">${repeat([this.times], (time) => time, () => this.told)}</div>`]
+    }
+  }
+  customElements.define('ph-replay', PhoneReplay)
+
+  window.phoneRows = { templates, iconNode, buttonRow, switchRow, selectRow }
 })()

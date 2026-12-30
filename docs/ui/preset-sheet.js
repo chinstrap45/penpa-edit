@@ -3,93 +3,115 @@
   'use strict'
 
   const { el, undoBar, icon16, STAR_PATH, TRASH_PATH } = window.uiKit
-  const { iconKey } = window.phoneRows
+  const { templates } = window.phoneRows
   const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
-  const { findTool } = window.toolGuide
-  const { toolPicture } = window.toolPictures
+  const { findTool, toolKey } = window.toolGuide
+  const { pictureKeeper } = window.toolPictures
+  const { LitElement, html, nothing, repeat } = window.lit
 
-  function presetButton (pins, preset, tools, offerUndo, onPress) {
-    const { name, note, isPuzzleDefaults } = preset
-    // A tool this board's grid has no use for is not loaded, so it is not shown.
-    const pictures = (isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean).map(toolPicture)
-    const button = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, pictures)])
-    button.addEventListener('click', () => {
-      onPress()
-      loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
-    })
-    return button
+  // What draws each preset's button. `onPress` runs before the load.
+  function presetButtons (pins, tools, offerUndo, onPress) {
+    const pictureAt = pictureKeeper()
+    return (preset) => {
+      const { key, name, note } = preset
+      // A tool this board's grid has no use for is not loaded, so it is not shown.
+      const loaded = (preset.isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean)
+      const press = () => {
+        onPress()
+        loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
+      }
+      return html`<button type="button" class="ph-preset" @click=${press}><span>${name}</span>${note ? html`<span class="ph-tool-more">${note}</span>` : nothing}<span class="ph-preset-pictures">${loaded.map((tool) => pictureAt(tool, `${key} ${toolKey(tool)}`))}</span></button>`
+    }
   }
 
-  function openPresets (pins, offerUndo) {
-    const offer = undoBar()
-    const list = el('div')
-    const tools = engine.listTools()
+  class PhonePresets extends LitElement {
+    static properties = { typed: { state: true }, refusals: { state: true } }
 
-    function presetRow (preset) {
-      const { name, saved, isPuzzleDefaults } = preset
-      const load = presetButton(pins, preset, tools, offerUndo, window.phoneSheet.close)
-      const star = () => iconKey(icon16(STAR_PATH), { 'aria-label': `Favourite ${name}`, 'aria-pressed': String(isStarred(preset)) }, () => {
-        toggleStar(preset)
-        draw()
-        // Its row is a new one, in another group.
-        list.querySelector(`[aria-label="${CSS.escape(`Favourite ${name}`)}"]`).focus({ preventScroll: true })
-      })
-      const remove = () => iconKey(icon16(TRASH_PATH), { 'aria-label': `Delete preset ${name}` }, () => {
-        const undoDelete = deletePreset(name)
-        if (!undoDelete) {
-          return
-        }
-        draw()
-        offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
-          undoDelete()
-          draw()
-        })
-      })
-      return el('div', { class: 'ph-preset-row' }, [load, ...(isPuzzleDefaults ? [] : [star()]), ...(saved ? [remove()] : [])])
+    constructor () {
+      super()
+      this.typed = ''
+      // How many writes in a row the browser has refused.
+      this.refusals = 0
+      this.offer = undoBar()
+      this.tools = engine.listTools()
+      onWrite((isStored) => { this.refusals = isStored ? 0 : this.refusals + 1 })
     }
 
-    function draw () {
-      list.replaceChildren(...presetGroups().filter(({ presets }) => presets.length).map(({ title, presets }) =>
-        el('section', { 'aria-label': title }, [el('h3', { class: 'ph-sheet-heading' }, [title]), ...presets.map(presetRow)])))
+    createRenderRoot () { return this }
+
+    loadButton (preset) {
+      // At the first call: `pins` and `offerUndo` are set after the element is made.
+      this.buttons ??= presetButtons(this.pins, this.tools, this.offerUndo, window.phoneSheet.close)
+      return this.buttons(preset)
     }
 
-    const field = el('input', { type: 'text', class: 'ph-field', 'aria-label': 'Preset name', placeholder: 'Name these pins', autocomplete: 'off', enterkeyhint: 'done' })
-    const save = el('button', { type: 'submit', class: 'ph-text' }, ['Save'])
-    const showSavable = () => { save.disabled = pins.length === 0 || field.value.trim() === '' }
-    field.addEventListener('input', showSavable)
-    const form = el('form', { class: 'ph-preset-save' }, [field, save])
-    form.addEventListener('submit', (e) => {
+    async star (preset) {
+      toggleStar(preset)
+      this.requestUpdate()
+      await this.updateComplete
+      // Its row is a new one, in another group.
+      this.querySelector(`[aria-label="${CSS.escape(`Favourite ${preset.name}`)}"]`).focus({ preventScroll: true })
+    }
+
+    remove ({ name }) {
+      const undoDelete = deletePreset(name)
+      if (!undoDelete) {
+        return
+      }
+      this.requestUpdate()
+      this.offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
+        undoDelete()
+        this.requestUpdate()
+      })
+    }
+
+    save (e) {
       e.preventDefault()
-      const name = field.value.trim()
-      const saved = savePreset(name, pins.snapshot())
+      const name = this.typed.trim()
+      const saved = savePreset(name, this.pins.snapshot())
       // Refused: the field keeps its name, to try again.
       if (!saved) {
         return
       }
       const undoSave = saved.putBack ?? (() => deletePreset(name))
-      field.value = ''
-      field.blur()
-      showSavable()
-      draw()
-      offer.show(`${saved.putBack ? 'Replaced' : 'Saved'} “${name}”.`, `Undo save of ${name}`, () => {
+      e.target.querySelector('input').blur()
+      this.typed = ''
+      this.requestUpdate()
+      this.offer.show(`${saved.putBack ? 'Replaced' : 'Saved'} “${name}”.`, `Undo save of ${name}`, () => {
         undoSave()
-        draw()
+        this.requestUpdate()
       })
-    })
+    }
 
-    showSavable()
-    draw()
-    // At the sheet's foot, which stays in sight: the sheet hides the page's own note.
-    const foot = el('div', { class: 'ph-offer' }, [offer.node])
-    onWrite((isStored) => {
+    row (preset) {
+      const { name, saved, isPuzzleDefaults } = preset
+      const star = isPuzzleDefaults ? nothing : templates.iconKey(icon16(STAR_PATH), `Favourite ${name}`, () => this.star(preset), { isPressed: String(isStarred(preset)) })
+      const remove = saved ? templates.iconKey(icon16(TRASH_PATH), `Delete preset ${name}`, () => this.remove(preset)) : nothing
+      return html`<div class="ph-preset-row">${this.loadButton(preset)}${star}${remove}</div>`
+    }
+
+    render () {
+      const groups = presetGroups().filter(({ presets }) => presets.length)
+      const isSavable = this.pins.length > 0 && this.typed.trim() !== ''
       // A new node at each refusal, so each one is announced.
-      foot.querySelector('[role=alert]')?.remove()
-      if (!isStored) {
-        foot.prepend(el('p', { class: 'ph-sheet-note', role: 'alert' }, ['Your presets are not being saved in this browser: its storage is full or blocked.']))
-      }
-    })
-    window.phoneSheet.open('Presets', [form, list, foot])
+      const refused = this.refusals
+        ? repeat([this.refusals], (count) => count, () => html`<p class="ph-sheet-note" role="alert">Your presets are not being saved in this browser: its storage is full or blocked.</p>`)
+        : nothing
+      return [
+        html`<form class="ph-preset-save" @submit=${this.save}><input type="text" class="ph-field" aria-label="Preset name" placeholder="Name these pins" autocomplete="off" enterkeyhint="done" .value=${this.typed} @input=${(e) => { this.typed = e.target.value }}><button type="submit" class="ph-text" ?disabled=${!isSavable}>Save</button></form>`,
+        html`<div>${repeat(groups, ({ title }) => title, ({ title, presets }) => html`<section aria-label=${title}><h3 class="ph-sheet-heading">${title}</h3>${repeat(presets, ({ key }) => key, (preset) => this.row(preset))}</section>`)}</div>`,
+        // At the sheet's foot, which stays in sight: the sheet hides the page's own note.
+        html`<div class="ph-offer">${refused}${this.offer.node}</div>`
+      ]
+    }
+  }
+  customElements.define('ph-presets', PhonePresets)
+
+  function openPresets (pins, offerUndo) {
+    const sheet = el('ph-presets')
+    Object.assign(sheet, { pins, offerUndo })
+    window.phoneSheet.open('Presets', [sheet])
   }
 
-  window.presetSheet = { openPresets, presetButton }
+  window.presetSheet = { openPresets, presetButtons }
 })()

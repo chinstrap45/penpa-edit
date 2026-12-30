@@ -425,6 +425,14 @@ describe('Edit', () => {
     await settleTo(() => pinLabels(desktop), ['Surface', 'Wall', 'Sudoku Corner'])
   })
 
+  it('keeps the focus on the button pressed when its own row moves down', async (t) => {
+    const page = await openTools(t, ['Digits', 'Corner', 'Wall'])
+    await button(page, 'Edit').tap()
+    await button(page, 'Move Digits down').tap()
+    await settleTo(() => pinnedNames(page), ['Corner', 'Digits', 'Wall'])
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Digits down')
+  })
+
   it('says which pins have no place beside the keys', async (t) => {
     const page = await openTools(t, Object.keys(MODES))
     await button(page, 'Edit').tap()
@@ -578,6 +586,17 @@ describe('the tools\' pictures', () => {
       assert.deepEqual(pictures.filter(({ name, pixels }) => first.get(pixels) !== name).map(({ name, pixels }) => [name, first.get(pixels)]), [], 'the same')
       assert.deepEqual(pictures.filter(({ contrast }) => contrast !== null && contrast < WCAG_GRAPHIC).map(({ name, contrast }) => [name, contrast]), [], colorScheme)
     }
+  })
+
+  it('are drawn when first seen: none on a group\'s tiles until it is opened, none on the pins until the page is', async (t) => {
+    const page = await openModes(t, browser(), ['Digits'])
+    const drawn = (selector) => page.locator(`${selector} .ph-picture`).count()
+    assert.equal(await drawn('.ph-tools'), await page.locator('.ph-fold-row > .ph-picture').count(), 'only the groups\' own pictures before the first opening')
+    await place(page, 'Tools').tap()
+    await toolsPage(page).waitFor()
+    assert.equal(await drawn('.ph-fold-inside'), 0)
+    await foldRow(page, 'Sudoku').tap()
+    await settleTo(() => drawn('.ph-fold-inside'), 3)
   })
 
   for (const gridtype of ['snub_square', 'deltoidal_trihexagonal']) {
