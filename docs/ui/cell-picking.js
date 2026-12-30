@@ -18,12 +18,7 @@
 
   function endHint () {
     isHintDone = true
-    try {
-      settingsStore.set(HINT_DONE_SETTING, true)
-    } catch (e) {
-      // Best effort: with storage full or refused, the hint is back at the next opening.
-      console.warn(`${HINT_DONE_SETTING} was not saved: ${e.message}`)
-    }
+    settingsStore.set(HINT_DONE_SETTING, true)
   }
 
   // The check, over the keys and modes while cells are picked.

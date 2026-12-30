@@ -199,7 +199,7 @@ describe('the settings store (#826)', () => {
         setup: (context) => context.addInitScript(refuseStorageInPage, { prefix: SETTINGS_KEY, until })
       })
       const errors = takePageErrors()
-      assert.ok(errors.length > 0 && errors.every((error) => error.includes('the storage is full')), `the first visit was refused: ${errors}`)
+      assert.deepEqual(errors, [], 'a refused move is no page error')
       await page.reload()
       await waitForDesk(page)
       assert.deepEqual(await savedSetting(page, 'pinPresets'), PRESETS)

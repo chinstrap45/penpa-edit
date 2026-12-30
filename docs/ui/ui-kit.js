@@ -263,6 +263,15 @@
     return el('div', { class: 'ui-copy-row' }, [field, ...beside])
   }
 
+  // How long a download may still be reading a file's address.
+  const REVOKE_AFTER_MS = 60 * 1000
+
+  function downloadFile (blob, name) {
+    const url = URL.createObjectURL(blob)
+    el('a', { href: url, download: name }).click()
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS)
+  }
+
   // A red problem line floating under the Board card's header, until dismissed.
   function floatingNotice () {
     const text = el('span')
@@ -494,5 +503,5 @@
   const CROSS_PATH = '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
   const icon16 = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`
 
-  window.uiKit = { STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { downloadFile, STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

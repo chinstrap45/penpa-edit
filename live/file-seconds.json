@@ -103,6 +103,7 @@
   "live/pin-drop-line.live.mjs": 10,
   "live/settings-penpa.live.mjs": 9,
   "live/edit-page.live.mjs": 27,
+  "live/settings-refused.live.mjs": 4,
   "live/settings-store.live.mjs": 14,
   "live/mode-values.live.mjs": 2,
   "live/tool-reload.live.mjs": 7,

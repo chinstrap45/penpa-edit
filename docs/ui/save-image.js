@@ -2,14 +2,12 @@
 (function () {
   'use strict'
 
-  const { SAVE_IMAGE_TITLE, dialog: closeDialog, el, onDeskReady } = window.uiKit
+  const { SAVE_IMAGE_TITLE, dialog: closeDialog, downloadFile, el, onDeskReady } = window.uiKit
 
   const FORMATS = [['png', 'PNG'], ['svg', 'SVG']]
   // What a file system refuses in a name.
   const UNSAFE_IN_NAMES = /[\\/:*?"<>|\p{Cc}]+/gu
   const FALLBACK_NAME = 'puzzle'
-  // How long the download may still be reading the file's address.
-  const REVOKE_AFTER_MS = 60 * 1000
 
   const fileName = (title, format) => `${title.replace(UNSAFE_IN_NAMES, ' ').replace(/\s+/g, ' ').trim() || FALLBACK_NAME}.${format}`
 
@@ -57,9 +55,7 @@
       const chosen = format()
       const name = fileName(engine.getInfo().title, chosen)
       try {
-        const url = URL.createObjectURL(await engine.getPicture(options(chosen)))
-        el('a', { href: url, download: name }).click()
-        setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS)
+        downloadFile(await engine.getPicture(options(chosen)), name)
         tell(`Downloaded ${name}.`)
       } catch (err) {
         console.warn('saving the picture:', err)

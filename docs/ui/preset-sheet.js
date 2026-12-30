@@ -4,7 +4,7 @@
 
   const { el, undoBar, icon16, STAR_PATH, TRASH_PATH } = window.uiKit
   const { templates } = window.phoneRows
-  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
+  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
   const { findTool, toolKey } = window.toolGuide
   const { pictureKeeper } = window.toolPictures
   const { LitElement, html, nothing, repeat } = window.lit
@@ -25,16 +25,13 @@
   }
 
   class PhonePresets extends LitElement {
-    static properties = { typed: { state: true }, refusals: { state: true } }
+    static properties = { typed: { state: true } }
 
     constructor () {
       super()
       this.typed = ''
-      // How many writes in a row the browser has refused.
-      this.refusals = 0
       this.offer = undoBar()
       this.tools = engine.listTools()
-      onWrite((isStored) => { this.refusals = isStored ? 0 : this.refusals + 1 })
     }
 
     createRenderRoot () { return this }
@@ -55,9 +52,6 @@
 
     remove ({ name }) {
       const undoDelete = deletePreset(name)
-      if (!undoDelete) {
-        return
-      }
       this.requestUpdate()
       this.offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
         undoDelete()
@@ -69,10 +63,6 @@
       e.preventDefault()
       const name = this.typed.trim()
       const saved = savePreset(name, this.pins.snapshot())
-      // Refused: the field keeps its name, to try again.
-      if (!saved) {
-        return
-      }
       const undoSave = saved.putBack ?? (() => deletePreset(name))
       e.target.querySelector('input').blur()
       this.typed = ''
@@ -93,15 +83,11 @@
     render () {
       const groups = presetGroups().filter(({ presets }) => presets.length)
       const isSavable = this.pins.length > 0 && this.typed.trim() !== ''
-      // A new node at each refusal, so each one is announced.
-      const refused = this.refusals
-        ? repeat([this.refusals], (count) => count, () => html`<p class="ph-sheet-note" role="alert">Your presets are not being saved in this browser: its storage is full or blocked.</p>`)
-        : nothing
       return [
         html`<form class="ph-preset-save" @submit=${this.save}><input type="text" class="ph-field" aria-label="Preset name" placeholder="Name these pins" autocomplete="off" enterkeyhint="done" .value=${this.typed} @input=${(e) => { this.typed = e.target.value }}><button type="submit" class="ph-text" ?disabled=${!isSavable}>Save</button></form>`,
         html`<div>${repeat(groups, ({ title }) => title, ({ title, presets }) => html`<section aria-label=${title}><h3 class="ph-sheet-heading">${title}</h3>${repeat(presets, ({ key }) => key, (preset) => this.row(preset))}</section>`)}</div>`,
         // At the sheet's foot, which stays in sight: the sheet hides the page's own note.
-        html`<div class="ph-offer">${refused}${this.offer.node}</div>`
+        html`<div class="ph-offer">${this.offer.node}</div>`
       ]
     }
   }

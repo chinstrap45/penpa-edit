@@ -123,6 +123,20 @@ const SavedPuzzles = (function () {
     })
   }
 
+  // How many times the page has begun to go since a click on the list asked for a puzzle, or null for no such request. The
+  // first is the request's own; a later one means the visitor stayed at "Leave site?", so the request is forgotten.
+  let leavesSinceAsked = null
+  window.addEventListener('beforeunload', () => {
+    if (leavesSinceAsked !== null && ++leavesSinceAsked > 1) {
+      leavesSinceAsked = null
+      if (currentSaved) {
+        sessionStorage.setItem(SAVED_OPEN_KEY, currentId)
+      } else {
+        sessionStorage.removeItem(SAVED_OPEN_KEY)
+      }
+    }
+  })
+
   let queuedSave = null
   askToLeaveWhile(() => queuedSave !== null || unfinishedSaves > 0 || saveFailure !== null)
   PuzzleCalls.subscribe({
@@ -205,8 +219,9 @@ const SavedPuzzles = (function () {
     },
 
     // Once the puzzle has loaded. Its link leaves the address, since the saved copy is what a reload opens; a puzzle not yet in
-    // the list (from a link, or a copy) is saved.
+    // the list (from a link, or a copy) is saved, and a blank grid is not.
     afterLoad () {
+      const hasLink = window.solvePage.hasLink()
       history.replaceState(null, '', location.pathname)
       if (storedHistory !== undefined) {
         try {
@@ -215,7 +230,7 @@ const SavedPuzzles = (function () {
           noticeFailure('restore the undo history', err)
         }
       }
-      return currentSaved ? undefined : save()
+      return currentSaved || !hasLink ? undefined : save()
     },
 
     // Keeps the open puzzle now, for a change that is not a board change (its title).
@@ -256,6 +271,7 @@ const SavedPuzzles = (function () {
         agreeToLoseUnsaved()
       }
       sessionStorage.setItem(SAVED_OPEN_KEY, id)
+      leavesSinceAsked = 0
       location.assign(location.pathname)
       return null
     },

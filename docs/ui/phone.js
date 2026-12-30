@@ -111,12 +111,6 @@
   // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
   const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
-  function restart () {
-    // The history is empty then, so a Try begun with nothing entered would still be on.
-    trial.clear()
-    engine.restart()
-  }
-
   // Best effort: without it a page with no link opens the puzzle before this one.
   function rememberPuzzle () {
     try {
@@ -163,14 +157,18 @@
       undo: () => engine.undo(),
       redo: () => engine.redo(),
       tools: toggle,
-      menu: phoneMenu.create({ openRules: phoneScreens.openRules, restart })
+      menu: phoneMenu.create({ openRules: phoneScreens.openRules, restart: () => window.puzzleActions.restart(trial) })
     })
     mountKeys(tools, pins, openPresets)
     vibration.watchTaps(board)
     if (engine.progressUnread) {
       tell(window.puzzleActions.PROGRESS_UNREAD)
     }
-    engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
+    window.puzzleActions.onSaveFailed((text) => {
+      tell(text)
+      tell(window.puzzleActions.KEEP_OPEN)
+    })
+    settingsStore.onRefused(() => tell(window.puzzleActions.SETTINGS_NOT_SAVED))
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
     engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e)
       ? 'browser'
