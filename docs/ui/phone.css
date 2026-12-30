@@ -66,6 +66,11 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 
 .ph-keys { min-height: 0; overflow: hidden; container-type: size; }
 .ph-note { margin: 0; padding: 8px 16px 0; color: var(--ph-quiet); line-height: 1.25; }
+.ui-error-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 0; line-height: 1.25; }
+.ui-error-notice > span { flex-basis: 100%; }
+.ui-error-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--ph-field-line); border-radius: 10px; background: transparent; color: var(--ph-ink); font: 600 15px/1 var(--ph-font); }
+.ui-error-details { flex-basis: 100%; font: 12px/1.3 var(--ph-font); background: var(--ph-board-ground); color: var(--ph-ink); }
+.ui-error-notice[hidden], .ui-error-details[hidden] { display: none; }
 /* The line stands in room of its own and in the 8px over the keys. That room is there while the line is empty too, so nothing moves as it comes and goes. */
 .ph-hint { box-sizing: border-box; height: var(--ph-hint); margin: 0; padding-top: 2px; color: var(--ph-quiet); font: 500 14px/18px var(--ph-font); text-align: center; white-space: nowrap; }
 .ph-page:has(.ph-hint) { --ph-hint: 14px; }
