@@ -1,8 +1,9 @@
-/* global HISTORY_CHUNK_PREFIX, HistoryStore, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HistoryStore, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, refuseStorageInPage, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, holdWritesInPage, reloadAndStay, reloadUnasked, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, refuseStorageInPage, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
+import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -135,6 +136,79 @@ describe('solve progress across a reload', () => {
     assert.equal(await page.evaluate(() => engine.undo()), false)
     assert.equal(warnings.some((text) => text.includes('could not restore the undo history')), true, warnings.join('\n'))
   })
+})
+
+describe('leaving the solve page while a change is not saved', () => {
+  it('asks while the save is held back, and not once it has landed', async (t) => {
+    const page = await open(t)
+    await saveNow(page)
+    await page.evaluate(holdWritesInPage)
+    await typeDigit(page, CELL, '7')
+    await reloadAndStay(page)
+    await page.evaluate(() => window.letWrites())
+    await saveNow(page)
+    await reloadUnasked(page)
+    assert.deepEqual(await typedDigits(page), ['7'])
+  })
+
+  it('asks for a change made in the same task, before its save has begun', async (t) => {
+    const page = await open(t)
+    await clickCell(page, CELL)
+    await saveNow(page)
+    await reloadAndStay(page, shadeInPage, SHADED)
+    await saveNow(page)
+    await reloadUnasked(page)
+    assert.equal(await page.evaluate(() => engine.getState().historyLength), 1)
+  })
+
+  it('asks after a save that failed, until a later one lands', async (t) => {
+    const page = await open(t)
+    await saveNow(page)
+    await page.evaluate(() => {
+      window.failures = 0
+      engine.on('saveFailed', () => window.failures++)
+    })
+    await page.evaluate(refuseWritesInPage)
+    await typeDigit(page, CELL, '7')
+    await settleTo(() => page.evaluate(() => window.failures > 0), true)
+    await reloadAndStay(page)
+    await page.evaluate(() => window.letWrites())
+    await saveNow(page)
+    await reloadUnasked(page)
+    assert.deepEqual(await typedDigits(page), ['7'])
+  })
+
+  // The save that fills a block of the history writes it after its head, so the next save can land first.
+  it('asks nothing once every save has landed, the older one last', async (t) => {
+    const page = await open(t)
+    await clickCell(page, CELL)
+    await page.evaluate(shadeManyInPage, await page.evaluate(() => HISTORY_CHUNK) - 1)
+    await saveNow(page)
+    await page.evaluate(holdWritesInPage, await page.evaluate(() => HISTORY_CHUNK_PREFIX))
+    await page.evaluate(shadeInPage, SHADED)
+    const older = page.evaluate(() => engine.saveProgress())
+    await settleTo(() => page.evaluate(() => window.held), true, 'the older save waits for its block')
+    await page.evaluate(shadeInPage, OTHER_CELL)
+    await saveNow(page)
+    await page.evaluate(() => window.letWrites())
+    await older
+    await reloadUnasked(page)
+  })
+
+  for (const [name, stopKeeping] of [
+    ['saving is off', () => engine.setSetting('local_storage', false)],
+    ['the progress was cleared', () => engine.clearSavedProgress()],
+    ['the page shows a replay', () => { pu.replay = true }]
+  ]) {
+    it(`asks nothing where no progress is kept: ${name}`, async (t) => {
+      const page = await open(t)
+      await clickCell(page, CELL)
+      await saveNow(page)
+      await page.evaluate(stopKeeping)
+      await page.evaluate(shadeInPage, SHADED)
+      await reloadUnasked(page)
+    })
+  }
 })
 
 describe('a puzzle whose only saved progress is a Penpa+ entry', () => {

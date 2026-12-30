@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { slowReadsInPage, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { answerLeaving, holdWritesInPage, reloadAndStay, reloadUnasked, slowReadsInPage, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, refuseWritesInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -561,17 +561,13 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const second = (await indexOf(page))[0].id
     const before = await savedDataOf(page, second)
-    await page.evaluate(() => {
-      const setItem = localforage.setItem.bind(localforage)
-      window.releaseWrites = Promise.withResolvers()
-      localforage.setItem = async (...args) => { await window.releaseWrites.promise; return setItem(...args) }
-    })
+    await page.evaluate(holdWritesInPage)
     await typeGivens(page, 1)
     await chooseSetterItem(page, 'Saved puzzles')
     const opening = page.waitForEvent('load')
     await rows(page).nth(1).locator('.ui-puzzle-open').click()
     // A page that did not wait has already left, so there is nothing left to release.
-    await page.evaluate(() => window.releaseWrites.resolve()).catch(() => {})
+    await page.evaluate(() => window.letWrites()).catch(() => {})
     await opening
     await waitForDesk(page)
     assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), first)
@@ -667,19 +663,6 @@ describe('the Setter page\'s thumbnail', () => {
     await settleTo(() => savedThumbOf(page, id), next)
   })
 
-  // Holds the writes to `key` until `window.release` is resolved.
-  const holdWritesInPage = (key) => {
-    const setItem = localforage.setItem.bind(localforage)
-    window.release = Promise.withResolvers()
-    localforage.setItem = async (name, value) => {
-      if (name === key) {
-        window.held = true
-        await window.release.promise
-      }
-      return setItem(name, value)
-    }
-  }
-
   it('is not stored for a puzzle removed in the meantime, and the puzzle open after gets its own', async (t) => {
     const { page, id } = await openHeld(t)
     await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
@@ -689,7 +672,7 @@ describe('the Setter page\'s thumbnail', () => {
     await page.evaluate(shadeInPage, 12)
     await page.clock.runFor(await pause(page))
     assert.equal(await made(page), 0)
-    await page.evaluate(() => { window.release.resolve(); return window.removed })
+    await page.evaluate(() => { window.letWrites(); return window.removed })
     const fresh = await page.evaluate(() => engine.savedPuzzles.currentId())
     assert.notEqual(fresh, id)
     await page.clock.runFor(await pause(page))
@@ -801,6 +784,139 @@ describe('leaving a puzzle whose last change could not be saved', () => {
       assert.notEqual(await currentId(page), id)
     })
   }
+
+  it('leaves on "Open anyway" with no second question from the browser', async (t) => {
+    const { page } = await openWithAnotherSaved(t)
+    const asked = answerLeaving(page, { leave: true })
+    await openOther(page)
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Open anyway', exact: true }).click()])
+    assert.deepEqual(asked, [])
+  })
+
+  it('has the browser ask again after a setter who said "Open anyway" stays at its question', async (t) => {
+    const { page } = await openWithAnotherSaved(t)
+    const asked = answerLeaving(page, { leave: false })
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    await openOther(page)
+    await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
+    await settleTo(() => asked, ['beforeunload'])
+    await page.evaluate(() => { UserSettings.reload_button = 2 })
+    await reloadAndStay(page)
+  })
+})
+
+describe('leaving the Setter page while a change is not saved', () => {
+  const whenWritten = (page) => page.evaluate(() => engine.savedPuzzles.whenWritten())
+  const givens = async (page) => (await numbersOf(page)).problem
+
+  async function openSaved (t, link) {
+    const { context, page } = await openPenpa(browser(), link ?? await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await whenWritten(page)
+    return page
+  }
+
+  it('asks while the save is held back, and not once it has landed', async (t) => {
+    const page = await openSaved(t)
+    await page.evaluate(holdWritesInPage)
+    await typeGivens(page, 1)
+    await reloadAndStay(page)
+    await page.evaluate(() => window.letWrites())
+    await whenWritten(page)
+    await reloadUnasked(page)
+    assert.deepEqual(await givens(page), [[7, '1']])
+  })
+
+  it('asks for a change made in the same task, before its save has begun', async (t) => {
+    const page = await openSaved(t)
+    await typeGivens(page, 1)
+    await whenWritten(page)
+    await reloadAndStay(page, shadeInPage, 12)
+    await whenWritten(page)
+    await reloadUnasked(page)
+    assert.equal(await historyLength(page), 2)
+  })
+
+  it('asks while a change waits behind a save that is being written, until both have landed', async (t) => {
+    const page = await openSaved(t)
+    // Each write to the list waits for a release of its own.
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      window.waiting = []
+      localforage.setItem = async (key, value) => {
+        if (key === SAVED_INDEX_KEY) await new Promise((resolve) => window.waiting.push(resolve))
+        return setItem(key, value)
+      }
+    })
+    const waiting = () => page.evaluate(() => window.waiting.length)
+    await typeGivens(page, 1)
+    await settleTo(waiting, 1)
+    await page.evaluate(shadeInPage, 12)
+    await page.evaluate(() => window.waiting[0]())
+    await settleTo(waiting, 2, 'the first save has landed and the second is being written')
+    await reloadAndStay(page)
+    await page.evaluate(() => window.waiting[1]())
+    await whenWritten(page)
+    await reloadUnasked(page)
+    assert.equal(await historyLength(page), 2)
+  })
+
+  it('asks after a save that failed, until a later one lands', async (t) => {
+    const page = await openSaved(t)
+    await page.evaluate(refuseWritesInPage)
+    await typeGivens(page, 1)
+    await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
+    await reloadAndStay(page)
+    await page.evaluate(() => window.letWrites())
+    await page.evaluate(shadeInPage, 12)
+    await whenWritten(page)
+    await reloadUnasked(page)
+    assert.equal(await historyLength(page), 2)
+  })
+
+  it('asks for the first change to a blank grid', async (t) => {
+    const page = await openSaved(t, '')
+    await page.evaluate(() => engine.savedPuzzles.remove(engine.savedPuzzles.currentId()))
+    assert.deepEqual(await indexOf(page), [], 'the blank grid has no entry')
+    await page.evaluate(holdWritesInPage)
+    await typeGivens(page, 1)
+    await reloadAndStay(page)
+    await page.evaluate(() => window.letWrites())
+    await whenWritten(page)
+    await reloadUnasked(page)
+    assert.deepEqual(await givens(page), [[7, '1']])
+  })
+
+  it('asks nothing after the puzzle whose save failed is deleted', async (t) => {
+    const page = await openSaved(t)
+    await page.evaluate(refuseWritesInPage)
+    await typeGivens(page, 1)
+    await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
+    await page.evaluate(() => {
+      window.letWrites()
+      return engine.savedPuzzles.remove(engine.savedPuzzles.currentId())
+    })
+    await reloadUnasked(page)
+  })
+
+  it('asks nothing as another Saved puzzle or a New grid opens after a change', async (t) => {
+    const page = await openSaved(t)
+    await reopen(page, page.url().split('#')[0] + await editLink())
+    await settleTo(async () => (await indexOf(page))?.length, 2)
+    const asked = answerLeaving(page, { leave: false })
+    const leaveBy = async (button) => {
+      await Promise.all([page.waitForEvent('load'), button.click()])
+      await waitForDesk(page)
+    }
+    await typeGivens(page, 1)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await leaveBy(rows(page).nth(1).locator('.ui-puzzle-open'))
+    await typeGivens(page, 1)
+    await chooseSetterItem(page, 'New grid')
+    await leaveBy(page.getByRole('button', { name: 'Create', exact: true }))
+    assert.deepEqual(asked, [])
+  })
 })
 
 describe('a change the storage takes on the next try', () => {
@@ -810,11 +926,10 @@ describe('a change the storage takes on the next try', () => {
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
-    await page.evaluate(() => { window.takesWrites = localforage.setItem })
     await page.evaluate(refuseWritesInPage)
     await typeGivens(page, 1)
     await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
-    await page.evaluate(() => { localforage.setItem = window.takesWrites })
+    await page.evaluate(() => window.letWrites())
     const id = await page.evaluate(() => engine.savedPuzzles.currentId())
     await chooseSetterItem(page, 'New grid')
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Create', exact: true }).click()])

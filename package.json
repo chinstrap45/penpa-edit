@@ -86,6 +86,8 @@
       "saveProgressOnLeave",
       "SolveProgress",
       "UnsolvedPuzzles",
+      "agreeToLoseUnsaved",
+      "askToLeaveWhile",
       "boardThumbnail",
       "keepThumbnailLater",
       "keepThumbnailNow",

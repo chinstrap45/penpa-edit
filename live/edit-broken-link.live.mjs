@@ -1,7 +1,7 @@
 // A broken edit link on `edit.html` ends on the Setter's Paste page: an edit link to paste, or New grid or Saved puzzles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, useBrowser, waitForDesk } from './page.mjs'
+import { answerLeaving, openPenpa, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
@@ -10,12 +10,12 @@ const browser = useBrowser()
 const BROKEN = '#m=edit&p=!!!notbase64'
 
 async function openBroken (t, { welcomeSeen = true } = {}) {
-  const { context, page, dialogs } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
+  const { context, page } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
   t.after(() => context.close())
   if (welcomeSeen) {
     await page.evaluate(() => settingsStore.set('welcomeSeen', true))
   }
-  return { page, dialogs, box: page.getByRole('textbox', { name: 'Edit link' }), error: page.getByRole('alert') }
+  return { page, box: page.getByRole('textbox', { name: 'Edit link' }), error: page.getByRole('alert') }
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -54,12 +54,13 @@ describe('a broken edit link on edit.html', () => {
 
   it('keeps its own address when the setter stays at the browser\'s leave prompt over a pasted link', async (t) => {
     const link = 'https://chinstrap45.github.io/penpa-edit/edit.html' + await editLinkOfNewBoard(browser(), { columns: 4 })
-    const { page, box, dialogs } = await openBroken(t)
+    const { page, box } = await openBroken(t)
+    const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const address = page.url()
     await box.fill(link)
     await button(page, 'Open').click()
-    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    await settleTo(() => asked, ['beforeunload'], 'the browser asked')
     assert.equal(page.url(), address)
   })
 

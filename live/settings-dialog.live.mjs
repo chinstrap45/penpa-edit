@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
+import { answerLeaving, AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -34,20 +34,13 @@ const CONTROLS = [
 
 const openSolve = (query = AKARI_SOLVE, options = {}) => openSolvePage(browser(), query, { served: true, ...options })
 
-function acceptLeaving (page) {
-  page.removeAllListeners('dialog')
-  page.on('dialog', (d) => d.accept())
-}
-
 async function reload (page) {
-  acceptLeaving(page)
   await page.reload()
   await waitForDesk(page)
 }
 
 async function openLink (page, query) {
   const solvePage = page.url().split('#')[0]
-  acceptLeaving(page)
   await page.goto('about:blank')
   await page.goto(solvePage + query)
   await waitForDesk(page)
@@ -675,15 +668,13 @@ describe('the Progress settings', () => {
     assert.match(after.hash, /[#&]l=solvedup(&|$)/, 'on: the copy is a solving copy')
   })
 
-  it('ask before leaving the page: a reload asks only while it is on', async (t) => {
+  it('ask before leaving the page: with every change saved, a reload asks only while it is on', async (t) => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
-    const asked = []
+    const asked = answerLeaving(page, { leave: true })
     const reloadCounting = async () => {
-      page.removeAllListeners('dialog')
-      page.on('dialog', (d) => { asked.push(d.type()); d.accept() })
-      // Chromium asks only on a page the visitor has used.
       await clickCell(page, CELL)
+      await settleTo(() => saveProgress(page), true)
       await page.reload()
       await waitForDesk(page)
     }

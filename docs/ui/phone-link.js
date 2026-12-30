@@ -70,7 +70,10 @@
     phoneSheet.ask({
       ...NOT_SAVED_QUESTION,
       text: 'Saving in this browser is off or did not work, so what you entered on this puzzle is lost when another one opens.',
-      onConfirm: () => goTo(data)
+      onConfirm: () => {
+        engine.agreeToLoseUnsaved()
+        goTo(data)
+      }
     })
   }
 

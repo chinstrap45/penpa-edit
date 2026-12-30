@@ -106,13 +106,25 @@ const SavedPuzzles = (function () {
     saveFailure = null
   }
 
+  let unfinishedSaves = 0
+
   // A failed write is reported and the next change tries again.
-  const save = () => list.queue(saveNow).catch((err) => {
-    saveFailure = err
-    noticeFailure('save this puzzle', err)
-  })
+  function save () {
+    unfinishedSaves++
+    return list.queue(async () => {
+      try {
+        await saveNow()
+      } catch (err) {
+        saveFailure = err
+        noticeFailure('save this puzzle', err)
+      } finally {
+        unfinishedSaves--
+      }
+    })
+  }
 
   let queuedSave = null
+  askToLeaveWhile(() => queuedSave !== null || unfinishedSaves > 0 || saveFailure !== null)
   PuzzleCalls.subscribe({
     after: (call) => {
       if (!SAVED_KINDS.some((kind) => call.kinds.has(kind)) || currentId === null) {
@@ -239,6 +251,9 @@ const SavedPuzzles = (function () {
       const reason = await unsavedReason(discard)
       if (reason !== null) {
         return reason
+      }
+      if (discard) {
+        agreeToLoseUnsaved()
       }
       sessionStorage.setItem(SAVED_OPEN_KEY, id)
       location.assign(location.pathname)

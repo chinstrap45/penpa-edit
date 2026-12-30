@@ -2,9 +2,10 @@
 // the list, opens another address and lays the rows out.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
@@ -159,6 +160,20 @@ describe('Recent puzzles in the menu', () => {
     await rowOf(page, 'First').tap()
     await tapAndLoad(page, question.getByRole('button', { name: 'Open anyway' }))
     assert.equal(await titleNow(page), 'First')
+  })
+
+  it('asks once, not in the browser\'s words too, when the last change could not be saved', async (t) => {
+    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+    await shadeAndKeep(page, 1, 2)
+    await goTo(page, await made({ title: 'Last' }))
+    const asked = answerLeaving(page, { leave: true })
+    await page.evaluate(refuseWritesInPage)
+    await page.evaluate(shadeInPage, 3)
+    await openRecent(page)
+    await rowOf(page, 'First').tap()
+    await tapAndLoad(page, sheet(page, 'Progress is not being saved').getByRole('button', { name: 'Open anyway' }))
+    assert.equal(await titleNow(page), 'First')
+    assert.deepEqual(asked, [])
   })
 
   it('says what it is for while empty, and says so when the list cannot be read', async (t) => {

@@ -93,8 +93,8 @@ export function jsRequest (file) {
 // Opens Penpa+ with `query` (such as `#m=solve&p=...`) in a context of its own and returns once `ready` holds (default: `pu` exists).
 // `served: true` serves `docs/` from `https://penpa.test/`: Chromium keeps no cookie for `file://`, so a cookie test needs it. `url` replaces the
 // checkout's page, `setup(context)` runs before the page opens, and `forward: true` keeps the page's forward (`serveDocs`). solve.html's welcome
-// dialog is closed on every page of the context unless `welcome` is true. `dialogs` holds the message of every native dialog, each dismissed, and
-// `errors` every page error and `console.error` so far.
+// dialog is closed on every page of the context unless `welcome` is true. `dialogs` holds the message of every native dialog, each
+// dismissed but "Leave site?", which is answered by leaving, and `errors` every page error and `console.error` so far.
 export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, phone = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false, forward = false } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions, forward })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
@@ -104,7 +104,7 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
   pageErrors.push(errors)
   onErrors(page, (e) => errors.push(e))
   const dialogs = []
-  page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss() })
+  page.on('dialog', async (d) => { dialogs.push(d.message()); await (d.type() === 'beforeunload' ? d.accept() : d.dismiss()) })
   await page.goto((url ?? penpaAddress(served, solve, edit, phone)) + query)
   await page.waitForFunction(ready)
   if ((solve || edit) && !welcome) await welcomeClosed(page)
@@ -1005,6 +1005,50 @@ export const pretendHidden = (hidden) => {
 // `pretendHidden` and the event run in one task, so no redraw falls between.
 export async function setPageHidden (page, hidden) {
   await page.evaluate(`(${pretendHidden})(${hidden}); document.dispatchEvent(new Event('visibilitychange'))`)
+}
+
+// Answers the browser's "Leave site?" from here on, and returns the list each question's type goes on. Chromium asks only on a page the
+// visitor has clicked or typed in.
+export function answerLeaving (page, { leave }) {
+  const asked = []
+  page.removeAllListeners('dialog')
+  page.on('dialog', async (d) => {
+    asked.push(d.type())
+    await (leave ? d.accept() : d.dismiss())
+  })
+  return asked
+}
+
+// Reloads the page, checks that the browser asks and that the visitor who stays has the same page. `change`, a page function, runs in the
+// reload's own task.
+export async function reloadAndStay (page, change = () => {}, arg) {
+  const asked = answerLeaving(page, { leave: false })
+  await page.evaluate(() => { window.isSamePage = true })
+  await page.evaluate(`setTimeout(() => { (${change})(${JSON.stringify(arg)}); location.reload() })`)
+  await settleTo(() => asked, ['beforeunload'], 'the browser asks')
+  assert.equal(await page.evaluate(() => window.isSamePage), true)
+}
+
+export async function reloadUnasked (page) {
+  const asked = answerLeaving(page, { leave: true })
+  await page.reload()
+  await waitForDesk(page)
+  assert.deepEqual(asked, [], 'the browser asks nothing')
+}
+
+// In a page: holds the writes to localforage's keys that start with `prefix`, every key by default, until `window.letWrites()`.
+// `window.held` is true once one waits.
+export function holdWritesInPage (prefix = '') {
+  const setItem = localforage.setItem.bind(localforage)
+  const { promise, resolve } = Promise.withResolvers()
+  window.letWrites = resolve
+  localforage.setItem = async (key, value) => {
+    if (key.startsWith(prefix)) {
+      window.held = true
+      await promise
+    }
+    return setItem(key, value)
+  }
 }
 
 // The one localStorage key every fork setting is kept under (docs/js/settings_store.js). `savedSetting` gives null for a setting left at its default.

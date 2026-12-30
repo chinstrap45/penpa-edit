@@ -23,7 +23,10 @@
     text: 'Saving in this browser is off or was cleared, so what you entered is not kept on this page. Open anyway takes it with you to Penpa+.',
     cancel: 'Stay here',
     confirm: 'Open anyway',
-    onConfirm: goToPenpa
+    onConfirm: () => {
+      engine.agreeToLoseUnsaved()
+      goToPenpa()
+    }
   }
 
   // `askNotSaved` puts NOT_SAVED_QUESTION to the solver.

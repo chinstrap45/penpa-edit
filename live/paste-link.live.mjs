@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
+import { answerLeaving, AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -43,14 +43,15 @@ describe('solve.html with no puzzle data', () => {
   })
 
   it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
-    const { context, page, dialogs } = await openPenpa(browser(), '', { solve: true })
+    const { context, page } = await openPenpa(browser(), '', { solve: true })
     t.after(() => context.close())
     const box = page.getByRole('textbox', { name: 'Puzzle link' })
     await box.waitFor()
+    const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const address = page.url()
     await pasteAndOpen({ box, open: page.getByRole('button', { name: 'Open' }) }, `${FORK}solve.html${AKARI_SOLVE}`)
-    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    await settleTo(() => asked, ['beforeunload'], 'the browser asked')
     assert.equal(page.url(), address)
   })
 
