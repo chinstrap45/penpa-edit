@@ -9,7 +9,7 @@ import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
 const browser = useBrowser()
 
-const CLASS_P = new URL('../docs/js/class_p.js', import.meta.url)
+const CLASS_P_LINKS = new URL('../docs/js/class_p_links.js', import.meta.url)
 const OTHER_CELL = 2
 const SHADED_CELL = 3
 const TYPED_DIGIT = '3'
@@ -102,10 +102,10 @@ describe('the links pu.maketext* writes, on the fork and on upstream/master', ()
   }
 
   it('fails when one byte of a maketext method\'s output changes', async () => {
-    const source = await readFile(CLASS_P, 'utf8')
+    const source = await readFile(CLASS_P_LINKS, 'utf8')
     const planted = source.replace("return url + '#m=edit&p=' + ba\n", "return url + '#m=edit&p=' + ba + '0'\n")
-    assert.notEqual(planted, source, 'the line to plant at is in class_p.js')
-    const setup = (context) => context.route(jsRequest('class_p.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: planted }))
+    assert.notEqual(planted, source, 'the line to plant at is in class_p_links.js')
+    const setup = (context) => context.route(jsRequest('class_p_links.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: planted }))
     const onFork = await linksOf(undefined, setup)
     assert.notEqual(afterAddress(onFork.edit), afterAddress(onUpstream.edit))
     assert.equal(afterAddress(onFork.solve), afterAddress(onUpstream.solve), 'only the planted link differs')

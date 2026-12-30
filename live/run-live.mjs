@@ -63,9 +63,10 @@ export const UI_FUZZ_FILE = 'live/ui-fuzz.live.mjs'
 // change does not pick it (Chris, 2026-12-20); Chris's 2026-12-29 ruling leaves it the only one (#1283).
 export const NIGHTLY_FILES = [UI_FUZZ_FILE]
 
-// The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which
+// The page scripts the fuzz reads itself: the engine's files, which it plants its bugs in, and `solve_forward.js`, which
 // `live/penpa-link.mjs` runs for `live/page.mjs`.
-const FUZZ_SCRIPTS = ['docs/js/class_p.js', 'docs/js/solve_forward.js']
+const FUZZ_SCRIPTS = [...['', '_geometry', '_links', '_check', '_history', '_keys', '_finger', '_mouse', '_composite', '_draw']
+  .map((topic) => `docs/js/class_p${topic}.js`), 'docs/js/solve_forward.js']
 
 // What runs the engine side besides its page and its tests: the dependencies, the CI job and action that run the live
 // files, and this selection. A path ending in `/` holds everything under it.

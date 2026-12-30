@@ -32,7 +32,7 @@ import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { checkpointWords, changedKeys, diffLine, entries, isSetterRecording, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected } from './recordings.mjs'
-import { jsRequest, linkFromNewBoard, openPenpa, openReloader, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { linkFromNewBoard, openPenpa, openReloader, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 // The replay page's clock is installed and paused at this instant before the page opens, so the timer and every
@@ -322,7 +322,7 @@ function outsideCanvasInPage () {
 export const CELL_ONLY_TOOLS = ['star', 'yajilin', 'mines', 'doublemines', 'akari']
 
 // The Composite tools whose drag picks its point with `coord_p_edgex`, and the hit box a left drag passes it (the first
-// cases of `mouse_combi` in class_p.js; `replay.live.mjs` checks both agree).
+// cases of `mouse_combi` in class_p_composite.js; `replay.live.mjs` checks both agree).
 export const EDGE_DRAG = { tools: ['linex', 'edgex', 'linedir', 'edgexoi', 'tents'], hit: 0.01 }
 
 export const RECORDED_CELL_PX = 38
@@ -741,22 +741,22 @@ export function duplicateLinkInPage () {
 }
 
 // The first line of each method of a `Puzzle` class whose name matches `name` (a regular expression's text), the name
-// its first group: a method sits at a 2-space indent with a space before its `(` in a linted file (`class_p.js`), and at
+// its first group: a method sits at a 2-space indent with a space before its `(` in a linted file (`class_p*.js`), and at
 // 4 spaces with none in upstream's.
 export function methodStart (name) {
   return new RegExp(`^(?: {2}(?=(?:${name}) \\()| {4}(?=(?:${name})\\())(${name})`, 'gm')
 }
 
 const HANDLER = methodStart('(?:mouse|key)_\\w+')
-const CLASS_P_URL = jsRequest('class_p.js')
+const ENGINE_URL = /\/js\/class_p(_[a-z]+)?\.js(\?|$)/
 
 // From the page's JS coverage (Playwright's `coverage` entries); a handler V8 reports no entry for was never called.
 function handlerCallsOf (entries) {
-  const classP = entries.find((e) => CLASS_P_URL.test(e.url))
-  if (!classP) throw new Error('the JS coverage has no entry for class_p.js')
-  const calls = Object.fromEntries([...classP.source.matchAll(HANDLER)].map(([, name]) => [name, 0]))
+  const engine = entries.filter((e) => ENGINE_URL.test(e.url))
+  if (!engine.length) throw new Error('the JS coverage has no entry for the engine\'s files')
+  const calls = Object.fromEntries(engine.flatMap((e) => [...e.source.matchAll(HANDLER)].map(([, name]) => [name, 0])))
   // A function's first range spans the whole function and holds its call count.
-  for (const f of classP.functions) if (Object.hasOwn(calls, f.functionName)) calls[f.functionName] += f.ranges[0].count
+  for (const f of engine.flatMap((e) => e.functions)) if (Object.hasOwn(calls, f.functionName)) calls[f.functionName] += f.ranges[0].count
   return calls
 }
 
@@ -781,7 +781,7 @@ function flagBootEndInPage () {
 // board, loaded in another page booted afresh for it (`roundTrips`), must give the same board, less what the link drops
 // by design (a setter's recording is round-tripped through its edit link); `roundTripped` lists the steps of those checkpoints. A replay that does not end on the recording's final board
 // is reported too; otherwise `report` is null. `served`, `solve`, `edit` and `setup` go to `openPenpa`, and `served` and
-// `setup` to `roundTrips` for the duplicate's page, which also takes `loadTimeout` (ms to wait for it to load, default Playwright's). With `coverage`, it also returns `handlerCalls`: each `mouse_*` and `key_*` handler of `class_p.js`
+// `setup` to `roundTrips` for the duplicate's page, which also takes `loadTimeout` (ms to wait for it to load, default Playwright's). With `coverage`, it also returns `handlerCalls`: each `mouse_*` and `key_*` handler of `class_p*.js`
 // with the times the steps called it. `errors` holds every page error and `console.error` of the replay's page.
 export async function replay (browser, recording, {
   id = 'recording', expected, served = false, setup, driver = engineDriver, against = AGAINST_EXPECTED, coverage = false,
