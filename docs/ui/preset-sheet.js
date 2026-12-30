@@ -5,20 +5,32 @@
   const { el, undoBar, icon16, STAR_PATH, TRASH_PATH } = window.uiKit
   const { templates } = window.phoneRows
   const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
-  const { findTool } = window.toolGuide
+  const { findTool, toolKey } = window.toolGuide
   const { toolPicture } = window.toolPictures
   const { LitElement, html, nothing, repeat } = window.lit
 
-  function presetButton (pins, preset, tools, offerUndo, onPress) {
-    const { name, note, isPuzzleDefaults } = preset
-    // A tool this board's grid has no use for is not loaded, so it is not shown.
-    const pictures = (isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean).map(toolPicture)
-    const button = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, pictures)])
+  function presetButton (pins, preset, loaded, offerUndo, onPress) {
+    const { name, note } = preset
+    const button = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, loaded.map(toolPicture))])
     button.addEventListener('click', () => {
       onPress()
       loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
     })
     return button
+  }
+
+  // The button of each preset, a node: one that reads and loads as before keeps the one it has. `onPress` runs before the load.
+  function presetButtons (pins, tools, offerUndo, onPress) {
+    const made = new Map()
+    return (preset) => {
+      // A tool this board's grid has no use for is not loaded, so it is not shown.
+      const loaded = (preset.isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean)
+      const from = JSON.stringify([preset, loaded.map(toolKey)])
+      if (!made.has(from)) {
+        made.set(from, presetButton(pins, preset, loaded, offerUndo, onPress))
+      }
+      return made.get(from)
+    }
   }
 
   class PhonePresets extends LitElement {
@@ -31,19 +43,15 @@
       this.refusals = 0
       this.offer = undoBar()
       this.tools = engine.listTools()
-      // presetButton makes a node, so a preset that reads as before keeps the one it has.
-      this.loads = new Map()
       onWrite((isStored) => { this.refusals = isStored ? 0 : this.refusals + 1 })
     }
 
     createRenderRoot () { return this }
 
     loadButton (preset) {
-      const from = JSON.stringify(preset)
-      if (!this.loads.has(from)) {
-        this.loads.set(from, presetButton(this.pins, preset, this.tools, this.offerUndo, window.phoneSheet.close))
-      }
-      return this.loads.get(from)
+      // At the first call: `pins` and `offerUndo` are set after the element is made.
+      this.buttons ??= presetButtons(this.pins, this.tools, this.offerUndo, window.phoneSheet.close)
+      return this.buttons(preset)
     }
 
     async star (preset) {
@@ -114,5 +122,5 @@
     window.phoneSheet.open('Presets', [sheet])
   }
 
-  window.presetSheet = { openPresets, presetButton }
+  window.presetSheet = { openPresets, presetButtons }
 })()
