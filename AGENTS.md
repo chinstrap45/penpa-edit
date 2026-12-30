@@ -32,6 +32,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   prod changes only at a promotion. `check:live` has one install for both sites, so once `main` lists esbuild too, a change of its version on `dev`
   fails the whole check, dev's part included, until it is promoted: change the version just before a promotion.
 - **`GLOSSARY.md`**: the vocabulary.
+- **The Phone page's screens are Lit** (spec #1285): `CODING_STANDARDS.md` § Phone page: Lit, and `adr/0003-lit-on-the-phone-page.md`.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).
   The setting's third value, `system` ("Same as my system" in Settings), is also what no value or an unknown one means: the page

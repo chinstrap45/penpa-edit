@@ -328,8 +328,10 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-close svg { width: 24px; height: 24px; }
 .ph-sheet :is(button, a, input):focus-visible, .ph-choice:has(:focus-visible) { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
 .ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + var(--ph-safe-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
-.ph-sheet:has(~ .ph-sheet[open]) { visibility: hidden; }
-.ph-sheet:has(~ .ph-sheet[open])::backdrop { display: none; }
+/* Lit's elements make no box of their own. */
+ph-sheet, ph-menu, ph-settings, ph-howto { display: contents; }
+ph-sheet:has(~ ph-sheet) > .ph-sheet { visibility: hidden; }
+ph-sheet:has(~ ph-sheet) > .ph-sheet::backdrop { display: none; }
 .ph-author { margin: 0 0 10px; color: var(--ph-quiet); }
 .ph-sheet a { color: var(--ph-accent); }
 

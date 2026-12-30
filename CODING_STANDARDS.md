@@ -89,3 +89,18 @@ These hold for upstream's files, so that upstream stays mergeable by hand, not f
 17. **A check goes in the lowest layer that can see its failure.** A live test must drive the UI through the page. A
     parameter sweep runs on PRs like any live file and counts against their time budget (`test/live-budget.test.mjs`). A ticket that adds a live file says
     why Node cannot see the failure.
+
+## Phone page: Lit
+
+The Phone page's own screens are Lit elements (`adr/0003-lit-on-the-phone-page.md`). The desktop pages load none of it.
+
+18. **A screen is an element in the light DOM** (`createRenderRoot () { return this }`), a classic script with `static properties`
+    and no decorators, with no one-letter property name (the minified bundle uses them). `docs/ui/phone.css` styles it by class,
+    and the element itself is `display: contents`. A template puts no whitespace between tags unless the page shows it. A node a
+    shared module returns goes into the template as it is.
+19. **It reads the Engine when it renders, and `window.engineController(this, ...events)` (`docs/ui/engine-controller.js`) asks
+    it to update.** It keeps only state that is its own, and no signature of what it drew.
+20. **A list whose items can come, go or move is keyed with `repeat`**, so a node that is still wanted stays: a press, a hold,
+    focus and scroll survive an update.
+21. **Code that measures or focuses what a render drew awaits `updateComplete` first.** A caller that must have the nodes in the
+    same turn calls `performUpdate()`, as `phone-sheet.js` does to open its `<dialog>`.
