@@ -2,7 +2,6 @@
 (function () {
   'use strict'
 
-  const { PAUSE_KEY } = window.uiKit
   const { toolKey, chipLabel } = window.toolGuide
 
   // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
@@ -96,7 +95,7 @@
     (fromEnd ? controls.at(-1) : controls[0])?.focus()
   }
 
-  // A handler answers 'ui', 'browser' or nothing for a key the board would otherwise get; the first answer wins. Pause, popups, focus
+  // A handler answers 'ui', 'browser' or nothing for a key the board would otherwise get; the first answer wins. Popups, focus
   // and browser keys are decided before any handler runs.
   const keyHandlers = []
   // A file that owns a key builds its sheet row from the same table its handler reads, so the row goes when the key does.
@@ -137,14 +136,6 @@
 
   engine.ready.then(() => {
     engine.onKey((e) => {
-      // A paused board answers F4 alone, wherever the focus is: Penpa+ ignores a key typed in a text field, so the UI
-      // resumes the clock itself.
-      if (engine.getTimer().covered) {
-        if (e.type === 'keydown' && e.key === PAUSE_KEY && !e.repeat) {
-          engine.startTimer()
-        }
-        return 'ui'
-      }
       if (engine.getState().penpaDialogOpen) {
         return 'browser'
       }

@@ -58,9 +58,9 @@ addToPuzzle(class {
       }
 
       // caneff: one press, drag and release is one undo step (#1067). Its id is the counter set_value() and remove_value() group
-      // by. A tool switched or a grid resized mid-drag starts another step.
+      // by. A tool switched mid-drag starts another step.
       const isPress = this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right'
-      const tool = [this.mode.qa, edit_mode, submode, this.point.length].join()
+      const tool = [this.mode.qa, edit_mode, submode].join()
       if (isPress) this.press = { tool, group: ++this.undoredo_counter, entries: [] }
       else if (this.press && this.press.tool !== tool) this.press = { tool, entries: [] }
 
@@ -1384,22 +1384,7 @@ addToPuzzle(class {
     if (this.special_edit) {
       return
     }
-    if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length === 1) {
-      //* ********SPECIAL CASE of EMPTY STARTS HERE***************
-      // If the mouse was released back on the starting cell, basically no thermo then remove the custom color entry as well.
-      // This accounts for the case when user dragged the thermo but came back to starting point.
-      if (this.custom_colors_on && this[this.mode.qa + '_col'][arr][this[this.mode.qa][arr].length - 1]) {
-        this[this.mode.qa + '_col'][arr].pop()
-      }
-      if (this.mode.qa === 'pu_q') {
-        this.pu_q.command_undo.pop()
-        this.pu_q_col.command_undo.pop()
-      } else if (this.mode.qa === 'pu_a') {
-        this.pu_a.command_undo.pop()
-        this.pu_a_col.command_undo.pop()
-      }
-      //* ********SPECIAL CASE of EMPTY ENDS HERE***************
-      this[this.mode.qa][arr].pop()
+    if (this.drop_special_start(arr)) {
       if (this.from_finger && num !== this.last) return // caneff: a finger that left its cell and drew nothing clears nothing
       for (let i = this[this.mode.qa][arr].length - 1; i >= 0; i--) {
         if (this[this.mode.qa][arr][i] && this[this.mode.qa][arr][i][0] === num) {
@@ -1413,6 +1398,21 @@ addToPuzzle(class {
         }
       }
     }
+  }
+
+  // caneff: a press that has gone no further than its first cell draws nothing, so it and its undo entry go. Says whether it did.
+  drop_special_start (arr) {
+    if (this[this.mode.qa][arr].at(-1)?.length !== 1) {
+      return false
+    }
+    // Its custom colour entry too, for a drag that came back to where it started.
+    if (this.custom_colors_on && this[this.mode.qa + '_col'][arr][this[this.mode.qa][arr].length - 1]) {
+      this[this.mode.qa + '_col'][arr].pop()
+    }
+    this[this.mode.qa].command_undo.pop()
+    this[this.mode.qa + '_col'].command_undo.pop()
+    this[this.mode.qa][arr].pop()
+    return true
   }
 
   re_polygonmove (num) {

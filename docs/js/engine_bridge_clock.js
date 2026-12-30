@@ -114,6 +114,18 @@
   // What the UI asks for a key before Penpa+'s handler (main_keys.js onKeyDown, onKeyUp) gets it. Nothing stops propagation, so other
   // listeners (Web Awesome's) see every key.
   let keyHandler = null
+  const PAUSE_KEY = 'F4'
+  // A board under the pause cover takes no key but F4, which resumes it wherever the focus is (Penpa+ ignores a key typed in a
+  // text field, so the clock is started here). Neither the UI's handler nor Penpa+'s gets a key while the cover is up.
+  function takenByPause (e) {
+    if (document.body.classList.contains('engine-no-puzzle') || !coverShows()) {
+      return false
+    }
+    if (e.key === PAUSE_KEY && e.type === 'keydown' && !e.repeat) {
+      engine.startTimer()
+    }
+    return true
+  }
   // A hold ends on its key's key-up wherever focus is: the UI may answer for that key-up, and Penpa+ ignores one aimed
   // at a text field.
   function endsHold (e) {
@@ -151,7 +163,7 @@
     return gate(penpaListener)
   }
   const gate = (penpaListener) => function (e) {
-    const caught = keyHandler !== null && keyHandler(e)
+    const caught = takenByPause(e) || (keyHandler !== null && keyHandler(e))
     if (endsHold(e)) {
       endHolds()
     } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
@@ -211,8 +223,6 @@
       boardCanvas()
       pu.stop_picking()
       pu.reset_board()
-      // A polygon stays open between its corners, and the next one would be added to an array now empty.
-      pu.drawing = false
       pu.selection = []
       pu.redraw()
       unlatchSolved()
@@ -273,7 +283,7 @@
       }
     },
 
-    // The front door for keys. `handler(event)` runs for every keydown and keyup before Penpa+'s handlers and answers
+    // The front door for keys. `handler(event)` runs before Penpa+'s handlers for every keydown and keyup the pause cover does not take, and answers
     // 'ui' or 'browser' (Penpa+ never sees the event, and the bridge does not touch its default) or nothing (Penpa+ gets it).
     onKey (handler) {
       if (typeof handler !== 'function') {

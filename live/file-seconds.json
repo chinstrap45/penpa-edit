@@ -167,6 +167,7 @@
   "live/no-google-tag.live.mjs": 1,
   "live/page-reach.live.mjs": 1,
   "live/pen.live.mjs": 6,
+  "live/pause-keys.live.mjs": 2,
   "live/share-base-url.live.mjs": 1,
   "live/redirect.live.mjs": 1,
   "live/redraw.live.mjs": 35,
