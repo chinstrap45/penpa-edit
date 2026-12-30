@@ -58,6 +58,8 @@
     'combi/linex': ['lines', 'Line + edge ×', 'Drag a line through cell centres; right on an edge: ×.'],
     'combi/lineox': ['lines', 'Line + cell ○ ×', 'Drag a line; click a cell: ○, again ×.'],
     'combi/linedir': ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
+    'combi/pen': ['lines', 'Pen', 'Drag a line; click a cell, edge or corner: a mark; right: erase.'],
+    'combi/pendash': ['lines', 'Pen dashed', 'Drag a dashed line; click a cell, edge or corner: a mark; right: erase.'],
     'combi/yajilin': ['lines', 'Shade + line', 'Click shades a cell, drag draws a line; right: dot or edge ×.'],
     'combi/hashi': ['lines', 'Bridges', 'Drag between cells: a bridge, again: double.'],
     'combi/rassisillai': ['lines', 'Line + cell marks', 'Drag a line through cells; clicks mark cells.'],
@@ -200,6 +202,12 @@
     drag,
     more: [['Right drag', clearMany('×')]]
   })
+  const penRows = (kind, other) => ({
+    left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
+    right: 'the mark there cleared; with no mark, the whole line of one kind and colour',
+    drag: `${kind} line through cell centres, diagonals too; starting on a ${kind} line: clear them; a ${other} line is replaced`,
+    more: [['Right drag', 'every pen mark and line it crosses cleared']]
+  })
   const thermoRows = (click, drag) => ({ left: click, right: NOTHING, drag: `${drag}; drag back to undo a step`, more: [] })
   const move = (what) => ({ left: NOTHING, right: NOTHING, drag: `${what} you entered, moved to an empty cell`, more: [] })
   const ARROWS = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘']
@@ -255,6 +263,8 @@
                 'starting on a line with a same-way arrowhead: clear them; ' +
                 `from a cell toward an edge: arrowhead on that edge pointing that way → ${CYCLE_END} (same way)`]]
     },
+    'combi/pen': penRows('solid', 'dashed'),
+    'combi/pendash': penRows('dashed', 'solid'),
     'combi/yajilin': {
       left: `shaded cell → ${CYCLE_END}`,
       right: `cell: dot · → ${CYCLE_END}; edge: × → ${CYCLE_END}`,

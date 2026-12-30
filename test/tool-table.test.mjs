@@ -27,9 +27,16 @@ describe("the tool table against Penpa+'s menus", () => {
     assert.deepEqual(Object.fromEntries(Object.entries(table.styles).map(([box, rows]) => [box, rows.map(([style]) => style)])), menus.styles)
   })
 
+  // The pen tools are ours, beside Penpa+'s.
   it('has the Composite menu, in order, with its labels', () => {
-    const rows = table.composites.map(({ submode, label }) => ({ submode, label }))
+    const rows = table.composites.filter(({ penStyles }) => !penStyles).map(({ submode, label }) => ({ submode, label }))
     assert.deepEqual(rows, menus.composites)
+  })
+
+  it('gives each pen tool line styles of one kind, the dashed ones apart from the solid ones', () => {
+    const [solid, dashed] = table.composites.filter(({ penStyles }) => penStyles).map(({ penStyles }) => penStyles)
+    assert.deepEqual([...solid, ...dashed].sort((a, b) => a - b), menus.styles.line.toSorted((a, b) => a - b))
+    assert.deepEqual(dashed, [12, 13])
   })
 
   it('has the Shape menu, in order, with its labels and each shape\'s group', () => {

@@ -653,7 +653,7 @@
     if (!versionLists.has(key)) {
       const marks = pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
         const [version, shape] = [value].flat()
-        const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
+        const drawn = !['cell', 'any'].includes(at) ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
         return Object.freeze({ mark, ...drawn })
       })
       versionLists.set(key, Object.freeze(marks.length ? [...marks, Object.freeze({ mark: Puzzle.COMBO, isCombo: true })] : marks))
@@ -762,7 +762,8 @@
     if (box === null) {
       return []
     }
-    return TOOL_TABLE.styles[box].map(([style, name]) => {
+    const own = mode === 'combi' ? TOOL_TABLE.composites.find((c) => c.submode === submode).penStyles : undefined
+    return TOOL_TABLE.styles[box].filter(([style]) => own?.includes(style) ?? true).map(([style, name]) => {
       const swatch = COLOUR_STYLE_NAMES.has(name) ? colourOf(box, style) : null
       const sample = box === 'number' && style in TEXT_STYLE_DISC ? textSampleOf(style) : null
       return { style, name, swatch, sample, key: box === 'surface' ? SURFACE_KEY_OF_STYLE[style] ?? null : null }
