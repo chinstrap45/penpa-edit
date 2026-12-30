@@ -34,7 +34,10 @@ const HALVED = ['line/5', 'lineE/6']
 export const isClearedByASecondDrag = (tool) => !tool.startsWith('special/') && tool !== 'combi/hashi'
 
 const LENGTH = 2
-const startOf = (tool, from) => LINE_TOOLS.corner.includes(tool) ? from.map((at) => Math.sign(at) * 0.5) : [0, 0]
+// Draw and Draw dashed draw along the grid lines from where a tap marks a corner, and through the cells from the rest.
+export const EITHER = ['combi/pen', 'combi/pendash']
+const isAtCorner = (tool, from) => LINE_TOOLS.corner.includes(tool) || (EITHER.includes(tool) && from.every((at) => Math.abs(at) > QUARTER))
+const startOf = (tool, from) => isAtCorner(tool, from) ? from.map((at) => Math.sign(at) * 0.5) : [0, 0]
 const along = ([x, y], [across, down], far) => [x + across * far, y + down * far]
 
 // The places a finger passes, in cells from the centre of the cell it starts in; `step` is board-touch.js's.
@@ -52,8 +55,8 @@ export function lineDrawn (tool, from, direction) {
   const step = HALVED.includes(tool) ? 0.5 : 1
   const points = Array.from({ length: LENGTH / step + 1 }, (_, i) => along(startOf(tool, from), direction, i * step).join())
   if (mode === 'special') return [`${submode} ${points.join(' ')}`]
-  const feature = LINE_TOOLS.corner.includes(tool) ? 'lineE' : 'line'
-  // Pen arrows also lays an arrowhead on each edge its line crosses.
+  const feature = isAtCorner(tool, from) ? 'lineE' : 'line'
+  // Draw arrows also lays an arrowhead on each edge its line crosses.
   const heads = submode === 'penarrow' ? Array.from({ length: LENGTH }, (_, i) => `symbol ${along(startOf(tool, from), direction, i + 0.5).join()}`) : []
   return [...points.slice(1).map((point, i) => `${feature} ${[points[i], point].sort().join(' ')}`), ...heads].sort()
 }

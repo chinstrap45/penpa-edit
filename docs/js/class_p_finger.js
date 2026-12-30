@@ -60,10 +60,13 @@ const THROUGH_CORNERS = { through: 'corner' }
 
 const SLANTED_PATH = { ...THROUGH_CELLS, slanted: true }
 
+// A drag of these that starts at a corner runs from corner to corner.
+const PEN_PATH = { ...SLANTED_PATH, from_corner: THROUGH_CORNERS }
+
 const LINE_TOOLS = {
   combi: {
-    pen: SLANTED_PATH,
-    pendash: SLANTED_PATH,
+    pen: PEN_PATH,
+    pendash: PEN_PATH,
     penarrow: THROUGH_CELLS,
     linex: THROUGH_CELLS,
     linedir: THROUGH_CELLS,
@@ -177,7 +180,9 @@ addToPuzzle(class {
 
   // The point a finger's line goes to: the Drag rule (GLOSSARY.md). `this.taken` is where the finger's direction is read from.
   line_point (mouse_mode, x, y, num) {
-    const { through, slanted, halved } = this.line_tool()
+    const { from_corner } = this.line_tool()
+    const is_from_corner = from_corner && (mouse_mode === 'down_left' ? this.is_nearest_a_corner(x, y) : this.pen_draws_edges())
+    const { through, slanted, halved } = is_from_corner ? from_corner : this.line_tool()
     const [cells, corners] = this.types
     const nearest = this.nearest_on_grid(x, y, through === 'cell' ? cells : corners)
     if (mouse_mode === 'move' && this.last !== -1) {
@@ -190,6 +195,12 @@ addToPuzzle(class {
     }
     this.taken = { x, y }
     return nearest
+  }
+
+  // Whether a tap here would mark a corner, of a tool that marks cells and edges too.
+  is_nearest_a_corner (x, y) {
+    const [cells, corners, edges] = this.types
+    return this.pen_is_grid_corner(this.nearest_on_grid(x, y, [...cells, ...corners, ...edges]))
   }
 
   // Whether the finger moves along the grid, and not to the cell across a corner.
