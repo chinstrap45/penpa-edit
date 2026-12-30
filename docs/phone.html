@@ -615,8 +615,8 @@
                 }
             };
             const failWithoutPastePage = () => failWithout(document.querySelector('.ph-message'));
-            // Without a link, a boot() under way and a whole engine bridge, no desk is on its way. The bridge defines aroundBoot
-            // well before it sets `engine`.
+            // Without a link, a boot() under way and a whole engine bridge, no desk is on its way. The bridge sets aroundBoot
+            // and `engine` once all its files have loaded.
             if (!solvePage.hasPuzzleData() || !solvePage.bootStarted || !window.engine) {
                 failWithoutPastePage();
                 return;

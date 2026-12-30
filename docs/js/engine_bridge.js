@@ -7,11 +7,15 @@
 
   const { engine, addToEngine } = engineCalls(
     ['bridge', 'ink', 'clock', 'tools', 'board', 'grid', 'setter', 'links', 'picture', 'sudoku'],
-    (whole) => { window.engine = whole })
+    (whole) => {
+      window.engine = whole
+      // Only with a whole Bridge: without it boot() runs plain, and still makes the blank board Penpa+'s handlers need.
+      window.aroundBoot = aroundBoot
+    })
   // What the topic files (engine_bridge_*.js, loaded straight after this one) take from each other. A name of a later file is
   // read off it when a call runs.
-  const engineParts = window.engineParts = { engine, addToEngine, boot: { done: false, solvedWhileBooting: false } }
-  const { boot } = engineParts
+  const engineParts = window.engineParts = { engine, addToEngine, bootState: { done: false, solvedWhileBooting: false } }
+  const { bootState } = engineParts
 
   function withFields (target, fields, fn) {
     const saved = Object.fromEntries(Object.keys(fields).map((name) => [name, target[name]]))
@@ -175,7 +179,7 @@
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
-  window.aroundBoot = function (boot) {
+  function aroundBoot (boot) {
     if (!hasPuzzleData()) {
       document.body.classList.add('engine-no-puzzle')
       // Penpa+'s own handlers (a click anywhere, saving on unload) need its blank board, so boot() makes it as usual
@@ -205,7 +209,7 @@
       if (UserSettings.draw_edges !== pu.link_draw_edges) {
         UserSettings.draw_edges = pu.link_draw_edges
       }
-      boot.done = true
+      bootState.done = true
       if (setterPage) {
         SavedPuzzles.afterLoad()
         return resolveBoot()
@@ -222,7 +226,7 @@
         UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
       }
       // The clock was started by the restore of the saved progress, with a time that is the solve time.
-      if (boot.solvedWhileBooting || localStorage.getItem(engineParts.solvedKey())) {
+      if (bootState.solvedWhileBooting || localStorage.getItem(engineParts.solvedKey())) {
         engineParts.latchSolved()
         sw_timer.pause()
       }
@@ -293,7 +297,7 @@
       return
     }
     // Before boot() is done there is no board to draw, and boot() applies the theme itself.
-    if (boot.done) {
+    if (bootState.done) {
       applyTheme(shownTheme())
     }
     systemThemeHandlers.forEach((handler) => handler())

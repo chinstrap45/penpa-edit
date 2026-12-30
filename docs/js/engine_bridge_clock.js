@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { engine, addToEngine, boot, boardCanvas } = engineParts
+  const { engine, addToEngine, bootState, boardCanvas } = engineParts
 
   // ---- The solved state. Penpa+'s solve pauses the clock, which Pause and Resume would restart, so once latched
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
@@ -41,7 +41,7 @@
   // The UI hears of a solve 20 ms later, as it did from Penpa+'s popup: a dialog opened at once would be open over the board
   // for the rest of a replay, whose paused clock never reaches the timer.
   Puzzle.prototype.solved_notice = function (verdict) {
-    if (boot.done) {
+    if (bootState.done) {
       const announce = !pageClock.solved
       latchSolved()
       if (announce) {
@@ -49,7 +49,7 @@
         setTimeout(() => solvedHandlers.forEach((handler) => handler(detail)), 20)
       }
     } else {
-      boot.solvedWhileBooting = true
+      bootState.solvedWhileBooting = true
     }
   }
 
@@ -69,7 +69,7 @@
   function holdClockWhenSolved () {
     const penpaStart = sw_timer.start
     sw_timer.start = function (options) {
-      if (!boot.done && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
+      if (!bootState.done && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
         clockResumed = true
       }
       return pageClock.solved ? undefined : penpaStart.apply(this, arguments)
