@@ -112,7 +112,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('shows an empty box of the same size for a puzzle with no thumbnail', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base + await editLink())
     await settleTo(async () => (await indexOf(page))?.length, 2)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
@@ -554,7 +554,7 @@ describe('the Setter page\'s Saved puzzles', () => {
   it('waits for a change still being kept before it opens another puzzle from the list', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
-    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const first = (await indexOf(page))[0].id
     await reopen(page, base + await editLink())
     await settleTo(async () => (await indexOf(page))?.length, 2)
