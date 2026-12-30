@@ -425,6 +425,14 @@ describe('Edit', () => {
     await settleTo(() => pinLabels(desktop), ['Surface', 'Wall', 'Sudoku Corner'])
   })
 
+  it('keeps the focus on the button pressed when its own row moves down', async (t) => {
+    const page = await openTools(t, ['Digits', 'Corner', 'Wall'])
+    await button(page, 'Edit').tap()
+    await button(page, 'Move Digits down').tap()
+    await settleTo(() => pinnedNames(page), ['Corner', 'Digits', 'Wall'])
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Digits down')
+  })
+
   it('says which pins have no place beside the keys', async (t) => {
     const page = await openTools(t, Object.keys(MODES))
     await button(page, 'Edit').tap()
