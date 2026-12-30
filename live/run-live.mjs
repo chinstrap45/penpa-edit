@@ -1,8 +1,6 @@
 // Runs the live files a change needs: `chooseLiveFiles`, or with `--local` `chooseLocalFiles`, the worker's own check before it pushes, which
 // leaves the rest to CI's `live` job. An empty change, a run with no `--base`, and a detection that fails run the full set.
 // The nightly tier (`NIGHTLY_FILES`) is in the full set only, even for a change to one of its files; `--local` names such a file.
-// The nightly tier is the UI fuzz's own test (`live/ui-fuzz.live.mjs`): it tests the fuzz tool, so a `docs/ui/` change does not pick it, and
-// the nightly's full set runs it (Chris, 2026-12-20).
 // A changed file whose every changed line is a comment, in its old and new version alike, is dropped from the change (`isCommentOnly`); a change with nothing left
 // runs no live file.
 // The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
@@ -61,8 +59,8 @@ export const FUZZ_FILE = 'live/fuzz.live.mjs'
 
 export const UI_FUZZ_FILE = 'live/ui-fuzz.live.mjs'
 
-// The nightly tier: files only the full set holds. The UI fuzz's test tests the fuzz tool, not the page (#880), and it is the
-// only one (#1283, Chris 2026-12-29).
+// The nightly tier: files only the full set holds. The UI fuzz's test tests the fuzz tool, not the page (#880), so a `docs/ui/`
+// change does not pick it (Chris, 2026-12-20); Chris's 2026-12-29 ruling leaves it the only one (#1283).
 export const NIGHTLY_FILES = [UI_FUZZ_FILE]
 
 // The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which

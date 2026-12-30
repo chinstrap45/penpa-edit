@@ -13,7 +13,7 @@ export const SIDE_SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 
 export const LAPTOP = SIDE_SIZES[1]
 export const HUGE = SIDE_SIZES[4]
 
-// The one window size a PR checks: the laptop's.
+// The typical case's window size, the laptop's; the sweep files skip it.
 export const TYPICAL_WINDOW = LAPTOP
 export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: LAPTOP }
 
