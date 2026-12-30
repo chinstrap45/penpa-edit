@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
+const SCRIPTS = ['libs/zlib.js', 'libs/tinycolor.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
   'class_p.js', ...['geometry', 'links', 'check', 'history', 'keys', 'finger', 'mouse', 'composite', 'pen', 'draw'].map((topic) => `class_p_${topic}.js`),
   'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'genre_tags.js', 'new_board.js', 'general.js']
 

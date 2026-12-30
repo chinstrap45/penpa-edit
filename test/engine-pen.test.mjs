@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 
-/* global pu, penpa_modes, Zlib, COMPRESS_SUB */
+/* global pu, penpa_modes, Puzzle, tinycolor, Zlib, COMPRESS_SUB */
 
 // Runs in the engine: with `submode` on `layer`, does `steps` in order. A step is `left` or `right`, the places the mouse passes
 // through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
 // the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
-// `custom`, Custom Colors on.
+// `custom`, Custom Colors on, with a colour picked when it names one.
 // Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
 // `given`, the features of the given layer that hold something.
 function useMouse ({ submode, style, layer, steps }) {
@@ -55,8 +55,10 @@ function useMouse ({ submode, style, layer, steps }) {
       send('down_right', 2, press)
     } else if (hover) send('move', 0, hover)
     else if (pick) pu.subcombimode(pick, true)
-    else if (custom) pu.custom_colors_on = true
-    else if (choose) pu.choose_finger_mark(submode, choose)
+    else if (custom) {
+      pu.custom_colors_on = true
+      Puzzle.host.pickedColour = () => custom === true ? null : tinycolor(custom)
+    } else if (choose) pu.choose_finger_mark(submode, choose)
     else if (undo) pu.undo()
     else {
       const [on, feature, places, value] = put
@@ -336,25 +338,41 @@ const EDGE_ROW = [[1.5, 1.5], [2.5, 1.5], [3.5, 1.5]]
 const edgeLines = (style) => ({ '1.5,1.5 2.5,1.5': style, '2.5,1.5 3.5,1.5': style })
 const edges = (lineE) => ({ ...EMPTY, lineE })
 const edge = (from, to, style, layer = 'pu_a') => ({ put: [layer, 'lineE', [from, to], style] })
+// [submode, its edges' style, another style of its kind, a style of the other kind].
+const EDGE_PENS = [['pen', 3, 8, 12], ['pendash', 13, 12, 3]]
 
 describe('a pen\'s drag from a corner', () => {
-  for (const [submode, own, other] of PENS) {
-    it(`${submode}: draws edges of its own style along the grid lines, in one undo step`, () => {
+  for (const [submode, own, alike, other] of EDGE_PENS) {
+    it(`${submode}: draws edges in style ${own} along the grid lines, in one undo step`, () => {
       const [drawn, undone] = run([{ left: [...EDGE_ROW, [3.5, 2.5]] }, { undo: true }], { submode })
       assert.deepEqual(drawn, edges({ ...edgeLines(own), '3.5,1.5 3.5,2.5': own }))
       assert.deepEqual(undone, EMPTY)
     })
 
-    it(`${submode}: erases its own kind in any colour, and replaces the other, each in one undo step`, () => {
+    it(`${submode}: erases its own kind in either style, and replaces the other, each in one undo step`, () => {
       const [, erased, undone] = run([{ left: EDGE_ROW }, { left: EDGE_ROW }, { undo: true }], { submode })
       assert.deepEqual([erased, undone], [EMPTY, edges(edgeLines(own))])
-      const coloured = own === 3 ? 8 : 13
-      assert.deepEqual(last([edge([1.5, 1.5], [2.5, 1.5], coloured), edge([2.5, 1.5], [3.5, 1.5], other), { left: EDGE_ROW }], { submode }), edges({ '2.5,1.5 3.5,1.5': other }))
-      const [, , replaced, back] = run([edge([1.5, 1.5], [2.5, 1.5], other), edge([2.5, 1.5], [3.5, 1.5], coloured), { left: EDGE_ROW }, { undo: true }], { submode })
-      assert.deepEqual(replaced, edges({ '1.5,1.5 2.5,1.5': own, '2.5,1.5 3.5,1.5': coloured }))
-      assert.deepEqual(back, edges({ '1.5,1.5 2.5,1.5': other, '2.5,1.5 3.5,1.5': coloured }))
+      assert.deepEqual(last([edge([1.5, 1.5], [2.5, 1.5], alike), edge([2.5, 1.5], [3.5, 1.5], other), { left: EDGE_ROW }], { submode }), edges({ '2.5,1.5 3.5,1.5': other }))
+      const [, , replaced, back] = run([edge([1.5, 1.5], [2.5, 1.5], other), edge([2.5, 1.5], [3.5, 1.5], alike), { left: EDGE_ROW }, { undo: true }], { submode })
+      assert.deepEqual(replaced, edges({ '1.5,1.5 2.5,1.5': own, '2.5,1.5 3.5,1.5': alike }))
+      assert.deepEqual(back, edges({ '1.5,1.5 2.5,1.5': other, '2.5,1.5 3.5,1.5': alike }))
     })
   }
+
+  it('draws bold edges with Draw dashed in either style, and its lines through centres in the style chosen', () => {
+    for (const style of [12, 13]) {
+      assert.deepEqual(last([{ left: EDGE_ROW }, { left: ROW }], { submode: 'pendash', style }), { ...edges(edgeLines(13)), line: rowLines(style) })
+    }
+  })
+
+  it('gives Draw dashed\'s edges the custom colour picked, which sets them apart from a black one they join', () => {
+    const steps = [{ custom: '#ff0000' }, { left: EDGE_ROW }, edge([3.5, 1.5], [4.5, 1.5], 13), { right: [[2, 1.5]] }]
+    assert.deepEqual(last(steps, { submode: 'pendash' }), edges({ '3.5,1.5 4.5,1.5': 13 }))
+  })
+
+  it('draws edges with Draw in the style chosen', () => {
+    assert.deepEqual(last([{ left: EDGE_ROW }], { style: 8 }), edges(edgeLines(8)))
+  })
 
   it('starts within 0.2 of a cell of the corner, on the frame too, and draws a line through centres from anywhere else', () => {
     const between = (from, to) => last([{ left: [from, to] }])
@@ -413,6 +431,11 @@ describe('edge lines under a pen\'s right button', () => {
     assert.deepEqual(got.at(-1), got.at(-3))
   })
 
+  it('go thin and bold dashed alike, where they join', () => {
+    const held = [edge([1.5, 1.5], [2.5, 1.5], 12), edge([2.5, 1.5], [3.5, 1.5], 13)]
+    assert.deepEqual(last([...held, { right: [[2, 1.5]] }], { submode: 'pendash' }), EMPTY)
+  })
+
   it('go apart from a line that crosses them: a click takes the nearer', () => {
     const crossed = [line([1, 1], [1, 2], 3), edge([0.5, 1.5], [1.5, 1.5], 3)]
     assert.deepEqual(last([...crossed, { right: [[1.15, 1.52]] }]), { line: { '1,1 1,2': 3 }, symbol: {} })
@@ -445,7 +468,7 @@ describe('edge lines under a pen\'s right button', () => {
 })
 
 describe('a finger\'s drag from a corner', () => {
-  for (const [submode, own] of PENS) {
+  for (const [submode, own] of EDGE_PENS) {
     it(`${submode}: draws edges, and erases them again`, () => {
       const got = run([{ drag: EDGE_ROW }, { drag: EDGE_ROW }], { submode })
       assert.deepEqual(got, [edges(edgeLines(own)), EMPTY])

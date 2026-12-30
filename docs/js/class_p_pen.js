@@ -3,6 +3,9 @@
 /* global addToPuzzle, HELPER_CROSS, PEN_ARROWS, PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT, PEN_STYLES, penSymbol, UNDRAWN */
 const DASHED_LINE_STYLES = PEN_STYLES.pendash
 
+// The bold dash: the thin one can hardly be seen on a black grid line.
+const DASHED_EDGE_STYLE = 13
+
 const PEN_RING = penSymbol('circle', 1, 'circle_SS', 2)
 
 const PEN_EDGE_MARKS = [{ mark: 'cross', feature: 'line', value: HELPER_CROSS }, PEN_RING]
@@ -182,7 +185,7 @@ addToPuzzle(class {
     const key = this.line_key(this.last, num)
     if (feature === 'lineE' && !this.pen_is_grid_line(key)) return // a slant across a cell, or a way out of the frame
     if (this.mode.qa === 'pu_a' && this.pu_q[feature][key]) return // a given
-    const style = this.mode[this.mode.qa].combi[1]
+    const style = this.pen_style_on(feature, this.mode[this.mode.qa].combi[1])
     const held = this.layer[feature][key]
     const arrows = this.pen_draws_arrows()
     const edge = this.pen_edge(key)
@@ -223,6 +226,11 @@ addToPuzzle(class {
 
   pen_style_kind (style) {
     return DASHED_LINE_STYLES.includes(style) ? 'dashed' : 'solid'
+  }
+
+  // The style a pen gives a segment of `feature` when `style` is picked.
+  pen_style_on (feature, style) {
+    return feature === 'lineE' && this.pen_style_kind(style) === 'dashed' ? DASHED_EDGE_STYLE : style
   }
 
   // A segment with an arrowhead on its edge is Draw arrows', either way round and in any style.
@@ -272,8 +280,9 @@ addToPuzzle(class {
       }
     }
     if (hit === null) return
+    // The two dashes' own colours differ, and a thin dashed edge goes with a bold one.
     const look = ({ feature, key, style }) => [feature, this.pen_line_kind(feature, key),
-      (this.custom_colors_on && this[this.mode.qa + '_col'][feature][key]) || CustomColor.default_line_style_color(style)].join()
+      (this.custom_colors_on && this[this.mode.qa + '_col'][feature][key]) || CustomColor.default_line_style_color(this.pen_style_on(feature, style))].join()
     const wanted = look(hit)
     const alike = segments.filter((segment) => look(segment) === wanted)
     const ends = new Set(hit.key.split(','))
