@@ -1,5 +1,5 @@
 // What the phone page's keypad and tiles show for every tool. Live, since the tools, their marks and versions are the engine bridge's to
-// list and Node lays out no page. Sweeps, so nightly: a PR runs a case of each kind in live/phone-keys.live.mjs and live/phone-tools.live.mjs.
+// list and Node lays out no page. Sweeps: a case of each kind is in live/phone-keys.live.mjs and live/phone-tools.live.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
