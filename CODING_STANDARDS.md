@@ -96,7 +96,7 @@ The Phone page's own screens are Lit elements (`adr/0003-lit-on-the-phone-page.m
 
 18. **A screen is an element in the light DOM** (`createRenderRoot () { return this }`), a classic script with `static properties`
     and no decorators, with no one-letter property name (the minified bundle uses them). `docs/ui/phone.css` styles it by class,
-    and the element itself is `display: contents`. A template puts no whitespace between tags unless the page shows it. A node a
+    and the element itself is `display: contents`, but for `ph-note`, which is the note's box so that the crash notice stands after it. A template puts no whitespace between tags unless the page shows it. A node a
     shared module returns goes into the template as it is.
 19. **It reads the Engine when it renders, and `window.engineController(this, ...events)` (`docs/ui/engine-controller.js`) asks
     it to update.** It keeps only state that is its own, and no signature of what it drew.
