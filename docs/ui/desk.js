@@ -67,8 +67,8 @@
   const COLUMN_MIN_WIDTH_PX = { wide: { left: 260, right: 280 }, narrow: { left: 200, right: 260 } }
   const columnMinPx = (side) => COLUMN_MIN_WIDTH_PX[isNarrowWindow() ? 'narrow' : 'wide'][side]
   // How far its Resize bar takes the right column under those, at text scale 1 (Chris, 2026-12-30), and the width under which its cards
-  // restack (`.is-squeezed`), where the pins go to one per row (`.ui-pins`).
-  const SQUEEZED_MIN_PX = 170
+  // restack (`.is-restacked`), where the pins go to one per row (`.ui-pins`).
+  const TIGHT_MIN_PX = 170
   const RESTACK_UNDER_PX = 268
   // A column whose shown cards are all folded is this wide at text scale 1, or as wide as its longest title bar needs.
   const FOLDED_COLUMN_WIDTH_PX = 150
@@ -209,8 +209,8 @@
   // width beside them in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side column's ids top to
   // bottom once a card has moved; `heights`, each card a bar has set; `squeezed`, each card a bar's drag cut short while it was the bottom
   // one; `folded`; `deskWidth`, the desk's width it was measured or saved
-  // at; `byHand`, the sides whose width a column bar set; `squeezedRight`, the right column's width at text scale 1 where its bar took it
-  // under its least automatic width: it stands for `right` in any window; `measureVersion`, the MEASURE_VERSION the other widths were measured by.
+  // at; `byHand`, the sides whose width a column bar set; `tightRight`, the right column's width at text scale 1 where its bar took it
+  // under its least automatic width ("tight"): it stands for `right` in any window; `measureVersion`, the MEASURE_VERSION the other widths were measured by.
   function readLayout () {
     const saved = readSetting('layout', (stored) => stored !== null && typeof stored === 'object' &&
       (stored.cards === undefined || isCardOrder(stored.cards)), {}, 'a desk layout')
@@ -226,14 +226,14 @@
     const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
     // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
     const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
-    const squeezedRight = byHand.has('right') && isSize(saved.squeezedRight) ? saved.squeezedRight : undefined
+    const tightRight = byHand.has('right') && isSize(saved.tightRight) ? saved.tightRight : undefined
     const isKept = (side) => isSize(saved[side]) && (byHand.has(side) || saved.measureVersion === MEASURE_VERSION)
     const widths = Object.fromEntries(SIDES.filter(isKept).map((side) => [side, saved[side]]))
     // `savedOrder` keeps the added cards too, each placed as it is claimed.
     const savedOrder = saved.cards && copyOrder(saved.cards)
     const order = copyOrder(saved.cards ?? defaultColumns())
     SIDES.forEach((side) => { order[side] = order[side].filter((id) => sideIds().includes(id)) })
-    return { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, squeezedRight, isStored: settingsStore.get('layout') !== undefined }
+    return { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, tightRight, isStored: settingsStore.get('layout') !== undefined }
   }
 
   // Exported to be read with no page.
@@ -266,7 +266,7 @@
   }
 
   function createLayout ({ root, desk, footer, corners, sides, columns, columnBars, cards }, emptyCards) {
-    let { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, squeezedRight, isStored } = readLayout()
+    let { widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, tightRight, isStored } = readLayout()
     // Each set by whoever knows the card's content: `pinsCardWidthUncut()` gives the Pinned card's width that wraps no pin's name (0 with
     // nothing pinned or the card closed); `mouseCardHeight(width)` and `modeCardHeight(width)` the card's whole height at that width.
     // Until `mouseCardHeight` is set nothing is measured.
@@ -292,8 +292,8 @@
       cards[id].fold.show(shownFolded ? ARROW_RIGHT_ICON : ARROW_DOWN_ICON, foldLabel(id, shownFolded))
     })
 
-    const isSqueezed = (side) => side === 'right' && squeezedRight !== undefined
-    const widthOf = (side) => (isSqueezed(side) ? Math.round(squeezedRight * textScale()) : widths[side] ?? UNMEASURED_WIDTH_PX[side])
+    const isTight = (side) => side === 'right' && tightRight !== undefined
+    const widthOf = (side) => (isTight(side) ? Math.round(tightRight * textScale()) : widths[side] ?? UNMEASURED_WIDTH_PX[side])
     const roomBeside = (count) => desk.clientWidth - (2 + count) * DESK_MARGIN_PX
 
     const cardWidthRoundGrid = () => Math.ceil(cards.board.body.firstElementChild.getBoundingClientRect().width) +
@@ -327,22 +327,23 @@
       row.style.width = ''
       return width
     }
-    // With the solve page's actions all in "⋯", and the Setter page's too in a column squeezed by hand.
-    function cornerWidth (side, isByHand = isSqueezed(side)) {
+    // With the solve page's actions all in "⋯", and the Setter page's too in a tight column.
+    function cornerWidth (side, atTight = isTight(side)) {
       if (!corners[side]) {
         return 0
       }
       const corner = corners[side].parentElement
       corner.classList.add('is-least')
-      corner.classList.toggle('is-by-hand', isByHand)
+      corner.classList.toggle('is-tight', atTight)
       const width = oneLineWidth(corner)
-      corner.classList.remove('is-least', 'is-by-hand')
+      corner.classList.remove('is-least', 'is-tight')
       return width
     }
-    // The least a side column with an open card is drawn at: its controls are never cut.
+    const autoMinPx = (side) => Math.round(columnMinPx(side) * textScale())
+    // The least a side column with an open card is drawn at, but for a tight one: its controls are never cut.
     const sideMinPx = (side) => Math.max(columnMinPx(side), cornerWidth(side))
-    const barMinPx = (side) => (side === 'right' ? Math.max(Math.round(SQUEEZED_MIN_PX * textScale()), cornerWidth(side, true)) : sideMinPx(side))
-    const drawnMinPx = (side) => (isSqueezed(side) ? barMinPx(side) : sideMinPx(side))
+    const barMinPx = (side) => (side === 'right' ? Math.max(Math.round(TIGHT_MIN_PX * textScale()), cornerWidth(side, true)) : sideMinPx(side))
+    const drawnMinPx = (side) => (isTight(side) ? barMinPx(side) : sideMinPx(side))
     // A title wraps, so a long one widens a folded column only up to an open one's least width.
     const titleBarWidth = (id, side) => {
       const { head, node } = cards[id]
@@ -356,7 +357,7 @@
     }
 
     function leastWidth (side, width) {
-      if (isSqueezed(side)) {
+      if (isTight(side)) {
         return width
       }
       const hasPins = isShownIn(side, 'pins') && !isFolded('pins')
@@ -365,8 +366,8 @@
     }
 
     // A window too narrow for the kept widths takes the room from the Board's blank beside its grid first, then from the side columns
-    // down to their least widths, the one whose bar moved last after the other (Chris, 2026-12-05); the Board gives what is still
-    // short (desk.css), and nothing narrowed is saved.
+    // down to their least widths, the one whose bar moved last after the other (Chris, 2026-12-05), but for a tight one, which gives
+    // none; the Board gives what is still short (desk.css), and nothing narrowed is saved.
     function widthsToDraw () {
       const shown = SIDES.filter(isSideShown)
       const drawn = Object.fromEntries(SIDES.map((side) => [side, isNarrowSide(side) ? foldedWidth(side) : Math.max(widthOf(side), drawnMinPx(side))]))
@@ -406,7 +407,7 @@
         sides[side].style.width = `${width}px`
         sides[side].style.minWidth = `${isNarrowSide(side) ? width : drawnMinPx(side)}px`
       })
-      sides.right.classList.toggle('is-squeezed', squeezedRight < RESTACK_UNDER_PX)
+      sides.right.classList.toggle('is-restacked', tightRight < RESTACK_UNDER_PX)
       showFooter()
       // Finding the grid's width fits the board in another card, which a card left at its size would not undo.
       if (fit.mouseCardHeight && boardView.zoomedCellPx() === null) {
@@ -433,7 +434,7 @@
       }
       change?.()
       deskWidth = desk.clientWidth
-      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, squeezed: [...squeezed], folded: [...folded], deskWidth, byHand: [...byHand], squeezedRight, measureVersion: MEASURE_VERSION })
+      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, squeezed: [...squeezed], folded: [...folded], deskWidth, byHand: [...byHand], tightRight, measureVersion: MEASURE_VERSION })
     }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
@@ -461,7 +462,7 @@
         if (width !== drawnWidths[side]) {
           widths[side] = width
           if (side === 'right') {
-            squeezedRight = width < columnMinPx(side) * textScale() ? width / textScale() : undefined
+            tightRight = width < autoMinPx(side) ? width / textScale() : undefined
           }
           byHand.add(side)
           lastBar = side
@@ -607,7 +608,7 @@
       const width = bareSides().reduce((left, side) => left - foldedWidth(side) - DESK_MARGIN_PX, desk.clientWidth)
       const shown = SIDES.filter(holdsAny)
       const room = width - (2 + shown.length) * DESK_MARGIN_PX - squareBoardWidth()
-      const [leftMin, rightMin] = SIDES.map((side) => (holdsAny(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), cornerWidth(side)) : 0))
+      const [leftMin, rightMin] = SIDES.map((side) => (holdsAny(side) ? Math.max(autoMinPx(side), cornerWidth(side)) : 0))
       const rightWanted = Math.round(rightWantedPx() * textScale())
       const uncut = clamp(fit.pinsCardWidthUncut(), rightWanted, Math.max(rightWanted, SIDE_COLUMN_MAX_PX))
       const right = holdsAny('right') ? clamp(room - leftMin, rightMin, Math.max(rightMin, uncut)) : 0
@@ -687,7 +688,7 @@
 
     function resetLayout () {
       settingsStore.set('layout', undefined)
-      ;({ widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, squeezedRight, isStored } = readLayout())
+      ;({ widths, board, lastBar, order, savedOrder, heights, squeezed, folded, deskWidth, byHand, tightRight, isStored } = readLayout())
       // A reset desk counts as set at this width even where nothing is measured and saved, so a later resize compares with it.
       deskWidth = desk.clientWidth
       showOrder()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
-import { currentTool, openPenpa, openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, saveSetting, pressInView, useTool } from './page.mjs'
+import { currentTool, openPenpa, openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, savedSetting, saveSetting, pressInView, useTool } from './page.mjs'
 import { cutPins, modeCard, openList, pinChips, pinChipTexts, saveButton } from './pin-card.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
@@ -70,7 +70,7 @@ async function widenBoth (page) {
 }
 
 // The desk scales or measures its widths again a moment after a resize this large, and saves the width it did it at.
-const waitForAdapted = (page, width) => settleTo(() => page.evaluate(() => settingsStore.get('layout').deskWidth), width)
+const waitForAdapted = (page, width) => settleTo(async () => (await savedSetting(page, 'layout')).deskWidth, width)
 
 async function pinLongName (page) {
   await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), LONG_NAMED_PIN)
@@ -414,6 +414,21 @@ describe('a right column squeezed under its least automatic width', () => {
     }
     await resetLayoutInSettings(page)
     assert.ok((await readColumns(page)).right > RIGHT_COLUMN_MIN_PX)
+  })
+
+  it('is squeezed at large text too, and gives no room to a wide left column in a narrower window', async () => {
+    const page = await open(HALF_AGAIN)
+    // Over the least automatic width of a window whose text scale is 1.
+    const WIDTH = 390
+    await squeezeTo(page, WIDTH)
+    await dragColumnBar(page, 'left', FAR_PX)
+    near((await readColumns(page)).right, WIDTH, 'the right column')
+    const width = 2200
+    await page.setViewportSize({ width, height: HALF_AGAIN.height })
+    near((await readColumns(page)).right, WIDTH * width / HALF_AGAIN.width, 'the right column in the narrower window')
+    await page.setViewportSize(PLAIN)
+    await waitForAdapted(page, PLAIN.width)
+    near((await readColumns(page)).right, WIDTH / 1.5, 'the right column at text scale 1')
   })
 
   it('gives each pin a row of its own, and a pin still drags to another place', async () => {

@@ -153,7 +153,7 @@
   }
 
   // `controls` is the box in the corner the other files add their buttons to. `firstOut` is the order in which actions that do not fit go
-  // into "⋯". An action with a `node` has that for its button. `isKept`: only a column squeezed by hand may put them there (desk.js).
+  // into "⋯". An action with a `node` has that for its button. `isKept`: only a tight column may put them there (desk.js).
   function cornerActions (controls, actions, firstOut, { isKept = false } = {}) {
     const corner = controls.parentElement
     const buttons = new Map(actions.map((action) => [action, action.node ?? iconButton(action.icon, action.label, action.run).node]))
