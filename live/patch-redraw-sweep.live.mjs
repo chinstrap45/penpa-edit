@@ -1,4 +1,4 @@
-// The patch redraw over every board set-up and every shape (#987); the nightly tier's.
+// The patch redraw over every board set-up and every shape (#987).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { assertLooksWhole, changed, openBoard, randomRun, STEPS } from './patch-redraw.mjs'

@@ -87,5 +87,5 @@ These hold for upstream's files, so that upstream stays mergeable by hand, not f
 ## Test layers
 
 17. **A check goes in the lowest layer that can see its failure.** A live test must drive the UI through the page. A
-    parameter sweep belongs in the nightly tier (`NIGHTLY_FILES`, `live/run-live.mjs`). A ticket that adds a live file says
+    parameter sweep runs on PRs like any live file and counts against their time budget (`test/live-budget.test.mjs`). A ticket that adds a live file says
     why Node cannot see the failure.

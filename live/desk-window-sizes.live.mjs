@@ -1,4 +1,4 @@
-// Nightly tier (#973); one window size is in `sweeps-typical.live.mjs`.
+// One window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, MEASURE_VERSION, readDeskInPage, RIGHT_COLUMN_NARROW_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'

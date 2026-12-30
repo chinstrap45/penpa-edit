@@ -169,22 +169,8 @@ describe('chooseLiveFiles for a change made only of live/ and test/ files and sk
 })
 
 describe('NIGHTLY_FILES', () => {
-  it('holds the UI fuzz\'s test', () => {
-    assert.ok(NIGHTLY_FILES.includes(UI_FUZZ_FILE))
-  })
-
-  it('holds every board-coordinates sweep file, and not the typical cases\' (#972)', () => {
-    const coordinates = globSync('live/board-coordinates-*.live.mjs', { cwd: REPO })
-    const typical = 'live/board-coordinates-typical.live.mjs'
-    assert.ok(coordinates.includes(typical))
-    assert.deepEqual(coordinates.filter((file) => !NIGHTLY_FILES.includes(file)), [typical])
-  })
-
-  it('holds the viewport, gallery and contrast sweeps, and not the typical cases\' file (#973)', () => {
-    for (const name of ['side-columns', 'desk-window-sizes', 'laptop-desk', 'gallery', 'axe-contrast']) {
-      assert.ok(NIGHTLY_FILES.includes(`live/${name}.live.mjs`), name)
-    }
-    assert.ok(!NIGHTLY_FILES.includes('live/sweeps-typical.live.mjs'))
+  it('holds the UI fuzz\'s test alone, so a PR may run every other live file (#1283)', () => {
+    assert.deepEqual(NIGHTLY_FILES, [UI_FUZZ_FILE])
   })
 
   it('names only live files that exist', () => {

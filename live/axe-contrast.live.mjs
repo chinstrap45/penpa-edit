@@ -1,4 +1,4 @@
-// Nightly tier (#973); the pass with a puzzle loaded, in each theme, is in `sweeps-typical.live.mjs`.
+// The pass with a puzzle loaded, in each theme, is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
