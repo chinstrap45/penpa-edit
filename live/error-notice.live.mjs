@@ -266,7 +266,9 @@ describe('a failure of the page\'s own code', () => {
 
   for (const theme of ['light', 'dark']) {
     it(`follows the Phone page's notices, off the board, in the ${theme} theme`, async (t) => {
-      const { context, page } = await openPhonePage(browser(), await solveLink(), { setup: plantScripts, contextOptions: { colorScheme: theme } })
+      // A tall board takes all the height the keys and the notes leave it.
+      const tall = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: TITLE, author: AUTHOR, rules: RULES, tabs: ['Surface'], size: 10, rows: 20 })
+      const { context, page } = await openPhonePage(browser(), tall, { setup: plantScripts, contextOptions: { colorScheme: theme } })
       t.after(() => context.close())
       await withPlanted(page)
       await addContrastHelpers(page)
@@ -277,11 +279,14 @@ describe('a failure of the page\'s own code', () => {
 
       await settleTo(() => said(page), [SAYS])
       assert.equal(await notices(page).evaluate((node) => node.parentElement.classList.contains('ph-keys')), true)
+      // Every key stays above the bar: the board, not the keys, gives the notice its room.
       await settleTo(() => page.evaluate(() => {
+        const bar = document.querySelector('.ph-bar').getBoundingClientRect()
+        const lowest = Math.max(...[...document.querySelectorAll('.ph-play button')].map((key) => key.getBoundingClientRect().bottom))
         const notice = document.querySelector('.ui-error-notice').getBoundingClientRect()
         const board = document.querySelector('.ph-board canvas').getBoundingClientRect()
-        return board.bottom <= notice.top
-      }), true, 'the board ends above the notice')
+        return { keysAboveBar: lowest <= bar.top, boardAboveNotice: board.bottom <= notice.top }
+      }), { keysAboveBar: true, boardAboveNotice: true })
       for (const part of [notices(page).locator('span'), copyButton(page)]) {
         assert.ok(await textRatio(part) >= WCAG_AA_TEXT, `${await part.textContent()}: ${await textRatio(part)}`)
       }
