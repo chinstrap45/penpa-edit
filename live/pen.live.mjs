@@ -2,12 +2,13 @@
 // which picks the point under it and refuses the ring outside the frame, and the tools' names, pictures and keys are the pages' own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { readEngineState } from './canonical-state.mjs'
 import { DESK_SIZE, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
 import { key, openPhone, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
-import { cellPixel, pointPixel } from './replay.mjs'
+import { cellPixel } from './replay.mjs'
 
-/* global engine, pu */
+/* global engine */
 
 const browser = useBrowser()
 const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12]]
@@ -15,13 +16,11 @@ const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12]]
 const listedInPage = () => engine.listTools().filter(({ submode }) => ['pen', 'pendash'].includes(submode))
   .map((tool) => ({ submode: tool.submode, name: window.toolGuide.placeTool(tool).plainName, styles: tool.styles.map((s) => s.style), picture: window.toolPictures?.toolPicture(tool).innerHTML }))
 
-// The solver's lines and symbols, each at its cells and points in cells from the first cell.
-const marksInPage = () => {
-  const origin = pu.point[pu.centerlist[0]]
-  const nameOf = (num) => [pu.point[num].x - origin.x, pu.point[num].y - origin.y].map((px) => Math.round(px / pu.size * 2) / 2).join()
-  const layer = pu[pu.mode.qa]
-  return Object.fromEntries(['line', 'symbol'].map((feature) => [feature, Object.fromEntries(Object.entries(layer[feature])
-    .map(([key, value]) => [key.split(',').map(nameOf).join(' '), value]))]))
+// The values of the lines and symbols on the layer being drawn on. Where each sits is test/engine-pen.test.mjs's to check.
+async function marks (page) {
+  const state = await page.evaluate(readEngineState)
+  const { line, symbol } = state[state.mode.qa]
+  return { line: Object.values(line).sort(), symbol: Object.values(symbol) }
 }
 
 async function mouse (page, path, button = 'left') {
@@ -38,20 +37,18 @@ async function drawsAndErases (page) {
     const columns = await page.evaluate(() => engine.getGridAxes().columns.length)
     const [first, second, below] = [await cellPixel(page, 0), await cellPixel(page, 1), await cellPixel(page, columns + 1)]
     const edge = { x: (first.x + second.x) / 2, y: first.y }
-    const corner = await pointPixel(page, await page.evaluate(() => pu.point[pu.centerlist[0]].surround[0]))
+    const half = (second.x - first.x) / 2
+    const corner = { x: first.x - half, y: first.y - half }
     await mouse(page, [{ x: first.x - (second.x - first.x), y: first.y }])
-    assert.deepEqual(await page.evaluate(marksInPage), { line: {}, symbol: {} }, `${name}, outside the frame`)
+    assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, outside the frame`)
     await mouse(page, [first, second, below])
     await mouse(page, [edge])
     await mouse(page, [corner])
-    assert.deepEqual(await page.evaluate(marksInPage), {
-      line: { '0,0 1,0': style, '1,0 1,1': style, '0.5,0': 98 },
-      symbol: { '-0.5,-0.5': [4, 'ox_E', 2] }
-    }, name)
+    assert.deepEqual(await marks(page), { line: [style, style, 98].sort(), symbol: [[4, 'ox_E', 2]] }, name)
     await mouse(page, [corner], 'right')
     await mouse(page, [edge], 'right')
     await mouse(page, [second], 'right')
-    assert.deepEqual(await page.evaluate(marksInPage), { line: {}, symbol: {} }, `${name}, after the right button`)
+    assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, after the right button`)
   }
 }
 
@@ -89,9 +86,9 @@ describe('the pen tools', () => {
       for (const keyName of ['○', '×', 'Dot', 'All in turn']) assert.equal(await key(page, keyName).count(), 1, `${name}: ${keyName}`)
       await key(page, '×').tap()
       await tapCell(page, 1, 1)
-      await settleTo(async () => Object.values((await page.evaluate(marksInPage)).symbol), [[4, 'ox_E', 2]], name)
+      await settleTo(async () => (await marks(page)).symbol, [[4, 'ox_E', 2]], name)
       await tapCell(page, 1, 1)
-      await settleTo(async () => Object.values((await page.evaluate(marksInPage)).symbol), [], `${name}, tapped again`)
+      await settleTo(async () => (await marks(page)).symbol, [], `${name}, tapped again`)
     }
   })
 })
