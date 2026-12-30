@@ -32,6 +32,7 @@
     'combi/linedir': '<path d="M3 18h12V5M7 14.5l4 3.5-4 3.5M11.5 11L15 7l3.5 4"/>',
     'combi/pen': `${CELLS}<path d="M7 17V7h10"/><circle cx="17" cy="17" r="2.6"/>`,
     'combi/pendash': `${CELLS}<path d="M7 17V7h10" stroke-dasharray="3 3"/><circle cx="17" cy="17" r="2.6"/>`,
+    'combi/penarrow': `${CELLS}<path d="M7 17V7h10M4.5 13.5L7 11l2.5 2.5M11 4.5L13.5 7 11 9.5"/><circle cx="17" cy="17" r="2.6"/>`,
     'combi/yajilin': '<rect x="3" y="3" width="8" height="8" rx="1" fill="currentColor"/><path d="M4 19h15V6"/>',
     'combi/hashi': '<circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8.5 10.5h7M8.5 13.5h7" stroke-width="1.5"/>',
     'combi/rassisillai': '<path d="M12 4v9h9"/><circle cx="5.5" cy="6.5" r="3"/><rect x="3" y="14" width="7" height="7" fill="currentColor"/>',

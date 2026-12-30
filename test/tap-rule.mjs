@@ -24,7 +24,7 @@ export function tapLanding ([x, y], places) {
 // The Drag rule (#1220): what a finger's drag of two cells draws from each place of SAMPLES.
 const PATH_SUBMODES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe']
 export const LINE_TOOLS = {
-  cell: ['line/1', 'line/2', 'line/3', 'line/5', ...['pen', 'pendash', 'linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi'].map((submode) => `combi/${submode}`),
+  cell: ['line/1', 'line/2', 'line/3', 'line/5', ...['pen', 'pendash', 'penarrow', 'linex', 'linedir', 'lineox', 'tents', 'akari', 'yajilin', 'rassisillai', 'hashi'].map((submode) => `combi/${submode}`),
     ...PATH_SUBMODES.map((submode) => `special/${submode}`)],
   corner: ['lineE/1', 'lineE/2', 'lineE/3', 'lineE/6', 'combi/edgex', 'combi/edgexoi']
 }
@@ -53,5 +53,7 @@ export function lineDrawn (tool, from, direction) {
   const points = Array.from({ length: LENGTH / step + 1 }, (_, i) => along(startOf(tool, from), direction, i * step).join())
   if (mode === 'special') return [`${submode} ${points.join(' ')}`]
   const feature = LINE_TOOLS.corner.includes(tool) ? 'lineE' : 'line'
-  return points.slice(1).map((point, i) => `${feature} ${[points[i], point].sort().join(' ')}`).sort()
+  // Pen arrows also lays an arrowhead on each edge its line crosses.
+  const heads = submode === 'penarrow' ? Array.from({ length: LENGTH }, (_, i) => `symbol ${along(startOf(tool, from), direction, i + 0.5).join()}`) : []
+  return [...points.slice(1).map((point, i) => `${feature} ${[points[i], point].sort().join(' ')}`), ...heads].sort()
 }

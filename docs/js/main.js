@@ -81,7 +81,7 @@ onload = async function() {
     document.addEventListener("keyup", gated(onKeyUp), {passive: false});
 
     let restrict_grids = ["square", "sudoku", "kakuro"];
-    let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai", "pen", "pendash"];
+    let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai", "pen", "pendash", "penarrow"];
 
     function restrict_mouse(num) {
         if (window.engine && engine.isPointCropped(num)) { // caneff: a cropped ring cell takes no click or drag
