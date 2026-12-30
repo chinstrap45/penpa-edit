@@ -11,7 +11,6 @@ const cookie = (name, value) => ({ name, value, url: `${PENPA_ORIGIN}/`, expires
 const KEPT = {
   auto_save_history: ['true', true],
   check_pencil_marks: ['true', true],
-  app_language: ['JP', 'JP'],
   conflict_detection: ['3', 3],
   custom_colors_on: ['true', true],
   ignore_line_style: ['true', true],
@@ -19,7 +18,6 @@ const KEPT = {
   mousemiddle_button: ['2', 2],
   reload_button: ['true', true],
   secondcolor: ['3', 3],
-  shorten_links: ['true', true],
   starbattle_dots: ['2', 2],
   sudoku_centre_size: ['2', 2],
   sudoku_normal_size: ['2', 2],
@@ -49,15 +47,15 @@ describe('a browser with Penpa+ settings in cookies', () => {
     const listed = Object.keys(KEPT_STORED).filter((name) => name in shown)
     assert.ok(listed.length > 10, 'the engine lists the settings the check compares')
     assert.deepEqual(picked(shown, listed), picked(KEPT_STORED, listed))
-    assert.deepEqual(await page.evaluate(() => [UserSettings.app_language, UserSettings.shorten_links, UserSettings.shortcuts_enabled]),
-      ['JP', true, false])
+    assert.equal(await page.evaluate(() => UserSettings.shortcuts_enabled), false)
     await context.close()
   })
 
   it('loads a store that holds names no setting has any more', async () => {
-    const old = { quick_panel_button: false, responsive_mode: 2, timerbar_status: 2, warn_long_links: false, resize_whitespace: true }
+    const old = { app_language: 'JP', shorten_links: true, quick_panel_button: false, responsive_mode: 2, timerbar_status: 2, warn_long_links: false, resize_whitespace: true }
     const { context, page } = await open({ storage: Object.fromEntries([settingsEntry({ ...old, secondcolor: 4 })]) })
     assert.equal((await settingsOf(page)).secondcolor, 4)
+    assert.deepEqual(await page.evaluate(() => [UserSettings.app_language, UserSettings.shorten_links, PenpaText.get('close')]), [undefined, undefined, 'Close'])
     await page.evaluate(() => engine.setSetting('starbattle_dots', 2))
     assert.deepEqual(picked(await stored(page), ['secondcolor', 'starbattle_dots']), { secondcolor: 4, starbattle_dots: 2 })
     await context.close()

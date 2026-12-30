@@ -274,7 +274,6 @@ function restoreTitle(header) {
 // The rules and the header's options, over what the cookies hold
 function restoreOptions(header) {
     if (header[18] && header[18] !== "") {
-        document.getElementById("puzzlerules")?.classList.add("rules-present");
         // caneff: the field holds the text as typed; pu.rules is its HTML form for display
         let rules_text = HEADER_TEXT.rules.decode(header[18]);
         pu.rules = header_text_to_html(rules_text);
@@ -1048,10 +1047,6 @@ function set_source_href(anchor, source) {
     }
 }
 
-function isEmpty(obj) {
-    return !Object.keys(obj).length;
-}
-
 function encrypt_data(puzdata) {
     var u8text = new TextEncoder().encode(puzdata);
     var deflate = new Zlib.RawDeflate(u8text);
@@ -1091,14 +1086,4 @@ function update_title() {
     let auth_str = (author ? (title ? ' by ' + author : author) : '');
     let auth_tit_str = (title ? title : (auth_str ? '' : 'Puzzle')) + auth_str;
     document.title = (auth_tit_str ? auth_tit_str + ' - ' + Identity.appOwner : Identity.appOwner);
-}
-
-// Polyfills
-if (!String.prototype.startsWith) {
-    Object.defineProperty(String.prototype, 'startsWith', {
-        value: function(search, rawPos) {
-            var pos = rawPos > 0 ? rawPos | 0 : 0;
-            return this.substring(pos, pos + search.length) === search;
-        }
-    });
 }

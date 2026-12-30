@@ -35,8 +35,8 @@ describe("the repo's .gitattributes", () => {
 
   // The converse: a tracked file absent from upstream/master is ours, so it needs its line (and the lint reads those lines).
   // The libraries upstream dropped for a bundle in 3.2.5, which our pages still load one by one (#1209), stay unmarked.
-  const UPSTREAM_ERA = ['easytimer.min.js', 'easytimer_LICENSE.md', 'jquery-3.7.0.min.js', 'localforage.min.js', 'md5.min.js', 'purify.min.js',
-    'sweetalert2@11.js'].map((name) => `docs/js/libs/${name}`)
+  const UPSTREAM_ERA = ['easytimer.min.js', 'easytimer_LICENSE.md', 'localforage.min.js', 'md5.min.js', 'purify.min.js',
+    'sweetalert2@11.js', 'tinycolor.js', 'tinycolor_LICENSE.md'].map((name) => `docs/js/libs/${name}`)
   it('marks every tracked file upstream/master lacks, bar the upstream-era ones', () => {
     const upstream = new Set(git(REPO_ROOT, 'ls-tree', '-r', '--name-only', 'upstream/master').split('\n'))
     const added = git(REPO_ROOT, 'ls-files').split('\n').filter((file) => !upstream.has(file) && !UPSTREAM_ERA.includes(file))

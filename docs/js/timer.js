@@ -1,7 +1,9 @@
 var sw_timer = new easytimer.Timer();
 
 function timer_update() {
-    $('#stop_watch .values').html(sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths']));
+    // caneff: plain DOM, so no page loads jQuery (#1313)
+    document.getElementById('timer').textContent =
+        sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths']);
 }
 
 sw_timer.addEventListener('secondsUpdated', timer_update);

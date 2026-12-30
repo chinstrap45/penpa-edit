@@ -11,7 +11,7 @@ When modifying or adding to this codebase, the following rules must be strictly 
 
 ## Core Concepts
 
-The codebase is predominantly written in vanilla JavaScript (ES6+), utilizing the HTML5 Canvas API for rendering the grid and interactive elements. It relies on a few external libraries for specific functionalities (like `sweetalert2` for modals, `spectrum` for color picking, `select2` for dropdowns, and `zlib`/`lz-string`/`encoding` for URL parameter compression).
+The codebase is predominantly written in vanilla JavaScript (ES6+), utilizing the HTML5 Canvas API for rendering the grid and interactive elements. It relies on a few external libraries for specific functionalities (like `sweetalert2` for modals, `tinycolor` for colours, `select2` for dropdowns, and `zlib`/`lz-string`/`encoding` for URL parameter compression).
 
 *   **Puzzles:** The system models a grid using abstract data structures where intersections, cells, edges, and points are heavily referenced to determine neighbors and valid interactions.
 *   **Grid Types:** The application supports different geometric grid types (Square, Hexagonal, Triangular, etc.). Each grid type handles its own geometry, point creation, and coordinate translation.
@@ -60,9 +60,8 @@ The core logic resides here.
 
 ### Libraries (`docs/js/libs/`)
 Third-party dependencies:
-*   `jquery-3.7.0.min.js`: DOM manipulation.
 *   `sweetalert2@11.js`: Modal dialogs.
-*   `spectrum.js`: Color picker.
+*   `tinycolor.js`: Colour parsing and comparison. <!-- caneff: cut out of Spectrum, which went with jQuery (#1313) -->
 *   `zlib.js`: For data compression in URLs. <!-- caneff: the libraries only Penpa+'s page loaded are deleted (#1076) -->
 *   `md5.min.js`: Cryptography utility.
 *   `purify.min.js`: DOMPurify for XSS sanitization.

@@ -707,7 +707,7 @@ addToPuzzle(class {
     return [this.point[vertex].x - 0.5 * radius * this.size * inward[0], this.point[vertex].y - 0.5 * radius * this.size * inward[1]]
   }
 
-  // Given a cage state, split the state into paths and loops so cages can be drawn "smartly". Unused for now
+  // Given a cage state, split the state into paths and loops so cages can be drawn "smartly".
   preprocess_cage (cage) {
     const output = []
     const neighbors = []

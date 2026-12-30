@@ -18,9 +18,8 @@ export const CORNER_GAP_PX = 5
 // tool-cards.js's MOUSE_BODY_SLACK_PX, and 1 px of rounding.
 export const MOUSE_SLACK_PX = 3
 export const MODE_MIN_HEIGHT_PX = 170
-// desk.js's least height of each reading card. RULES_SHARE is desk.css's: where Rules stops giving way to Mouse
+// desk.js's least height of the Mouse card. RULES_SHARE is desk.css's: where Rules stops giving way to Mouse
 // (Chris, 2026-11-17).
-export const RULES_MIN_HEIGHT_PX = 80
 export const MOUSE_MIN_HEIGHT_PX = 140
 // desk.js's least height of a card another script adds.
 export const ADDED_MIN_HEIGHT_PX = 80
