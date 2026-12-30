@@ -36,8 +36,8 @@
       html`<label class="ph-row">${iconOf(icon)}${nameOf(label)}<input type="checkbox" role="switch" .checked=${isOn} @change=${(e) => onChange(e.target.checked)}></label>`,
 
     // `icon` is a whole <svg>, and `label` names the button. A toggle says whether it `isPressed`.
-    iconKey: (icon, label, onPress, isPressed) =>
-      html`<button type="button" class="ph-icon" aria-label=${label} aria-pressed=${isPressed ?? nothing} .innerHTML=${icon} @click=${onPress}></button>`,
+    iconKey: (icon, label, onPress, isPressed, isDisabled) =>
+      html`<button type="button" class="ph-icon" aria-label=${label} aria-pressed=${isPressed ?? nothing} ?disabled=${isDisabled} .innerHTML=${icon} @click=${onPress}></button>`,
 
     choice: (label, choices, chosen, onChange, { icon } = {}) =>
       html`<fieldset class="ph-row" aria-label=${label}>${iconOf(icon)}${nameOf(label)}<div class="ph-choices">${choices.map(([value, name]) =>

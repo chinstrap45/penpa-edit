@@ -580,6 +580,17 @@ describe('the tools\' pictures', () => {
     }
   })
 
+  it('are drawn when first seen: none on a group\'s tiles until it is opened, none on the pins until the page is', async (t) => {
+    const page = await openModes(t, browser(), ['Digits'])
+    const drawn = (selector) => page.locator(`${selector} .ph-picture`).count()
+    assert.equal(await drawn('.ph-tools'), await page.locator('.ph-fold-row > .ph-picture').count(), 'only the groups\' own pictures before the first opening')
+    await place(page, 'Tools').tap()
+    await toolsPage(page).waitFor()
+    assert.equal(await drawn('.ph-fold-inside'), 0)
+    await foldRow(page, 'Sudoku').tap()
+    await settleTo(() => drawn('.ph-fold-inside'), 3)
+  })
+
   for (const gridtype of ['snub_square', 'deltoidal_trihexagonal']) {
     it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async (t) => {
       const page = await openPhone(t, browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
