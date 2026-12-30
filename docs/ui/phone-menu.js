@@ -25,11 +25,22 @@
     }
   })
 
-  function openSize () {
-    const { nodes, show } = window.sizeBoard.createSizeBoard((children) => el('button', { type: 'button', class: 'ph-size-key' }, children))
-    show()
-    phoneSheet.open(CHANGE_SIZE_TITLE, nodes)
+  class PhoneSize extends LitElement {
+    constructor () {
+      super()
+      const { nodes, show } = window.sizeBoard.createSizeBoard((children) => el('button', { type: 'button', class: 'ph-size-key' }, children))
+      // The size board redraws itself at each press.
+      show()
+      this.board = nodes
+    }
+
+    createRenderRoot () { return this }
+
+    render () { return this.board }
   }
+  customElements.define('ph-size', PhoneSize)
+
+  const openSize = () => phoneSheet.open(CHANGE_SIZE_TITLE, [el('ph-size')])
 
   class PhoneMenu extends LitElement {
     constructor () {

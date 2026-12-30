@@ -6,6 +6,7 @@
   const { el } = window.uiKit
   const { NOT_SAVED_QUESTION } = window.puzzleActions
   const { phoneSheet } = window
+  const { LitElement, html, nothing } = window.lit
 
   const TITLE = 'Open a puzzle link'
 
@@ -25,23 +26,27 @@
     }
   }
 
-  // `leave(data)` opens the puzzle a link that could be read holds.
-  function createForm (leave = goTo) {
-    const field = el('input', { type: 'text', class: 'ph-field', 'aria-label': 'Puzzle link', placeholder: 'https://…', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go' })
-    const submit = el('button', { type: 'submit', class: 'ph-text', disabled: '' }, ['Open'])
-    const problem = el('p', { class: 'ph-link-problem', role: 'alert' })
-    field.addEventListener('input', () => {
-      problem.textContent = ''
-      submit.disabled = field.value.trim() === ''
-    })
-    const form = el('form', { class: 'ph-link' }, [
-      el('div', { class: 'ph-link-line' }, [field, submit]),
-      problem,
-      el('p', { class: 'ph-link-note' }, ['Takes Penpa+, puzz.link, pzv.jp and pzprxs links.'])
-    ])
-    form.addEventListener('submit', (e) => {
+  class PhoneLink extends LitElement {
+    static properties = { problem: { state: true }, isBlank: { state: true } }
+
+    constructor () {
+      super()
+      this.leave = goTo
+      this.problem = ''
+      this.isBlank = true
+      engine.ignoreChangesIn(this)
+    }
+
+    createRenderRoot () { return this }
+
+    onInput (e) {
+      this.problem = ''
+      this.isBlank = e.target.value.trim() === ''
+    }
+
+    onSubmit (e) {
       e.preventDefault()
-      const text = field.value.trim()
+      const text = e.target.querySelector('input').value.trim()
       if (text === '') {
         return
       }
@@ -53,12 +58,22 @@
         read = { message: 'This link could not be opened.' }
       }
       if (read.data === undefined) {
-        problem.textContent = read.message
+        this.problem = read.message
         return
       }
-      leave(read.data)
-    })
-    engine.ignoreChangesIn(form)
+      this.leave(read.data)
+    }
+
+    render () {
+      return html`<form class="ph-link" @submit=${this.onSubmit}><div class="ph-link-line"><input type="text" class="ph-field" aria-label="Puzzle link" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" @input=${this.onInput}><button type="submit" class="ph-text" ?disabled=${this.isBlank}>Open</button></div><p class="ph-link-problem" role="alert">${this.problem || nothing}</p><p class="ph-link-note">Takes Penpa+, puzz.link, pzv.jp and pzprxs links.</p></form>`
+    }
+  }
+  customElements.define('ph-link', PhoneLink)
+
+  // `leave(data)` opens the puzzle a link that could be read holds.
+  function createForm (leave = goTo) {
+    const form = el('ph-link')
+    form.leave = leave
     return form
   }
 
