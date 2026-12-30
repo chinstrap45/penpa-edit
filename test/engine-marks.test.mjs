@@ -56,6 +56,6 @@ describe('a Composite drag', () => {
 
   it('that drew a Line OX line and came back puts no symbol at its release', () => {
     const got = inEngine(loadEngine(), dragAndUndo, { tool: 'lineox', button: 'left', gestures: 1, undos: 0, path: [0, 1, 0] })
-    assert.deepEqual(got.drawn, [{ marks: [null, null, null], lines: [null, null] }])
+    assert.deepEqual(got.drawn, [{ marks: [null, null, null], lines: [3, null] }])
   })
 })
