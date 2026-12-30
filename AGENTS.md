@@ -29,8 +29,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   deploys: prod at the root, dev under `/dev/` (noindex); `pages.yml` runs it (§ Workflows).
   Where a checkout's own `package.json` lists esbuild, its scripts and style sheets are deployed without comments and spaces (#1282), but for
   `docs/js/libs/` and `docs/ui/vendor/`; the files in the repo stay as they are. The version is exact, and each site uses its own branch's, so
-  prod changes only at a promotion. `check:live` has one install for both sites: after a change of esbuild's version, it refuses to build
-  prod until the promotion that carries it.
+  prod changes only at a promotion. `check:live` has one install for both sites, so once `main` lists esbuild too, a change of its version on `dev`
+  fails the whole check, dev's part included, until it is promoted: change the version just before a promotion.
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).

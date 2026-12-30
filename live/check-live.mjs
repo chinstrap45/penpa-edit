@@ -81,7 +81,8 @@ export async function expectedSite (repo, out) {
       git(repo, 'archive', `--output=${tree}.tar`, commits[i], '--', ...paths)
       const unpacked = spawnSync('tar', ['-xf', `${tree}.tar`, '-C', tree], { encoding: 'utf8' })
       if (unpacked.status !== 0) throw new Error(`tar: ${(unpacked.error?.message ?? unpacked.stderr).trim()}`)
-      // This checkout's own install, which a worktree has in the checkout above it.
+      // This checkout's install, for the builder's esbuild. A worktree can share the one above it, so it is found by a package that is
+      // in every install: esbuild itself may not be there, which the builder reports.
       await symlink(dirname(dirname(createRequire(import.meta.url).resolve('playwright/package.json'))), join(tree, 'node_modules'))
       return tree
     }))

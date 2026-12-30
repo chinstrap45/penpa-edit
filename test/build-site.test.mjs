@@ -33,7 +33,7 @@ const sample = (name, files) => tree({
 })
 const ESBUILD = dirname(createRequire(import.meta.url).resolve('esbuild/package.json'))
 const pinned = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).devDependencies.esbuild
-function asking (name, files, version = pinned) {
+function checkoutWithEsbuild (name, files, version = pinned) {
   const checkout = sample(name, { 'package.json': JSON.stringify({ devDependencies: { esbuild: version } }), ...files })
   mkdirSync(join(checkout, 'node_modules'))
   symlinkSync(ESBUILD, join(checkout, 'node_modules/esbuild'))
@@ -92,27 +92,27 @@ function neverCalled (firstArgument) {
   return firstArgument + '→  // kept'
 }
 `
-const STRIPPED_SCRIPT = "const unusedName=1;function neverCalled(firstArgument){return firstArgument+'→  // kept'}\n".replaceAll("'", '"')
+const STRIPPED_SCRIPT = 'const unusedName=1;function neverCalled(firstArgument){return firstArgument+"→  // kept"}\n'
 const SHEET = '/* A note. */\n.ui-a {\n  color: oklch(0.5 0.1 200);\n}\n'
 const STRIPPED_SHEET = '.ui-a{color:oklch(0.5 0.1 200)}\n'
 
 describe('a checkout whose package.json lists esbuild', () => {
   const files = { 'docs/js/a.js': SCRIPT, 'docs/ui/a.css': SHEET }
 
-  it('has its scripts and style sheets stripped, every name kept, and the other checkout\'s bytes left alone', () => {
-    const run = build(sample('prod', files), asking('dev', files))
+  it('has its scripts and style sheets stripped, top-level names kept, and the other checkout\'s bytes left alone', () => {
+    const run = build(sample('prod', files), checkoutWithEsbuild('dev', files))
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(['js/a.js', 'ui/a.css', 'dev/js/a.js', 'dev/ui/a.css'].map(run.read), [SCRIPT, SHEET, STRIPPED_SCRIPT, STRIPPED_SHEET])
   })
 
   it('is stripped at the root too', () => {
-    const run = build(asking('prod', files), sample('dev', files))
+    const run = build(checkoutWithEsbuild('prod', files), sample('dev', files))
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(['js/a.js', 'dev/js/a.js'].map(run.read), [STRIPPED_SCRIPT, SCRIPT])
   })
 
-  it('keeps its libraries byte for byte, and a licence comment of any other file', () => {
-    const run = build(sample('prod'), asking('dev', {
+  it('keeps its libraries byte for byte, and a comment marked as a licence in any other file', () => {
+    const run = build(sample('prod'), checkoutWithEsbuild('dev', {
       'docs/js/libs/lib.js': SCRIPT,
       'docs/ui/vendor/kit/kit.css': SHEET,
       'docs/js/a.js': `/*! Copyright (c) A */\n/** @license B */\n${SCRIPT}`
@@ -123,14 +123,16 @@ describe('a checkout whose package.json lists esbuild', () => {
     assert.match(run.read('dev/js/a.js'), /\/\*! Copyright \(c\) A \*\/[^]*\/\*\* @license B \*\//)
   })
 
-  it('is refused where a copyright line would be stripped, naming the file', () => {
-    const run = build(sample('prod'), asking('dev', { 'docs/js/a.js': `// Copyright (c) A\n${SCRIPT}` }))
-    assert.notEqual(run.status, 0)
-    assert.match(run.stderr, /js\/a\.js: .*copyright/)
-  })
+  for (const line of ['Copyright (c) A', 'MIT License, (c) A', 'Under the MIT licence']) {
+    it(`is refused where "${line}" would be stripped, naming the file`, () => {
+      const run = build(sample('prod'), checkoutWithEsbuild('dev', { 'docs/js/a.js': `// ${line}\n${SCRIPT}` }))
+      assert.notEqual(run.status, 0)
+      assert.match(run.stderr, /js\/a\.js: .*would be stripped/)
+    })
+  }
 
   it('is refused where the esbuild installed is not the one it lists', () => {
-    const run = build(sample('prod'), asking('dev', {}, '0.0.1'))
+    const run = build(sample('prod'), checkoutWithEsbuild('dev', {}, '0.0.1'))
     assert.notEqual(run.status, 0)
     assert.match(run.stderr, /asks for esbuild 0\.0\.1/)
   })

@@ -14,7 +14,7 @@ if (!out) throw new Error('usage: node live/build-site.mjs <main checkout> <dev 
 // The live tests' engine page is no page of either site.
 const isDeployed = (path) => basename(path) !== 'engine-test.html'
 
-// Minified already, with their licence comments.
+// Other people's code, deployed as they publish it.
 const LIBRARIES = /^(js\/libs|ui\/vendor)\//
 
 async function esbuildOf (checkout) {
@@ -28,16 +28,18 @@ async function esbuildOf (checkout) {
   return esbuild
 }
 
-const copyrights = (text) => text.match(/copyright/gi)?.length ?? 0
+// esbuild keeps a comment that opens with /*! or holds @license, and drops any other one.
+const licences = (text) => text.match(/copyright|licen[cs]e/gi)?.length ?? 0
 
 async function strip (esbuild, docs) {
   const files = (await readdir(docs, { recursive: true })).filter((file) => /\.(js|css)$/.test(file) && !LIBRARIES.test(file))
   await Promise.all(files.map(async (file) => {
     const path = join(docs, file)
     const source = await readFile(path, 'utf8')
-    // Only spaces: the pages' classic scripts share their top-level names. esbuild escapes all but ASCII unless told `utf8`.
+    // `minifyWhitespace` alone, which keeps every top-level name: the pages' classic scripts share them. It can still rename a local that
+    // shadows another name. esbuild escapes all but ASCII unless told `utf8`.
     const { code } = await esbuild.transform(source, { loader: file.endsWith('.js') ? 'js' : 'css', minifyWhitespace: true, legalComments: 'inline', charset: 'utf8', sourcefile: file })
-    if (copyrights(code) !== copyrights(source)) throw new Error(`${path}: a comment that says copyright would be stripped; open it with /*! to keep it`)
+    if (licences(code) !== licences(source)) throw new Error(`${path}: a comment that says copyright or licence would be stripped; open it with /*! to keep it`)
     await writeFile(path, code)
   }))
 }
