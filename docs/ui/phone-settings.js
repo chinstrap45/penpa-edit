@@ -6,6 +6,7 @@
   const { el } = window.uiKit
   const { BOARD_ROWS, CHECKING_ROWS, SOLVE_PROGRESS_ROW, PROGRESS_ROWS, BOARD_OPTIONS, BRIGHTNESS_LABEL, settingSection, clearProgressRow, settingsFileRow, credits, contactLine } = window.settingRows
   const { boardView, phoneNumbers, phoneRows, phoneSheet, vibration } = window
+  const { LitElement, html, repeat } = window.lit
 
   // A phone's Back would go through every saved copy in the browser's history, and Shade has no second colour on a phone.
   const LEFT_OUT = ['auto_save_history', 'secondcolor']
@@ -32,7 +33,8 @@
       .map(({ name, label }) => phoneRows.switchRow(label, boardView.isWanted(name), (isOn) => boardView.setWanted(name, isOn)))
   }
 
-  function open () {
+  // The sheet's sections, each `[title, rows]`, showing the values of now.
+  function makeSections () {
     const brightness = make.select(BRIGHTNESS_LABEL, boardView.BRIGHTNESS_CHOICES.map((percent) => [percent, `${percent}%`]), boardView.setBrightness)
     brightness.show(boardView.getBrightness())
     const board = settingSection(offered(BOARD_ROWS), make)
@@ -41,7 +43,7 @@
     ;[board, checking, progress].forEach(({ refresh }) => refresh())
     const numbers = optionRows(NUMBER_OPTIONS)
     const vibrationRows = vibration.isOffered ? [phoneRows.choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : []
-    const sections = [
+    return [
       ['Board', [...board.rows, brightness.node, ...optionRows(['crop']), ...vibrationRows]],
       ...(numbers.length ? [[phoneNumbers.TITLE, numbers]] : []),
       ['Checking', checking.rows],
@@ -49,9 +51,23 @@
       ['Settings file', [settingsFileRow(make).row]],
       ['About', [credits(), el('div', { class: 'ui-settings-about' }, [contactLine()])]]
     ]
-    phoneSheet.open('Settings', sections.map(([title, rows]) =>
-      el('section', { 'aria-label': title }, [el('h3', { class: 'ph-sheet-heading' }, [title]), ...rows])))
   }
+
+  class PhoneSettings extends LitElement {
+    constructor () {
+      super()
+      this.sections = makeSections()
+    }
+
+    createRenderRoot () { return this }
+
+    render () {
+      return repeat(this.sections, ([title]) => title, ([title, rows]) => html`<section aria-label=${title}><h3 class="ph-sheet-heading">${title}</h3>${rows}</section>`)
+    }
+  }
+  customElements.define('ph-settings', PhoneSettings)
+
+  const open = () => phoneSheet.open('Settings', [el('ph-settings')])
 
   window.phoneSettings = { open }
 })()

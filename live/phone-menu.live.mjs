@@ -278,6 +278,24 @@ describe('the phone page\'s menu', () => {
     assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
   })
 
+  it('changes only the clock\'s text when the clock ticks', async (t) => {
+    const page = await open(t)
+    await openMenu(page)
+    const time = sheet(page, 'Menu').locator('.ph-row-time')
+    await time.waitFor()
+    const shown = await time.innerText()
+    await sheet(page, 'Menu').evaluate((menu) => {
+      window.menuChanges = []
+      new MutationObserver((records) => window.menuChanges.push(...records))
+        .observe(menu, { subtree: true, childList: true, attributes: true, characterData: true })
+    })
+    await settleTo(async () => await time.innerText() !== shown, true, 'the clock ticks')
+    const elsewhere = await page.evaluate(() => window.menuChanges
+      .filter(({ target }) => !(target.nodeType === Node.TEXT_NODE ? target.parentElement : target).closest('.ph-row-time'))
+      .map(({ type, target }) => `${type} on ${target.nodeName} ${target.className ?? ''}`))
+    assert.deepEqual(elsewhere, [])
+  })
+
   it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved', async (t) => {
     const page = await open(t)
     await allowClipboard(page.context())
