@@ -10,8 +10,11 @@
   const OWN = new URL('./', location.href).href
   const THIS_FILE = '/ui/error-notice.js'
   const ADDRESS = /(?:\b[a-z][a-z0-9+.-]*:\/\/|\b(?:blob|data):)\S+/i
-  // A stack's lines that name a place, in Chromium's form or in Firefox's and Safari's.
-  const FRAME = /^\s*at |@\S+:\d+:\d+$/
+  // A stack's lines that name a place, in Chromium's form or in Firefox's and Safari's; Firefox's place can hold spaces (`> eval`).
+  const FRAME = /^\s*at |@\S.*:\d+:\d+$/
+  // Firefox names inline script that a script put in the page `<the page's address> line N > injectedScript`. The page puts none in
+  // itself; an extension or a userscript does.
+  const INJECTED = '> injectedScript'
   // A link's data with no address round it is one unbroken run.
   const LONG_RUN = /[A-Za-z0-9+/=_%-]{40,}/g
   const MESSAGE_MAX = 500
@@ -121,9 +124,10 @@
     const stack = typeof thrown?.stack === 'string' ? thrown.stack : ''
     // Chromium's stack opens with the message, whose lines are no frames.
     const frames = (thrown?.message ? stack.replace(thrown.message, '') : stack).split('\n').filter((line) => FRAME.test(line))
-    const source = file || frames.map((line) => line.match(ADDRESS)?.[0]).find(Boolean)
+    const from = file || frames.find((line) => ADDRESS.test(line))
+    const source = from?.match(ADDRESS)?.[0]
     // A rejection with no stack cannot be told apart, and is taken for the page's: an extension's own world is not heard here.
-    const isOurs = source ? source.startsWith(OWN) && !source.includes(THIS_FILE) : isRejection
+    const isOurs = source ? source.startsWith(OWN) && !source.includes(THIS_FILE) && !from.includes(INJECTED) : isRejection
     let message = said
     if (typeof thrown?.message === 'string') {
       message = `${thrown.name}: ${thrown.message}`
