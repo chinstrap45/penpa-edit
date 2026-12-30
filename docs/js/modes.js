@@ -53,7 +53,7 @@ const penpa_modes = {
         ],
         //composite modes
         'combisub': ['blpo', 'blwh', 'shaka',
-            'linex', 'lineox', 'linedir', 'pen', 'pendash', // caneff: the pen tools (#1277)
+            'linex', 'lineox', 'linedir', 'pen', 'pendash', 'penarrow', // caneff: the pen tools (#1277)
             'edgex', 'edgexoi', 'yajilin', 'hashi', 'rassisillai',
             'edgesub',
             'battleship', 'star', 'tents', 'magnets', 'mines', 'akari', 'arrowS', 'doublemines',
@@ -112,7 +112,7 @@ const penpa_modes = {
         ],
         //composite modes
         'combisub': ['blpo', 'blwh', 'shaka',
-            'linex', 'lineox', 'linedir', 'pen', 'pendash', // caneff: the pen tools (#1277)
+            'linex', 'lineox', 'linedir', 'pen', 'pendash', 'penarrow', // caneff: the pen tools (#1277)
             'edgex', 'edgexoi', 'yajilin', 'hashi', 'rassisillai',
             'edgesub',
             'battleship', 'star', 'tents', 'magnets', 'mines', 'akari', 'arrowS', 'doublemines',
@@ -171,7 +171,7 @@ const penpa_modes = {
         ],
         //composite modes
         'combisub': ['blpo', 'blwh', 'shaka',
-            'linex', 'lineox', 'linedir', 'pen', 'pendash', // caneff: the pen tools (#1277)
+            'linex', 'lineox', 'linedir', 'pen', 'pendash', 'penarrow', // caneff: the pen tools (#1277)
             'edgex', 'edgexoi', 'yajilin', 'hashi', 'rassisillai',
             'edgesub',
             'battleship', 'star', 'tents', 'magnets', 'mines', 'akari', 'arrowS', 'doublemines',

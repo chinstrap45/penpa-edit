@@ -129,7 +129,7 @@ const MINE = { ...cellSymbol('mine', 4, 'sun_moon', 2), clears_dots: true }
 // caneff: `drawing_mode` of a press that may yet be a tap or a click
 const UNDRAWN = 100
 // caneff: the pen tools (#1277). A mark is one of Penpa+'s symbols or its × on the line layer, and clicks on a place step through
-// its kind's list, in order, then to empty.
+// its kind's list, in order, then to empty. Only Pen arrows (#1278) steps onto an edge's arrowheads; the others step on from one.
 const PEN_STYLES = Object.fromEntries(TOOL_TABLE.composites.filter((tool) => tool.penStyles).map((tool) => [tool.submode, tool.penStyles]))
 const DASHED_LINE_STYLES = PEN_STYLES.pendash
 const penSymbol = (mark, ...value) => ({ mark, feature: 'symbol', value })
@@ -137,9 +137,14 @@ const PEN_RING = penSymbol('circle', 1, 'circle_SS', 2)
 const PEN_CELL_CIRCLE = penSymbol('circle', 1, 'ox_E', 2)
 const PEN_CELL_CROSS = penSymbol('cross', 4, 'ox_E', 2)
 const PEN_DOT = penSymbol('dot', ...GREEN_DOT.value)
+const PEN_ARROWS = 'penarrow'
+const PEN_EDGE_MARKS = [{ mark: 'cross', feature: 'line', value: HELPER_CROSS }, PEN_RING]
+const penArrowheads = (...versions) => versions.map((version) => penSymbol('arrowhead', version, 'inequality', 2))
 const PEN_MARKS = {
   cell: [PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT],
-  edge: [{ mark: 'cross', feature: 'line', value: HELPER_CROSS }, PEN_RING],
+  // Up and down across an edge between cells one above the other, left and right across one between cells side by side.
+  rowEdge: [...PEN_EDGE_MARKS, ...penArrowheads(6, 8)],
+  columnEdge: [...PEN_EDGE_MARKS, ...penArrowheads(5, 7)],
   corner: [PEN_CELL_CROSS, PEN_RING]
 }
 // In cells: how near a corner or an edge's middle the mouse marks it, and how near a line it takes the line.
@@ -152,6 +157,7 @@ const PEN_SWEEP_STEP = 0.1
 const PEN_FINGER_TOOL = { marks: [{ ...PEN_CELL_CIRCLE, at: 'any' }, { ...PEN_CELL_CROSS, at: 'any' }, { ...PEN_DOT, at: 'cell' }] }
 const FINGER_TOOLS = {
   ...Object.fromEntries(Object.keys(PEN_STYLES).map((submode) => [submode, PEN_FINGER_TOOL])),
+  [PEN_ARROWS]: { marks: [...PEN_FINGER_TOOL.marks, ARROWHEAD] },
   star: { marks: [cellSymbol('star', 2, 'star', 2), CELL_CROSS, GREEN_DOT] },
   blwh: { marks: [cellSymbol('white-circle', 1, 'circle_M', 2), cellSymbol('black-circle', 2, 'circle_M', 2)], spares: () => true },
   tents: { marks: [cellSymbol('tent', 2, 'tents', 2), cellSymbol('dot', 8, 'ox_B', 2), edgeCross('line')] },
@@ -186,6 +192,7 @@ const LINE_TOOLS = {
   combi: {
     pen: SLANTED_PATH,
     pendash: SLANTED_PATH,
+    penarrow: THROUGH_CELLS,
     linex: THROUGH_CELLS,
     linedir: THROUGH_CELLS,
     lineox: THROUGH_CELLS,
@@ -4155,7 +4162,8 @@ class Puzzle {
     if (PEN_STYLES[this.mode[this.mode.qa].combi[0]]) {
       // A pen's drag draws its line, so its chosen mark comes by a tap alone.
       if (this.mouse_mode === 'down_left') {
-        this.pen_toggle(num, chosen.mark)
+        const version = chosen === ARROWHEAD ? this.arrowhead_toward(x, y, num)[0] : null
+        this.pen_toggle(num, (mark) => mark.mark === chosen.mark && (version === null || mark.value[0] === version))
       }
       return true
     }
@@ -6127,7 +6135,7 @@ class Puzzle {
 
   // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached, and `drawing_mode` is UNDRAWN
   // until the first segment makes it 1, drawing, or 0, erasing. `pen_sweep` is the right button's: where it was pressed, where it was
-  // last seen, and whether it has gone far enough to be a drag.
+  // last seen, the place pressed, and whether it has gone far enough to be a drag.
   mouse_pen (x, y, num) {
     const [cells] = this.types
     const undo = this[this.mode.qa].command_undo.__a
@@ -6139,20 +6147,22 @@ class Puzzle {
       this.drawing_mode = UNDRAWN
     } else if (this.mouse_mode === 'down_right') {
       this.drawing_mode = -1
-      this.pen_sweep = { from: [x, y], at: [x, y], is_drag: false }
       const place = this.pen_place(x, y)
-      if (this.pen_mark_at(place)) {
-        this.pen_set(place)
-      } else {
+      this.pen_sweep = { from: [x, y], at: [x, y], place, is_drag: false }
+      if (!this.pen_mark_at(place)) {
         this.pen_erase_line(x, y)
+      } else if (!this.pen_has_arrowhead(place)) {
+        // An arrowhead waits for the release: a drag from it takes its line, which is an arrow line only while it is there.
+        this.pen_set(place)
       }
     } else if (this.mouse_mode === 'move') {
       if (this.pen_sweep) {
         this.pen_sweep_to(x, y)
       } else if (this.drawing_mode !== -1 && num !== this.last && cells.includes(this.point[num].type)) {
         const { adjacent, adjacent_dia } = this.point[num]
-        if ([...adjacent, ...adjacent_dia].includes(this.last)) {
-          this.pen_segment([this.last, num].sort((a, b) => a - b).join())
+        // A diagonal arrowhead would sit on a corner, where corner marks go.
+        if (adjacent.includes(this.last) || (!this.pen_draws_arrows() && adjacent_dia.includes(this.last))) {
+          this.pen_segment(num)
         }
         this.last = num
       }
@@ -6160,6 +6170,9 @@ class Puzzle {
       // A press that drew nothing and ends where it began is a click.
       if (this.mouse_mode === 'up' && this.drawing_mode === UNDRAWN && (this.tapped ?? this.pen_place(x, y)) === this.first) {
         this.pen_click(this.first)
+      }
+      if (this.mouse_mode === 'up' && this.pen_sweep && !this.pen_sweep.is_drag && this.pen_has_arrowhead(this.pen_sweep.place)) {
+        this.pen_set(this.pen_sweep.place)
       }
       this.pen_sweep = null
       this.drawing_mode = -1
@@ -6184,7 +6197,28 @@ class Puzzle {
   pen_marks (place) {
     const [cells, corners] = this.types
     const { type } = this.point[place]
-    return PEN_MARKS[cells.includes(type) ? 'cell' : corners.includes(type) ? 'corner' : 'edge']
+    // Type 2 is an edge between cells one above the other.
+    return PEN_MARKS[cells.includes(type) ? 'cell' : corners.includes(type) ? 'corner' : type === 2 ? 'rowEdge' : 'columnEdge']
+  }
+
+  pen_draws_arrows () {
+    return this.mode[this.mode.qa].combi[0] === PEN_ARROWS
+  }
+
+  // The edge an arrow segment's arrowhead is on; undefined for a diagonal, which has none.
+  pen_edge (key) {
+    return this.re_combi_linedir_edge_between(...key.split(',').map(Number))
+  }
+
+  // An × may lie on the same edge, put there by another tool.
+  pen_has_arrowhead (place) {
+    return place !== undefined && this.pen_marks(place).some((mark) => mark.mark === 'arrowhead' && this.holds_finger_mark(place, mark))
+  }
+
+  pen_take_arrowhead (edge) {
+    if (this.pen_has_arrowhead(edge)) {
+      this.remove_value('symbol', edge, true)
+    }
   }
 
   pen_mark_at (place) {
@@ -6213,36 +6247,72 @@ class Puzzle {
   pen_click (place) {
     if (!this.pen_is_taken(place)) {
       const marks = this.pen_marks(place)
-      this.pen_set(place, marks[marks.indexOf(this.pen_mark_at(place)) + 1])
+      const held = this.pen_mark_at(place)
+      const next = marks[marks.indexOf(held) + 1]
+      const steps_onto = this.pen_draws_arrows() || held?.mark === 'arrowhead' || next?.mark !== 'arrowhead'
+      this.pen_set(place, steps_onto ? next : undefined)
     }
   }
 
-  // A finger's tap with the mark `name` chosen: the mark on, or off where it already is.
-  pen_toggle (place, name) {
-    const mark = this.pen_marks(place).find((each) => each.mark === name)
+  // A finger's tap with a mark chosen: the mark on, or off where it already is.
+  pen_toggle (place, is_chosen) {
+    const mark = this.pen_marks(place).find(is_chosen)
     if (mark && !this.pen_is_taken(place)) {
       this.pen_set(place, this.pen_mark_at(place) === mark ? undefined : mark)
       this.redraw()
     }
   }
 
-  pen_segment (key) {
+  // From the cell the line has reached to `num`.
+  pen_segment (num) {
+    const key = [this.last, num].sort((a, b) => a - b).join()
     if (this.mode.qa === 'pu_a' && this.pu_q.line[key]) return // a given
     const style = this.mode[this.mode.qa].combi[1]
     const held = this[this.mode.qa].line[key]
-    const is_own = held !== undefined && this.pen_line_kind(held) === this.pen_line_kind(style)
+    const arrows = this.pen_draws_arrows()
+    const edge = this.pen_edge(key)
+    const own_kind = arrows ? 'arrows' : this.pen_style_kind(style)
+    // A given mark keeps the arrowhead off its edge, so there Pen arrows' own segment is a solid one.
+    const bare = arrows && this.pen_is_taken(edge) && this.pen_style_kind(held) === 'solid'
+    const is_own = held !== undefined && (bare || this.pen_line_kind(key) === own_kind)
     if (this.drawing_mode === UNDRAWN) {
       this.drawing_mode = is_own ? 0 : 1
     }
     if (this.drawing_mode === 0 && is_own) {
-      this.editEntry('line', key, 0, () => this.eraseLine('line', key))
-    } else if (this.drawing_mode === 1 && !is_own) {
-      this.editEntry('line', key, 0, () => this.drawLine('line', key, style))
+      this.pen_erase_segment(key)
+    } else if (this.drawing_mode === 1) {
+      if (!is_own) {
+        this.editEntry('line', key, 0, () => this.drawLine('line', key, style))
+      }
+      if (arrows) {
+        this.pen_point(edge, num)
+      } else {
+        this.pen_take_arrowhead(edge)
+      }
     }
   }
 
-  pen_line_kind (style) {
+  // The arrowhead on the edge between the cell the line has reached and `num`, pointing at `num`.
+  pen_point (edge, num) {
+    const [[version]] = this.re_combi_linedir_stroke(this.last, num)
+    const mark = this.pen_marks(edge).find((each) => each.mark === 'arrowhead' && each.value[0] === version)
+    if (this.pen_mark_at(edge) !== mark && !this.pen_is_taken(edge)) {
+      this.pen_set(edge, mark)
+    }
+  }
+
+  pen_erase_segment (key) {
+    this.pen_take_arrowhead(this.pen_edge(key))
+    this.remove_value('line', key, true)
+  }
+
+  pen_style_kind (style) {
     return DASHED_LINE_STYLES.includes(style) ? 'dashed' : 'solid'
+  }
+
+  // A segment with an arrowhead on its edge is Pen arrows', either way round and in any style.
+  pen_line_kind (key) {
+    return this.pen_has_arrowhead(this.pen_edge(key)) ? 'arrows' : this.pen_style_kind(this[this.mode.qa].line[key])
   }
 
   pen_sweep_to (x, y) {
@@ -6255,6 +6325,10 @@ class Puzzle {
       const at_x = from_x + (x - from_x) * step / steps
       const at_y = from_y + (y - from_y) * step / steps
       const place = this.pen_place(at_x, at_y)
+      // Its line first, while the arrowhead still says which kind the line is.
+      if (this.pen_has_arrowhead(place)) {
+        this.pen_erase_line(this.point[place].x, this.point[place].y)
+      }
       if (this.pen_mark_at(place)) {
         this.pen_set(place)
       }
@@ -6283,7 +6357,7 @@ class Puzzle {
       }
     }
     if (hit === null) return
-    const look = (key) => [this.pen_line_kind(line[key]),
+    const look = (key) => [this.pen_line_kind(key),
       (this.custom_colors_on && colours[key]) || CustomColor.default_line_style_color(line[key])].join()
     const wanted = look(hit)
     const alike = segments.filter((key) => look(key) === wanted)
@@ -6296,7 +6370,7 @@ class Puzzle {
         key.split(',').forEach((num) => ends.add(num))
       }
     }
-    joined.forEach((key) => this.remove_value('line', key, true))
+    joined.forEach((key) => this.pen_erase_segment(key))
   }
 
   re_combi_blpo (num) {
@@ -6575,6 +6649,12 @@ class Puzzle {
     return [arrowdir, side]
   }
 
+  // caneff: the [arrowhead, edge] of a step from a cell to the one beside it. On a square grid pu.point[k].adjacent lists up, left,
+  // right, down and get_arrow_side takes up, down, left, right; on a hex or tri grid it ignores the direction.
+  re_combi_linedir_stroke (from, to) {
+    return this.re_combi_linedir_get_arrow_side(from, [0, 2, 3, 1][this.point[from].adjacent.indexOf(to)], to)
+  }
+
   // caneff: `inequality` 1-6 are arrowheads 60 degrees apart, number n with its tip at (n - 1) * 60 + 180 degrees on a hex
   // grid and + 210 on a triangle one (draw_inequality), turned by rotate_theta when drawn. The points are already turned
   // and mirrored, so the step's angle goes back through rotate_theta's steps in reverse before the nearest one is chosen.
@@ -6635,8 +6715,6 @@ class Puzzle {
     if (this.mouse_click !== 2 || ![100, line_style, 0].includes(this.drawing_mode) || this.point[num].type !== 0) {
       return false
     }
-    // On a square grid pu.point[k].adjacent lists up, left, right, down and get_arrow_side takes up, down, left, right;
-    // on a hex or tri grid it ignores the direction
     const step = this.last === -1 ? -1 : this.point[this.last].adjacent.indexOf(num)
     if (step === -1 && this.drawing_mode === 100) {
       return true
@@ -6644,7 +6722,7 @@ class Puzzle {
     if (step !== -1) {
       const qa = this[this.mode.qa]
       const key = this.line_key(num, this.last)
-      const [arrow, side] = this.re_combi_linedir_get_arrow_side(this.last, [0, 2, 3, 1][step], num)
+      const [arrow, side] = this.re_combi_linedir_stroke(this.last, num)
       const has_line = qa.line[key] !== undefined
       if (this.drawing_mode === 100) {
         const same_way = has_line && JSON.stringify(qa.symbol[side]) === JSON.stringify(arrow)

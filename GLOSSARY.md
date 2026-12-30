@@ -76,6 +76,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Trial**: the solve page's way to guess: Try marks the undo history, and Keep or Discard later keeps or undoes everything entered since. Trials nest; puzz.link calls it trial mode.
 - **Stage**: one Try's mark in a **Trial**, ended by Keep, Discard, Restart, an undo by hand to before it or, on the **Phone page**, solving the puzzle.
 - **Pen, Pen dashed**: the fork's own combined tools, on square grids: a drag draws a solid or a dashed line, a click steps the mark on a cell's centre, an edge or a corner, and the right button erases. They write Penpa+'s own lines and symbols, and a link names Line x in their place.
+- **Pen arrows**: the third of the pens: its drag draws a solid line with an arrowhead on each edge it crosses, pointing the way of the drag, and never diagonally. A segment with an arrowhead on its edge is its own kind to every pen, and a click on an edge also steps to the two arrowheads.
 
 ## Board coordinates
 
