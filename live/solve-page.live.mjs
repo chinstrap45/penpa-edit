@@ -14,8 +14,6 @@ const browser = useBrowser()
 
 const TITLE = 'Desk test: <b>one</b>'
 const AUTHOR = 'Setter & Co'
-// A card's own elements, and far under the desk's 600 or so.
-const MOST_RESTYLED = 200
 const RULES = 'Shade a<b cells.\nSecond line.'
 
 function linksInPage ({ title, author, rules }) {
@@ -360,8 +358,11 @@ async function restyledByOneNode (page) {
 }
 
 describe('the cost of a change to one card', () => {
+  // Between the 6 measured and the 561 of a page where such a rule spreads the change.
+  const MOST_RESTYLED = 200
+
   // A `:has()` on `body` or `html` can make every added node restyle the whole desk (desk.css, the loading screen's rules).
-  it('restyles that card, not the whole desk', inFirefox('style-passes'), async (t) => {
+  it('restyles a few elements, not the whole desk', inFirefox('style-passes'), async (t) => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
     t.after(() => context.close())
     const restyled = await restyledByOneNode(page)

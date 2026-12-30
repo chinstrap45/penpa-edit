@@ -5,7 +5,8 @@ Measured 2026-12-29 on Chris's machine (WSL, 32 threads, headless Chromium throu
 
 ## Verdict
 
-- **`mode_card_pick`** was slower: 50 ms at 11-30, about 90 ms on `dev`. One style rule caused it. Fixed: 53 ms.
+- **`mode_card_pick`** was slower: 50 ms at 11-30, about 90 ms on `dev`. One style rule caused it. With the fix
+  it is 53–58 ms: close to 11-30, not equal to it (§ Timings).
 - **`tab_step`** was slower: 7 ms at 11-30, 44 ms on `dev`. The same rule was about 10 ms of it. The rest, to 34 ms, is the
   tool cue (#957), a feature that stays.
 - **`solve_page_usable`** was not slower, on a machine this quiet: 350–373 ms at 11-30, 340–375 ms on `dev`.
@@ -32,8 +33,9 @@ The spread of the single runs, 36 for each build (ms):
 
 Both steps have two groups because the script asks the page for its tool after the press: the answer comes back at once, or only
 after the frame in which the page redraws for the new tool. So these two numbers also hold which side of that frame the question fell on.
-That is what the fix's group at 67–82 ms is. A trace of the pick shows less work than at 11-30: the frame
-after the click runs 13–17 ms of our code, against 23–48 ms (three traces each).
+The fix's group at 67–82 ms is the one that waited. A trace of the pick shows less work than at 11-30: the
+frame after the click runs 13–17 ms of our code, against 23–48 ms (three traces each). **Open**: why the question now misses the gap
+more often, 14 runs of 36 against 3. It is not the cue, without which it is 12.
 
 ## The cause: a `:has()` on `body`
 
@@ -58,7 +60,8 @@ work per step, median of 7 (ms, load about 20, so read it across only):
 ## Left alone
 
 - **The tool cue** (#957, `82b4d672`): naming the tool above the grid takes about 8 ms of the key press, 4–5 of them reading the
-  canvas to find where the grid's ink starts. With the cue taken out, `tab_step` is back at 9 ms in three of four rounds.
+  canvas to find where the grid's ink starts. With the cue taken out, `tab_step` is back at 8–9 ms in three of four rounds.
+  A possible later saving, not tried: keep the ink's top between two presses that draw nothing new, so the canvas is read once.
 - **Web Awesome's rule**: the vendored library is not patched (the controller's ruling on #1281).
 - **The board's fit at opening** draws the board at up to three sizes, twice on a first visit, at 12 ms or so a draw in a profile. 11-30
   did the same, so it is not a slowdown.

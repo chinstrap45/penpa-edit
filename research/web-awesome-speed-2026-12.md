@@ -22,7 +22,8 @@ that, the only sizeable gain left is download size: 92 of the 100 built-in icons
 
 **Update, the same day:** the #1281 worker reached point 2 on its own by bisecting (the first slow commit is 5c2f85b4) and built option 1
 on its branch (8eb7db7b). One node added to a card restyled 561 elements before it, and under 200, the new test's limit, after it, with Web
-Awesome untouched. So the inference holds. Its effect on `mode_card_pick` and `solve_page_usable` is for that ticket to report.
+Awesome untouched. So the inference holds. Its effect on the timings is in `research/solve-page-slowdown-2026-12.md`. Option 1
+is therefore done, and `desk.css` no longer holds the rule quoted here; option 2 is not to be done (the controller's ruling on #1281).
 
 ## Options, ranked
 
