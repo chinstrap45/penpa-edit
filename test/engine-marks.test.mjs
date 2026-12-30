@@ -44,9 +44,9 @@ function dragAndUndo ({ tool, button, gestures, undos, path = [0, 1, 2] }) {
 
 describe('a Composite drag', () => {
   it('lays and clears each mark as an undo step of its own', () => {
-    const got = inEngine(loadEngine(), dragAndUndo, { tool: 'akari', button: 'right', gestures: 2, undos: 2 })
+    const got = inEngine(loadEngine(), dragAndUndo, { tool: 'akari', button: 'right', gestures: 2, undos: 4 })
     assert.deepEqual(got.drawn.map((b) => b.marks), [[8, 8, 8], [null, null, null]])
-    assert.deepEqual(got.undone.map((b) => b.marks), [[null, null, 8], [null, 8, 8]])
+    assert.deepEqual(got.undone.map((b) => b.marks), [[null, null, 8], [null, 8, 8], [8, 8, 8], [8, 8, null]])
   })
 
   it('draws a line from cell to cell, which a second Hashi drag doubles', () => {
