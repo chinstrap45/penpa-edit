@@ -1,8 +1,9 @@
 // The notice a page shows when its own code fails after it has opened (#1280). Live, since what it reads is the browser's: an
 // `ErrorEvent`'s file, a rejection's stack, the clipboard and where the notice lands on the page.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, allowClipboard, LAPTOP, openPastePage, openPhonePage, openSolvePage, openPenpa, PENPA_ORIGIN, puzzleSolveLinkInPage, linkFromNewBoard, readClipboard, serveDocs, setTheme, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, allowClipboard, LAPTOP, refuseStorageInPage, openPastePage, openPhonePage, openSolvePage, openPenpa, PENPA_ORIGIN, puzzleSolveLinkInPage, linkFromNewBoard, readClipboard, serveDocs, setTheme, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
@@ -17,14 +18,14 @@ const PLANTED = `
   window.plant = (message) => setTimeout(() => { throw new Error(message) })
   window.reject = (message) => setTimeout(() => { Promise.reject(new Error(message)) })
 `
+const SECRET_QUERY = 'm=solve&p=SECRETDATA'
 const SAYS = 'Something went wrong. You may need to reload the page.'
 
-let link
-const solveLink = async () => (link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: TITLE, author: AUTHOR, rules: RULES, tabs: ['Surface'], size: 6 }))
+const solveLink = (fields = {}) => linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: TITLE, author: AUTHOR, rules: RULES, tabs: ['Surface'], size: 6, ...fields })
 
 // A script of the page's own and one of another origin, which the page is allowed to read the errors of.
 async function plantScripts (context) {
-  await context.route(`${PENPA_ORIGIN}/planted.js`, (route) => route.fulfill({ contentType: 'text/javascript', body: PLANTED }))
+  await context.route(`${PENPA_ORIGIN}/planted.js*`, (route) => route.fulfill({ contentType: 'text/javascript', body: PLANTED }))
   await context.route(`${OTHER_ORIGIN}/foreign.js`, (route) => route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: "setTimeout(() => { throw new Error('foreign') })" }))
 }
 
@@ -43,17 +44,10 @@ const notices = (page) => page.locator('.ui-error-notice')
 const copyButton = (page) => page.getByRole('button', { name: 'Copy details' })
 const said = (page) => notices(page).evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => node.querySelector('span').textContent))
 
-const errorsRaised = []
-const raisedCount = () => {
-  errorsRaised.push(...takePageErrors())
-  return errorsRaised.length
-}
-
 // Waits until the browser has raised `count` errors and the harness has them, taking them off its list.
 async function takeRaised (count) {
-  errorsRaised.length = 0
-  await settleTo(async () => raisedCount(), count, `${count} errors are raised`)
-  return errorsRaised.splice(0)
+  const raised = []
+  await settleTo(async () => raised.push(...takePageErrors()), count, `${count} errors are raised`)
 }
 
 async function plant (page, how, message) {
@@ -87,16 +81,80 @@ describe('a failure of the page\'s own code', () => {
     assert.equal(await activeElement(page), focused, 'a click on the notice takes no focus either')
   })
 
-  it('fits between the Board card\'s header and the grid on a laptop', async (t) => {
-    const nine = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: TITLE, author: AUTHOR, rules: RULES, tabs: ['Surface'], size: 9 })
-    const { page } = await openSolvePage(browser(), nine, { served: true, setup: plantScripts, contextOptions: { viewport: LAPTOP } })
+  // Where the notice ends, against where the grid and the Try's buttons start.
+  const clearances = (page) => notices(page).evaluate((node) => {
+    const { bottom } = node.getBoundingClientRect()
+    const trial = document.querySelector('.ui-trial')
+    return { grid: bottom <= engine.getGridArea().top, trial: trial.hidden || bottom <= trial.getBoundingClientRect().top }
+  })
+  const CLEAR = { grid: true, trial: true }
+
+  for (const [name, fields, viewport] of [['a 9x9 board on a laptop', { size: 9 }, LAPTOP], ['a tall board in a narrow window', { size: 10, rows: 20 }, { width: 1100, height: 768 }]]) {
+    it(`covers no grid on ${name}, with a Try on and the details shown`, async (t) => {
+      const { page } = await openSolvePage(browser(), await solveLink(fields), { served: true, setup: plantScripts, contextOptions: { viewport } })
+      await withPlanted(page)
+      await page.getByRole('button', { name: 'Try', exact: true }).click()
+      const gridTop = () => page.evaluate(() => engine.getGridArea().top)
+      const before = await gridTop()
+
+      await plant(page, 'plant', 'over the board')
+      await settleTo(() => said(page), [SAYS])
+      await settleTo(() => clearances(page), CLEAR)
+
+      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')) })
+      await copyButton(page).click()
+      await page.getByRole('textbox', { name: 'Error details' }).waitFor()
+      await settleTo(() => clearances(page), CLEAR)
+
+      await notices(page).getByRole('button', { name: 'Dismiss' }).click()
+      await settleTo(gridTop, before, 'the board takes its room back')
+    })
+  }
+
+  it('shows an error raised before the page had a place for the notice', async (t) => {
+    const early = async (context) => {
+      await context.route(/\/ui\/tool-guide\.js/, (route) => route.fulfill({
+        contentType: 'text/javascript',
+        body: `${readFileSync(new URL('../docs/ui/tool-guide.js', import.meta.url), 'utf8')}\n;throw new Error('early')\n`
+      }))
+    }
+    const { page } = await openSolvePage(browser(), await solveLink(), { served: true, setup: early })
+    await takeRaised(1)
+
+    await settleTo(() => said(page), [SAYS])
+  })
+
+  it('shows one for a rejection with no stack to tell whose it is', async (t) => {
+    const { page } = await openSolve(t)
+
+    await page.evaluate((reason) => setTimeout(() => { Promise.reject(reason) }), 'a bare string')
+    await takeRaised(1)
+
+    await settleTo(() => said(page), [SAYS])
+    assert.match(await copied(page), /^a bare string$/m)
+  })
+
+  it('takes a short title and author out, and no line of the message for a stack frame', async (t) => {
+    const { page } = await openSolvePage(browser(), await solveLink({ title: 'Fog', author: 'Bo' }), { served: true, setup: plantScripts })
+    await allowClipboard(page.context())
     await withPlanted(page)
 
-    await plant(page, 'plant', 'over the board')
-    await settleTo(() => said(page), [SAYS])
+    await plant(page, 'plant', 'Foggy Fog by Bo\n    at Fog:1:2')
+    const text = await copied(page)
 
-    const { bottom, gridTop } = await notices(page).evaluate((node) => ({ bottom: node.getBoundingClientRect().bottom, gridTop: engine.getGridArea().top }))
-    assert.ok(bottom <= gridTop, `the notice ends at ${bottom}, the grid starts at ${gridTop}`)
+    assert.match(text, /^Error: Foggy … by …$/m)
+    assert.equal(text.match(/\bFog\b/), null, text)
+  })
+
+  it('leaves the message out when the puzzle cannot be read to clean it', async (t) => {
+    const { page } = await openSolve(t)
+    await plant(page, 'plant', `about ${TITLE}`)
+    await page.evaluate(() => { engine.getInfo = () => { throw new Error('unreadable') } })
+
+    const text = await copied(page)
+
+    assert.match(text, /^\(message left out: /m)
+    assert.equal(text.includes(TITLE), false, text)
   })
 
   it('shows one for an unhandled rejection', async (t) => {
@@ -114,6 +172,8 @@ describe('a failure of the page\'s own code', () => {
     const data = address.slice(address.indexOf('&p=') + 3)
     await page.evaluate(() => engine.setTool({ mode: 'surface' }))
 
+    await page.addScriptTag({ url: `${PENPA_ORIGIN}/planted.js?${SECRET_QUERY}` })
+
     await plant(page, 'plant', `boom ${TITLE} by ${AUTHOR}: ${RULES} at ${PENPA_ORIGIN}/solve.html?m=solve#frag=1 and #m=solve&p=${data} then ${data}`)
     const text = await copied(page)
 
@@ -123,7 +183,7 @@ describe('a failure of the page\'s own code', () => {
     assert.match(text, new RegExp(`^Version: ${await page.evaluate(() => window.ver)}$`, 'm'))
     assert.ok(text.includes(`\nBrowser: ${await page.evaluate(() => navigator.userAgent)}\n`), text)
     assert.match(text, /^Tool: surface/m)
-    for (const secret of [TITLE, AUTHOR, RULES, data.slice(0, 40), '?m=', '#frag', '#m=', 'p=']) {
+    for (const secret of [TITLE, AUTHOR, RULES, data.slice(0, 40), '?m=', '#frag', '#m=', 'p=', 'SECRETDATA']) {
       assert.equal(text.includes(secret), false, `the details hold ${secret}:\n${text}`)
     }
   })
@@ -190,6 +250,7 @@ describe('a failure of the page\'s own code', () => {
     }), `${OTHER_ORIGIN}/foreign.js`)
     await takeRaised(3)
     await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.', filename: location.href })))
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'from the notice itself', filename: new URL('ui/error-notice.js', location.href).href })))
     assert.equal(await notices(page).count(), 0)
 
     await plant(page, 'plant', 'ours')
@@ -228,6 +289,7 @@ describe('a failure of the page\'s own code', () => {
     await page.evaluate(() => window.solvePage.showFailure())
 
     await settleTo(() => said(page), [])
+    assert.equal(await page.locator('.boot-failure').isVisible(), true)
   })
 
   for (const theme of ['light', 'dark']) {
@@ -266,19 +328,29 @@ describe('a failure of the page\'s own code', () => {
 
   for (const theme of ['light', 'dark']) {
     it(`follows the Phone page's notices, off the board, in the ${theme} theme`, async (t) => {
-      // A tall board takes all the height the keys and the notes leave it.
-      const tall = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: TITLE, author: AUTHOR, rules: RULES, tabs: ['Surface'], size: 10, rows: 20 })
-      const { context, page } = await openPhonePage(browser(), tall, { setup: plantScripts, contextOptions: { colorScheme: theme } })
+      // A tall board takes all the height the keys and the notes leave it. Progress that could not be read gives the page a note of its own.
+      const { context, page } = await openPhonePage(browser(), await solveLink({ size: 10, rows: 20 }), {
+        setup: async (context) => {
+          await plantScripts(context)
+          await context.addInitScript(refuseStorageInPage, { prefix: 'chinstrap', until: 0 })
+        },
+        contextOptions: { colorScheme: theme }
+      })
       t.after(() => context.close())
       await withPlanted(page)
       await addContrastHelpers(page)
       // The page's first visit shows the rules over it.
       await page.keyboard.press('Escape')
 
+      // An entry, which cannot be saved.
+      const board = await page.locator('.ph-board canvas:visible').first().boundingBox()
+      await page.touchscreen.tap(board.x + board.width / 2, board.y + board.height / 2)
+      await page.locator('.ph-note').waitFor()
+
       await plant(page, 'plant', 'on a phone')
 
       await settleTo(() => said(page), [SAYS])
-      assert.equal(await notices(page).evaluate((node) => node.parentElement.classList.contains('ph-keys')), true)
+      assert.equal(await notices(page).evaluate((node) => node.previousElementSibling.className), 'ph-note', 'under the page\'s own note')
       // Every key stays above the bar: the board, not the keys, gives the notice its room.
       await settleTo(() => page.evaluate(() => {
         const bar = document.querySelector('.ph-bar').getBoundingClientRect()

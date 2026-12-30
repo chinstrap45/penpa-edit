@@ -1,6 +1,6 @@
 {
   "live/erase.live.mjs": 10,
-  "live/error-notice.live.mjs": 16,
+  "live/error-notice.live.mjs": 19,
   "live/drag-undo.live.mjs": 16,
   "live/drag-select.live.mjs": 44,
   "live/character-picker.live.mjs": 19,

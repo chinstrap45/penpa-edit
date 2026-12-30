@@ -27,17 +27,27 @@
     ? word.replace(/[?#].*?(?=(?::\d+){1,2}\)?$|\)?$)/, '')
     : word)
 
+  function puzzleWords () {
+    if (!window.engine?.hasPuzzle) {
+      return []
+    }
+    const { title, author, rules } = window.engine.getInfo()
+    return [title, author, ...String(rules ?? '').split('\n')].map((word) => String(word ?? '').trim()).filter(Boolean)
+  }
+
+  // Whole words only, so that a short title does not eat the letters of the message.
+  const cutWord = (text, word) => text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu'), '…')
+
   // A message can quote what it failed on: a parser its input, our own code the puzzle's words.
   function withoutPuzzle (message) {
-    let words = []
+    let words
     try {
-      const { title, author, rules } = window.engine.getInfo()
-      words = [title, author, ...String(rules ?? '').split('\n')]
+      words = puzzleWords()
     } catch (err) {
-      // With no puzzle up there are no words of it to take out.
+      console.warn('the puzzle could not be read, so the error message is left out of the details:', err)
+      return '(message left out: the puzzle could not be read to take its words out of it)'
     }
-    return words.filter((word) => word?.trim().length >= 4)
-      .reduce((text, word) => text.replaceAll(word.trim(), '…'), cutAddresses(message))
+    return words.reduce(cutWord, cutAddresses(message))
       .replace(/"[\s\S]*"/g, '"…"')
       .replace(LONG_RUN, '…')
       .slice(0, MESSAGE_MAX)
@@ -109,7 +119,8 @@
   // `file` is the script an `ErrorEvent` names; a rejection names none, so its stack tells.
   function failed (thrown, said, file, isRejection) {
     const stack = typeof thrown?.stack === 'string' ? thrown.stack : ''
-    const frames = stack.split('\n').filter((line) => FRAME.test(line))
+    // Chromium's stack opens with the message, whose lines are no frames.
+    const frames = (thrown?.message ? stack.replace(thrown.message, '') : stack).split('\n').filter((line) => FRAME.test(line))
     const source = file || frames.map((line) => line.match(ADDRESS)?.[0]).find(Boolean)
     // A rejection with no stack cannot be told apart, and is taken for the page's: an extension's own world is not heard here.
     const isOurs = source ? source.startsWith(OWN) && !source.includes(THIS_FILE) : isRejection
