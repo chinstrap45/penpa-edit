@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global pu, cell, corner, send, use, shown */
+/* eslint-disable camelcase -- Penpa+'s own stack names */
 
 // Runs in the engine: points by grid x and y, one mouse event at a point, a tool pick, and what the board holds.
 function defineHelpers () {

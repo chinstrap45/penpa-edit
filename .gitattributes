@@ -82,6 +82,7 @@ test/ui-fuzz-nightly.test.mjs merge=ours
 test/userscript.test.mjs merge=ours
 test/owned-files.test.mjs merge=ours
 test/engine-calls.test.mjs merge=ours
+test/engine-end-gesture.test.mjs merge=ours
 test/sudoku-text.test.mjs merge=ours
 test/picture-layout.test.mjs merge=ours
 test/issue-scripts.test.mjs merge=ours
