@@ -4,9 +4,10 @@
 // the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -76,10 +77,12 @@ export async function expectedSite (repo, out) {
     const [main, dev] = await Promise.all(BRANCHES.map(async (branch, i) => {
       const tree = join(work, branch)
       await mkdir(tree)
-      const paths = branch === 'dev' ? ['docs', 'live/build-site.mjs'] : ['docs']
+      const paths = branch === 'dev' ? ['docs', 'package.json', 'live/build-site.mjs'] : ['docs', 'package.json']
       git(repo, 'archive', `--output=${tree}.tar`, commits[i], '--', ...paths)
       const unpacked = spawnSync('tar', ['-xf', `${tree}.tar`, '-C', tree], { encoding: 'utf8' })
       if (unpacked.status !== 0) throw new Error(`tar: ${(unpacked.error?.message ?? unpacked.stderr).trim()}`)
+      // This checkout's own install, which a worktree has in the checkout above it.
+      await symlink(dirname(dirname(createRequire(import.meta.url).resolve('playwright/package.json'))), join(tree, 'node_modules'))
       return tree
     }))
     const built = spawnSync(process.execPath, [join(dev, 'live', 'build-site.mjs'), main, dev, out], { encoding: 'utf8' })

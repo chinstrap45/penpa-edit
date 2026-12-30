@@ -1,7 +1,9 @@
 // Writes the folder GitHub Pages deploys: the `main` checkout's `docs/` at the root, the `dev` checkout's `docs/` under `dev/` with every
-// page marked noindex and the phone app's name marked dev.
+// page marked noindex and the phone app's name marked dev. A checkout whose package.json lists esbuild has its scripts and style sheets
+// stripped of comments and spaces, by the esbuild installed in it: so prod's bytes change only with a promotion.
 // Usage: node live/build-site.mjs <main checkout> <dev checkout> <out>   (`out` must not exist)
-import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 
 const NOINDEX = '<meta name="robots" content="noindex">'
@@ -12,10 +14,44 @@ if (!out) throw new Error('usage: node live/build-site.mjs <main checkout> <dev 
 // The live tests' engine page is no page of either site.
 const isDeployed = (path) => basename(path) !== 'engine-test.html'
 
+// Minified already, with their licence comments.
+const LIBRARIES = /^(js\/libs|ui\/vendor)\//
+
+async function esbuildOf (checkout) {
+  // Node looks for a package upwards from the path it is given, which a symlink to a checkout would change.
+  const manifest = await realpath(join(checkout, 'package.json'))
+  const wanted = JSON.parse(await readFile(manifest, 'utf8')).devDependencies?.esbuild
+  if (!wanted) return null
+  const esbuild = createRequire(manifest)('esbuild')
+  // Another version can write other bytes than the deploy's.
+  if (esbuild.version !== wanted) throw new Error(`${manifest} asks for esbuild ${wanted}, and ${esbuild.version} is installed`)
+  return esbuild
+}
+
+const copyrights = (text) => text.match(/copyright/gi)?.length ?? 0
+
+async function strip (esbuild, docs) {
+  const files = (await readdir(docs, { recursive: true })).filter((file) => /\.(js|css)$/.test(file) && !LIBRARIES.test(file))
+  await Promise.all(files.map(async (file) => {
+    const path = join(docs, file)
+    const source = await readFile(path, 'utf8')
+    // Only spaces: the pages' classic scripts share their top-level names. esbuild escapes all but ASCII unless told `utf8`.
+    const { code } = await esbuild.transform(source, { loader: file.endsWith('.js') ? 'js' : 'css', minifyWhitespace: true, legalComments: 'inline', charset: 'utf8', sourcefile: file })
+    if (copyrights(code) !== copyrights(source)) throw new Error(`${path}: a comment that says copyright would be stripped; open it with /*! to keep it`)
+    await writeFile(path, code)
+  }))
+}
+
+async function copyDocs (checkout, to) {
+  const esbuild = await esbuildOf(checkout)
+  await cp(join(checkout, 'docs'), to, { recursive: true, filter: isDeployed })
+  if (esbuild) await strip(esbuild, to)
+}
+
 await mkdir(out)
-await cp(join(main, 'docs'), out, { recursive: true, filter: isDeployed })
+await copyDocs(main, out)
 const devDocs = join(out, 'dev')
-await cp(join(devCheckout, 'docs'), devDocs, { recursive: true, filter: isDeployed })
+await copyDocs(devCheckout, devDocs)
 for (const name of await readdir(devDocs, { recursive: true })) {
   if (!name.endsWith('.html')) continue
   const path = join(devDocs, name)

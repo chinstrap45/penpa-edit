@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { tree } from './live-scratch.mjs'
@@ -21,13 +22,23 @@ function build (main, dev) {
 }
 
 const page = (name) => `<!DOCTYPE html>\n<html>\n  <head>\n    <title>${name}</title>\n  </head>\n  <body><header>${name}</header></body>\n</html>\n`
-const sample = (name) => tree({
+const sample = (name, files) => tree({
+  'package.json': '{}',
   'docs/index.html': page(name),
   'docs/ui/inner.html': page(name),
   'docs/js/a.js': `// ${name}\n`,
   'docs/engine-test.html': page(name),
-  'docs/phone-manifest.json': JSON.stringify({ name: 'An app', short_name: 'App', start_url: 'phone.html' })
+  'docs/phone-manifest.json': JSON.stringify({ name: 'An app', short_name: 'App', start_url: 'phone.html' }),
+  ...files
 })
+const ESBUILD = dirname(createRequire(import.meta.url).resolve('esbuild/package.json'))
+const pinned = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).devDependencies.esbuild
+function asking (name, files, version = pinned) {
+  const checkout = sample(name, { 'package.json': JSON.stringify({ devDependencies: { esbuild: version } }), ...files })
+  mkdirSync(join(checkout, 'node_modules'))
+  symlinkSync(ESBUILD, join(checkout, 'node_modules/esbuild'))
+  return checkout
+}
 
 describe('the site builder', () => {
   const built = build(sample('prod'), sample('dev'))
@@ -58,7 +69,7 @@ describe('the site builder', () => {
   })
 
   it('refuses a dev page with no <head> to mark noindex, naming it', () => {
-    const dev = tree({ 'docs/bare.html': '<p>bare</p>\n' })
+    const dev = tree({ 'package.json': '{}', 'docs/bare.html': '<p>bare</p>\n' })
     const run = build(sample('prod'), dev)
     assert.notEqual(run.status, 0)
     assert.match(run.stderr, /bare\.html: no <head>/)
@@ -75,6 +86,56 @@ describe('the site builder', () => {
   })
 })
 
+const SCRIPT = `// A note.
+const unusedName = 1 /* another */
+function neverCalled (firstArgument) {
+  return firstArgument + '→  // kept'
+}
+`
+const STRIPPED_SCRIPT = "const unusedName=1;function neverCalled(firstArgument){return firstArgument+'→  // kept'}\n".replaceAll("'", '"')
+const SHEET = '/* A note. */\n.ui-a {\n  color: oklch(0.5 0.1 200);\n}\n'
+const STRIPPED_SHEET = '.ui-a{color:oklch(0.5 0.1 200)}\n'
+
+describe('a checkout whose package.json lists esbuild', () => {
+  const files = { 'docs/js/a.js': SCRIPT, 'docs/ui/a.css': SHEET }
+
+  it('has its scripts and style sheets stripped, every name kept, and the other checkout\'s bytes left alone', () => {
+    const run = build(sample('prod', files), asking('dev', files))
+    assert.equal(run.status, 0, run.stderr)
+    assert.deepEqual(['js/a.js', 'ui/a.css', 'dev/js/a.js', 'dev/ui/a.css'].map(run.read), [SCRIPT, SHEET, STRIPPED_SCRIPT, STRIPPED_SHEET])
+  })
+
+  it('is stripped at the root too', () => {
+    const run = build(asking('prod', files), sample('dev', files))
+    assert.equal(run.status, 0, run.stderr)
+    assert.deepEqual(['js/a.js', 'dev/js/a.js'].map(run.read), [STRIPPED_SCRIPT, SCRIPT])
+  })
+
+  it('keeps its libraries byte for byte, and a licence comment of any other file', () => {
+    const run = build(sample('prod'), asking('dev', {
+      'docs/js/libs/lib.js': SCRIPT,
+      'docs/ui/vendor/kit/kit.css': SHEET,
+      'docs/js/a.js': `/*! Copyright (c) A */\n/** @license B */\n${SCRIPT}`
+    }))
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(run.read('dev/js/libs/lib.js'), SCRIPT)
+    assert.equal(run.read('dev/ui/vendor/kit/kit.css'), SHEET)
+    assert.match(run.read('dev/js/a.js'), /\/\*! Copyright \(c\) A \*\/[^]*\/\*\* @license B \*\//)
+  })
+
+  it('is refused where a copyright line would be stripped, naming the file', () => {
+    const run = build(sample('prod'), asking('dev', { 'docs/js/a.js': `// Copyright (c) A\n${SCRIPT}` }))
+    assert.notEqual(run.status, 0)
+    assert.match(run.stderr, /js\/a\.js: .*copyright/)
+  })
+
+  it('is refused where the esbuild installed is not the one it lists', () => {
+    const run = build(sample('prod'), asking('dev', {}, '0.0.1'))
+    assert.notEqual(run.status, 0)
+    assert.match(run.stderr, /asks for esbuild 0\.0\.1/)
+  })
+})
+
 describe('the Pages workflow', () => {
   const workflow = () => readFileSync(join(REPO, '.github/workflows/pages.yml'), 'utf8')
 
@@ -83,6 +144,11 @@ describe('the Pages workflow', () => {
     assert.match(workflow(), /uses: actions\/upload-pages-artifact@v\d+\n {8}with:\n {10}path: _site\n/)
     assert.match(workflow(), /uses: actions\/deploy-pages@v\d+\n/)
     assert.match(workflow(), /^ {2}pages: write\n {2}id-token: write\n/m)
+  })
+
+  it('installs each checkout\'s own packages before the build, and runs no install script', () => {
+    const steps = [...workflow().matchAll(/^ {6}- run: (.*)(?:\n {8}working-directory: (\S+))?$/gm)].map(([, command, dir]) => [command, dir])
+    assert.deepEqual(steps, [['npm ci --ignore-scripts', 'prod'], ['npm ci --ignore-scripts', 'dev'], ['node dev/live/build-site.mjs prod dev _site', undefined]])
   })
 
   it('checks out both branches and builds them with dev\'s live/build-site.mjs', () => {
