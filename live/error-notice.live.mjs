@@ -85,9 +85,12 @@ describe('a failure of the page\'s own code', () => {
   const clearances = (page) => notices(page).evaluate((node) => {
     const { bottom } = node.getBoundingClientRect()
     const trial = document.querySelector('.ui-trial')
-    return { grid: bottom <= engine.getGridArea().top, trial: trial.hidden || bottom <= trial.getBoundingClientRect().top }
+    const grid = engine.getGridArea()
+    // A board fitted again in what is left is whole in view, and one only pushed down runs out of the bottom.
+    const inView = grid.bottom <= document.querySelector('.ui-card-board > .ui-body').getBoundingClientRect().bottom
+    return { grid: bottom <= grid.top, inView, trial: trial.hidden || bottom <= trial.getBoundingClientRect().top }
   })
-  const CLEAR = { grid: true, trial: true }
+  const CLEAR = { grid: true, inView: true, trial: true }
 
   for (const [name, fields, viewport] of [['a 9x9 board on a laptop', { size: 9 }, LAPTOP], ['a tall board in a narrow window', { size: 10, rows: 20 }, { width: 1100, height: 768 }]]) {
     it(`covers no grid on ${name}, with a Try on and the details shown`, async (t) => {
