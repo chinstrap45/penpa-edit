@@ -439,6 +439,8 @@ describe('a right column squeezed under its least automatic width', () => {
     'a line': { mode: 'line', submode: '1' },
     'a pen': { mode: 'combi', submode: 'edgexoi' }
   }
+  // About eight letters: a longer word of a name is broken, a shorter one never.
+  const READABLE_NAME_PX = 64
   // A control past its card's side, or past the side of the list it is in: a scroll down reaches what is under the edge.
   const pastTheSideInPage = () => ['Pinned', 'Mode', 'Recent'].flatMap((name) => {
     const body = document.querySelector(`section[aria-label="${name}"] .ui-body`)
@@ -480,12 +482,19 @@ describe('a right column squeezed under its least automatic width', () => {
       await modeCard(page).getByRole('combobox', { name: 'Tool' }).click()
       await modeCard(page).getByRole('button', { name: 'Everything' }).click()
       await nothingPastTheSide(page, 'the tool search')
+      const names = await modeCard(page).getByRole('treeitem').locator('.ui-tname').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).map((node) => node.offsetWidth))
+      assert.ok(Math.min(...names) >= READABLE_NAME_PX, `a tool's name has ${Math.min(...names)}px`)
       await page.keyboard.press('Escape')
       await useTool(page, TOOLS['the Character picker'])
       await modeCard(page).getByRole('button', { name: 'Characters…' }).click()
       await nothingPastTheSide(page, 'the characters')
-      // Pressed by the mouse, which scrolls it into view first.
-      await modeCard(page).getByRole('group', { name: 'Signs' }).getByRole('button').last().click()
+      const panel = await modeCard(page).getByRole('group', { name: 'Characters' }).boundingBox()
+      await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height - 10)
+      await page.mouse.wheel(0, FAR_PX)
+      await settleTo(async () => {
+        const last = await modeCard(page).getByRole('group', { name: 'Signs' }).getByRole('button').last().boundingBox()
+        return last.y + last.height <= panel.y + panel.height
+      }, true, 'the wheel reaches the last character')
     })
   }
 })
