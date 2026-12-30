@@ -106,6 +106,7 @@
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
+    "esbuild": "0.28.2",
     "fast-check": "^4.10.2",
     "playwright": "^1.64.1",
     "standard": "^17.1.2"

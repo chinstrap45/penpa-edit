@@ -29,10 +29,16 @@ jobs:
         with:
           ref: dev
           path: dev
-      # The builder loads no package, so nothing is installed.
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      # Each site is stripped by its own branch's esbuild. No package's install script runs: this job can deploy.
+      - run: npm ci --ignore-scripts
+        working-directory: prod
+      - run: npm ci --ignore-scripts
+        working-directory: dev
       - run: node dev/live/build-site.mjs prod dev _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

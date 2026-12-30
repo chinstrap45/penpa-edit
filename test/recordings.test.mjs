@@ -36,12 +36,10 @@ describe('the expected-file gate', () => {
 })
 
 describe('the scripts a workflow runs with no `npm ci`', () => {
-  it('load no package: the fuzz nightly\'s did-not-run filer and the site builder', () => {
-    for (const script of ['../live/ui-fuzz/nightly.mjs', '../live/build-site.mjs']) {
-      const chain = [...importChain(here(script))]
-      assert.ok(chain.length > 1, `${script} imports something`)
-      assert.deepEqual(chain.filter((m) => !m.startsWith('/') && !m.startsWith('node:')), [], script)
-    }
+  it('load no package: the fuzz nightly\'s did-not-run filer', () => {
+    const chain = [...importChain(here('../live/ui-fuzz/nightly.mjs'))]
+    assert.ok(chain.length > 1, 'it imports something')
+    assert.deepEqual(chain.filter((m) => !m.startsWith('/') && !m.startsWith('node:')), [])
   })
 })
 
