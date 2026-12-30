@@ -80,9 +80,6 @@
     'combi/arrowS': ['symbols', 'Arrows in cells', 'Places an arrow in a cell.']
   }
 
-  // The fork's own, which Penpa+ has no name for. A search still finds them by the names they are stored under.
-  const OWN_TOOLS = ['combi/pen', 'combi/pendash', 'combi/penarrow']
-
   const toolKey = (tool) => `${tool.mode}/${tool.submode ?? ''}`
   const toolOfKey = (key) => {
     const [mode, submode] = key.split('/')
@@ -271,7 +268,6 @@
     'combi/pen': penRows('solid', 'dashed'),
     'combi/pendash': penRows('dashed', 'solid'),
     'combi/penarrow': {
-      ...penRows('solid', 'dashed'),
       left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → arrowhead one way → the other way → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
       right: 'the mark there cleared; with no mark, the whole line of one kind and colour',
       drag: 'line through cell centres, no diagonals, with an arrowhead on each edge it crosses, pointing the way of the drag; ' +
@@ -554,7 +550,8 @@
         made.names = rowNames(tool, label, place.plainName, parent)
         // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
         const names = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
-        made.oldNames = OWN_TOOLS.includes(toolKey(tool)) ? [] : names
+        // A search still finds a tool of the fork's own by the name it is stored under.
+        made.oldNames = tool.isOurs ? [] : names
         // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...names]
         made.text = fields.join(' ').toLowerCase()

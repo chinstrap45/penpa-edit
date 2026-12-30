@@ -120,7 +120,7 @@ addToPuzzle(class {
     return this.mode[this.mode.qa].combi[0] === PEN_ARROWS
   }
 
-  // The edge an arrow segment's arrowhead is on; undefined for a diagonal, which has none.
+  // The edge an arrow segment's arrowhead is on; undefined for a diagonal and for an edge line, which have none.
   pen_edge (key) {
     return this.re_combi_linedir_edge_between(...key.split(',').map(Number))
   }
@@ -187,7 +187,7 @@ addToPuzzle(class {
     const style = this.mode[this.mode.qa].combi[1]
     const held = this[this.mode.qa][feature][key]
     const arrows = this.pen_draws_arrows()
-    const edge = feature === 'line' ? this.pen_edge(key) : undefined
+    const edge = this.pen_edge(key)
     const own_kind = arrows ? 'arrows' : this.pen_style_kind(style)
     // A given mark keeps the arrowhead off its edge, so there Draw arrows' own segment is a solid one.
     const bare = arrows && this.pen_is_taken(edge) && this.pen_style_kind(held) === 'solid'
@@ -219,9 +219,7 @@ addToPuzzle(class {
   }
 
   pen_erase_segment (feature, key) {
-    if (feature === 'line') {
-      this.pen_take_arrowhead(this.pen_edge(key))
-    }
+    this.pen_take_arrowhead(this.pen_edge(key))
     this.remove_value(feature, key, true)
   }
 
@@ -231,8 +229,7 @@ addToPuzzle(class {
 
   // A segment with an arrowhead on its edge is Draw arrows', either way round and in any style.
   pen_line_kind (feature, key) {
-    const is_arrow = feature === 'line' && this.pen_has_arrowhead(this.pen_edge(key))
-    return is_arrow ? 'arrows' : this.pen_style_kind(this[this.mode.qa][feature][key])
+    return this.pen_has_arrowhead(this.pen_edge(key)) ? 'arrows' : this.pen_style_kind(this[this.mode.qa][feature][key])
   }
 
   pen_sweep_to (x, y) {

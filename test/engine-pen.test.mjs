@@ -10,7 +10,8 @@ import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 // the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
 // `custom`, Custom Colors on.
-// Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something.
+// Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
+// `given`, the features of the given layer that hold something.
 function useMouse ({ submode, style, layer, steps }) {
   pu.mode.qa = layer
   pu.mode_set('combi')
@@ -61,9 +62,11 @@ function useMouse ({ submode, style, layer, steps }) {
       const [on, feature, places, value] = put
       pu[on][feature][keyOf(places)] = value
     }
-    return Object.fromEntries(['line', 'symbol', 'lineE'].map((feature) => [feature, Object.fromEntries(Object.entries(pu[layer][feature])
+    const read = (on, always) => Object.fromEntries(['line', 'symbol', 'lineE'].map((feature) => [feature, Object.fromEntries(Object.entries(pu[on][feature])
       .map(([key, value]) => [key.split(',').map(nameOf).join(' '), value]))])
-      .filter(([feature, held]) => feature !== 'lineE' || Object.keys(held).length))
+      .filter(([feature, held]) => always.includes(feature) || Object.keys(held).length))
+    const given = layer === 'pu_a' ? read('pu_q', []) : {}
+    return { ...read(layer, ['line', 'symbol']), ...Object.keys(given).length && { given } }
   })
 }
 
@@ -109,7 +112,7 @@ describe('a pen\'s drag', () => {
 
   it('leaves a given line alone while solving, and changes it while setting', () => {
     const given = { put: ['pu_q', 'line', [[1, 1], [2, 1]], 8] }
-    assert.deepEqual(last([given, { left: ROW }]).line, { '2,1 3,1': 3 })
+    assert.deepEqual(last([given, { left: ROW }]), { line: { '2,1 3,1': 3 }, symbol: {}, given: { line: { '1,1 2,1': 8 } } })
     assert.deepEqual(last([given, { left: ROW }], { layer: 'pu_q' }).line, {}, 'the setter erases it, as any line of the pen\'s kind')
   })
 })
@@ -140,7 +143,7 @@ describe('a pen\'s click', () => {
 
   it('leaves a given mark and another tool\'s symbol as they are', () => {
     const given = { put: ['pu_q', 'symbol', [[2, 2]], symbol(2, 'star')] }
-    assert.deepEqual(last([given, { left: [[2, 2]] }]), EMPTY)
+    assert.deepEqual(last([given, { left: [[2, 2]] }]), { ...EMPTY, given: { symbol: { '2,2': symbol(2, 'star') } } })
     const own = { put: ['pu_a', 'symbol', [[3, 3]], symbol(2, 'star')] }
     assert.deepEqual(last([own, { left: [[3, 3]] }]).symbol, { '3,3': symbol(2, 'star') })
   })
@@ -193,7 +196,7 @@ describe('a pen\'s right button', () => {
     const steps = [line([1, 3], [2, 3], 3), line([4, 2], [4, 3], 12), line([3, 3], [3, 4], 3, 'pu_q'), { put: ['pu_q', 'symbol', [[5, 3]], symbol(1, 'ox_E')] },
       { left: [[5, 3]] }, { left: [[6, 3]] }, { right: [[1, 3], [6, 3]] }, { undo: true }]
     const got = run(steps)
-    assert.deepEqual(got.at(-2), EMPTY)
+    assert.deepEqual(got.at(-2), { ...EMPTY, given: { line: { '3,3 3,4': 3 }, symbol: { '5,3': symbol(1, 'ox_E') } } })
     assert.deepEqual(got.at(-1), got.at(-3))
   })
 })
@@ -230,7 +233,7 @@ describe('Draw arrows\' drag', () => {
     for (const style of [3, 12]) {
       assert.deepEqual(last([line([1, 1], [2, 1], style), { left: ROW }], arrows()), ARROW_ROW)
     }
-    assert.deepEqual(last([line([1, 1], [2, 1], 8, 'pu_q'), { left: ROW }], arrows()), { line: { '2,1 3,1': 3 }, symbol: { '2.5,1': head(RIGHT) } })
+    assert.deepEqual(last([line([1, 1], [2, 1], 8, 'pu_q'), { left: ROW }], arrows()), { line: { '2,1 3,1': 3 }, symbol: { '2.5,1': head(RIGHT) }, given: { line: { '1,1 2,1': 8 } } })
   })
 
   it('points an arrow segment it crosses while drawing the way of the drag', () => {
@@ -246,7 +249,7 @@ describe('Draw arrows\' drag', () => {
   it('leaves a given mark and another tool\'s symbol on the edge as they are', () => {
     const given = { put: ['pu_q', 'symbol', [[1.5, 1]], head(1)] }
     const foreign = { put: ['pu_a', 'symbol', [[2.5, 1]], symbol(2, 'star')] }
-    assert.deepEqual(last([given, foreign, { left: ROW }], arrows()), { line: rowLines(3), symbol: { '2.5,1': symbol(2, 'star') } })
+    assert.deepEqual(last([given, foreign, { left: ROW }], arrows()), { line: rowLines(3), symbol: { '2.5,1': symbol(2, 'star') }, given: { symbol: { '1.5,1': head(1) } } })
   })
 
   for (const [submode, style] of [['pen', 3], ['pendash', 12]]) {
@@ -285,7 +288,7 @@ describe('an arrow segment under the right button', () => {
 
   it('erases by a drag the segment a given mark keeps its arrowhead off', () => {
     const given = { put: ['pu_q', 'symbol', [[1.5, 1]], head(1)] }
-    assert.deepEqual(last([given, { left: ROW }, { left: ROW }], arrows()), EMPTY)
+    assert.deepEqual(last([given, { left: ROW }, { left: ROW }], arrows()), { ...EMPTY, given: { symbol: { '1.5,1': head(1) } } })
   })
 
   it('loses its arrowhead alone to a right click on the arrowhead', () => {
@@ -371,9 +374,13 @@ describe('a pen\'s drag from a corner', () => {
     assert.deepEqual(last([{ left: [[0.5, -0.5], [0.5, -1.5]] }]), EMPTY)
   })
 
+  it('draws no edge from a corner with no grid line at it', () => {
+    assert.equal(last([{ left: [[-1.5, 1.5], [-0.5, 1.5], [0.5, 1.5]] }]).lineE, undefined)
+  })
+
   it('leaves a given edge alone while solving, and draws the rest', () => {
     const given = edge([1.5, 1.5], [2.5, 1.5], 12, 'pu_q')
-    assert.deepEqual(last([given, { left: EDGE_ROW }]), edges({ '2.5,1.5 3.5,1.5': 3 }))
+    assert.deepEqual(last([given, { left: EDGE_ROW }]), { ...edges({ '2.5,1.5 3.5,1.5': 3 }), given: { lineE: { '1.5,1.5 2.5,1.5': 12 } } })
   })
 
   it('leaves the marks on the edges and corners it passes', () => {
@@ -412,10 +419,16 @@ describe('edge lines under a pen\'s right button', () => {
     assert.deepEqual(last([...crossed, { right: [[1.02, 1.35]] }]), edges({ '0.5,1.5 1.5,1.5': 3 }))
   })
 
+  it('go in one custom colour, and stay in another', () => {
+    const coloured = (from, to, colour) => [edge(from, to, 3), { put: ['pu_a_col', 'lineE', [from, to], colour] }]
+    const steps = [{ custom: true }, ...coloured([1.5, 1.5], [2.5, 1.5], '#ff0000'), ...coloured([2.5, 1.5], [3.5, 1.5], '#0000ff'), { right: [[2, 1.5]] }]
+    assert.deepEqual(last(steps), edges({ '2.5,1.5 3.5,1.5': 3 }))
+  })
+
   it('go by a drag across them, with the lines it crosses, in one undo step, and no given', () => {
     const held = [line([1, 1], [1, 2], 3), edge([0.5, 1.5], [1.5, 1.5], 3), edge([2.5, 1.5], [2.5, 0.5], 12), edge([3.5, 1.5], [3.5, 0.5], 12, 'pu_q')]
     const got = run([...held, { right: [[0, 1], [1, 1.5], [4, 1]] }, { undo: true }])
-    assert.deepEqual(got.at(-2), EMPTY)
+    assert.deepEqual(got.at(-2), { ...EMPTY, given: { lineE: { '3.5,0.5 3.5,1.5': 12 } } })
     assert.deepEqual(got.at(-1), got.at(-3))
   })
 
@@ -447,7 +460,10 @@ describe('a finger\'s drag from a corner', () => {
   })
 
   it('runs along the grid lines when it slants', () => {
-    assert.deepEqual(last([{ drag: [[1.5, 1.5], [2.3, 1.7], [2.5, 2.3], [2.5, 2.5]] }]), edges({ '1.5,1.5 2.5,1.5': 3, '2.5,1.5 2.5,2.5': 3 }))
+    // About 40 degrees, in small moves.
+    const slant = Array.from({ length: 71 }, (_, i) => [1.5 + i * 0.04, 1.5 + i * 0.0336])
+    const steps = { '1.5,1.5 2.5,1.5': 3, '2.5,1.5 2.5,2.5': 3, '2.5,2.5 3.5,2.5': 3, '3.5,2.5 3.5,3.5': 3, '3.5,3.5 4.5,3.5': 3 }
+    assert.deepEqual(last([{ drag: slant }]), edges(steps))
   })
 
   it('draws a line with arrowheads with Draw arrows', () => {
@@ -466,7 +482,7 @@ describe('a finger with a pen', () => {
 
   it('leaves a given mark as it is', () => {
     const given = { put: ['pu_q', 'symbol', [[2, 2]], symbol(2, 'star')] }
-    assert.deepEqual(last([given, { tap: [2, 2] }]), EMPTY)
+    assert.deepEqual(last([given, { tap: [2, 2] }]), { ...EMPTY, given: { symbol: { '2,2': symbol(2, 'star') } } })
   })
 
   it('with Combo, steps the marks of the place tapped', () => {

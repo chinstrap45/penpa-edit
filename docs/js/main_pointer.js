@@ -92,7 +92,7 @@ function onUp(e) {
             num = obj.num;
         let skip_mouseevent = restrict_mouse(num);
         if (skip_mouseevent) {
-            onOut();
+            onOut(event);
         }
         if (!skip_mouseevent) {
             pu.mouse_mode = "up";
@@ -136,7 +136,7 @@ function onMove(e) {
             num = obj.num;
         let skip_mouseevent = restrict_mouse(num);
         if (skip_mouseevent) {
-            onOut();
+            onOut(event);
         } else if (pu.point[num].use === 1) {
             // Handle alt+drag for rectangular selection
             if (event.buttons > 0 && pu.rect_select_base !== null) {
@@ -172,8 +172,14 @@ function onMove(e) {
     }
 }
 
-function onOut() {
+function onOut(e) {
     if (window.pu) {
+        // caneff: a pen tool's right drag takes what lies between the last place on the board and this one, such as the frame's edge lines
+        if (pu.pen_sweep) {
+            const { x, y, num } = coord_point(e);
+            pu.mouse_mode = "move";
+            pu.mouseevent(x, y, num);
+        }
         pu.mouse_mode = "out";
         pu.mouse_click = 0;
         pu.mouseevent(0, 0, 0);
@@ -195,7 +201,7 @@ function fingerOnBoard(mouse_mode, pageX, pageY) {
     const num = pu.finger_point(mouse_mode, x, y, nearest);
     if (restrict_mouse(num)) {
         if (!is_press) {
-            onOut();
+            onOut({ pageX, pageY });
         }
     } else if (!corner && (mouse_mode === "up" || pu.point[num].use === 1)) {
         pu.fingerevent(mouse_mode, x, y, num);

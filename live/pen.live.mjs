@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { cellSize, DESK_SIZE, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
-import { centreOfCell, key, openPhone, place, tapCell, touchOf } from './phone-page.mjs'
+import { centreOfCell, key, openPhone, place, tapCell, touchOf, withLastPinTools } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { cellPixel } from './replay.mjs'
 import { pinChipTexts } from './pin-card.mjs'
@@ -68,6 +68,13 @@ async function drawsAndErases (page) {
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, dragged from a corner`)
     await mouse(page, [{ x: first.x, y: corner.y }], 'right')
     assert.deepEqual(await edgeLines(page), [], `${name}, edges after the right button`)
+    // Out across the frame in one move.
+    await mouse(page, alongFrame)
+    await page.mouse.move(first.x, first.y)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(first.x, corner.y - 1.2 * half)
+    await page.mouse.up({ button: 'right' })
+    assert.deepEqual(await edgeLines(page), [], `${name}, edges after a right drag out across the frame`)
   }
 }
 
@@ -99,8 +106,8 @@ describe('the pen tools', () => {
   })
 
   it('open from a pin saved under their stored name', async (t) => {
-    const saved = JSON.stringify({ pins: PENS.map(([submode]) => ({ mode: 'combi', submode, style: null })), colours: {} })
-    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { setup: (context) => context.addInitScript((value) => { localStorage.setItem('chinstrap.pins-last', value) }, saved) })
+    const setup = withLastPinTools(PENS.map(([submode]) => ({ mode: 'combi', submode, style: null })))
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { setup })
     t.after(() => opened.context.close())
     const { page } = opened
     await settleTo(() => pinChipTexts(page), PENS.map(([, name]) => name))

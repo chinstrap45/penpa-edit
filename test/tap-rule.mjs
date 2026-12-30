@@ -35,8 +35,8 @@ export const isClearedByASecondDrag = (tool) => !tool.startsWith('special/') && 
 
 const LENGTH = 2
 // Draw and Draw dashed draw along the grid lines from where a tap marks a corner, and through the cells from the rest.
-export const EITHER = ['combi/pen', 'combi/pendash']
-const isAtCorner = (tool, from) => LINE_TOOLS.corner.includes(tool) || (EITHER.includes(tool) && from.every((at) => Math.abs(at) > QUARTER))
+export const CELL_OR_CORNER_TOOLS = ['combi/pen', 'combi/pendash']
+const isAtCorner = (tool, from) => LINE_TOOLS.corner.includes(tool) || (CELL_OR_CORNER_TOOLS.includes(tool) && from.every((at) => Math.abs(at) > QUARTER))
 const startOf = (tool, from) => isAtCorner(tool, from) ? from.map((at) => Math.sign(at) * 0.5) : [0, 0]
 const along = ([x, y], [across, down], far) => [x + across * far, y + down * far]
 

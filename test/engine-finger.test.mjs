@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
-import { EITHER, LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from './tap-rule.mjs'
+import { CELL_OR_CORNER_TOOLS, LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -533,7 +533,7 @@ describe('a finger\'s drag that draws a line', () => {
   const drags = (tool, paths, mark) => inEngine(loadEngine(), dragAlongPaths, { tool, paths, mark })
   const DIRECTIONS = [[1, 0], [0, -1]]
   const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
-  const startsAt = (tool) => EITHER.includes(tool) ? 'corner near, or the cell under,' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
+  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'corner near, or the cell under,' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
 
   for (const tool of tools) {
     it(`${tool}: starts at the ${startsAt(tool)} the finger, wherever in the cell that is, with every mark, slow and fast`, () => {
