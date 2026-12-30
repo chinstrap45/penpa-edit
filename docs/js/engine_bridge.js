@@ -63,16 +63,8 @@
 
   // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. The saved progress text holds the
   // option and boot() loads it in place of the link, so boot() puts the link's value back after the load.
-  // The lines of a link's puzzle data `p`, decoded as general.js's load() does.
-  function linkLines (p) {
-    let text = decrypt_data(p)
-    for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
-      text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
-    }
-    return text.split('\n')
-  }
   // The lines of a link's `p`; null for a link that carries no puzzle text.
-  const linkPuzzleLines = (p) => (p === undefined || p.startsWith('http') ? null : linkLines(p))
+  const linkPuzzleLines = (p) => (p === undefined || p.startsWith('http') ? null : decodeLink(p))
   // Field 19 of the link's header; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
     const p = window.penpaLink.param(location.search + location.hash, 'p')
@@ -367,8 +359,7 @@
     isSelectingTool,
     selectsManyCells,
     queueChange,
-    requireSetterPage,
-    linkLines
+    requireSetterPage
   })
 
   addToEngine('bridge', {

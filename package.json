@@ -56,6 +56,7 @@
       "startSolveTimer",
       "axe",
       "create_newboard",
+      "decodeLink",
       "decrypt_data",
       "duplicate",
       "encrypt_data",

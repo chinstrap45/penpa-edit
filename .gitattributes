@@ -137,6 +137,7 @@ test/engine-redo-move.test.mjs merge=ours
 test/engine-resize-solution.test.mjs merge=ours
 test/engine-link-stacks.test.mjs merge=ours
 test/engine-link-bytes.test.mjs merge=ours
+test/engine-link-steps.test.mjs merge=ours
 test/link-bytes.expected.json merge=ours
 test/engine-make-solution.test.mjs merge=ours
 test/engine-unchecked-marks.test.mjs merge=ours
