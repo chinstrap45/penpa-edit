@@ -202,7 +202,7 @@ const head = (version) => symbol(version, 'inequality')
 const RIGHT = 7
 const LEFT = 5
 const DOWN = 8
-const arrows = (submode = 'penarrow', options = {}) => ({ submode, ...options })
+const arrows = (submode = 'penarrow') => ({ submode })
 const BENT = [[1, 1], [2, 1], [2, 2]]
 const BENT_DRAWN = { line: { '1,1 2,1': 3, '2,1 2,2': 3 }, symbol: { '1.5,1': head(RIGHT), '2,1.5': head(DOWN) } }
 const ARROW_ROW = { line: rowLines(3), symbol: { '1.5,1': head(RIGHT), '2.5,1': head(RIGHT) } }
@@ -269,6 +269,24 @@ describe('an arrow segment under the right button', () => {
     assert.deepEqual(last([{ left: ROW }, { pick: 'pen' }, { right: [[1.1, 1]] }], arrows()), EMPTY)
   })
 
+  for (const [name, path] of [['across an arrowhead', [[2.5, 0.5], [2.5, 1.5]]], ['starting on an arrowhead', [[2.5, 1], [2.5, 2]]]]) {
+    it(`goes with its whole line under a right drag ${name}, leaving a solid line joined to it`, () => {
+      const got = run([{ left: [[1, 1], [2, 1], [3, 1], [4, 1]] }, line([2, 1], [2, 0], 3), { right: path }, { undo: true }], arrows())
+      assert.deepEqual(got[2], { line: { '2,0 2,1': 3 }, symbol: {} })
+      assert.deepEqual(got[3], got[1])
+    })
+  }
+
+  it('leaves no arrowhead behind where another tool\'s × lies on its edge', () => {
+    const cross = { put: ['pu_a', 'line', [[1.5, 1]], 98] }
+    assert.deepEqual(last([{ left: ROW }, cross, { right: [[1.1, 1]] }], arrows()), { line: { '1.5,1': 98 }, symbol: {} })
+  })
+
+  it('erases by a drag the segment a given mark keeps its arrowhead off', () => {
+    const given = { put: ['pu_q', 'symbol', [[1.5, 1]], head(1)] }
+    assert.deepEqual(last([given, { left: ROW }, { left: ROW }], arrows()), EMPTY)
+  })
+
   it('loses its arrowhead alone to a right click on the arrowhead', () => {
     assert.deepEqual(last([{ left: ROW }, { right: [[1.5, 1]] }], arrows()), { line: rowLines(3), symbol: { '2.5,1': head(RIGHT) } })
   })
@@ -297,6 +315,11 @@ describe('a finger with Pen arrows', () => {
   it('places an arrowhead pointing to the side of the edge it is on, and clears it on a second tap', () => {
     const got = run([{ choose: 'arrowhead' }, { tap: [2.4, 2] }, { tap: [2.6, 2] }, { tap: [2.6, 2] }], arrows())
     assert.deepEqual(got.slice(1).map(({ symbol: held }) => held), [{ '2.5,2': head(LEFT) }, { '2.5,2': head(RIGHT) }, {}])
+  })
+
+  it('draws through the cell its drag cuts the corner of, having no diagonal to take', () => {
+    const got = last([{ drag: [[1, 1], [1.65, 1.3], [2, 2]] }], arrows())
+    assert.deepEqual(got.line, { '1,1 2,1': 3, '2,1 2,2': 3 })
   })
 
   it('draws a line with arrowheads with a drag', () => {

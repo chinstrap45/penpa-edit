@@ -6129,7 +6129,7 @@ class Puzzle {
 
   // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached, and `drawing_mode` is UNDRAWN
   // until the first segment makes it 1, drawing, or 0, erasing. `pen_sweep` is the right button's: where it was pressed, where it was
-  // last seen, and whether it has gone far enough to be a drag.
+  // last seen, the place pressed, and whether it has gone far enough to be a drag.
   mouse_pen (x, y, num) {
     const [cells] = this.types
     const undo = this[this.mode.qa].command_undo.__a
@@ -6141,12 +6141,13 @@ class Puzzle {
       this.drawing_mode = UNDRAWN
     } else if (this.mouse_mode === 'down_right') {
       this.drawing_mode = -1
-      this.pen_sweep = { from: [x, y], at: [x, y], is_drag: false }
       const place = this.pen_place(x, y)
-      if (this.pen_mark_at(place)) {
-        this.pen_set(place)
-      } else {
+      this.pen_sweep = { from: [x, y], at: [x, y], place, is_drag: false }
+      if (!this.pen_mark_at(place)) {
         this.pen_erase_line(x, y)
+      } else if (!this.pen_has_arrowhead(place)) {
+        // An arrowhead waits for the release: a drag from it takes its line, which is an arrow line only while it is there.
+        this.pen_set(place)
       }
     } else if (this.mouse_mode === 'move') {
       if (this.pen_sweep) {
@@ -6163,6 +6164,9 @@ class Puzzle {
       // A press that drew nothing and ends where it began is a click.
       if (this.mouse_mode === 'up' && this.drawing_mode === UNDRAWN && (this.tapped ?? this.pen_place(x, y)) === this.first) {
         this.pen_click(this.first)
+      }
+      if (this.mouse_mode === 'up' && this.pen_sweep && !this.pen_sweep.is_drag && this.pen_has_arrowhead(this.pen_sweep.place)) {
+        this.pen_set(this.pen_sweep.place)
       }
       this.pen_sweep = null
       this.drawing_mode = -1
@@ -6200,8 +6204,15 @@ class Puzzle {
     return this.re_combi_linedir_edge_between(...key.split(',').map(Number))
   }
 
-  pen_has_arrowhead (edge) {
-    return edge !== undefined && this.pen_mark_at(edge)?.mark === 'arrowhead'
+  // An × may lie on the same edge, put there by another tool.
+  pen_has_arrowhead (place) {
+    return place !== undefined && this.pen_marks(place).some((mark) => mark.mark === 'arrowhead' && this.holds_finger_mark(place, mark))
+  }
+
+  pen_take_arrowhead (edge) {
+    if (this.pen_has_arrowhead(edge)) {
+      this.remove_value('symbol', edge, true)
+    }
   }
 
   pen_mark_at (place) {
@@ -6255,7 +6266,9 @@ class Puzzle {
     const arrows = this.pen_draws_arrows()
     const edge = this.pen_edge(key)
     const own_kind = arrows ? 'arrows' : this.pen_style_kind(style)
-    const is_own = held !== undefined && this.pen_line_kind(key) === own_kind
+    // A given mark keeps the arrowhead off its edge, so there Pen arrows' own segment is a solid one.
+    const bare = arrows && this.pen_is_taken(edge) && this.pen_style_kind(held) === 'solid'
+    const is_own = held !== undefined && (bare || this.pen_line_kind(key) === own_kind)
     if (this.drawing_mode === UNDRAWN) {
       this.drawing_mode = is_own ? 0 : 1
     }
@@ -6267,8 +6280,8 @@ class Puzzle {
       }
       if (arrows) {
         this.pen_point(edge, num)
-      } else if (this.pen_has_arrowhead(edge)) {
-        this.remove_value('symbol', edge, true)
+      } else {
+        this.pen_take_arrowhead(edge)
       }
     }
   }
@@ -6283,10 +6296,7 @@ class Puzzle {
   }
 
   pen_erase_segment (key) {
-    const edge = this.pen_edge(key)
-    if (this.pen_has_arrowhead(edge)) {
-      this.remove_value('symbol', edge, true)
-    }
+    this.pen_take_arrowhead(this.pen_edge(key))
     this.remove_value('line', key, true)
   }
 
@@ -6309,6 +6319,10 @@ class Puzzle {
       const at_x = from_x + (x - from_x) * step / steps
       const at_y = from_y + (y - from_y) * step / steps
       const place = this.pen_place(at_x, at_y)
+      // Its line first, while the arrowhead still says which kind the line is.
+      if (this.pen_has_arrowhead(place)) {
+        this.pen_erase_line(this.point[place].x, this.point[place].y)
+      }
       if (this.pen_mark_at(place)) {
         this.pen_set(place)
       }

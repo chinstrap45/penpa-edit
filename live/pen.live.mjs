@@ -84,7 +84,9 @@ describe('the pen tools', () => {
   it('have pictures on the phone page, and Keypad keys a tap marks with', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     const listed = await page.evaluate(listedInPage)
-    assert.deepEqual(listed.map(({ picture }) => picture.startsWith('<svg')), [true, true, true])
+    // Each pen's own picture: one with none is drawn with its group's.
+    const group = await page.evaluate(() => window.toolPictures.groupPicture({ key: 'lines' }).innerHTML)
+    assert.equal(new Set([group, ...listed.map(({ picture }) => picture)]).size, 4)
     for (const [submode, name] of PENS) {
       await setTool(page, { mode: 'combi', submode })
       for (const keyName of ['○', '×', 'Dot', 'All in turn']) assert.equal(await key(page, keyName).count(), 1, `${name}: ${keyName}`)
