@@ -318,7 +318,7 @@ describe('a finger with Pen arrows', () => {
   })
 
   it('draws through the cell its drag cuts the corner of, having no diagonal to take', () => {
-    const got = last([{ drag: [[1, 1], [1.65, 1.3], [2, 2]] }], arrows())
+    const got = last([{ drag: [[1, 1], [1.55, 1.35], [2, 2]] }], arrows())
     assert.deepEqual(got.line, { '1,1 2,1': 3, '2,1 2,2': 3 })
   })
 
