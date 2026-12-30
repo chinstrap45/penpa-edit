@@ -7,12 +7,15 @@ import {
   AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
   openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
 } from './page.mjs'
+import { inFirefox } from './firefox.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
 const TITLE = 'Desk test: <b>one</b>'
 const AUTHOR = 'Setter & Co'
+// A card's own elements, and far under the desk's 600 or so.
+const MOST_RESTYLED = 200
 const RULES = 'Shade a<b cells.\nSecond line.'
 
 function linksInPage ({ title, author, rules }) {
@@ -337,6 +340,32 @@ describe('the key gate with one of Penpa+\'s key handlers left out of it', () =>
     await settleTo(() => errors.length > 0, true, 'a page error')
     const raised = takePageErrors()
     assert.ok(raised.every((e) => /missed main\.js's key handlers/.test(e)), raised.join('\n'))
+  })
+})
+
+// The most elements one style pass went over while a node was added to a card and taken away again.
+async function restyledByOneNode (page) {
+  await browser().startTracing(page, { categories: ['devtools.timeline'] })
+  await page.evaluate(() => {
+    const body = document.querySelector('.ui-card-mode .ui-body')
+    const node = body.appendChild(document.createElement('div'))
+    node.getBoundingClientRect()
+    node.remove()
+    body.getBoundingClientRect()
+  })
+  const { traceEvents } = JSON.parse(await browser().stopTracing())
+  const counts = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args.elementCount !== undefined).map((e) => e.args.elementCount)
+  assert.ok(counts.length > 0, 'the trace holds the style passes')
+  return Math.max(...counts)
+}
+
+describe('the cost of a change to one card', () => {
+  // A `:has()` on `body` or `html` can make every added node restyle the whole desk (desk.css, the loading screen's rules).
+  it('restyles that card, not the whole desk', inFirefox('style-passes'), async (t) => {
+    const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
+    t.after(() => context.close())
+    const restyled = await restyledByOneNode(page)
+    assert.ok(restyled < MOST_RESTYLED, `one added node restyled ${restyled} elements`)
   })
 })
 
