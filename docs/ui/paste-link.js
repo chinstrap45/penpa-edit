@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, el, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
+  const { DIALOG, el, noticeStack, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
 
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
@@ -182,6 +182,7 @@
     engine.on('systemTheme', paint)
     engine.ignoreChangesIn(page)
     document.body.append(page)
+    window.errorNotice.mount((node) => noticeStack(page).append(node))
     // Web Awesome upgrades the box after this script runs; the focus waits for it.
     customElements.whenDefined('wa-input').then(() => input.focus())
   }

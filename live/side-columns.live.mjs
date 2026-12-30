@@ -1,4 +1,4 @@
-// Nightly tier (#973); one puzzle at one window size is in `sweeps-typical.live.mjs`.
+// One puzzle at one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARDS, columnBar, DESK_MARGIN_PX, FOLDED_COLUMN_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, NARROW_WINDOW_PX, overlappingCards, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_NARROW_MIN_PX, RIGHT_COLUMN_NARROW_WANTED_PX, RIGHT_COLUMN_WANTED_PX, sameBox, SIDE_COLUMN_MAX_PX, TEXT_SCALE_MAX, readDesk } from './desk-layout.mjs'

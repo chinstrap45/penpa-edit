@@ -1,11 +1,11 @@
-// One typical case per feature of the board coordinates, run on every PR (#972). The sweeps across sizes, ranges, grids and looks
-// are in the other board-coordinates live files, the nightly tier's (`live/run-live.mjs`). The shared reads are in board-coordinates.mjs.
+// Typical cases of the board coordinates' features (#972). The sweeps across sizes, ranges, grids and looks are in the other
+// board-coordinates live files. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it, afterEach } from 'node:test'
 import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, gutterPx, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes, putCrossAndDigitOnFrame, placesOf, assertBandEven } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, gutterPx, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, nameIn, keepNodes, keptNodes, putCrossAndDigitOnFrame, placesOf, assertBandEven } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -135,17 +135,6 @@ describe('the dividers between crowded labels (#706)', () => {
     await settleTo(count, 0, 'a small size removes them')
     await setSize(page, 140)
     await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
-    await context.close()
-  })
-})
-
-describe('a grid whose cells reach into its blank space (#702)', () => {
-  it('numbers the row of cells put back into the bottom blank space', async () => {
-    const link = await boardLink({ columns: 7, rows: 8, space: [0, 2, 0, 0], added: ['b'] })
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await assertNumbersPenpasLines(page)
-    assert.deepEqual(await textsOf(page, 'row'), range(1, 7), 'the six rows of the grid and the one put back')
     await context.close()
   })
 })
@@ -291,17 +280,6 @@ describe('the selection band behind the labels (#527)', () => {
     assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
     await press(page, await cellPoint(page, 2, 8))
     assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
-    await context.close()
-  })
-})
-
-describe('the corner name of the selected cells (#699)', () => {
-  it('names one cell by its row and column, and two by their count', async () => {
-    const { context, page } = await openCornerNamed(browser())
-    await selectCells(page, [[5, 3]])
-    await named(page, 'r3c5')
-    await selectCells(page, [[5, 3], [6, 3]])
-    await named(page, '2 cells')
     await context.close()
   })
 })

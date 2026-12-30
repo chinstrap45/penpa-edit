@@ -27,6 +27,10 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
   deploys: prod at the root, dev under `/dev/` (noindex); `pages.yml` runs it (§ Workflows).
+  Where a checkout's own `package.json` lists esbuild, its scripts and style sheets are deployed without comments and spaces (#1282), but for
+  `docs/js/libs/` and `docs/ui/vendor/`; the files in the repo stay as they are. The version is exact, and each site uses its own branch's, so
+  prod changes only at a promotion. `check:live` has one install for both sites, so once `main` lists esbuild too, a change of its version on `dev`
+  fails the whole check, dev's part included, until it is promoted: change the version just before a promotion.
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).
@@ -90,7 +94,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
-  The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
+  The nightly tier, `NIGHTLY_FILES` there, is the UI fuzz's own test, `live/ui-fuzz.live.mjs`, alone (#1283): it is in no selected set, only in the full one (`npm run test:live`). An edit to it runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, `webkit` as below, any other value an error), and `live/run-live.mjs` then
   leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`).
   `PENPA_BROWSER=webkit` runs the phone page's files (`live/phone*.live.mjs`) in WebKit, Safari's engine, as an iPhone:
