@@ -27,7 +27,7 @@
     return `[${by ? `${name} by ${by}` : name}](<${linkOf('solve')}>)`
   }
 
-  onDeskReady(({ root, corners }) => {
+  onDeskReady(({ root, corners, relayout }) => {
     const wired = (field, key) => {
       field.addEventListener('change', () => engine.setShareInfo({ [key]: field.value }))
       return field
@@ -135,7 +135,11 @@
     const testButton = textButton('Test solve', 'Open the solve link on the solve page', testSolve)
     const shareButton = textButton('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
     shareButton.node.setAttribute('variant', 'brand')
-    corners.right.append(testButton.node, shareButton.node)
+    const [test, share] = [{ label: 'Test solve', node: testButton.node, run: testSolve }, { label: 'Share', node: shareButton.node, run: openShare }]
+    window.cornerActions(corners.right, [test, share], [test, share], { isKept: true })
+    // The column is never narrower than these, whose width is known only once they are drawn.
+    const drawn = new ResizeObserver(() => requestAnimationFrame(relayout))
+    ;[testButton, shareButton].forEach(({ node }) => drawn.observe(node))
     root.append(dialog)
   })
 })()

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
-import { currentTool, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
-import { cutPins, pinChips } from './pin-card.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
+import { currentTool, openPenpa, openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, saveSetting, pressInView, useTool } from './page.mjs'
+import { cutPins, modeCard, openList, pinChips, pinChipTexts, saveButton } from './pin-card.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 import { toggleInCardsMenu } from './cards-menu.mjs'
@@ -32,6 +33,9 @@ const TOO_NARROW = { width: 760, height: 700 }
 const WIDE_COLUMN_PX = 560
 // A pin with a long name that makes neither tool card taller, so nothing but the pins lays the desk out again.
 const SHORT_CARDS_PIN = { mode: 'special', submode: 'nobulbthermo', style: null }
+
+// The text scale here is the height's.
+const SQUEEZED_AT_DESKTOP = Math.round(RIGHT_COLUMN_SQUEEZED_PX * DESKTOP.height / TEXT_SCALE_FROM.height)
 
 let link = null
 const columns = ({ cards }) => ({ left: cards.Mouse.w, board: cards.Board.w, right: cards.Pinned.w })
@@ -64,6 +68,9 @@ async function widenBoth (page) {
   near(wide.right, WIDE_COLUMN_PX, 'the right column')
   return wide
 }
+
+// The desk scales or measures its widths again a moment after a resize this large, and saves the width it did it at.
+const waitForAdapted = (page, width) => settleTo(() => page.evaluate(() => settingsStore.get('layout').deskWidth), width)
 
 async function pinLongName (page) {
   await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), LONG_NAMED_PIN)
@@ -114,7 +121,7 @@ describe('the bars between the columns', () => {
     const page = await open()
     await dragColumnBar(page, 'right', FAR_PX)
     const least = await readDesk(page)
-    near(columns(least).right, RIGHT_COLUMN_MIN_PX, 'the right column')
+    near(columns(least).right, SQUEEZED_AT_DESKTOP, 'the right column')
     // A width saved past the drag's end would draw the desk otherwise once it is read back.
     await page.reload()
     await waitForDesk(page)
@@ -135,7 +142,7 @@ describe('the bars between the columns', () => {
     await liftCard(page, 'Mouse', { x: corner.x + corner.w / 2, y: cards.Board.y + cards.Board.h / 2 })
     await page.mouse.up()
     assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules'], right: ['Mouse'] }), [])
-    near((await readDesk(page)).cards.Mouse.w, RIGHT_COLUMN_MIN_PX, 'the column brought back')
+    near((await readDesk(page)).cards.Mouse.w, SQUEEZED_AT_DESKTOP, 'the column brought back')
   })
 
   for (const [side, grows] of [['left', -1], ['right', 1]]) {
@@ -351,4 +358,134 @@ describe('the bars between the columns', () => {
     await resetLayoutInSettings(page)
     assert.deepEqual(await readColumns(page), measured)
   })
+})
+
+describe('a right column squeezed under its least automatic width', () => {
+  const PLAIN = { width: 1600, height: 960 }
+  const HALF_AGAIN = { width: 2400, height: 1440 }
+  const NARROWER = { width: 1100, height: 960 }
+  let opened
+  afterEach(async () => { await opened?.context.close() })
+
+  async function open (viewport = PLAIN) {
+    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
+    opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    return opened.page
+  }
+  const squeezeTo = async (page, width) => {
+    await dragColumnBar(page, 'right', (await readColumns(page)).right - width)
+    near((await readColumns(page)).right, width, 'the right column')
+  }
+
+  it('goes down to 170 px by a drag, the Board taking the room, and by the arrow keys', async () => {
+    const page = await open()
+    const before = await readColumns(page)
+    await dragColumnBar(page, 'right', FAR_PX)
+    const least = await readDesk(page)
+    assert.deepEqual(dockedFaults(least), [])
+    near(columns(least).right, RIGHT_COLUMN_SQUEEZED_PX, 'the right column')
+    near(columns(least).board, before.board + before.right - RIGHT_COLUMN_SQUEEZED_PX, 'the Board')
+    const bar = columnBar(page, 'right')
+    assert.equal(await bar.getAttribute('aria-valuemin'), String(RIGHT_COLUMN_SQUEEZED_PX))
+    await bar.focus()
+    await page.keyboard.press('ArrowLeft')
+    near((await readColumns(page)).right, RIGHT_COLUMN_SQUEEZED_PX + BAR_KEY_STEP_PX, 'the right column')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    near((await readColumns(page)).right, RIGHT_COLUMN_SQUEEZED_PX, 'the right column')
+  })
+
+  it('stays that narrow through a reload and a window resize there and back, and grows with the text', async () => {
+    const page = await open()
+    await pinLongName(page)
+    const SQUEEZED_WIDTH = 220
+    await squeezeTo(page, SQUEEZED_WIDTH)
+    const squeezed = await readDesk(page)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await readDesk(page), squeezed)
+    for (const [viewport, want] of [[NARROWER, SQUEEZED_WIDTH], [HALF_AGAIN, SQUEEZED_WIDTH * 1.5], [PLAIN, SQUEEZED_WIDTH]]) {
+      await page.setViewportSize(viewport)
+      await waitForAdapted(page, viewport.width)
+      near((await readColumns(page)).right, want, `the right column at ${viewport.width}`)
+      await page.reload()
+      await waitForDesk(page)
+      near((await readColumns(page)).right, want, `the right column at ${viewport.width} after a reload`)
+    }
+    await resetLayoutInSettings(page)
+    assert.ok((await readColumns(page)).right > RIGHT_COLUMN_MIN_PX)
+  })
+
+  it('gives each pin a row of its own, and a pin still drags to another place', async () => {
+    const page = await open()
+    const rows = () => pinChips(page).evaluateAll((chips) => new Set(chips.map((chip) => chip.getBoundingClientRect().top)).size)
+    const count = await pinChips(page).count()
+    assert.ok(await rows() < count, 'two pins share a row before')
+    await squeezeTo(page, RIGHT_COLUMN_SQUEEZED_PX)
+    assert.equal(await rows(), count)
+    assert.deepEqual(await cutPins(page), [])
+    const [first, second, ...rest] = await pinChipTexts(page)
+    const box = await pinChips(page).nth(1).boundingBox()
+    await pinChips(page).first().dragTo(pinChips(page).nth(1), { targetPosition: { x: box.width / 2, y: box.height - 4 } })
+    await settleTo(() => pinChipTexts(page), [second, first, ...rest])
+  })
+
+  const TOOLS = {
+    'the colours': { mode: 'surface', submode: null },
+    'the Shape picker': { mode: 'symbol', submode: 'circle_L' },
+    'a shape made of parts': { mode: 'symbol', submode: 'degital_f' },
+    'the digits': { mode: 'sudoku', submode: '1' },
+    'the Character picker': { mode: 'number', submode: '1' },
+    'a line': { mode: 'line', submode: '1' },
+    'a pen': { mode: 'combi', submode: 'edgexoi' }
+  }
+  // A control past its card's side, or past the side of the list it is in: a scroll down reaches what is under the edge.
+  const pastTheSideInPage = () => ['Pinned', 'Mode', 'Recent'].flatMap((name) => {
+    const body = document.querySelector(`section[aria-label="${name}"] .ui-body`)
+    return [...body.querySelectorAll('button, input, wa-button, wa-input, .ui-mousemark')].filter((node) => node.checkVisibility()).filter((node) => {
+      const holder = node.closest('.ui-list, .ui-characters') ?? body
+      const [box, room] = [node, holder].map((n) => n.getBoundingClientRect())
+      return box.width < 8 || box.left < room.left - 0.5 || box.right > room.left + holder.clientLeft + holder.clientWidth + 0.5
+    }).map((node) => `${name}: ${node.getAttribute('aria-label') ?? (node.textContent || node.getAttribute('class'))}`)
+  })
+  const nothingPastTheSide = async (page, what) => assert.deepEqual(await steady(page, pastTheSideInPage), [], what)
+
+  const pages = {
+    'solve page': () => open(),
+    'Setter page': async () => {
+      opened = await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true, contextOptions: { viewport: PLAIN } })
+      await waitForDesk(opened.page)
+      // With no pin there is nothing to save as a set.
+      await pinLongName(opened.page)
+      return opened.page
+    }
+  }
+  for (const [name, openIt] of Object.entries(pages)) {
+    it(`cuts no control of the cards on the ${name} at 170 px, their open lists included`, async () => {
+      const page = await openIt()
+      await squeezeTo(page, RIGHT_COLUMN_SQUEEZED_PX)
+      await showRecent(page)
+      for (const [what, tool] of Object.entries(TOOLS)) {
+        await useTool(page, tool)
+        await nothingPastTheSide(page, what)
+      }
+      const field = await page.getByRole('combobox', { name: 'Pin presets' }).boundingBox()
+      assert.ok((await saveButton(page).boundingBox()).y >= field.y + field.height, 'Save pins… is under the preset box')
+      await openList(page)
+      await nothingPastTheSide(page, 'the presets')
+      await page.keyboard.press('Escape')
+      await saveButton(page).click()
+      await nothingPastTheSide(page, 'the name of a pin set')
+      await page.keyboard.press('Escape')
+      await modeCard(page).getByRole('combobox', { name: 'Tool' }).click()
+      await modeCard(page).getByRole('button', { name: 'Everything' }).click()
+      await nothingPastTheSide(page, 'the tool search')
+      await page.keyboard.press('Escape')
+      await useTool(page, TOOLS['the Character picker'])
+      await modeCard(page).getByRole('button', { name: 'Characters…' }).click()
+      await nothingPastTheSide(page, 'the characters')
+      // Pressed by the mouse, which scrolls it into view first.
+      await modeCard(page).getByRole('group', { name: 'Signs' }).getByRole('button').last().click()
+    })
+  }
 })
