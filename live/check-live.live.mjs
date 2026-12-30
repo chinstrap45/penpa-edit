@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { FORK_URL } from '../test/redirect-urls.mjs'
 import { checkFiles, checkPuzzles, checkReloads, expectedSite, movedBranches, siteFiles, sitesOf } from './check-live.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
-import { serveDocs, stubNetwork, useBrowser } from './page.mjs'
+import { openPenpa, serveDocs, stubNetwork, useBrowser } from './page.mjs'
 
 const DOCS = new URL('../docs/', import.meta.url)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' }
@@ -73,12 +73,16 @@ const tempDir = async (t) => {
   return dir
 }
 
-test('a mismatch at the root or under /dev/ names the file and the site', async (t) => {
+async function buildThisCheckout (t) {
   const out = join(await tempDir(t), 'site')
   const repo = fileURLToPath(new URL('..', import.meta.url))
   const built = spawnSync(process.execPath, [join(repo, 'live', 'build-site.mjs'), repo, repo, out], { encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
-  const root = pathToFileURL(`${out}/`)
+  return pathToFileURL(`${out}/`)
+}
+
+test('a mismatch at the root or under /dev/ names the file and the site', async (t) => {
+  const root = await buildThisCheckout(t)
   const good = await serve(t, {}, root)
   assert.deepEqual(await checkFiles({ sites: sitesOf(good, root), waitSeconds: 0 }), [])
   const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old' }, root)
@@ -86,7 +90,7 @@ test('a mismatch at the root or under /dev/ names the file and the site', async 
     ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs'])
 })
 
-async function twoBranches (t) {
+async function twoBranches (t, { devPackage = {} } = {}) {
   const dir = await tempDir(t)
   const [origin, clone] = [join(dir, 'origin'), join(dir, 'clone')]
   const git = (cwd, ...args) => execFileSync('git', ['-c', 'init.defaultBranch=main', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' })
@@ -99,6 +103,7 @@ async function twoBranches (t) {
       await put(`docs/${page}`, `<head></head><script src="./js/a.js"></script><!-- ${branch} -->`)
     }
     await put('docs/phone-manifest.json', '{ "name": "App", "short_name": "App" }')
+    await put('package.json', JSON.stringify(branch === 'dev' ? devPackage : {}))
     await put('docs/js/a.js', `// ${branch}\n`)
     git(origin, 'add', '-A')
     git(origin, 'commit', '-qm', branch)
@@ -125,6 +130,15 @@ test('what each site should serve is built from origin/main and origin/dev, not 
   assert.match(movedBranches(clone, branches), /origin\/dev moved/)
   await rm(origin, { recursive: true })
   await assert.rejects(expectedSite(clone, join(dir, 'again')), /git fetch/)
+})
+
+test('a branch whose package.json lists esbuild should be served stripped, and the other as it is', async (t) => {
+  const { devDependencies: { esbuild } } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  const { dir, clone } = await twoBranches(t, { devPackage: { devDependencies: { esbuild } } })
+  const out = join(dir, 'site')
+  await expectedSite(clone, out)
+  assert.equal(await readFile(join(out, 'js', 'a.js'), 'utf8'), '// main\n')
+  assert.equal(await readFile(join(out, 'dev', 'js', 'a.js'), 'utf8'), '')
 })
 
 test('every reload of a good site opens', async (t) => {
@@ -159,9 +173,15 @@ test('an error raised after a puzzle has opened fails that puzzle, in each theme
   assert.deepEqual(failures, ['light killer: planted light', 'dark killer: planted dark'])
 })
 
-test('a puzzle opens in both themes, takes a digit, keeps it over a reload and starts a trial', async (t) => {
-  const url = await serve(t)
+test('a puzzle on the built site opens in both themes, takes a digit, keeps it over a reload and starts a trial', async (t) => {
+  const url = await serve(t, {}, await buildThisCheckout(t))
   assert.deepEqual(await checkPuzzles(browser(), { url, puzzles: typed, setup: offline }), [])
+})
+
+test('the built Setter page opens', async (t) => {
+  const url = await serve(t, {}, await buildThisCheckout(t))
+  const { page } = await openPenpa(browser(), '', { url: `${url}edit.html`, edit: true, setup: (context) => context.route(`${url}**`, (route) => route.continue()) })
+  await page.locator('.ui-card-board').waitFor()
 })
 
 const FAULTS = [

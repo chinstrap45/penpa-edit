@@ -1,6 +1,6 @@
 # Libraries outside Web Awesome that could make the site faster, sturdier or more useful (2026-12-26)
 
-Asked by Chris. Web Awesome's own components are in `web-awesome-component-audit-2026-12.md`. Nothing here is adopted.
+Asked by Chris. Web Awesome's own components are in `web-awesome-component-audit-2026-12.md`. Item 3 is adopted (#1282); nothing else here is.
 
 ## Worth a look
 
@@ -17,6 +17,17 @@ Asked by Chris. Web Awesome's own components are in `web-awesome-component-audit
 3. **esbuild at deploy**, stripping comments and spaces. Trial with 0.25.12 (`--minify-whitespace --minify-syntax`, names kept)
    on the scripts `docs/solve.html` names: 582 KB gzipped to 448 KB (23% less), each file gzipped alone. It helps a first
    visit on a slow connection; it does nothing for typing or drawing. Neither load time nor correct behaviour was tested.
+   Adopted in #1282 with 0.28.2 and `--minify-whitespace` alone. First visits, median of 7 loads each, headless Chromium, local HTTP/2
+   server with gzip, 1.6 Mbit/s and 150 ms (2026-12-29):
+
+   | Page | Requests | Before | After |
+   | --- | --- | --- | --- |
+   | Solve | 74 | 640 KB, 4.18 s | 496 KB, 3.50 s |
+   | Setter | 84 | 659 KB, 4.39 s | 511 KB, 3.67 s |
+   | Phone | 72 | 511 KB, 3.28 s | 378 KB, 2.66 s |
+
+   Size costs more than the number of requests: the stripped solve page takes 3.10 s with the bandwidth limit and no latency, 0.92 s with
+   the latency and no bandwidth limit, and 0.46 s with neither.
 
 ## Not worth it
 
