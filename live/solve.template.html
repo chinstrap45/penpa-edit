@@ -230,7 +230,8 @@
 <script>
     (() => {
         const failure = document.querySelector('.boot-failure');
-        failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+        // With no puzzle the front page alone: upstream's page reads any query as a link.
+        failure.querySelector('a').href = penpaLink.upstreamAddress(solvePage.hasLink() ? location.search + location.hash : '');
         // desk.css's dark colours and Web Awesome's hang on this class.
         const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');
         paintFailure();
