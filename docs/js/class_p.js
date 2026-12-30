@@ -367,7 +367,7 @@ class Puzzle {
 
     if (mode === 'number') {
       // Update cursolS after mode switch, because it is not set in all modes.
-      pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0)
+      pu.cursolS = pu.smallMarkSlots(pu.cursol)[0]
     }
 
     if (!skipredraw) { this.redraw() }

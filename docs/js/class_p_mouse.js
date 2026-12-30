@@ -339,20 +339,22 @@ addToPuzzle(class {
   }
 
   mouse_line (x, y, num) {
+    this.dragLine('line', num)
+  }
+
+  // Line and Edge share these; `store` is 'line' or 'lineE'
+  dragLine (store, num) {
     if (this.mouse_mode === 'down_left') {
       this.drawing = true
       this.drawing_mode = 100
       this.last = num
     } else if (this.mouse_mode === 'move') {
-      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '2' || this.types[0].indexOf(this.point[num].type) !== -1) { // Not diagonal or diagonally inside
-        this.re_linemove(num)
+      const inside = this.types[store === 'line' ? 0 : 1]
+      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '2' || inside.indexOf(this.point[num].type) !== -1) { // Not diagonal or diagonally inside
+        this.dragSegment(store, num)
         this.last = num
       }
-    } else if (this.mouse_mode === 'up') {
-      this.drawing = false
-      this.last = -1
-      this.drawing_mode = -1
-    } else if (this.mouse_mode === 'out') {
+    } else if (this.mouse_mode === 'up' || this.mouse_mode === 'out') {
       this.drawing = false
       this.last = -1
       this.drawing_mode = -1
@@ -401,34 +403,38 @@ addToPuzzle(class {
     }
   }
 
-  re_linemove (num) {
+  dragSegment (store, num) {
     if (this.drawing && this.last != num) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '1') {
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
-      } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '2') {
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
-      } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '5') { // centerline
-        if (this.point[num].neighbor.indexOf(parseInt(this.last)) != -1) {
-          array = 'line'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
+      let [submode, line_style] = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode]
+      const point = this.point[num]
+      const last = parseInt(this.last)
+      let array = store
+      let joins = false
+      if (submode === '1') {
+        joins = point.adjacent.indexOf(last) != -1
+      } else if (submode === '2') {
+        joins = point.adjacent.indexOf(last) != -1 || point.adjacent_dia.indexOf(last) != -1
+      } else if (submode === '5' && store === 'line') { // centerline
+        joins = point.neighbor.indexOf(last) != -1
+      } else if (submode === '5') { // Edge: erase a frame edge
+        joins = point.adjacent.indexOf(last) != -1
+        array = 'deletelineE'
+        line_style = 1
+      } else if (submode === '6' && store === 'lineE') { // half edge
+        joins = point.edge_to_vertex.indexOf(last) != -1
+      }
+      if (joins) {
+        this.re_line(array, this.line_key(num, this.last), line_style)
       }
       this.redraw()
     }
   }
 
   mouse_linefree (x, y, num) {
+    this.dragLineFree('line', num)
+  }
+
+  dragLineFree (store, num) {
     if (this.mouse_mode === 'down_left') {
       this.drawing = true
       this.drawing_mode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
@@ -440,14 +446,8 @@ addToPuzzle(class {
         this.freelinecircle_g[1] = num
         this.redraw() // This is needed so that the circle appears for aid
       }
-    } else if (this.mouse_mode === 'up') {
-      this.re_lineup_free(num)
-      this.drawing = false
-      this.freelinecircle_g = [-1, -1]
-      this.last = -1
-      this.drawing_mode = -1
-      this.redraw()
-    } else if (this.mouse_mode === 'out') {
+    } else if (this.mouse_mode === 'up' || this.mouse_mode === 'out') {
+      if (this.mouse_mode === 'up') this.lineUpFree(store, num)
       this.drawing = false
       this.freelinecircle_g = [-1, -1]
       this.last = -1
@@ -456,11 +456,10 @@ addToPuzzle(class {
     }
   }
 
-  re_lineup_free (num) {
+  lineUpFree (store, num) {
     if (num != this.last && this.last != -1) {
-      const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-      const lines = this.split_line('line', key)
-      let update = this.line_change('line', lines, this.drawing_mode)
+      const lines = this.split_line(store, this.line_key(num, this.last))
+      let update = this.line_change(store, lines, this.drawing_mode)
       const style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
 
       if (!((update.length === 0 && lines.length === 1) || update.length === 1)) {
@@ -473,22 +472,22 @@ addToPuzzle(class {
       }
 
       for (let i = 0; i < update.length; i++) {
-        this.re_line('line', update[i], style, this.undoredo_counter)
+        this.re_line(store, update[i], style, this.undoredo_counter)
       }
     }
   }
 
   mouse_lineX (x, y, num) {
     if (this.mouse_mode === 'down_left') {
-      this.re_lineX(num)
+      this.crossLine('line', num)
     }
   }
 
-  re_lineX (num) {
-    if (this[this.mode.qa].line[num] && this[this.mode.qa].line[num] === 98) { // Cross mark (x)
-      this.editEntry('line', num, 0, () => this.eraseLine('line', num))
+  crossLine (store, num) {
+    if (this[this.mode.qa][store][num] === 98) { // Cross mark (x)
+      this.editEntry(store, num, 0, () => this.eraseLine(store, num))
     } else {
-      this.editEntry('line', num, 0, () => this.drawLine('line', num, 98))
+      this.editEntry(store, num, 0, () => this.drawLine(store, num, 98))
     }
     this.redraw()
   }
@@ -498,120 +497,17 @@ addToPuzzle(class {
   /// ///////////////////////
 
   mouse_lineE (x, y, num) {
-    if (this.mouse_mode === 'down_left') {
-      this.drawing = true
-      this.drawing_mode = 100
-      this.last = num
-    } else if (this.mouse_mode === 'move') {
-      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '2' || this.types[1].indexOf(this.point[num].type) !== -1) { // 対角線でないor対角線で内側
-        this.re_linemoveE(num)
-        this.last = num
-      }
-    } else if (this.mouse_mode === 'up') {
-      this.drawing = false
-      this.last = -1
-      this.drawing_mode = -1
-    } else if (this.mouse_mode === 'out') {
-      this.drawing = false
-      this.last = -1
-      this.drawing_mode = -1
-    }
-  }
-
-  re_linemoveE (num) {
-    if (this.drawing && this.last != num) {
-      const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      let array
-      if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '1') {
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'lineE'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
-      } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '2') {
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) {
-          array = 'lineE'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
-      } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '5') {
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1) {
-          array = 'deletelineE'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, 1)
-        }
-      } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '6') { // half edge
-        if (this.point[num].edge_to_vertex.indexOf(parseInt(this.last)) != -1) {
-          array = 'lineE'
-          var key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-          this.re_line(array, key, line_style)
-        }
-      }
-      this.redraw()
-    }
+    this.dragLine('lineE', num)
   }
 
   mouse_lineEfree (x, y, num) {
-    if (this.mouse_mode === 'down_left') {
-      this.drawing = true
-      this.drawing_mode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      this.last = num
-      this.freelinecircle_g[0] = num
-      this.redraw()
-    } else if (this.mouse_mode === 'move') {
-      if (this.drawing && this.last != num) {
-        this.freelinecircle_g[1] = num
-        this.redraw()
-      }
-    } else if (this.mouse_mode === 'up') {
-      this.re_lineEup_free(num)
-      this.drawing = false
-      this.freelinecircle_g = [-1, -1]
-      this.last = -1
-      this.drawing_mode = -1
-      this.redraw()
-    } else if (this.mouse_mode === 'out') {
-      this.drawing = false
-      this.freelinecircle_g = [-1, -1]
-      this.last = -1
-      this.drawing_mode = -1
-      this.redraw()
-    }
-  }
-
-  re_lineEup_free (num) {
-    if (num != this.last && this.last != -1) {
-      const key = (Math.min(num, this.last)).toString() + ',' + (Math.max(num, this.last)).toString()
-      const lines = this.split_line('lineE', key)
-      let update = this.line_change('lineE', lines, this.drawing_mode)
-      const style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
-      if (!((update.length === 0 && lines.length === 1) || update.length === 1)) {
-        this.undoredo_counter = this.undoredo_counter + 1
-      }
-
-      if (update.length === 0) {
-        this.drawing_mode = 0
-        update = lines
-      }
-      for (let i = 0; i < update.length; i++) {
-        this.re_line('lineE', update[i], style, this.undoredo_counter)
-      }
-    }
+    this.dragLineFree('lineE', num)
   }
 
   mouse_lineEX (x, y, num) {
     if (this.mouse_mode === 'down_left') {
-      this.re_lineEX(num)
+      this.crossLine('lineE', num)
     }
-  }
-
-  re_lineEX (num) {
-    if (this[this.mode.qa].lineE[num] && this[this.mode.qa].lineE[num] === 98) { // ×印
-      this.editEntry('lineE', num, 0, () => this.eraseLine('lineE', num))
-    } else {
-      this.editEntry('lineE', num, 0, () => this.drawLine('lineE', num, 98))
-    }
-    this.redraw()
   }
 
   /// ///////////////////////
@@ -666,7 +562,7 @@ addToPuzzle(class {
       // Remember cursolS
       if (this.grid_is_square()) {
         if (!this.cellsoutsideFrame.includes(this.cursol)) {
-          this.cursolS = 4 * (this.cursol + this.nx0 * this.ny0)
+          this.cursolS = this.smallMarkSlots(this.cursol)[0]
         }
       }
       this.redraw()
@@ -676,7 +572,7 @@ addToPuzzle(class {
       // Remember cursolS
       if (this.grid_is_square()) {
         if (!this.cellsoutsideFrame.includes(this.cursol)) {
-          this.cursolS = 4 * (this.cursol + this.nx0 * this.ny0)
+          this.cursolS = this.smallMarkSlots(this.cursol)[0]
         }
       }
       this.redraw()
@@ -734,7 +630,7 @@ addToPuzzle(class {
       // Remember cursolS
       if (this.grid_is_square()) {
         if (!this.cellsoutsideFrame.includes(this.cursol)) {
-          this.cursolS = 4 * (this.cursol + this.nx0 * this.ny0)
+          this.cursolS = this.smallMarkSlots(this.cursol)[0]
         }
       }
       this.redraw()
@@ -947,7 +843,6 @@ addToPuzzle(class {
               const sup_cages = outside.map((x) => this.flood_cage(x, this.get_cage_context(x, array)[1], this.get_cage_context(x, array)[0], array)).map((x) => x[0] ? [] : x[1])
 
               let sub_result = new Set([])
-              const has_been_filled = false
               let sup_result = new Set([])
               for (let i = 0; i < sub_cages.length; i++) {
                 const cage = sub_cages[i]
@@ -960,20 +855,14 @@ addToPuzzle(class {
                 const cage = sup_cages[i]
                 if (cage.length > 0) {
                   const cage_segments = this.cage_for_selection(cage)
-                  const segments_as_set = new Set(cage_segments[0].concat(cage_segments[1]))
-                  if (!has_been_filled) {
-                    sup_result = segments_as_set
-                  } else {
-                    sup_result = sup_result.intersection(segments_as_set)
-                  }
+                  sup_result = new Set(cage_segments[0].concat(cage_segments[1]))
                 }
               }
-              // When removing a cage, we want to make sure that other cages do not become invalid as a result. By taking
-              // The intersection of all supercages and the union of all subcages, we ensure that this is the case
+              // Removing a cage keeps the segments of the last supercage and of every subcage, so those stay whole
               const exclude = sub_result.union(sup_result)
               for (let i = 0; i < 2; i++) {
                 for (let j = 0; j < segments[i].length; j++) {
-                  if (this[this.mode.qa][array][segments[i][j]] !== [] && !exclude.has(segments[i][j])) {
+                  if (!exclude.has(segments[i][j])) {
                     this.re_line(array, segments[i][j], this[this.mode.qa][array][segments[i][j]], this.undoredo_counter)
                   }
                 }
