@@ -262,6 +262,12 @@
 <script>
     (() => {
         const failure = document.querySelector('.boot-failure');
+        // The sheets after desk.css take their colours from it: without it they would draw this message unreadably, so they
+        // go too, which leaves the style above.
+        const desk = document.querySelector('link[href="./ui/desk.css"]');
+        if (desk && !getComputedStyle(failure).getPropertyValue('--ui-ink')) {
+            for (let sheet = desk.nextElementSibling; sheet?.rel === 'stylesheet'; sheet = sheet.nextElementSibling) sheet.disabled = true;
+        }
         failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
         // Our sheets' dark colours and Web Awesome's hang on this class.
         const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');

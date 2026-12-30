@@ -476,14 +476,17 @@ describe('solve.html when the desk cannot be built', () => {
       })
     }
 
-    it(`stays readable in the ${theme} theme when our style sheet is blocked too`, async (t) => {
-      const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
-        await context.route(/\/ui\/desk\.css/, (route) => route.abort())
-        await block('ui/desk.js')(context)
-      }, { theme })
-      await failureShown(page, { framesWatched: false })
-      for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
-    })
+    // desk.css holds the colours the other sheets draw with; dialogs.css holds the message's own rules.
+    for (const [which, sheets] of [['desk.css', /\/ui\/desk\.css/], ['dialogs.css', /\/ui\/dialogs\.css/], ['every sheet of ours', /\/ui\/[a-z-]+\.css/]]) {
+      it(`stays readable in the ${theme} theme when ${which} is blocked too`, async (t) => {
+        const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
+          await context.route(sheets, (route) => route.abort())
+          await block('ui/desk.js')(context)
+        }, { theme })
+        await failureShown(page, { framesWatched: false })
+        for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
+      })
+    }
   }
 
   for (const [why, query, file] of [['on a link', AKARI_SOLVE, 'ui/desk.js'], ['over the paste page of a page with no link', '', 'ui/welcome.js']]) {
