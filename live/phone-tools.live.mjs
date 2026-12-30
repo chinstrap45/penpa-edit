@@ -262,7 +262,9 @@ async function namesInPage (pinsAtOnce) {
   }))
   engine.setTool(inUse)
   for (let i = 0; i < tools.length; i += pinsAtOnce) {
-    const pins = tools.slice(i, i + pinsAtOnce)
+    // The last pins are as many as the others: four would fill the one column, and the tool in use would take the fourth's key.
+    const from = Math.min(i, tools.length - pinsAtOnce)
+    const pins = tools.slice(from, from + pinsAtOnce)
     window.pinList.list.replace(pins.map(toolRef))
     await drawn()
     const keys = [...document.querySelectorAll('.ph-mode')]
