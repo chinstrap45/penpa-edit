@@ -206,7 +206,7 @@
     left: `cell: ○ → × → dot · → ${CYCLE_END}; edge: × → ○ → ${CYCLE_END}; corner: × → ○ → ${CYCLE_END}`,
     right: 'the mark there cleared; with no mark, the whole line of one kind and colour',
     drag: `${kind} line through cell centres, diagonals too; starting on a ${kind} line: clear them; a ${other} line is replaced`,
-    more: [['Right drag', 'every mark and line it crosses cleared']]
+    more: [['Right drag', 'every pen mark and line it crosses cleared']]
   })
   const thermoRows = (click, drag) => ({ left: click, right: NOTHING, drag: `${drag}; drag back to undo a step`, more: [] })
   const move = (what) => ({ left: NOTHING, right: NOTHING, drag: `${what} you entered, moved to an empty cell`, more: [] })

@@ -115,7 +115,7 @@ COMPRESS_SUB = [
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
 // caneff: the marks a finger chooses from in each Composite tool with more than one, the first until another is chosen (#1187). `at` is
-// where a tap lands: the `cell` under the finger, the nearest `edge`, or the nearest `corner or edge`. `spares` says which given symbols
+// where a tap lands: the `cell` under the finger, the nearest `edge`, the nearest `corner or edge`, or (a pen's) `any` of the three. `spares` says which given symbols
 // keep a cell from being marked.
 const cellSymbol = (mark, ...value) => ({ mark, at: 'cell', feature: 'symbol', value })
 const cellShade = (mark, value) => ({ mark, at: 'cell', feature: 'surface', value })
@@ -126,6 +126,8 @@ const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value:
 // Its version is the way it points, which the finger's place says.
 const ARROWHEAD = { mark: 'arrowhead', at: 'edge', feature: 'symbol', value: [null, 'inequality', 2] }
 const MINE = { ...cellSymbol('mine', 4, 'sun_moon', 2), clears_dots: true }
+// caneff: `drawing_mode` of a press that may yet be a tap or a click
+const UNDRAWN = 100
 // caneff: the pen tools (#1277). A mark is one of Penpa+'s symbols or its × on the line layer, and clicks on a place step through
 // its kind's list, in order, then to empty.
 const PEN_STYLES = Object.fromEntries(TOOL_TABLE.composites.filter((tool) => tool.penStyles).map((tool) => [tool.submode, tool.penStyles]))
@@ -134,7 +136,7 @@ const penSymbol = (mark, ...value) => ({ mark, feature: 'symbol', value })
 const PEN_RING = penSymbol('circle', 1, 'circle_SS', 2)
 const PEN_CELL_CIRCLE = penSymbol('circle', 1, 'ox_E', 2)
 const PEN_CELL_CROSS = penSymbol('cross', 4, 'ox_E', 2)
-const PEN_DOT = penSymbol('dot', 12, 'circle_SS', 2)
+const PEN_DOT = penSymbol('dot', ...GREEN_DOT.value)
 const PEN_MARKS = {
   cell: [PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT],
   edge: [{ mark: 'cross', feature: 'line', value: HELPER_CROSS }, PEN_RING],
@@ -1583,11 +1585,19 @@ class Puzzle {
   }
 
   subcombimode (mode, skipredraw = false) {
-    this.mode[this.mode.qa].combi[0] = mode
-
-    // caneff: the style is shared by the Composite tools, so a pen starts at its own kind's first (#1277)
-    if (PEN_STYLES[mode] && !PEN_STYLES[mode].includes(this.mode[this.mode.qa].combi[1])) {
-      this.mode[this.mode.qa].combi[1] = PEN_STYLES[mode][0]
+    // caneff: each pen keeps a style of its own, so picking one leaves the other Composite tools' style as it was (#1277)
+    const combi = this.mode[this.mode.qa].combi
+    if (PEN_STYLES[combi[0]] || PEN_STYLES[mode]) {
+      this.kept_combi_styles ??= { pu_q: {}, pu_a: {} }
+      const kept = this.kept_combi_styles[this.mode.qa]
+      kept[PEN_STYLES[combi[0]] ? combi[0] : 'others'] = combi[1]
+      combi[1] = kept[PEN_STYLES[mode] ? mode : 'others'] ?? PEN_STYLES[mode]?.[0] ?? ''
+    }
+    combi[0] = mode
+    // caneff: a press the last tool never saw released must not go on in this one
+    this.pen_sweep = null
+    if (PEN_STYLES[mode]) {
+      this.drawing_mode = -1
     }
 
     // Set default style for line/edge for older puzzle data
@@ -4127,7 +4137,7 @@ class Puzzle {
     return nearest
   }
 
-  // caneff: a finger in a Composite tool. False where Penpa+'s own code goes on: a drag's line or ship end, and a tap with no chosen mark.
+  // caneff: a finger in a Composite tool. False where the mouse's code goes on: a drag's line or ship end, and a tap with no chosen mark.
   finger_combi (x, y, num) {
     if (this.line_tool() && this.tapped === null) {
       return this.finger_line(x, y, num)
@@ -4174,13 +4184,12 @@ class Puzzle {
     return true
   }
 
-  // A finger's drag in a tool that draws a line, whose moves are Penpa+'s. One that draws nothing and ends at the place it began is a tap
+  // A finger's drag in a tool that draws a line, whose moves are the mouse's. One that draws nothing and ends at the place it began is a tap
   // that shook.
   finger_line (x, y, num) {
     if (this.mouse_mode === 'move') {
       return false
     }
-    const UNDRAWN = 100
     const place = this.tap_point(x, y)
     if (this.mouse_mode === 'down_left') {
       Object.assign(this, { first: place, last: num, drawing_mode: UNDRAWN })
@@ -6110,15 +6119,18 @@ class Puzzle {
     }
   }
 
-  // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached, and `drawing_mode` is 100 until
-  // the first segment makes it 1, drawing, or 0, erasing. `pen_sweep` is the right button's: where it was pressed, where it was
+  // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached, and `drawing_mode` is UNDRAWN
+  // until the first segment makes it 1, drawing, or 0, erasing. `pen_sweep` is the right button's: where it was pressed, where it was
   // last seen, and whether it has gone far enough to be a drag.
   mouse_pen (x, y, num) {
     const [cells] = this.types
+    const undo = this[this.mode.qa].command_undo.__a
+    const recorded = undo.length
     if (this.mouse_mode === 'down_left') {
+      this.pen_sweep = null
       this.first = this.tapped ?? this.pen_place(x, y)
       this.last = this.nearest_on_grid(x, y, cells)
-      this.drawing_mode = 100
+      this.drawing_mode = UNDRAWN
     } else if (this.mouse_mode === 'down_right') {
       this.drawing_mode = -1
       this.pen_sweep = { from: [x, y], at: [x, y], is_drag: false }
@@ -6140,7 +6152,7 @@ class Puzzle {
       }
     } else {
       // A press that drew nothing and ends where it began is a click.
-      if (this.mouse_mode === 'up' && this.drawing_mode === 100 && (this.tapped ?? this.pen_place(x, y)) === this.first) {
+      if (this.mouse_mode === 'up' && this.drawing_mode === UNDRAWN && (this.tapped ?? this.pen_place(x, y)) === this.first) {
         this.pen_click(this.first)
       }
       this.pen_sweep = null
@@ -6148,10 +6160,12 @@ class Puzzle {
       this.first = -1
       this.last = -1
     }
-    this.redraw()
+    // A hover, and a move that changes nothing, leave the board drawn as it is.
+    if (this.mouse_mode !== 'move' || undo.length !== recorded) {
+      this.redraw()
+    }
   }
 
-  // The place a mouse marks at x, y: a corner near enough, else an edge near enough, else the cell.
   pen_place (x, y) {
     const [cells, corners, edges] = this.types
     const within = (types, reach) => {
@@ -6174,8 +6188,9 @@ class Puzzle {
   // Whether a given, or a mark another tool made, keeps the pen from marking the place.
   pen_is_taken (place) {
     const given = this.mode.qa === 'pu_a' && (this.pu_q.symbol[place] || this.pu_q.line[place] === HELPER_CROSS)
-    const { symbol, line } = this[this.mode.qa]
-    return Boolean(given || (!this.pen_mark_at(place) && (symbol[place] || line[place])))
+    const own = (feature) => this.pen_marks(place).some((mark) => mark.feature === feature && this.holds_finger_mark(place, mark))
+    const foreign = ['symbol', 'line'].some((feature) => this[this.mode.qa][feature][place] && !own(feature))
+    return Boolean(given || foreign)
   }
 
   pen_set (place, mark) {
@@ -6207,17 +6222,16 @@ class Puzzle {
 
   pen_segment (key) {
     if (this.mode.qa === 'pu_a' && this.pu_q.line[key]) return // a given
-    const [submode, style] = this.mode[this.mode.qa].combi
-    const styles = PEN_STYLES[submode]
+    const style = this.mode[this.mode.qa].combi[1]
     const held = this[this.mode.qa].line[key]
-    const is_own = held !== undefined && this.pen_line_kind(held) === this.pen_line_kind(styles[0])
-    if (this.drawing_mode === 100) {
+    const is_own = held !== undefined && this.pen_line_kind(held) === this.pen_line_kind(style)
+    if (this.drawing_mode === UNDRAWN) {
       this.drawing_mode = is_own ? 0 : 1
     }
     if (this.drawing_mode === 0 && is_own) {
       this.editEntry('line', key, 0, () => this.eraseLine('line', key))
     } else if (this.drawing_mode === 1 && !is_own) {
-      this.editEntry('line', key, 0, () => this.drawLine('line', key, styles.includes(style) ? style : styles[0]))
+      this.editEntry('line', key, 0, () => this.drawLine('line', key, style))
     }
   }
 
@@ -6269,13 +6283,11 @@ class Puzzle {
     const alike = segments.filter((key) => look(key) === wanted)
     const ends = new Set(hit.split(','))
     const joined = new Set()
-    let grew = true
-    while (grew) {
-      grew = false
-      for (const key of alike.filter((each) => !joined.has(each) && each.split(',').some((num) => ends.has(num)))) {
+    // A Set's loop reaches what is added to it on the way.
+    for (const end of ends) {
+      for (const key of alike.filter((each) => each.split(',').includes(end))) {
         joined.add(key)
         key.split(',').forEach((num) => ends.add(num))
-        grew = true
       }
     }
     joined.forEach((key) => this.remove_value('line', key, true))

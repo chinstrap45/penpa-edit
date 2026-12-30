@@ -1,6 +1,6 @@
 // Every mode, sub-mode and style Penpa+'s menus offer, as data, so the engine knows which choices exist without reading the page.
 // `test/tool-menus.json`, Penpa+'s menus as its page wrote them, is the source of truth, and `test/tool-table.test.mjs` fails when the table and they differ, so a
-// row is added or moved here and there together. Which rows a grid type offers is `penpa_modes`' (modes.js); the Bridge applies it.
+// row is added or moved here and there together. The fork's own rows, those with `penStyles`, are not in Penpa+'s menus: the test leaves them out. Which rows a grid type offers is `penpa_modes`' (modes.js); the Bridge applies it.
 
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const TOOL_TABLE = (() => {

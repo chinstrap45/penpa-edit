@@ -102,7 +102,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Phone name**: a tool's one short name on the **Phone page**, the same everywhere there and no other tool's. The desktop pages show Penpa+'s name and the plain name instead.
 - **Sheet**: a panel that rises over the bottom of the **Phone page**, such as Rules or Menu.
 - **Mark**: one of the things a combined tool such as Stars places, each a key on the **Keypad**. The last key, **Combo**, reads "All in turn" and has repeated taps go through them instead, as Penpa+ does on touch.
-- **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas.
+- **Tap rule**: a finger's tap on the **Phone page** marks the nearest place the tool in use can mark: a cell, an edge or a corner. A mouse keeps Penpa+'s own areas (the pens, which are the fork's, have theirs).
 - **Drag rule**: a finger's drag that draws a line draws it from the cell under the finger, wherever in the cell that is, or along grid lines from the nearest corner, and lays no **Mark**.
 - **Picking**: choosing many cells one by one on the **Phone page**, started by holding a cell and ended by the check button beside the **Keypad**, an entry, an erase, another tool, Back, or taking out the last cell.
 - **Number strip**: the strip along the **Phone page**'s board that holds the **Board coordinates** while the board is larger than its room.

@@ -7,7 +7,9 @@ import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 
 // Runs in the engine: with `submode` on `layer`, does `steps` in order. A step is `left` or `right`, the places the mouse passes
 // through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
-// the same for a finger; `choose`, a finger's mark; `undo`; or `put`, [layer, feature, key, value] written by hand, a `key` as places.
+// the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
+// `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
+// `custom`, Custom Colors on.
 // Returns after each step the layer, as { feature: { places: value } }.
 function useMouse ({ submode, style, layer, steps }) {
   pu.mode.qa = layer
@@ -27,7 +29,7 @@ function useMouse ({ submode, style, layer, steps }) {
     pu.mouse_click = click
     pu.mouseevent(...at, nearest(at))
   }
-  return steps.map(({ left, right, tap, drag, choose, undo, put }) => {
+  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom }) => {
     if (left || right) {
       const path = left ?? right
       const click = right ? 2 : 0
@@ -47,7 +49,13 @@ function useMouse ({ submode, style, layer, steps }) {
       act('down_left', drag[0])
       drag.slice(1).forEach((place) => act('move', place))
       act('up', drag.at(-1))
-    } else if (choose) pu.choose_finger_mark(submode, choose)
+    } else if (press) {
+      pu.mouse_click_last = 2
+      send('down_right', 2, press)
+    } else if (hover) send('move', 0, hover)
+    else if (pick) pu.subcombimode(pick, true)
+    else if (custom) pu.custom_colors_on = true
+    else if (choose) pu.choose_finger_mark(submode, choose)
     else if (undo) pu.undo()
     else {
       const [on, feature, places, value] = put
@@ -58,8 +66,8 @@ function useMouse ({ submode, style, layer, steps }) {
   })
 }
 
-const run = (steps, { submode = 'pen', style, layer = 'pu_a', context = loadEngine() } = {}) =>
-  inEngine(context, useMouse, { submode, style, layer, steps })
+const run = (steps, { submode = 'pen', style, layer = 'pu_a' } = {}) =>
+  inEngine(loadEngine(), useMouse, { submode, style, layer, steps })
 const last = (steps, options) => run(steps, options).at(-1)
 const EMPTY = { line: {}, symbol: {} }
 const ROW = [[1, 1], [2, 1], [3, 1]]
@@ -82,6 +90,11 @@ describe('a pen\'s drag', () => {
       assert.deepEqual(undone.line, { '1,1 2,1': other })
     })
   }
+
+  it('draws in the style chosen for it', () => {
+    assert.deepEqual(last([{ left: ROW }], { style: 8 }).line, rowLines(8))
+    assert.deepEqual(last([{ left: ROW }], { submode: 'pendash', style: 13 }).line, rowLines(13))
+  })
 
   it('erases a line of its kind in another colour, and leaves the other kind it crosses', () => {
     const lines = [{ put: ['pu_a', 'line', [[1, 1], [2, 1]], 8] }, { put: ['pu_a', 'line', [[2, 1], [3, 1]], 12] }]
@@ -132,6 +145,17 @@ describe('a pen\'s click', () => {
   })
 })
 
+describe('a pen\'s clicks on a place something else holds', () => {
+  it('keeps another tool\'s symbol on an edge that holds an x too', () => {
+    const held = [{ put: ['pu_a', 'line', [[2.5, 2]], 98] }, { put: ['pu_a', 'symbol', [[2.5, 2]], symbol(5, 'inequality')] }]
+    assert.deepEqual(last([...held, { left: [[2.5, 2]] }]), { line: { '2.5,2': 98 }, symbol: { '2.5,2': symbol(5, 'inequality') } })
+  })
+
+  it('marks nothing when released at another place', () => {
+    assert.deepEqual(last([{ left: [[2, 2], [2.4, 2.4]] }]), EMPTY)
+  })
+})
+
 const line = (from, to, style, layer = 'pu_a') => ({ put: [layer, 'line', [from, to], style] })
 // A green bend, a red and a dashed piece joined to it, and a line apart from them.
 const BEND = [line([1, 1], [2, 1], 3), line([2, 1], [2, 2], 3), line([2, 1], [3, 1], 8), line([2, 2], [3, 2], 12), line([5, 5], [6, 5], 3)]
@@ -148,6 +172,22 @@ describe('a pen\'s right button', () => {
     assert.deepEqual(got.at(-1), got[BEND.length - 1])
   })
 
+  it('clicked with a slight move, takes the mark alone', () => {
+    const got = last([line([1, 1], [2, 1], 3), { left: [[1.45, 1]] }, { right: [[1.45, 1], [1.5, 1.05]] }])
+    assert.deepEqual(got, { line: { '1,1 2,1': 3 }, symbol: {} })
+  })
+
+  it('takes a connected line of one custom colour, and leaves the same style in another', () => {
+    const coloured = (from, to, colour) => [line(from, to, 3), { put: ['pu_a_col', 'line', [from, to], colour] }]
+    const steps = [{ custom: true }, ...coloured([1, 1], [2, 1], '#ff0000'), ...coloured([2, 1], [3, 1], '#0000ff'), { right: [[1.3, 1]] }]
+    assert.deepEqual(last(steps).line, { '2,1 3,1': 3 })
+  })
+
+  it('erases nothing by hovering after another tool was picked while it was down', () => {
+    const steps = [line([1, 1], [2, 1], 3), { press: [4, 4] }, { pick: 'linex' }, { pick: 'pen' }, { hover: [1.5, 1] }]
+    assert.deepEqual(last(steps).line, { '1,1 2,1': 3 })
+  })
+
   it('dragged, erases every mark and line it crosses, in one undo step, and no given', () => {
     const steps = [line([1, 3], [2, 3], 3), line([4, 2], [4, 3], 12), line([3, 3], [3, 4], 3, 'pu_q'), { put: ['pu_q', 'symbol', [[5, 3]], symbol(1, 'ox_E')] },
       { left: [[5, 3]] }, { left: [[6, 3]] }, { right: [[1, 3], [6, 3]] }, { undo: true }]
@@ -159,11 +199,16 @@ describe('a pen\'s right button', () => {
 
 describe('a finger with a pen', () => {
   it('places the chosen mark at the nearest place, a dot in a cell only, and clears it on a second tap', () => {
-    const got = run([{ tap: [2.45, 2] }, { tap: [2.45, 2] }, { choose: 'cross' }, { tap: [2.4, 2.4] }, { choose: 'dot' }, { tap: [2.45, 2] }], { context: loadEngine() })
+    const got = run([{ tap: [2.45, 2] }, { tap: [2.45, 2] }, { choose: 'cross' }, { tap: [2.4, 2.4] }, { choose: 'dot' }, { tap: [2.45, 2] }])
     assert.deepEqual(got[0], { line: {}, symbol: { '2.5,2': RING } })
     assert.deepEqual(got[1], EMPTY)
     assert.deepEqual(got[3].symbol, { '2.5,2.5': CORNER_CROSS })
     assert.deepEqual(got[5].symbol, { '2.5,2.5': CORNER_CROSS, '2,2': symbol(12, 'circle_SS') })
+  })
+
+  it('leaves a given mark as it is', () => {
+    const given = { put: ['pu_q', 'symbol', [[2, 2]], symbol(2, 'star')] }
+    assert.deepEqual(last([given, { tap: [2, 2] }]), EMPTY)
   })
 
   it('with Combo, steps the marks of the place tapped', () => {
@@ -189,7 +234,6 @@ describe('a board with a pen in use', () => {
     pu.pu_q.line[key] = 12
     pu.pu_q.symbol[pu.conflicts.xy_to_index(3, 3)] = [1, 'circle_SS', 2]
     pu.pu_a.line[key] = 3
-    globalThis.pu = pu
     const link = pu[write]()
     return { link, tools: [pu.mode.pu_q.combi.slice(0, 2), pu.mode.pu_a.combi.slice(0, 2)] }
   }
@@ -213,6 +257,45 @@ describe('a board with a pen in use', () => {
       assert.deepEqual(board, { line: [12], symbol: [[1, 'circle_SS', 2]], tool: 'linex' })
     })
   }
+})
+
+describe('picking a pen', () => {
+  // The style of each tool picked in turn, after `chosen` styles are set on the tool they are picked with.
+  function styles (picks) {
+    pu.mode.qa = 'pu_a'
+    pu.mode_set('combi')
+    return picks.map(([submode, chosen]) => {
+      pu.subcombimode(submode, true)
+      if (chosen !== undefined) pu.stylemode_check('line', chosen)
+      return pu.mode.pu_a.combi[1]
+    })
+  }
+
+  it('leaves the other Composite tools\' style as it was, and keeps each pen\'s own', () => {
+    const got = inEngine(loadEngine(), styles, [['linex', 8], ['pendash'], ['linex'], ['pendash', 13], ['pen'], ['pendash'], ['linex']])
+    assert.deepEqual(got, [8, 12, 8, 13, 3, 13, 8])
+  })
+})
+
+describe('the mouse moving with a pen', () => {
+  function redraws () {
+    pu.mode.qa = 'pu_a'
+    pu.mode_set('combi')
+    pu.subcombimode('pen', true)
+    let drawn = 0
+    pu.redraw = () => drawn++
+    const { x, y } = pu.point[pu.conflicts.xy_to_index(2, 2)]
+    pu.mouse_click = 0
+    for (const dx of [0, 1, 2]) {
+      pu.mouse_mode = 'move'
+      pu.mouseevent(x + dx, y, pu.conflicts.xy_to_index(2, 2))
+    }
+    return drawn
+  }
+
+  it('draws the board no more while nothing changes', () => {
+    assert.equal(inEngine(loadEngine(), redraws), 0)
+  })
 })
 
 describe('the pens\' grids', () => {

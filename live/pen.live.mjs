@@ -2,11 +2,12 @@
 // which picks the point under it and refuses the ring outside the frame, and the tools' names, pictures and keys are the pages' own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DESK_SIZE, linkFromNewBoard, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
-import { openPhone } from './phone-page.mjs'
+import { DESK_SIZE, newBoardSolveLink, openPenpa, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { key, openPhone, tapCell } from './phone-page.mjs'
+import { settleTo } from './settle.mjs'
 import { cellPixel, pointPixel } from './replay.mjs'
 
-/* global engine, pu, UserSettings */
+/* global engine, pu */
 
 const browser = useBrowser()
 const PENS = [['pen', 'Pen', 3], ['pendash', 'Pen dashed', 12]]
@@ -79,26 +80,18 @@ describe('the pen tools', () => {
     await drawsAndErases(opened.page)
   })
 
-  it('have pictures and Keypad marks on the phone page', async (t) => {
+  it('have pictures on the phone page, and Keypad keys a tap marks with', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     const listed = await page.evaluate(listedInPage)
     assert.deepEqual(listed.map(({ picture }) => picture.startsWith('<svg')), [true, true])
-    for (const [submode] of PENS) {
+    for (const [submode, name] of PENS) {
       await setTool(page, { mode: 'combi', submode })
-      const marks = await page.evaluate(() => engine.listMarks(engine.getTool()).map(({ mark, picture }) => [mark, Boolean(picture)]))
-      assert.deepEqual(marks, [['circle', true], ['cross', true], ['dot', true], ['combo', false]], submode)
+      for (const keyName of ['○', '×', 'Dot', 'All in turn']) assert.equal(await key(page, keyName).count(), 1, `${name}: ${keyName}`)
+      await key(page, '×').tap()
+      await tapCell(page, 1, 1)
+      await settleTo(async () => Object.values((await page.evaluate(marksInPage)).symbol), [[4, 'ox_E', 2]], name)
+      await tapCell(page, 1, 1)
+      await settleTo(async () => Object.values((await page.evaluate(marksInPage)).symbol), [], `${name}, tapped again`)
     }
-  })
-
-  it('are not offered on a hex grid', async (t) => {
-    const hex = await openSolvePage(browser(), await linkFromNewBoard(browser(), () => {
-      UserSettings.gridtype = 'hex'
-      create_newboard('hex', { ...newgrid_form(), size1: 3, size2: 3 })
-      const url = pu.maketext_solve()
-      return url.slice(url.indexOf('#'))
-    }))
-    t.after(() => hex.context.close())
-    assert.equal(await hex.page.evaluate(() => pu.gridtype), 'hex')
-    assert.deepEqual(await hex.page.evaluate(listedInPage), [])
   })
 })

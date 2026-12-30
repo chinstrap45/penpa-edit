@@ -160,6 +160,24 @@ const OTHER_CAGE_STYLE = 7
 
 const WALL_PATH = [{ cell: A, dx: -0.5, dy: 0 }, { cell: C, dx: 0.5, dy: 0 }]
 
+const PEN_RING = [1, 'circle_SS', 2]
+const penTool = (style) => {
+  const lines = times(2, `line@cell-cell=${style}`)
+  return {
+    'Left click': [
+      ['cell: ○, ×, dot, then clears', [], cycle(click(at(A)), [GREEN_O], [GREEN_X], [sym(GREEN_DOT)], [])],
+      ['edge: ×, ○, then clears', [], cycle(click(rightEdge(A)), [EDGE_CROSS], [sym(PEN_RING, 'edge')], [])],
+      ['corner: ×, ○, then clears', [], cycle(click(cornerOf(A)), [sym([4, 'ox_E', 2], 'corner')], [sym(PEN_RING, 'corner')], [])]
+    ],
+    'Right click': [
+      ['clears the mark there', [click(at(A))], [stage(rightClick(at(A)), ['symbol@cell=-'])]],
+      ['with no mark, clears the whole line', [drag([A, B, C])], [stage(rightClick(at(B)), cleared(lines))]]
+    ],
+    Drag: drawAndErase([A, B, C], lines),
+    'Right drag': [['clears every mark and line it crosses', [drag([A, B, C]), click(at(D))], [stage(rightDrag([A, D]), [...cleared(lines), 'symbol@cell=-'])]]]
+  }
+}
+
 // Cases by tool key and card row: [title, setup steps, stages].
 const CASES = {
   'surface/': {
@@ -219,6 +237,8 @@ const CASES = {
       ['sent as a touchpad does, starting on a cell centre: marks nothing', [], [stage(touchpadRightDrag([A, B, C]), [])]]
     ]
   },
+  'combi/pen': penTool(LINE),
+  'combi/pendash': penTool(12),
   'combi/lineox': {
     'Left click': [['○, ×, then clears', [], cycle(click(at(A)), [GREEN_O], [GREEN_X], [])]],
     'Right click': [['×, ○, then clears', [], cycle(rightClick(at(A)), [GREEN_X], [GREEN_O], [])]],
