@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, savedSetting, selectedCells, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openMenu, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
 
@@ -278,7 +279,7 @@ describe('the phone page\'s menu', () => {
     assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
   })
 
-  it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved', async (t) => {
+  it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved or the storage is full', async (t) => {
     const page = await open(t)
     await allowClipboard(page.context())
     const touch = await touchOf(page)
@@ -308,6 +309,11 @@ describe('the phone page\'s menu', () => {
     await row(page, 'Progress is not being saved', 'Stay here').tap()
     await settleTo(() => isShown(page, 'Menu'), true)
     await page.evaluate(() => engine.setSetting('local_storage', true))
+    await page.evaluate(refuseWritesInPage)
+    await row(page, 'Menu', 'Open in Penpa+').tap()
+    await row(page, 'Progress is not being saved', 'Stay here').tap()
+    await settleTo(() => isShown(page, 'Menu'), true)
+    await page.evaluate(() => window.letWrites())
     await row(page, 'Menu', 'Open in Penpa+').tap()
     await page.waitForURL(UPSTREAM_PAGE)
   })

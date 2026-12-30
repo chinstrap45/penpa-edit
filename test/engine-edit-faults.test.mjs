@@ -1,4 +1,4 @@
-// Undo, colour, replay and answer-check faults of the edit handlers (#1065).
+// Undo, colour, replay and answer-check faults of the edit handlers (#1065, #1298).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
@@ -310,5 +310,51 @@ describe('cut and paste of a coloured cell', () => {
       const got = run(cutPasteInEngine, { colour, over: '#0000ff' })
       assert.deepEqual(got, { cut: null, pasted: colour, pasteUndone: '#0000ff', cutUndone: colour })
     })
+  }
+})
+
+describe('a Battleship press near a cell\'s edge, released just inside the next', () => {
+  // `from` and `beside` are the marks the two cells hold before the press.
+  function shortDrag ({ layer, from, beside }) {
+    pu.mode.qa = layer
+    pu.mode_set('combi')
+    pu.subcombimode('battleship')
+    const [a, b] = [cell(2, 2), cell(3, 2)]
+    if (from) pu[layer].symbol[a] = from
+    if (beside) pu[layer].symbol[b] = beside
+    const marks = () => [a, b].map((k) => pu[layer].symbol[k] ?? null)
+    const edge = (pu.point[a].x + pu.point[b].x) / 2
+    const send = (action, x, num) => {
+      pu.mouse_mode = action
+      pu.mouseevent(x, pu.point[a].y, num)
+    }
+    send('down_left', edge - 1, a)
+    send('move', edge + 1, b)
+    send('up', edge + 1, b)
+    const drawn = marks()
+    const group = pu[layer].command_undo.__a.at(-1)[4] ?? 0
+    const replayed = pu[layer].command_replay.__a.map((entry) => entry[1] === a)
+    pu.undo()
+    const undone = marks()
+    pu.redo()
+    return { drawn, undone, redone: marks(), group, replayed }
+  }
+
+  const ship = (version) => [version, 'battleship_B', 2]
+  for (const layer of ['pu_q', 'pu_a']) {
+    for (const [name, from, beside, drawn] of [
+      ['an empty cell takes a ship', null, null, ship(2)],
+      ['a ship\'s middle becomes a circle', ship(2), null, ship(1)],
+      ['a circle becomes a dot', ship(1), null, ship(8)],
+      ['a ship\'s end is cleared', ship(3), null, null],
+      ['the mark beside it does not count', null, ship(1), ship(2)]
+    ]) {
+      it(`${name}, and undo and redo step that cell (${layer})`, () => {
+        const got = run(shortDrag, { layer, from, beside })
+        assert.deepEqual([got.drawn, got.undone, got.redone], [[drawn, beside], [from, beside], [drawn, beside]])
+        assert.equal(got.group, 0)
+        assert.equal(got.replayed.every(Boolean), true, 'the replay names the same cell')
+      })
+    }
   }
 })
