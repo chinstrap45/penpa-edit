@@ -137,7 +137,7 @@
 
   const COLOUR_STYLE_NAMES = new Set([...SURFACE_COLOURS.map(([, name]) => name), 'green', 'black', 'grey', 'red', 'blue', 'dark blue'])
 
-  // The key that picks each Surface colour, which Penpa+'s `surfaceKeys` (main.js) deals out in a different order from the colours' own
+  // The key that picks each Surface colour, which Penpa+'s `surfaceKeys` (main_keys.js) deals out in a different order from the colours' own
   // numbers. Multicolor's keys pick the same colours.
   const SURFACE_KEY_OF_STYLE = { 1: '1', 8: '2', 3: '3', 4: '4', 2: '5', 5: '6', 6: '7', 7: '8', 9: '9', 10: '0', 11: '11', 12: '12' }
 

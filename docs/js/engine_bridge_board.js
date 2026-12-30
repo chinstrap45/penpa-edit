@@ -64,7 +64,7 @@
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
   }
 
-  // Penpa+ hit-tests a click as `e.pageX - canvas.offsetLeft` (main.js), right only while the canvas's offsetParent is
+  // Penpa+ hit-tests a click as `e.pageX - canvas.offsetLeft` (main_pointer.js), right only while the canvas's offsetParent is
   // the page, so these give the real page position. Penpa+ also assumes 1 CSS px = 1 canvas px, so the board is never scaled
   // by CSS; setCellSize resizes it.
   function fixPointerOffset (canvas) {

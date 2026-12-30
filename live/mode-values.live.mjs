@@ -11,7 +11,7 @@ const readInPage = (mode) => ({
 const read = (page, mode) => page.evaluate(readInPage, mode)
 const subModeOf = async (page, mode) => (await read(page, mode)).values[0]
 
-// Runs in the page: a clock that moves a second at every look, so no two keys fall inside main.js's quick-release window.
+// Runs in the page: a clock that moves a second at every look, so no two keys fall inside main_keys.js's quick-release window.
 const slowClockInPage = () => {
   let now = Date.now()
   Date.now = () => { now += 1000; return now }

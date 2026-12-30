@@ -41,7 +41,7 @@ function readEngineState () {
   let hookedPu = null
   let button = null
 
-  // The engine reads the gesture from `mouse_mode` and `mouse_click`, which main.js sets just before the call.
+  // The engine reads the gesture from `mouse_mode` and `mouse_click`, which main_pointer.js sets just before the call.
   function pointerStep (p, [x, y, num, ctrl = false, e = null]) {
     if (e && e.altKey && p.grid_is_square() && RECT_SELECT_MODES.includes(p.mode[p.mode.qa].edit_mode)) {
       return { kind: 'unsupported', what: 'alt-drag rectangle selection' }
@@ -122,7 +122,7 @@ function readEngineState () {
     showCount()
   }
 
-  // Escape and Ctrl+A change the selection in `main.js` with no engine call, so a key that changed the selection
+  // Escape and Ctrl+A change the selection in `main_keys.js` with no engine call, so a key that changed the selection
   // and made no step is recorded as one of them, and refused if the selection it left is neither none nor all.
   // Capture runs before `main.js`'s keydown handler on `document`, and the bubble listener on `window` after it.
   let beforeKey = null

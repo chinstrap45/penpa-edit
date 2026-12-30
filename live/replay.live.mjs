@@ -35,7 +35,7 @@ function holdSavedProgressInPage () {
 }
 
 const engineFile = (topic) => fileURLToPath(new URL(`../docs/js/class_p_${topic}.js`, import.meta.url))
-const MAIN = fileURLToPath(new URL('../docs/js/main.js', import.meta.url))
+const MAIN_POINTER = fileURLToPath(new URL('../docs/js/main_pointer.js', import.meta.url))
 const SURFACE_ID = 'paint/surface-shade-undo-redo'
 const KEEP_UNDO = /(maketext_duplicate \(\) \{[\s\S]*?)\/\/ Retain undo in solve mode/
 // The colour argument of the `set_surface` call in `re_surface_twobutton` that a left click on an empty cell runs.
@@ -47,7 +47,7 @@ const DRAG_TO = 2
 const COORD_X = /(function coord_point\(e, fittype = 'none', eventmode = 'none'\) \{\s*var x = e\.pageX - canvas\.offsetLeft)(;)/
 // The planted offset: one cell of the 4x4 board, so a click lands on the next cell to the right.
 const PIXEL_OFFSET = 38
-// Longer than main.js's 300 ms window for a two-digit Surface colour.
+// Longer than main_keys.js's 300 ms window for a two-digit Surface colour.
 const KEY_PAUSE_MS = 1000
 const ids = await listRecordings()
 
@@ -300,9 +300,9 @@ describe('the UI driver', () => {
     await assertPartFiles('ui-replay', UI_REPLAY_PARTS, UI_REPLAY_CALL, (k) => uiReplayPartIds(k, true), ids)
   })
 
-  it('lists the Composite tools whose left press main.js resolves among cells alone, as main.js does', async () => {
-    const list = /var improve_modes = (\[[^\]]*\]);/.exec(await readFile(MAIN, 'utf8'))
-    assert.ok(list, 'main.js names its improve_modes')
+  it('lists the Composite tools whose left press main_pointer.js resolves among cells alone, as main_pointer.js does', async () => {
+    const list = /var improve_modes = (\[[^\]]*\]);/.exec(await readFile(MAIN_POINTER, 'utf8'))
+    assert.ok(list, 'main_pointer.js names its improve_modes')
     assert.deepEqual(JSON.parse(list[1]), CELL_ONLY_TOOLS)
   })
 
@@ -315,10 +315,10 @@ describe('the UI driver', () => {
     assert.deepEqual(hits, [EDGE_DRAG.hit, EDGE_DRAG.hit])
   })
 
-  it('knows the drags main.js ignores in a cell\'s corner, and how deep, as main.js does', async () => {
-    const main = await readFile(MAIN, 'utf8')
-    assert.match(main, /\(edit_mode === "sudoku" \|\| \(edit_mode === "number" && pu\.number_multi_enabled\(\)\)\)\) \{[^\n]*\n[^\n]*\n\s*var obj = coord_point\(event, 'flex', 'move'\)/)
-    assert.match(main, /obj\.corner = eventmode === 'move' && pu\.is_in_corner\(x, y, num\);/)
+  it('knows the drags main_pointer.js ignores in a cell\'s corner, and how deep, as main_pointer.js does', async () => {
+    const pointer = await readFile(MAIN_POINTER, 'utf8')
+    assert.match(pointer, /\(edit_mode === "sudoku" \|\| \(edit_mode === "number" && pu\.number_multi_enabled\(\)\)\)\) \{[^\n]*\n[^\n]*\n\s*var obj = coord_point\(event, 'flex', 'move'\)/)
+    assert.match(pointer, /obj\.corner = eventmode === 'move' && pu\.is_in_corner\(x, y, num\);/)
     assert.match(await readFile(engineFile('finger'), 'utf8'), /return this\.grid_is_square\(\) && Math\.abs\(x - at_x\) \+ Math\.abs\(y - at_y\) > DRAG_CORNER_LIMIT \* this\.size\n/)
   })
 
@@ -395,13 +395,13 @@ describe('the UI driver', () => {
     assert.equal(await compareDrivers(browser(), recording, { id: 'drag-out' }), null)
   })
 
-  // `z` and `v` are main.js's shortcuts to Sudoku and back to Surface; the press after them is made without a move.
+  // The press after the mode changes is made without a move.
   it('presses where the mouse last was after a mode change that made no input', async () => {
     const { recording } = await record(query, async (page) => {
       await page.evaluate(pickModeInPage, { mode: 'surface' })
       await clickCell(page, DRAG_FROM)
-      await page.keyboard.press('z')
-      await page.keyboard.press('v')
+      await page.evaluate(pickModeInPage, { mode: 'sudoku' })
+      await page.evaluate(pickModeInPage, { mode: 'surface' })
       await page.mouse.down()
       await page.mouse.up()
     })
@@ -410,9 +410,9 @@ describe('the UI driver', () => {
     assert.equal(await compareDrivers(browser(), recording, { id: 'press-after-panel' }), null)
   })
 
-  // main.js reads `1` then a digit within 300 ms as a two-digit Surface colour; the recording page's clock passes the
+  // main_keys.js reads `1` then a digit within 300 ms as a two-digit Surface colour; the recording page's clock passes the
   // window between them. Two 1s keep colour 1, so no mode step follows to set the colour either way.
-  it('replays keys pressed further apart than main.js\'s key windows as separate keys', async () => {
+  it('replays keys pressed further apart than main_keys.js\'s key windows as separate keys', async () => {
     const { recording } = await record(query, async (page) => {
       await page.clock.install()
       await page.evaluate(pickModeInPage, { mode: 'surface' })
@@ -453,19 +453,19 @@ describe('the UI driver', () => {
     }
   })
 
-  describe('with a planted pixel offset in main.js', () => {
+  describe('with a planted pixel offset in main_pointer.js', () => {
     let planted
     before(async () => {
-      const source = await readFile(MAIN, 'utf8')
+      const source = await readFile(MAIN_POINTER, 'utf8')
       planted = source.replace(COORD_X, `$1 + ${PIXEL_OFFSET}$2`)
-      assert.notEqual(planted, source, 'the line to plant in is in main.js')
+      assert.notEqual(planted, source, 'the line to plant in is in main_pointer.js')
     })
 
     it('disagrees with the engine driver at the first gesture it moves, and says so', async () => {
       const report = await compareDrivers(browser(), await readRecording(SURFACE_ID), {
         id: SURFACE_ID,
         served: true,
-        setup: (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({
+        setup: (context) => context.route(jsRequest('main_pointer.js'), (route) => route.fulfill({
           contentType: 'text/javascript', body: planted
         }))
       })

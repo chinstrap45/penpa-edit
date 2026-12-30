@@ -61,7 +61,7 @@ describe('the recorder', () => {
       `a pointer step is in board units: ${[down.x, down.y]} near ${point}`)
   })
 
-  // The tool lists are hidden until their dialog opens; `window_click` in `main.js` reads only the mousedown's target.
+  // The tool lists are hidden until their dialog opens; `window_click` in `main_pointer.js` reads only the mousedown's target.
   it('writes a Shape or Composite tool choice and a number orientation as mode changes', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
@@ -82,7 +82,7 @@ describe('the recorder', () => {
     ])
   })
 
-  // `main.js` clears and fills the selection itself on these keys, with no engine call.
+  // `main_keys.js` clears and fills the selection itself on these keys, with no engine call.
   it('writes Escape and Ctrl+A as selection steps', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
@@ -99,7 +99,7 @@ describe('the recorder', () => {
     ])
   })
 
-  // A page script stands in for a key `main.js` might one day give a selection to with no engine call.
+  // A page script stands in for a key `main_keys.js` might one day give a selection to with no engine call.
   it('refuses a key that leaves a selection neither empty nor whole', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())

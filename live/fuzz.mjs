@@ -37,7 +37,7 @@ export const DRAG_REACH = 1.5
 const RIGHT_BUTTON = 0.25
 const CTRL_HELD = 0.1
 const LEAVES_CANVAS = 0.1
-// As `onOut` in `main.js` calls the engine.
+// As `onOut` in `main_pointer.js` calls the engine.
 const OUT_STEP = { kind: 'pointer', action: 'out', button: null, ctrl: false, x: 0, y: 0, num: 0 }
 
 // mulberry32
@@ -88,7 +88,7 @@ async function modeChoices (page, choices) {
   return [...choices.filter(([mode]) => offered.includes(mode)), await page.evaluate(currentModeInPage)]
 }
 
-// Every point a click can land on in the current mode: `coord_point` in `main.js` picks only points of a type in `pu.type`.
+// Every point a click can land on in the current mode: `coord_point` in `main_pointer.js` picks only points of a type in `pu.type`.
 export function pointsInPage () {
   const canvas = document.getElementById('canvas')
   const points = []

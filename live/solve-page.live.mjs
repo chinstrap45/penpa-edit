@@ -333,11 +333,11 @@ describe('the key gate with one of Penpa+\'s key handlers left out of it', () =>
         return e.message
       }
     }))
-    assert.match(String(message), /missed main\.js's key handlers/)
+    assert.match(String(message), /missed main_keys\.js's key handlers/)
     // keys.js made the same call at boot, and its throw is a page error.
     await settleTo(() => errors.length > 0, true, 'a page error')
     const raised = takePageErrors()
-    assert.ok(raised.every((e) => /missed main\.js's key handlers/.test(e)), raised.join('\n'))
+    assert.ok(raised.every((e) => /missed main_keys\.js's key handlers/.test(e)), raised.join('\n'))
   })
 })
 
