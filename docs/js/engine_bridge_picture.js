@@ -1,14 +1,11 @@
 // The Bridge's topic file for the saved picture: the board drawn again as a PNG or SVG.
-/* global engineParts, C2S */
+/* global engineParts, C2S, PICTURE_STYLE, PICTURE_FONT_FAMILY, canvasFont, pictureLayout */
 (function () {
   'use strict'
 
   const { engine, addToEngine, boardCanvas, withFields, boardSizedContext, imageNotLoadedMessage } = engineParts
 
   // ---- The saved picture (#1082): the board drawn again into a canvas or SVG of its own, so the page's board is never touched.
-  // All lengths in CSS px.
-  const PICTURE_STYLE = Object.freeze({ cropPadding: 4, margin: 12, minTextWidth: 360, titlePx: 20, textPx: 14, lineHeight: 1.35 })
-  const PICTURE_FONT_FAMILY = 'sans-serif'
   // A pixel with a channel under this holds ink on the white picture.
   const WHITE_LEVEL = 250
   const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -75,75 +72,6 @@
     paintBoard(boardSizedContext(canvas, { willReadFrequently: true }), false)
     return canvas
   }
-
-  // The lines `text` takes at `width` in `ctx`'s font: its own line breaks kept, a word longer than a line broken.
-  function wrapText (ctx, text, width) {
-    const fits = (line) => ctx.measureText(line).width <= width
-    return text.split('\n').flatMap((paragraph) => {
-      const lines = []
-      let line = ''
-      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-        const longer = line ? `${line} ${word}` : word
-        if (fits(longer)) {
-          line = longer
-          continue
-        }
-        if (line) {
-          lines.push(line)
-        }
-        line = ''
-        for (const char of word) {
-          if (line && !fits(line + char)) {
-            lines.push(line)
-            line = ''
-          }
-          line += char
-        }
-      }
-      lines.push(line)
-      return lines
-    })
-  }
-
-  // Where each part of the picture goes: `board` is `region` (of the drawn board) placed, `lines` the text round it.
-  function pictureLayout (region, { heading, rules }) {
-    const { margin, minTextWidth, titlePx, textPx, lineHeight } = PICTURE_STYLE
-    const info = engine.getInfo()
-    const hasText = (heading && Boolean(info.title || info.author)) || (rules && Boolean(info.rules))
-    const width = hasText ? Math.max(region.width, minTextWidth) : region.width
-    const measure = document.createElement('canvas').getContext('2d')
-    const lines = []
-    let height = 0
-    const addText = (text, size, { bold = false, centred = false } = {}) => {
-      const font = { size, bold, centred }
-      measure.font = canvasFont(font)
-      for (const line of wrapText(measure, text, width - 2 * margin)) {
-        height += size * lineHeight
-        // The baseline, with the line's spare space split over and under the text.
-        lines.push({ ...font, text: line, x: centred ? width / 2 : margin, y: height - size * (lineHeight - 1) })
-      }
-    }
-    if (heading && (info.title || info.author)) {
-      height += margin
-      if (info.title) {
-        addText(info.title, titlePx, { bold: true, centred: true })
-      }
-      if (info.author) {
-        addText(`by ${info.author}`, textPx, { centred: true })
-      }
-      height += margin
-    }
-    const board = { x: (width - region.width) / 2, y: height }
-    height += region.height
-    if (rules && info.rules) {
-      height += margin
-      addText(info.rules.trim(), textPx)
-      height += margin
-    }
-    return { width, height, board, lines }
-  }
-
-  const canvasFont = ({ size, bold }) => `${bold ? 'bold ' : ''}${size}px ${PICTURE_FONT_FAMILY}`
 
   function pngPicture (raster, region, layout) {
     const scale = pu.resol
@@ -223,7 +151,12 @@
       ? { left: Math.max(0, ink.left - padding), top: Math.max(0, ink.top - padding), right: Math.min(raster.width, ink.right + padding), bottom: Math.min(raster.height, ink.bottom + padding) }
       : { left: 0, top: 0, right: raster.width, bottom: raster.height }
     const region = { x: box.left / scale, y: box.top / scale, width: (box.right - box.left) / scale, height: (box.bottom - box.top) / scale }
-    const layout = pictureLayout(region, { heading, rules })
+    const measuring = document.createElement('canvas').getContext('2d')
+    const measure = (text, font) => {
+      measuring.font = canvasFont(font)
+      return measuring.measureText(text).width
+    }
+    const layout = pictureLayout(region, { heading, rules, info: engine.getInfo(), measure })
     return format === 'svg' ? svgPicture(region, layout) : pngPicture(raster, region, layout)
   }
 

@@ -13,8 +13,8 @@ const UI_DIR = join(ROOT, 'docs/ui')
 const UI_EXTENSIONS = /\.(js|css|html)$/
 const VENDOR_DIR = 'vendor'
 
-// The last three are the globals the Bridge's files share (engine_calls.js, engine_bridge.js).
-const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal', 'engineParts', 'engineCalls', 'addToEngine']
+// Penpa+'s, then the globals of the Bridge's files and of the two plain modules it calls.
+const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal', 'engineParts', 'engineCalls', 'addToEngine', 'parseSudokuText', 'pictureLayout']
 
 // The files of the Bridge: the one `engine` object's.
 const BRIDGE_FILES = readdirSync(join(ROOT, 'docs/js')).filter((name) => /^engine_(bridge\w*|calls)\.js$/.test(name))
@@ -110,6 +110,8 @@ describe('the check', () => {
     engineParts: 'engineParts.cropBlankRing()',
     engineCalls: 'engineCalls([], () => {})',
     addToEngine: 'addToEngine("ui", { peek () {} })',
+    parseSudokuText: 'const { rows } = parseSudokuText(text)',
+    pictureLayout: 'pictureLayout(region, {})',
     'a legacy DOM id': 'document.querySelector("#dvique").remove()',
     'a legacy DOM id (getElementById)': 'document.getElementById(name)',
     'a legacy DOM id (CSS)': '#stop_watch { display: none }'

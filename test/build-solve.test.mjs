@@ -157,7 +157,7 @@ describe("the live tests' engine page", () => {
   const scripts = (html) => [...html.matchAll(/^\s*"(\.\/(?:js\/|identity)[^"]*\.js)"/gm)].map((match) => match[1])
 
   it('loads the scripts solve.html lists, bar the Bridge', () => {
-    const wanted = scripts(read('solve.html')).filter((file) => !/^\.\/js\/engine_(bridge\w*|calls)\.js$/.test(file))
+    const wanted = scripts(read('solve.html')).filter((file) => !/^\.\/js\/(engine_(bridge\w*|calls)|sudoku_text|picture_layout)\.js$/.test(file))
     assert.ok(wanted.length > 20, 'solve.html lists its scripts (the premise)')
     assert.deepEqual(scripts(read('engine-test.html')).sort(), wanted.sort())
   })
