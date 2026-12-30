@@ -1,6 +1,5 @@
-// The one case of each viewport, gallery and contrast sweep a PR runs (#973). The sweeps across window sizes, gallery
-// puzzles and dialogs are in the nightly tier's files (`live/run-live.mjs`): `side-columns`, `desk-window-sizes`,
-// `laptop-desk`, `gallery` and `axe-contrast`.
+// The one case of each viewport, gallery and contrast sweep that the sweep files leave out. The sweeps across window sizes,
+// gallery puzzles and dialogs are in `side-columns`, `desk-window-sizes`, `laptop-desk`, `gallery` and `axe-contrast`.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, it } from 'node:test'
