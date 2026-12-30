@@ -155,7 +155,7 @@ export function diffLine (key, want, got) {
 }
 
 // Lines a duplicate link drops by design, left out of the round trip's comparison: `maketext_duplicate` empties the
-// redo stacks (class_p.js) and no link holds the selection.
+// redo stacks (class_p_links.js) and no link holds the selection.
 const DUPLICATE_DROPS = /^(pu_a(_col)?\.command_redo\.length|selection) = .*$/
 
 export function withoutDuplicateDrops (state) {
@@ -163,7 +163,7 @@ export function withoutDuplicateDrops (state) {
 }
 
 // The same for a setter's edit link: `maketext` leaves out both layers' undo and redo stacks (unless "save undo" is
-// ticked) and the replay (class_p.js).
+// ticked) and the replay (class_p_links.js).
 const EDIT_LINK_DROPS = /^(pu_[qa](_col)?\.command_(undo|redo|replay)(\.\w+)?|selection) = .*$/
 
 export function withoutEditLinkDrops (state) {

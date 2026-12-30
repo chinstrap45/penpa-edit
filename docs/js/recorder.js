@@ -28,7 +28,7 @@ function readEngineState () {
 
   const RECORDER_VERSION = 2
   const FILE_NAME = 'recording.steps.json'
-  // The modes in which Alt starts a rectangle selection on a square grid (`handle_rect_mousedown` in class_p.js).
+  // The modes in which Alt starts a rectangle selection on a square grid (`handle_rect_mousedown` in class_p_mouse.js).
   const RECT_SELECT_MODES = ['sudoku', 'number', 'surface', 'multicolor']
   // A solver's input arrives by one of these. Capture phase on `window`, so a new `pu` is followed before main.js's own
   // handlers call it.
