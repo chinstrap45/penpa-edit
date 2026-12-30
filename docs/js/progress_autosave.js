@@ -523,9 +523,27 @@ async function saveProgressAndReport () {
 function saveProgressOnLeave () {
   // The board as it was opened is no change.
   savedBoard = boardNow()
+  askToLeaveWhile(() => progressWanted() && boardChanged())
   onLeave(() => {
     saveProgressAndReport()
     keepThumbnailNow()
+  })
+}
+
+// Set once the visitor has agreed to lose what is not saved, until the page is next left.
+let losingAgreed = false
+// eslint-disable-next-line no-unused-vars -- a global engine_bridge.js and saved_puzzles.js call
+const agreeToLoseUnsaved = () => { losingAgreed = true }
+
+// The browser asks "Leave site?" while `isUnsaved()`: a save still running as the page goes is mostly lost, and staying lets it finish.
+function askToLeaveWhile (isUnsaved) {
+  window.addEventListener('beforeunload', (e) => {
+    if (!losingAgreed && isUnsaved()) {
+      e.preventDefault()
+      // Older browsers ask only for this.
+      e.returnValue = ''
+    }
+    losingAgreed = false
   })
 }
 

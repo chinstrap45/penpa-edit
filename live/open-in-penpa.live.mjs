@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
+import { answerLeaving, board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, chooseAction } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -62,5 +62,17 @@ describe('the Penpa+ action', () => {
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     await context.close()
+  })
+
+  it('asks once, not in the browser\'s words too, when the page is allowed no storage', async (t) => {
+    const { context, page } = await openWithEntries()
+    t.after(() => context.close())
+    const asked = answerLeaving(page, { leave: true })
+    await page.evaluate(() => { PenpaProgress._localStorageAvailable = false })
+    await page.evaluate(shadeInPage, SHADED_CELL + 1)
+    await open(page)
+    await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
+    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
+    assert.deepEqual(asked, [])
   })
 })

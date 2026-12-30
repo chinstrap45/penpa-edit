@@ -2699,6 +2699,9 @@
       return saveProgressNow()
     },
 
+    // For a page whose own question the solver has just answered: the browser asks no second one as the page is left.
+    agreeToLoseUnsaved () { agreeToLoseUnsaved() },
+
     // Removes this puzzle's saved progress and stops Penpa+ saving it again until the page reloads, as Penpa+'s "Clear this
     // puzzle" does. A puzzle with no link data was never saved.
     // PenpaProgress.clearPuzzle does not wait for localforage's removal, so this waits for it itself.

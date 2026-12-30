@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
+import { answerLeaving, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
 import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage } from './setter-page.mjs'
@@ -56,10 +56,11 @@ describe('the Setter page\'s Load dialog', () => {
 
   it('keeps the address of the open puzzle when the setter stays at the browser\'s leave prompt', async () => {
     const otherLink = await editLinkWithGiven(6)
+    const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const address = page.url()
     await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${otherLink}`)
-    await settleTo(() => opened.dialogs.length, 1, 'the browser asked')
+    await settleTo(() => asked, ['beforeunload'], 'the browser asked')
     assert.equal(page.url(), address)
   })
 

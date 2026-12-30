@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
-import { addContrastHelpers, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { answerLeaving, addContrastHelpers, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
@@ -180,13 +180,14 @@ describe('a link pasted on the phone page', () => {
   })
 
   it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
-    const { context, page, dialogs } = await openPhonePage(browser(), await boardLink(browser(), { size: 6 }))
+    const { context, page } = await openPhonePage(browser(), await boardLink(browser(), { size: 6 }))
     t.after(() => context.close())
+    const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const from = page.url()
     await openPaste(page)
     await paste(page, `https://puzz.link/p?${NURIKABE}`)
-    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    await settleTo(() => asked, ['beforeunload'], 'the browser asked')
     assert.equal(page.url(), from)
   })
 

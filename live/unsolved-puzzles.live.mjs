@@ -1,7 +1,7 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, KEPT_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js and kept_list.js define them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { slowReadsInPage, ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { answerLeaving, slowReadsInPage, ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -100,15 +100,16 @@ describe('the Unsolved puzzles list on the Paste page', () => {
   it('keeps its own address when the solver stays at the browser\'s leave prompt over a row', async (t) => {
     const opened = await openSolvePage(browser(), await titledLink(TITLE, AUTHOR))
     t.after(() => opened.context.close())
-    const { page, dialogs } = opened
+    const { page } = opened
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     await toPastePage(page)
+    const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const address = page.url()
     await rows(page).first().click()
-    await settleTo(() => dialogs.length, 1, 'the browser asked')
+    await settleTo(() => asked, ['beforeunload'], 'the browser asked')
     assert.equal(page.url(), address)
   })
 
