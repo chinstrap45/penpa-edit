@@ -132,6 +132,14 @@ describe('a link pasted on the phone page', () => {
       await settleTo(async () => why.test(await problem.innerText()), true, link)
       assert.deepEqual(await state(), before, link)
     }
+    // Refused again, the message is a new node, so it is announced again.
+    await problem.evaluate((node) => {
+      window.saidAgain = []
+      new MutationObserver((records) => window.saidAgain.push(...records.flatMap((record) => [...record.addedNodes].map((added) => added.textContent))))
+        .observe(node, { childList: true, subtree: true })
+    })
+    await openKey(page).tap()
+    await settleTo(async () => (await page.evaluate(() => window.saidAgain)).includes(await problem.innerText()), true, 'said again')
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
       const ratios = await Promise.all([problem, sheet(page, PASTE).locator('.ph-link-note'), openKey(page)].map(textRatio))

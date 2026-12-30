@@ -5,7 +5,7 @@
   'use strict'
 
   const { copyByHand } = window.uiKit
-  const { LitElement, html, nothing, render } = window.lit
+  const { LitElement, html, nothing, render, repeat } = window.lit
 
   const digit = (x, y) => `<text x="${x}" y="${y}" font-family="system-ui, sans-serif" font-size="8" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">1</text>`
   const ICONS = {
@@ -36,7 +36,7 @@
       html`<label class="ph-row">${iconOf(icon)}${nameOf(label)}<input type="checkbox" role="switch" .checked=${isOn} @change=${(e) => onChange(e.target.checked)}></label>`,
 
     // `icon` is a whole <svg>, and `label` names the button. A toggle says whether it `isPressed`.
-    iconKey: (icon, label, onPress, isPressed, isDisabled) =>
+    iconKey: (icon, label, onPress, { isPressed, isDisabled } = {}) =>
       html`<button type="button" class="ph-icon" aria-label=${label} aria-pressed=${isPressed ?? nothing} ?disabled=${isDisabled} .innerHTML=${icon} @click=${onPress}></button>`,
 
     choice: (label, choices, chosen, onChange, { icon } = {}) =>
@@ -67,17 +67,19 @@
     constructor () {
       super()
       this.told = nothing
+      this.times = 0
     }
 
     createRenderRoot () { return this }
 
     async copy () {
       const { message, failed, text } = await window.puzzleActions.copyReplayLink()
+      this.times += 1
       this.told = [message, failed && text ? copyByHand(text) : nothing]
     }
 
     render () {
-      return [templates.button('Copy replay link', () => this.copy(), { icon: 'link' }), html`<div class="ph-copied" role="status">${this.told}</div>`]
+      return [templates.button('Copy replay link', () => this.copy(), { icon: 'link' }), html`<div class="ph-copied" role="status">${repeat([this.times], (time) => time, () => this.told)}</div>`]
     }
   }
   customElements.define('ph-replay', PhoneReplay)

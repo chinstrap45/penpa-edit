@@ -81,13 +81,8 @@
 
     fit () {
       boardView.fitBoard()
-      this.refresh()
-    }
-
-    // Now, not in Lit's own turn: the board's scroll room depends on whether Fit shows.
-    refresh () {
-      this.requestUpdate()
-      this.performUpdate()
+      // Now: the board's scroll room depends on whether Fit shows.
+      window.updateNow(this)
     }
 
     render () {

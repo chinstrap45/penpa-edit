@@ -7,7 +7,7 @@
 
   const { el } = window.uiKit
   const { findTool, optionGroups, placeTool, mouseRows, MARK_NAMES, NOTHING, AS_A_CLICK } = window.toolGuide
-  const { toolPicture, toolName, wrapping, shapeSetsOf } = window.toolPictures
+  const { pictureKeeper, toolName, wrapping, shapeSetsOf } = window.toolPictures
   const { styleSample, orientationPicture, edgeMarkPicture } = window.stylePictures
   const { LitElement, html, nothing, repeat } = window.lit
 
@@ -67,8 +67,7 @@
       this.letters = false
       this.choosing = false
       this.tool = null
-      // toolPicture makes a node, so a variant keeps the one it has.
-      this.pictures = new WeakMap()
+      this.pictureFor = pictureKeeper()
     }
 
     createRenderRoot () { return this }
@@ -208,15 +207,6 @@
           this.requestUpdate()
         }, { label: MARK_NAMES[mark], look: NAMED, isPressed: String(mark === chosen) })
       })
-    }
-
-    pictureFor (tool) {
-      let picture = this.pictures.get(tool)
-      if (!picture) {
-        picture = toolPicture(tool)
-        this.pictures.set(tool, picture)
-      }
-      return picture
     }
 
     choiceKeys ({ kind, entries }, kinds) {

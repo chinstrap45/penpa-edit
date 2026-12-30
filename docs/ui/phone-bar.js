@@ -43,12 +43,6 @@
         }
       }
     }
-
-    // Now, not in Lit's own turn: what is pressed or measured next finds the Bar as it is.
-    refresh () {
-      this.requestUpdate()
-      this.performUpdate()
-    }
   }
   customElements.define('ph-bar', PhoneBar)
 

@@ -9,14 +9,12 @@
 
   const part = (name) => document.querySelector(`.ph-${name}`)
 
-  // The board gives the note its room, so the keys keep theirs.
   function fitNote () {
     const height = ['note', 'error'].reduce((sum, name) => sum + (part(name)?.offsetHeight ?? 0), 0)
     part('page').style.setProperty('--ph-note', `${height}px`)
     onRoom()
   }
 
-  // The note itself, so that what stands after it follows it.
   class PhoneNote extends LitElement {
     static properties = { texts: { attribute: false } }
 
@@ -30,30 +28,26 @@
     render () {
       // What to do about them stands last.
       const lines = [...this.texts].sort((a, b) => (a === KEEP_OPEN) - (b === KEEP_OPEN))
-      return repeat(lines, (text) => text, (text) => html`<span>${`${text} `}</span>`)
+      return html`<div class="ph-note" role="alert" aria-atomic="false">${repeat(lines, (text) => text, (text) => html`<span>${`${text} `}</span>`)}</div>`
     }
   }
   customElements.define('ph-note', PhoneNote)
 
-  // Each once.
   function tell (text) {
-    let note = part('note')
+    let note = document.querySelector('ph-note')
     if (note?.texts.includes(text)) {
       return
     }
     const isNew = note === null
     if (isNew) {
       note = document.createElement('ph-note')
-      note.className = 'ph-note'
-      note.setAttribute('role', 'alert')
-      note.setAttribute('aria-atomic', 'false')
       part('keys').prepend(note)
     }
     note.texts = [...note.texts, text]
     // Now, not in Lit's own turn: the note is measured in this one.
     note.performUpdate()
     if (isNew) {
-      new ResizeObserver(fitNote).observe(note)
+      new ResizeObserver(fitNote).observe(part('note'))
     }
     fitNote()
   }
@@ -66,7 +60,7 @@
   window.errorNotice.mount((node) => {
     node.classList.add('ph-error')
     part('keys').prepend(node)
-    part('note')?.after(node)
+    document.querySelector('ph-note')?.after(node)
     // In the next frame: a size changed inside a ResizeObserver's own callback is reported as a page error.
     new ResizeObserver(() => requestAnimationFrame(fitNote)).observe(node)
   })

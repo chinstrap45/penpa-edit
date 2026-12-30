@@ -52,8 +52,8 @@
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
       bar.isOnTools = isTools
-      bar.refresh()
-      trial.refresh()
+      window.updateNow(bar)
+      window.updateNow(trial)
     }
 
     function showBoard () {
@@ -70,7 +70,7 @@
       show(true)
     }
 
-    part('bar').before(page.node)
+    part('bar').before(page)
     return {
       toggle () {
         if (isOnTools()) {
@@ -103,7 +103,7 @@
       const moveTo = boardView.pinchFrom(from)
       return (now) => {
         moveTo(now)
-        fit.refresh()
+        window.updateNow(fit)
       }
     }, shownCells, () => vibration.tick('hold'))
   }
@@ -151,7 +151,7 @@
     const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned tools are not') })
     trial = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     // The note takes room the strip of a Try may have.
-    phoneNotes.watchRoom(() => trial.refresh())
+    phoneNotes.watchRoom(() => window.updateNow(trial))
     phoneSolved.mount(place('try'))
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
     if (!engine.openedOnProgress && pins.length > 0) {

@@ -6,30 +6,21 @@
   const { templates } = window.phoneRows
   const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
   const { findTool, toolKey } = window.toolGuide
-  const { toolPicture } = window.toolPictures
+  const { pictureKeeper } = window.toolPictures
   const { LitElement, html, nothing, repeat } = window.lit
 
-  function presetButton (pins, preset, loaded, offerUndo, onPress) {
-    const { name, note } = preset
-    const button = el('button', { type: 'button', class: 'ph-preset' }, [name, ...(note ? [el('span', { class: 'ph-tool-more' }, [note])] : []), el('span', { class: 'ph-preset-pictures' }, loaded.map(toolPicture))])
-    button.addEventListener('click', () => {
-      onPress()
-      loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
-    })
-    return button
-  }
-
-  // The button of each preset, a node: one that reads and loads as before keeps the one it has. `onPress` runs before the load.
+  // What draws each preset's button. `onPress` runs before the load.
   function presetButtons (pins, tools, offerUndo, onPress) {
-    const made = new Map()
+    const pictureAt = pictureKeeper()
     return (preset) => {
+      const { key, name, note } = preset
       // A tool this board's grid has no use for is not loaded, so it is not shown.
       const loaded = (preset.isPuzzleDefaults ? engine.tabSet() : preset.tools).map((tool) => findTool(tools, tool)).filter(Boolean)
-      const from = JSON.stringify([preset, loaded.map(toolKey)])
-      if (!made.has(from)) {
-        made.set(from, presetButton(pins, preset, loaded, offerUndo, onPress))
+      const press = () => {
+        onPress()
+        loadPreset(pins, preset, (undo) => offerUndo(`Loaded “${name}”.`, `Undo load of ${name}`, undo))
       }
-      return made.get(from)
+      return html`<button type="button" class="ph-preset" @click=${press}><span>${name}</span>${note ? html`<span class="ph-tool-more">${note}</span>` : nothing}<span class="ph-preset-pictures">${loaded.map((tool) => pictureAt(tool, `${key} ${toolKey(tool)}`))}</span></button>`
     }
   }
 
@@ -94,7 +85,7 @@
 
     row (preset) {
       const { name, saved, isPuzzleDefaults } = preset
-      const star = isPuzzleDefaults ? nothing : templates.iconKey(icon16(STAR_PATH), `Favourite ${name}`, () => this.star(preset), String(isStarred(preset)))
+      const star = isPuzzleDefaults ? nothing : templates.iconKey(icon16(STAR_PATH), `Favourite ${name}`, () => this.star(preset), { isPressed: String(isStarred(preset)) })
       const remove = saved ? templates.iconKey(icon16(TRASH_PATH), `Delete preset ${name}`, () => this.remove(preset)) : nothing
       return html`<div class="ph-preset-row">${this.loadButton(preset)}${star}${remove}</div>`
     }

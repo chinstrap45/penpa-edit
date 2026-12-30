@@ -17,6 +17,12 @@
   }
 
   // `element` updates on each of `events` while it is in the document.
+  // Now, not in Lit's own turn: for what is measured, pressed or read next.
+  window.updateNow = (element) => {
+    element.requestUpdate()
+    element.performUpdate()
+  }
+
   window.engineController = (element, ...events) => element.addController({
     hostConnected: () => events.forEach((event) => watchersOf(event).add(element)),
     hostDisconnected: () => events.forEach((event) => watchersOf(event).delete(element))

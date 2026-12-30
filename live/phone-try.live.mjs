@@ -372,6 +372,8 @@ describe('a hidden board', () => {
     await page.evaluate(() => engine.pauseTimer())
     await settleTo(enabled, Array(3).fill(false))
     assert.equal(await strip(page).isVisible(), false)
+    const stripOff = () => page.locator('.ph-trial-act').evaluateAll((buttons) => buttons.map((button) => button.disabled))
+    assert.deepEqual(await stripOff(), [true, true], 'Keep and Discard are off')
     await page.evaluate(() => engine.startTimer())
     await settleTo(enabled, Array(3).fill(true))
     assert.equal(await stripButton(page, 'Keep').isEnabled(), true)

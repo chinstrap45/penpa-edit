@@ -310,6 +310,14 @@ describe('the phone page\'s menu', () => {
     await row(page, 'Menu', 'Copy replay link').tap()
     await sheet(page, 'Menu').getByText('Copied the replay link.').waitFor()
     if (!inWebKit('clipboard-read').skip) assert.match(await readClipboard(page), UPSTREAM_PAGE)
+    // Copied again, the message is a new node, so it is announced again.
+    await sheet(page, 'Menu').getByRole('status').evaluate((node) => {
+      window.saidAgain = []
+      new MutationObserver((records) => window.saidAgain.push(...records.flatMap((record) => [...record.addedNodes].map((added) => added.textContent))))
+        .observe(node, { childList: true, subtree: true })
+    })
+    await row(page, 'Menu', 'Copy replay link').tap()
+    await settleTo(async () => (await page.evaluate(() => window.saidAgain)).includes('Copied the replay link.'), true, 'said again')
 
     await row(page, 'Menu', SIZE).tap()
     const size = sheet(page, SIZE)

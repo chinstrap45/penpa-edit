@@ -88,20 +88,13 @@
       }
     }
 
-    // Now, not in Lit's own turn: for a change of the page that the strip is measured against.
-    refresh () {
-      this.requestUpdate()
-      this.performUpdate()
-    }
-
     clear () {
       this.run.clear()
-      this.refresh()
+      window.updateNow(this)
     }
   }
   customElements.define('ph-trial', PhoneTrial)
 
-  // The arguments are those the element's constructor names.
   function mount (page, keys, button, isBoardHidden) {
     const trial = el('ph-trial')
     Object.assign(trial, { page, keys, button, isBoardHidden })

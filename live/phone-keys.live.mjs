@@ -155,6 +155,17 @@ describe('the keypad across an update', () => {
     assert.equal(await focused(), 'Keypad')
   })
 
+  it('keeps the focus on the letters key, which moves among the keys it opens and closes', async (t) => {
+    const page = await open(t, ['Number'])
+    const focused = () => page.evaluate(() => document.activeElement.ariaLabel)
+    for (const [from, to] of [['abc, letters', '123, number keys'], ['123, number keys', 'abc, letters']]) {
+      await key(page, from).focus()
+      await page.keyboard.press('Enter')
+      await key(page, to).waitFor()
+      assert.equal(await focused(), to)
+    }
+  })
+
   it('keeps its scroll when a choice that leaves the choices open is made', async (t) => {
     const page = await open(t, ['Number'])
     await mode(page, 'Number').tap()

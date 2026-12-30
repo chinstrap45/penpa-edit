@@ -6,7 +6,7 @@
   const { el } = window.uiKit
   const { BOARD_ROWS, CHECKING_ROWS, SOLVE_PROGRESS_ROW, PROGRESS_ROWS, BOARD_OPTIONS, BRIGHTNESS_LABEL, settingSection, clearProgressRow, settingsFileRow, credits, contactLine } = window.settingRows
   const { boardView, phoneNumbers, phoneRows, phoneSheet, vibration } = window
-  const { LitElement, html, repeat } = window.lit
+  const { LitElement, html } = window.lit
 
   // A phone's Back would go through every saved copy in the browser's history, and Shade has no second colour on a phone.
   const LEFT_OUT = ['auto_save_history', 'secondcolor']
@@ -62,7 +62,7 @@
     createRenderRoot () { return this }
 
     render () {
-      return repeat(this.sections, ([title]) => title, ([title, rows]) => html`<section aria-label=${title}><h3 class="ph-sheet-heading">${title}</h3>${rows}</section>`)
+      return this.sections.map(([title, rows]) => html`<section aria-label=${title}><h3 class="ph-sheet-heading">${title}</h3>${rows}</section>`)
     }
   }
   customElements.define('ph-settings', PhoneSettings)

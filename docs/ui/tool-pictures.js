@@ -281,5 +281,16 @@
     return { sets, setOf: (tool) => byTool.get(toolKey(tool)) }
   }
 
-  window.toolPictures = { toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf }
+  // toolPicture makes a node, so what stays on the page keeps the one it has: one per `at`, which two places that show one tool give each.
+  function pictureKeeper () {
+    const made = new Map()
+    return (tool, at = tool) => {
+      if (!made.has(at)) {
+        made.set(at, toolPicture(tool))
+      }
+      return made.get(at)
+    }
+  }
+
+  window.toolPictures = { pictureKeeper, toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf }
 })()

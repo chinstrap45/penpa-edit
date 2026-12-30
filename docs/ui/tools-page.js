@@ -10,7 +10,7 @@
   const { PLACES } = window.modeColumn
   const { openPresets, presetButtons } = window.presetSheet
   const { searchPresets } = window.presetList
-  const { toolPicture, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf } = window.toolPictures
+  const { pictureKeeper, groupPicture, toolName, penpaName, wrapping, wrappingName, shapeSetsOf } = window.toolPictures
   const { LitElement, html, nothing, repeat } = window.lit
 
   // The tools whose pictures a folded group's row shows.
@@ -44,8 +44,8 @@
       // The folds that are open, and those that have been, whose contents have their pictures.
       this.expanded = new Set()
       this.seen = new Set()
-      // toolPicture makes a node, so each place a tool stands in keeps the one it has.
-      this.pictures = new Map()
+      // Each place a tool stands in keeps its own picture.
+      this.pictures = pictureKeeper()
       this.offer = undoBar()
     }
 
@@ -86,13 +86,7 @@
       })
     }
 
-    pictureAt (place, tool) {
-      const key = `${place}:${toolKey(tool)}`
-      if (!this.pictures.has(key)) {
-        this.pictures.set(key, toolPicture(tool))
-      }
-      return this.pictures.get(key)
-    }
+    pictureAt (place, tool) { return this.pictures(tool, `${place}:${toolKey(tool)}`) }
 
     offerUnpinned (tool) {
       return (undo) => this.offer.show(`Unpinned ${toolName(tool)}.`, `Undo unpin of ${toolName(tool)}`, undo)
@@ -163,7 +157,7 @@
 
     editRow (tool, at, count) {
       const name = toolName(tool)
-      const step = (icon, by, word, isOff) => templates.iconKey(icon, `Move ${name} ${word}`, (e) => this.step(e, tool, by), undefined, isOff)
+      const step = (icon, by, word, isOff) => templates.iconKey(icon, `Move ${name} ${word}`, (e) => this.step(e, tool, by), { isDisabled: isOff })
       const unpin = templates.iconKey(UNPIN_ICON, `Unpin ${name}`, () => this.pins.remove(tool, this.offerUnpinned(tool)))
       return html`<div class="ph-pin-row" role="listitem">${this.pictureAt('row', tool)}${nameSpan(name)}${step(UP_ICON, -1, 'up', at === 0)}${step(DOWN_ICON, 1, 'down', at === count - 1)}${unpin}</div>`
     }
@@ -251,6 +245,25 @@
       this.offer.clear()
     }
 
+    searchBox (clear) {
+      return html`<div class="ph-tools-search"><input type="text" class="ph-field" aria-label="Search tools" placeholder="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" .value=${this.query} @input=${this.onSearchInput} @keydown=${this.onSearchKey}>${clear}</div>`
+    }
+
+    pinnedSection (isSearching) {
+      const edit = textKey(this.isEditing ? 'Done' : 'Edit', () => this.setEditing(!this.isEditing))
+      return html`<section aria-label="Pinned" ?hidden=${isSearching}><div class="ph-tools-head"><h2>Pinned</h2>${textKey('Presets', () => this.showPresets())}${edit}</div><div>${this.pinned()}</div></section>`
+    }
+
+    matchingPresets (presets) {
+      const rows = repeat(presets, ({ key }) => key, (preset) => html`<div class="ph-preset-row">${this.presetButton(preset)}</div>`)
+      return html`<section aria-label="Matching presets" ?hidden=${presets.length === 0}>${presets.length ? heading('Presets') : nothing}${rows}</section>`
+    }
+
+    foundTools (results, isSearching, hasPresets) {
+      const rows = repeat(results, ([{ tool }]) => toolKey(tool), (result) => this.resultOf(result))
+      return html`<section class="ph-found" aria-label="Found" ?hidden=${!isSearching}>${hasPresets && results.length ? heading('Tools') : nothing}${rows}</section>`
+    }
+
     render () {
       const { query } = this
       const found = searchTools(this.leaves, query)
@@ -259,7 +272,7 @@
       const presets = searchPresets(query)
       const hasNone = isSearching && found.size === 0 && presets.length === 0
       const clear = query === '' ? nothing : templates.iconKey(CLEAR_ICON, 'Clear the search', () => this.clearSearch())
-      return html`<section class=${this.isEditing ? 'ph-tools is-editing' : 'ph-tools'} aria-label="Tools" ?hidden=${!this.isShown}><div class="ph-tools-search"><input type="text" class="ph-field" aria-label="Search tools" placeholder="Search tools" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" .value=${query} @input=${this.onSearchInput} @keydown=${this.onSearchKey}>${clear}</div><div class="ph-tools-body"><section aria-label="Pinned" ?hidden=${isSearching}><div class="ph-tools-head"><h2>Pinned</h2>${textKey('Presets', () => this.showPresets())}${textKey(this.isEditing ? 'Done' : 'Edit', () => this.setEditing(!this.isEditing))}</div><div>${this.pinned()}</div></section><div class="ph-folds" ?hidden=${isSearching}>${this.folds.map((fold) => this.foldOf(fold, this.hasOpened))}</div><p class="ph-tools-note" role="status">${hasNone ? 'No tool or preset matches.' : nothing}</p><section aria-label="Matching presets" ?hidden=${presets.length === 0}>${presets.length ? heading('Presets') : nothing}${repeat(presets, ({ key }) => key, (preset) => html`<div class="ph-preset-row">${this.presetButton(preset)}</div>`)}</section><section class="ph-found" aria-label="Found" ?hidden=${!isSearching}>${presets.length && results.length ? heading('Tools') : nothing}${repeat(results, ([{ tool }]) => toolKey(tool), (result) => this.resultOf(result))}</section></div><div class="ph-offer">${this.offer.node}</div></section>`
+      return html`<section class=${this.isEditing ? 'ph-tools is-editing' : 'ph-tools'} aria-label="Tools" ?hidden=${!this.isShown}>${this.searchBox(clear)}<div class="ph-tools-body">${this.pinnedSection(isSearching)}<div class="ph-folds" ?hidden=${isSearching}>${this.folds.map((fold) => this.foldOf(fold, this.hasOpened))}</div><p class="ph-tools-note" role="status">${hasNone ? 'No tool or preset matches.' : nothing}</p>${this.matchingPresets(presets)}${this.foundTools(results, isSearching, presets.length > 0)}</div><div class="ph-offer">${this.offer.node}</div></section>`
     }
   }
   customElements.define('ph-tools', PhoneTools)
@@ -268,7 +281,7 @@
   function createToolsPage (groups, pins, onPick) {
     const node = el('ph-tools')
     node.setUp(groups, pins, onPick)
-    return { node, showPresets: () => node.showPresets(), open: () => node.open(), close: () => node.close() }
+    return node
   }
 
   window.toolsPage = { createToolsPage }

@@ -8,7 +8,7 @@
   const { findTool, toolKey, toolCall, toolRef } = window.toolGuide
   const { createFollower } = window.pinList
   const { styleSample } = window.stylePictures
-  const { toolPicture, toolName, penpaName, wrappingName, shapeSetsOf } = window.toolPictures
+  const { pictureKeeper, toolName, penpaName, wrappingName, shapeSetsOf } = window.toolPictures
   const { LitElement, html, nothing, repeat } = window.lit
 
   const PLACES = 8
@@ -45,8 +45,7 @@
       // For this visit only. Each keeps its place until it leaves, so picking one moves none.
       this.recent = []
       this.uses = 0
-      // toolPicture makes a node, so a tool keeps the one it has.
-      this.pictures = new WeakMap()
+      this.pictureFor = pictureKeeper()
       // By button: what a press on it has come to.
       this.holds = new WeakMap()
       // What an update has changed, which `updated` measures again. `fitNames` changes classes alone, which it leaves out.
@@ -131,15 +130,6 @@
       const colour = style?.swatch ? `<span class="ph-colour" style="background:${style.swatch}"></span>` : ''
       const look = `ph-strip${isOpen ? ' is-open' : ''}${style?.sample ? ' is-on-white' : ''}`
       return html`<span class=${look} aria-hidden="true" .innerHTML=${`${colour}${sample}${ARROW}`}></span>`
-    }
-
-    pictureFor (tool) {
-      let picture = this.pictures.get(tool)
-      if (!picture) {
-        picture = toolPicture(tool)
-        this.pictures.set(tool, picture)
-      }
-      return picture
     }
 
     modeButton (pin, isCurrent) {

@@ -6,7 +6,7 @@
   const { el } = window.uiKit
   const { NOT_SAVED_QUESTION, isProgressSaved } = window.puzzleActions
   const { phoneSheet } = window
-  const { LitElement, html, nothing } = window.lit
+  const { LitElement, html, nothing, repeat } = window.lit
 
   const TITLE = 'Open a puzzle link'
 
@@ -23,6 +23,7 @@
       super()
       this.leave = goTo
       this.problem = ''
+      this.tries = 0
       this.isBlank = true
       engine.ignoreChangesIn(this)
     }
@@ -48,14 +49,17 @@
         read = { message: 'This link could not be opened.' }
       }
       if (read.data === undefined) {
+        // A new node at each try, so the same message is announced again.
+        this.tries += 1
         this.problem = read.message
+        this.requestUpdate()
         return
       }
       this.leave(read.data)
     }
 
     render () {
-      return html`<form class="ph-link" @submit=${this.onSubmit}><div class="ph-link-line"><input type="text" class="ph-field" aria-label="Puzzle link" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" @input=${this.onInput}><button type="submit" class="ph-text" ?disabled=${this.isBlank}>Open</button></div><p class="ph-link-problem" role="alert">${this.problem || nothing}</p><p class="ph-link-note">Takes Penpa+, puzz.link, pzv.jp and pzprxs links.</p></form>`
+      return html`<form class="ph-link" @submit=${this.onSubmit}><div class="ph-link-line"><input type="text" class="ph-field" aria-label="Puzzle link" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" @input=${this.onInput}><button type="submit" class="ph-text" ?disabled=${this.isBlank}>Open</button></div><p class="ph-link-problem" role="alert">${this.problem ? repeat([this.tries], (tries) => tries, () => this.problem) : nothing}</p><p class="ph-link-note">Takes Penpa+, puzz.link, pzv.jp and pzprxs links.</p></form>`
     }
   }
   customElements.define('ph-link', PhoneLink)
