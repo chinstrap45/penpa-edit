@@ -86,29 +86,6 @@ const SCENARIOS = {
     assert.deepEqual(await read(page, 'surface'), { tool: 'surface', values: ['', 8] })
   },
 
-  async tab (page) {
-    await page.evaluate(() => {
-      UserSettings.tab_settings = ['sub_line3', 'sub_number10'].map((id) => PenpaText.modes.EN[PenpaText.modes.mapping.indexOf(id)])
-    })
-    await setMode(page, 'surface')
-    const landed = []
-    for (let press = 0; press < 2; press++) {
-      await page.keyboard.press('Tab')
-      landed.push(await page.evaluate(() => {
-        const mode = pu.mode[pu.mode.qa].edit_mode
-        return `${mode}/${pu.mode[pu.mode.qa][mode][0]}`
-      }))
-    }
-    assert.deepEqual(landed.sort(), ['line/3', 'number/10'])
-  },
-
-  async shortcut (page) {
-    await page.evaluate(() => { UserSettings.shortcuts_enabled = true })
-    await setMode(page, 'surface')
-    await page.keyboard.press('x')
-    assert.deepEqual([(await read(page, 'sudoku')).tool, await subModeOf(page, 'sudoku')], ['sudoku', '2'])
-  },
-
   async cage (page) {
     await setMode(page, 'cage')
     const seen = await page.evaluate(() => {

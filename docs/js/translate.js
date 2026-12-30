@@ -49,26 +49,6 @@ const PenpaText = {
             JP: '数独サイズ: $vには対応していません。',
             ZH: '不支持大小为 $v 的数独盘面'
         },
-        f2_title: {
-            EN: 'Are you sure to switch to Editing Mode?',
-            JP: '編集モードに切り替えますか？',
-            ZH: '确定切换到编辑模式？'
-        },
-        f2_body: {
-            EN: 'You have pressed F2. You can either Cancel or later press F3 to switch back to Solving Mode.',
-            JP: 'F2キーが入力されました。キャンセルするかF3キーを押すことで解答モードに切り替えることができます。',
-            ZH: '您摁下了F2。您可以取消本次操作或在稍后摁下F3返回解答模式。'
-        },
-        f2_confirm: {
-            EN: 'Yes, switch',
-            JP: 'はい、切り替えます。',
-            ZH: '确定切换'
-        },
-        f3_title: {
-            EN: 'Are you sure to switch to Solving Mode?',
-            JP: '解答モードに切り替えますか？',
-            ZH: '确定切换到解答模式？'
-        },
         puzzlink_import_failed: { // caneff: EN only; get() falls back to it
             EN: 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.'
         },

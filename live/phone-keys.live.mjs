@@ -887,3 +887,19 @@ describe('the pinned modes', () => {
     checkLayout({ ...layout, top: note.y + note.height }, 'with the note')
   })
 })
+
+describe('a real keyboard\'s Penpa+ keys', () => {
+  it('step no Tab set, open no clone and change no layer', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+    await page.evaluate(() => { pu.tab_set = ['Surface', 'Wall'] })
+    const seen = () => page.evaluate(() => ({ mode: pu.mode[pu.mode.qa].edit_mode, layer: pu.mode.qa, dialog: engine.getState().penpaDialogOpen }))
+    const before = await seen()
+    const opened = []
+    page.context().on('page', (other) => opened.push(other))
+    for (const key of ['Enter', 'Control+d', 'F2', 'F3']) {
+      await page.keyboard.press(key)
+    }
+    await afterChange(page)
+    assert.deepEqual([await seen(), opened.length], [before, 0])
+  })
+})

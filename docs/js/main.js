@@ -13,20 +13,6 @@ let tapOnBoard = null;
 
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
-// Calls `check` with what the mode panel's radio button `id` chooses (`sub_<mode><sub-mode>` or `st_<set><style>`); an id
-// that names no choice of the tool table's does nothing.
-function pressButton(id, check) {
-    const [prefix, choices] = check === "submode_check" ? ["sub_", TOOL_TABLE.modes] : ["st_", TOOL_TABLE.styles];
-    for (const set of Object.keys(choices)) {
-        const rows = check === "submode_check" ? choices[set].subs ?? [] : choices[set];
-        const row = rows.find(([value]) => id === prefix + set + value);
-        if (row) {
-            pu[check](set, String(row[0]));
-            return;
-        }
-    }
-}
-
 function pauseSolveTimer() {
     pu.show_pause_layer();
     sw_timer.pause();
@@ -292,10 +278,7 @@ onload = async function() {
         e.preventDefault();
     }
 
-    let previous_length = 2;
-    let counter_index = 0;
     let present_submode = null;
-    let present_mode = null;
     let ctrl_counter = 0;
     let shift_counter = 0;
     let shift_numkey = false;
@@ -373,10 +356,6 @@ onload = async function() {
                 pu.key_arrow(key, isCtrlKeyHeld(e) || isShiftKeyHeld(e));
                 e.returnValue = false;
             }
-        }
-
-        if (!isCtrlKeyHeld(e) && checkShortcutKeys(e, code, capslock)) {
-            return false;
         }
 
         if (key === 'Escape') {
@@ -461,40 +440,7 @@ onload = async function() {
                     pu.key_number(key);
                     shift_numkey = false;
                 } else {
-                    if (pu.mode[pu.mode.qa].edit_mode === "sudoku") {
-                        switch (code) {
-                            case "Digit0":
-                                key = "0";
-                                break;
-                            case "Digit1":
-                                key = "1";
-                                break;
-                            case "Digit2":
-                                key = "2";
-                                break;
-                            case "Digit3":
-                                key = "3";
-                                break;
-                            case "Digit4":
-                                key = "4";
-                                break;
-                            case "Digit5":
-                                key = "5";
-                                break;
-                            case "Digit6":
-                                key = "6";
-                                break;
-                            case "Digit7":
-                                key = "7";
-                                break;
-                            case "Digit8":
-                                key = "8";
-                                break;
-                            case "Digit9":
-                                key = "9";
-                                break;
-                        }
-                    }
+                    key = digitOfCode(code, key);
                     // Remap color numbers to match the weird out-of-order colors of surface
                     if (pu.mode[pu.mode.qa].edit_mode === "multicolor" &&
                         key >= 0 && key <= MULTICOLOR_REMAP.length) {
@@ -538,40 +484,7 @@ onload = async function() {
 
         if (isCtrlKeyHeld(e) && !isShiftKeyHeld(e) && !isAltKeyHeld(e)) {
             if (!isCtrlKeyPressed(key)) {
-                if (pu.mode[pu.mode.qa].edit_mode === "sudoku") {
-                    switch (code) {
-                        case "Digit0":
-                            key = "0";
-                            break;
-                        case "Digit1":
-                            key = "1";
-                            break;
-                        case "Digit2":
-                            key = "2";
-                            break;
-                        case "Digit3":
-                            key = "3";
-                            break;
-                        case "Digit4":
-                            key = "4";
-                            break;
-                        case "Digit5":
-                            key = "5";
-                            break;
-                        case "Digit6":
-                            key = "6";
-                            break;
-                        case "Digit7":
-                            key = "7";
-                            break;
-                        case "Digit8":
-                            key = "8";
-                            break;
-                        case "Digit9":
-                            key = "9";
-                            break;
-                    }
-                }
+                key = digitOfCode(code, key);
                 switch (key) {
                     case "a": //Ctrl+a
                     case "A":
@@ -582,11 +495,6 @@ onload = async function() {
                         }
                         pu.selection = pu.centerlist.slice();
                         pu.redraw();
-                        e.returnValue = false;
-                        break;
-                    case "d": //Ctrl+d
-                    case "D":
-                        duplicate();
                         e.returnValue = false;
                         break;
                     case "y": //Ctrl+y
@@ -629,183 +537,33 @@ onload = async function() {
             }
         }
 
-        const surfaceKeys = {
-            "1": "st_surface1",
-            "2": "st_surface8",
-            "3": "st_surface3",
-            "4": "st_surface4",
-            "5": "st_surface2",
-            "6": "st_surface5",
-            "7": "st_surface6",
-            "8": "st_surface7",
-            "9": "st_surface9",
-            "0": "st_surface10",
-            "11": "st_surface11",
-            "12": "st_surface12"
-        };
+        // caneff: the surface style each key picks
+        const surfaceKeys = { "1": 1, "2": 8, "3": 3, "4": 4, "5": 2, "6": 5, "7": 6, "8": 7, "9": 9, "0": 10, "11": 11, "12": 12 };
 
         if (!isCtrlKeyHeld(e) && pu.mode[pu.mode.qa].edit_mode === "surface") {
-            const surfaceCode = surfaceKeys[key];
+            const style = surfaceKeys[key];
 
-            if (surfaceCode) {
-                present_style = pu.mode[pu.mode.qa].surface[1] === Number(surfaceCode.slice("st_surface".length));
-                if (!present_style) {
-                    pressButton(surfaceCode, "stylemode_check");
+            if (style) {
+                if (pu.mode[pu.mode.qa].surface[1] !== style) {
+                    pu.stylemode_check('surface', String(style));
                     e.preventDefault();
                 }
             }
 
             e.returnValue = false;
         }
-
-        if (key === "Tab" || key === "Enter") {
-            let user_choices = pu.tab_set;
-            if (user_choices.length !== 0) {
-                if (previous_length != user_choices.length) {
-                    previous_length = user_choices.length;
-                    counter_index = 0; // reset the counter
-                } else if (isShiftKeyHeld(e)) { // if SHIFT is held down cycle backward
-                    counter_index += user_choices.length - 1;
-                } else {
-                    counter_index++;
-                }
-                counter_index %= user_choices.length;
-                let mode_loc = PenpaText.modes.EN.indexOf(user_choices[counter_index]);
-
-                // Surface, Shape, Wall, Composite Modes, remaining choices are related to submodes
-                let mode_name = PenpaText.modes.mapping[mode_loc];
-                if (mode_name.includes("surface") ||
-                    mode_name.includes("multicolor") ||
-                    mode_name.includes("wall") ||
-                    mode_name.includes("symbol") ||
-                    mode_name.includes("combi") ||
-                    mode_name === "special") {
-                    pu.mode_set(mode_name)
-                    e.preventDefault();
-                } else {
-                    if (mode_name.includes("number")) {
-                        pu.mode_set('number');
-                        e.preventDefault();
-                    } else if (mode_name.includes("sudoku")) {
-                        pu.mode_set('sudoku');
-                        e.preventDefault();
-                    } else if (mode_name.includes("lineE")) {
-                        pu.mode_set('lineE');
-                        e.preventDefault();
-                    } else if (mode_name.includes("special")) {
-                        pu.mode_set('special');
-                        e.preventDefault();
-                    } else if (mode_name.includes("move")) {
-                        pu.mode_set('move');
-                        e.preventDefault();
-                    } else {
-                        pu.mode_set('line');
-                        e.preventDefault();
-                    }
-                    pressButton(mode_name, "submode_check");
-                    e.preventDefault();
-                }
-                e.returnValue = false;
-            }
-        }
     }
 
-    const shortcutModeMap = {
-        "KeyZ": ["sudoku", "sub_sudoku1"],
-        "KeyX": ["sudoku", "sub_sudoku2"],
-        "KeyC": ["sudoku", "sub_sudoku3"],
-        "KeyV": ["surface"]
-    };
-
-    function checkShortcutKeys(e, code, capslock) {
-        let mode = pu.mode[pu.mode.qa].edit_mode;
-        const allowed_modes = ["surface", "sudoku"];
-
-        if (!allowed_modes.includes(mode))
-            return false;
-
-        let detected = false;
-
-        if (!capslock && UserSettings.shortcuts_enabled) {
-            let mappedCode = shortcutModeMap[code];
-
-            if (mappedCode) {
-                // Change to the main mode for this shortcut
-                let m = mappedCode[0];
-                let present_mode = pu.mode[pu.mode.qa].edit_mode === m;
-                if (!present_mode) {
-                    pu.mode_set(m);
-                    detected = true;
-                }
-
-                // Change to the submode if needed
-                if (mappedCode.length > 1) {
-                    let sm = mappedCode[1];
-                    let present_submode = String(pu.mode[pu.mode.qa][m][0]) === sm.slice("sub_".length + m.length);
-                    if (!present_submode) {
-                        pressButton(sm, "submode_check");
-                        detected = true;
-                    }
-                }
-                e.returnValue = false;
-            }
-        }
-
-        if (detected) {
-            e.preventDefault();
-        }
-
-        return detected;
+    // The digit on the key `code` names, else `key`. Outside Sudoku mode `key` stays.
+    function digitOfCode(code, key) {
+        const digit = /^Digit(\d)$/.exec(code)?.[1];
+        return digit !== undefined && pu.mode[pu.mode.qa].edit_mode === "sudoku" ? digit : key;
     }
 
     function checkFunctionKeys(e, key) {
-        if (key === "F2") { //function_key
-            if (pu.mode.qa != 'pu_q') {
-                if (pu.mmode == 'solve') {
-                    Swal.fire({
-                        title: PenpaText.get('f2_title'),
-                        html: PenpaText.get('f2_body'),
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: Color.BLUE_SKY,
-                        cancelButtonColor: Color.RED,
-                        confirmButtonText: PenpaText.get('f2_confirm')
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            pu.mode_qa("pu_q");
-                            document.getElementById('dvique').style.borderColor = Color.BLACK_LIGHT;
-                        }
-                    })
-                } else {
-                    pu.mode_qa("pu_q");
-                    document.getElementById('dvique').style.borderColor = Color.BLACK_LIGHT;
-                }
-            }
-            e.returnValue = false;
-            return true;
-        }
-
-        if (key === "F3") {
-            if (pu.mode.qa != 'pu_a') {
-                if (pu.mmode == 'solve') {
-                    Swal.fire({
-                        title: PenpaText.get('f3_title'),
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: Color.BLUE_SKY,
-                        cancelButtonColor: Color.RED,
-                        confirmButtonText: PenpaText.get('f2_confirm')
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            pu.mode_qa("pu_a");
-                            document.getElementById('dvique').style.borderColor = Color.GREEN_LIGHT;
-                        }
-                    })
-                } else {
-                    pu.mode_qa("pu_a");
-                    document.getElementById('dvique').style.borderColor = Color.GREEN_LIGHT;
-                }
-            }
+        // caneff: F2 and F3 switch the Setter page's layer
+        if ((key === "F2" || key === "F3") && window.solvePage?.setterPage) {
+            engine.setLayer(key === "F2" ? "problem" : "solution");
             e.returnValue = false;
             return true;
         }
