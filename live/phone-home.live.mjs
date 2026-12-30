@@ -22,12 +22,15 @@ after(() => rmSync(scratch, { recursive: true, force: true }))
 
 const DEV_URL = `${FORK_URL}dev/`
 const PASTE = 'Open a puzzle link'
+// The least a finger hits, in px each way.
+const FINGER = 44
 const noLink = (page) => page.getByRole('heading', { name: 'No puzzle here yet' })
 const field = (page) => page.getByRole('textbox', { name: 'Puzzle link' })
 const openKey = (page) => page.getByRole('button', { name: 'Open', exact: true })
 const themeColour = (page) => page.evaluate(() => document.querySelector('meta[name="theme-color"]').content)
 const pageGround = (page) => page.evaluate(() => getComputedStyle(document.querySelector('.ph-page')).backgroundColor)
 const titleOf = (page) => page.evaluate(() => engine.getInfo().title)
+const toPenpa = (page) => page.getByRole('link', { name: 'Open Penpa+' })
 const isUp = (page) => page.evaluate(() => window.phoneReady.then(() => true))
 
 async function openPaste (page) {
@@ -236,5 +239,45 @@ describe('a link pasted on the phone page', () => {
     await Promise.all([page.waitForEvent('load'), last.tap()])
     await isUp(page)
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
+  })
+})
+
+describe('the way to Penpa+ from the phone page\'s front page', () => {
+  it('is a link under the box, at a finger\'s size and readable in both themes, that opens Penpa+\'s own front page', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
+    t.after(() => context.close())
+    await noLink(page).waitFor()
+    await addContrastHelpers(page)
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await waitForTheme(page, colorScheme === 'dark')
+      const ratio = await textRatio(toPenpa(page))
+      assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
+    }
+    const [link, form] = [await toPenpa(page).boundingBox(), await page.locator('.ph-link').boundingBox()]
+    assert.ok(Math.min(link.width, link.height) >= FINGER, `${link.width} x ${link.height}`)
+    assert.ok(link.y >= form.y + form.height, 'under the box')
+    await toPenpa(page).tap()
+    await page.waitForURL(UPSTREAM_URL)
+    assert.equal(context.pages().length, 1, 'in the same tab')
+  })
+
+  it('stands over Recent puzzles, and is not on a page with a puzzle or a link that did not open', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+    assert.equal(await toPenpa(page).count(), 0, 'a puzzle open')
+    await shade(page)
+    await tapCell(page, 1, 2)
+    await settleTo(() => shadedCellIndices(page), [8])
+    await page.evaluate(() => engine.saveProgress())
+    await page.goto(`${PENPA_ORIGIN}/phone.html?home`)
+    const recent = page.getByRole('region', { name: 'Recent puzzles' })
+    await recent.waitFor()
+    const [link, list] = [await toPenpa(page).boundingBox(), await recent.boundingBox()]
+    assert.ok(link.y + link.height <= list.y, 'over Recent puzzles')
+
+    await page.goto('about:blank')
+    await page.goto(`${PENPA_ORIGIN}/phone.html#m=solve&p=!!!notbase64`)
+    await page.getByRole('heading', { name: "This link didn't open" }).waitFor()
+    assert.equal(await toPenpa(page).count(), 0, 'a link that did not open')
   })
 })
