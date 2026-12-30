@@ -206,11 +206,27 @@
     }
   }
 
+  // While `notice` is up, the board card holds what it hangs over its header clear, and a fitted board is fitted in what is left.
+  function keepBoardClear (notice, head) {
+    // In the next frame: a size changed inside a ResizeObserver's own callback is reported as a page error.
+    new ResizeObserver(() => requestAnimationFrame(() => {
+      const room = notice.hidden ? 0 : Math.max(0, notice.getBoundingClientRect().bottom - head.getBoundingClientRect().bottom)
+      head.style.marginBottom = `${room}px`
+      if (window.boardView.zoomedCellPx() === null) {
+        window.boardView.fitBoard()
+      }
+    })).observe(notice)
+  }
+
   onDeskReady((desk) => {
     const { root, corners, boardHead, cards } = desk
     // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
+    window.errorNotice.mount((node) => {
+      noticeStack(root).append(node)
+      keepBoardClear(node, cards.board.node.querySelector(':scope > .ui-head'))
+    })
     if (engine.isSetterPage) {
       fillSetterPage(desk, undo, redo)
       return
