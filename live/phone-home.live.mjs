@@ -1,5 +1,5 @@
-// The phone page as an app on the home screen, and a pasted link opened in it. Live, since only a browser reads a manifest, keeps an address
-// and goes back.
+// The phone page as an app on the home screen, a pasted link opened in it, and its front page's link to Penpa+. Live, since only a
+// browser reads a manifest, keeps an address, goes back and lays out.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FORK_URL, UPSTREAM_URL } from '../test/redirect-urls.mjs'
 import { answerLeaving, addContrastHelpers, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, cellSize, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
+import { assertReads, boardLink, cellSize, FINGER_PX, openPhone, phoneLink, place, shade, sheet, sheetCount, tapCell, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
@@ -28,6 +28,7 @@ const openKey = (page) => page.getByRole('button', { name: 'Open', exact: true }
 const themeColour = (page) => page.evaluate(() => document.querySelector('meta[name="theme-color"]').content)
 const pageGround = (page) => page.evaluate(() => getComputedStyle(document.querySelector('.ph-page')).backgroundColor)
 const titleOf = (page) => page.evaluate(() => engine.getInfo().title)
+const toPenpa = (page) => page.getByRole('link', { name: 'Open Penpa+' })
 const isUp = (page) => page.evaluate(() => window.phoneReady.then(() => true))
 
 async function openPaste (page) {
@@ -236,5 +237,38 @@ describe('a link pasted on the phone page', () => {
     await Promise.all([page.waitForEvent('load'), last.tap()])
     await isUp(page)
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
+  })
+})
+
+describe('the way to Penpa+ from the phone page\'s front page', () => {
+  it('is a link under the box, at a finger\'s size and readable in both themes, that opens Penpa+\'s own front page', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
+    t.after(() => context.close())
+    await noLink(page).waitFor()
+    await assertReads(page, toPenpa(page))
+    const [link, form] = [await toPenpa(page).boundingBox(), await page.locator('.ph-link').boundingBox()]
+    assert.ok(Math.min(link.width, link.height) >= FINGER_PX, `${link.width} x ${link.height}`)
+    assert.ok(link.y >= form.y + form.height, 'under the box')
+    await toPenpa(page).tap()
+    await page.waitForURL(UPSTREAM_URL)
+    assert.equal(context.pages().length, 1, 'in the same tab')
+  })
+
+  it('stands over Recent puzzles, and is not on a page with a puzzle or a link that did not open', async (t) => {
+    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+    assert.equal(await toPenpa(page).count(), 0, 'a puzzle open')
+    await shade(page)
+    await tapCell(page, 1, 2)
+    await settleTo(() => shadedCellIndices(page), [8])
+    await page.evaluate(() => engine.saveProgress())
+    await page.goto(`${PENPA_ORIGIN}/phone.html?home`)
+    const recent = page.getByRole('region', { name: 'Recent puzzles' })
+    await recent.waitFor()
+    const [link, list] = [await toPenpa(page).boundingBox(), await recent.boundingBox()]
+    assert.ok(link.y + link.height <= list.y, 'over Recent puzzles')
+
+    await page.goto(`${PENPA_ORIGIN}/phone.html#m=solve&p=!!!notbase64`)
+    await page.getByRole('heading', { name: "This link didn't open" }).waitFor()
+    assert.equal(await toPenpa(page).count(), 0, 'a link that did not open')
   })
 })

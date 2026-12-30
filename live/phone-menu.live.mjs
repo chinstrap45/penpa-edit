@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, PHONE_HEIGHTS, readClipboard, savedSetting, selectedCells, textRatio, typedDigits, UPSTREAM_PAGE, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, cellSize, centreOfCell, hold, isPicking, key, openMenu, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
+import { boardLink, cellSize, centreOfCell, FINGER_PX, hold, isPicking, key, openMenu, openPhone, phoneLink, pinch, place, pressBack, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit, inWebKitRun } from './webkit.mjs'
@@ -137,13 +137,13 @@ describe('the phone page\'s menu', () => {
         await page.emulateMedia({ colorScheme })
         await waitForTheme(page, colorScheme === 'dark')
         await openMenu(page)
-        const seen = await sheet(page, 'Menu').evaluate((node) => {
+        const seen = await sheet(page, 'Menu').evaluate((node, least) => {
           const body = node.querySelector('.ph-sheet-body')
           return {
             scrolls: body.scrollHeight - body.clientHeight,
-            small: [...body.querySelectorAll('.ph-row')].filter((row) => row.getBoundingClientRect().height < 44).map((row) => row.textContent)
+            small: [...body.querySelectorAll('.ph-row')].filter((row) => row.getBoundingClientRect().height < least).map((row) => row.textContent)
           }
-        })
+        }, FINGER_PX)
         assert.deepEqual(seen, { scrolls: 0, small: [] }, `412x${height}, ${colorScheme}`)
         const { y, height: tall } = await row(page, 'Menu', 'Restart').boundingBox()
         assert.ok(y + tall <= height, `412x${height}: Restart ends at ${y + tall}`)

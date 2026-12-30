@@ -1,6 +1,6 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
 import assert from 'node:assert/strict'
-import { afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, PHONE_HEIGHTS, puzzleSolveLinkInPage } from './page.mjs'
+import { addContrastHelpers, afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, PHONE_HEIGHTS, puzzleSolveLinkInPage, textRatio, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
 
@@ -97,6 +97,22 @@ export async function switchNumbers (page) {
 }
 
 export const waitForTheme = (page, isDark) => settleTo(() => page.evaluate(() => document.documentElement.classList.contains('boot-dark')), isDark)
+
+// The least a finger hits, in px each way.
+export const FINGER_PX = 44
+
+// Every one of `texts` has the contrast to be read, in both themes.
+export async function assertReads (page, texts) {
+  await addContrastHelpers(page)
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    await waitForTheme(page, colorScheme === 'dark')
+    const ratios = await Promise.all((await texts.all()).map(textRatio))
+    assert.notEqual(ratios.length, 0, 'there is text to read')
+    assert.ok(Math.min(...ratios) >= WCAG_AA_TEXT, `${colorScheme}: ${ratios}`)
+  }
+}
+
 export const waitForBar = (page, height, where) => settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height, where)
 
 export async function tapCell (page, row, column) {

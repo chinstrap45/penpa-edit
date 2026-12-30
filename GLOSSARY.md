@@ -93,7 +93,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 - **Phone page**: `docs/phone.html`, the solve page for a phone, with a layout of its own and no **Desk** or **Card**.
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none and is not the **Phone front page**'s.
-- **Phone front page**: `phone.html?home`, the **Phone page** with no puzzle: the box for a link and **Recent puzzles**. Where an Android phone lands from the site's root or `solve.html` with no puzzle in the address.
+- **Phone front page**: `phone.html?home`, the **Phone page** with no puzzle: the box for a link, a link to Penpa+'s site and **Recent puzzles**. Where an Android phone lands from the site's root or `solve.html` with no puzzle in the address.
 - **Bar**: the **Phone page**'s five places at the bottom of the screen: Undo, Redo, Try, Tools and Menu.
 - **Keypad**: the twelve squares, three across, between the board and the **Bar**: digits, a Shape's **Versions**, a combined tool's **Marks**, or a tool's colours and styles. The letters are smaller squares, seven across, and take the place of the **Pinned modes** too. A tool with none of these has the words of how to use it there.
 - **Pinned modes**: the column beside the **Keypad**: the first eight **Pins**, then the **Tools just used**. A name for the code: the page itself says tools. The tool in use is always among them, in the last place when none is free, unless a held Shift or Ctrl lends it. A second tap on the one in use opens its colours, sizes and styles, and holding one offers Unpin, or Pin.

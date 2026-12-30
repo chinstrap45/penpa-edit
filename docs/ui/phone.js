@@ -188,7 +188,7 @@
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', recent: phoneRecent.section() })
+    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', offersPenpa: true, recent: phoneRecent.section() })
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)
