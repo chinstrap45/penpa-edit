@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, newBoardSolveLink, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { addContrastHelpers, animationsDone, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen, savedIndexOf } from './setter-page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

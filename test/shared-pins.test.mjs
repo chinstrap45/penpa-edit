@@ -2,7 +2,8 @@
 // but the four that hold their data and rules left empty. Nothing is drawn, so nothing here clicks.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { newBoardSolveLink, openPenpa, PENPA_ORIGIN, SETTINGS_KEY, settingsEntry, useBrowser } from '../live/page.mjs'
+import { openPenpa, PENPA_ORIGIN, SETTINGS_KEY, settingsEntry, useBrowser } from '../live/page.mjs'
+import { newBoardSolveLink } from '../live/boards.mjs'
 
 const SHARED = ['ui-kit.js', 'tool-guide.js', 'pin-list.js', 'preset-list.js']
 const LINE = { mode: 'line', submode: '1', style: null }

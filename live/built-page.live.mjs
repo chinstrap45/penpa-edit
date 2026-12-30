@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import {
-  boardSizeInPage, competitiveLinkInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, replayingInPage, setTool,
-  shadeFirstCellInPage, shadedCellsInPage, taggedSolveLinkInPage, unmarkedReplayLinkInPage, useBrowser, userTagsInPage
-} from './page.mjs'
+import { boardSizeInPage, openPenpa, openSolvePage, replayingInPage, setTool, shadedCellsInPage, useBrowser, userTagsInPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { competitiveLinkInPage, linkFromNewBoard, puzzleSolveLinkInPage, shadeFirstCellInPage, taggedSolveLinkInPage, unmarkedReplayLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

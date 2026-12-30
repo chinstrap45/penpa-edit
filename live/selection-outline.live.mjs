@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
+import { BLACK_SURFACE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

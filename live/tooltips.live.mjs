@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, controlButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, openView, pointerAway } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, controlButton, closeSettings, computedColour, hoverUntilTooltip, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, openView, pointerAway } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { button, isOpen, openMenuByArrow } from './board-coordinates.mjs'
 import { inFirefox } from './firefox.mjs'
+import { openCardsMenu } from './cards-menu.mjs'
+
+// Longer than a tooltip takes to show, and than the quiet window after a dialog or menu closes.
+const NO_TOOLTIP_MS = 700
 
 const browser = useBrowser()
 

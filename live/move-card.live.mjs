@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, slotPoint, readDesk } from './desk-layout.mjs'
-import { addContrastHelpers, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, openSolvePage, resetLayoutInSettings, setTheme, showRecent, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
+import { toggleInCardsMenu } from './cards-menu.mjs'
 
 const browser = useBrowser()
 

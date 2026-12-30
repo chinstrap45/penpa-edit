@@ -1,7 +1,8 @@
 // The outline is read as white pixels around a black digit on a black cell, where nothing else on the board is white.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch, PENPA_ORIGIN } from './page.mjs'
+import { GIVEN_CELL, makeNumberSolveLink, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch, PENPA_ORIGIN } from './page.mjs'
+import { BLACK_SURFACE, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cardsMenuItem, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, openCardsMenu, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
+import { loadLink, openSolvePage, recentCard, resetLayoutInSettings, setTheme, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
 import { assertNear, CARD_GAP_PX, dockedFaults, sameBox, leftColumnBottom, SLACK_PX, TOP_MARGIN_PX, readDesk } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
+import { cardsMenuItem, closeCardsMenu, openCardsMenu, readCardsMenu, toggleInCardsMenu } from './cards-menu.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 const LAPTOP = { viewport: { width: 1366, height: 768 } }

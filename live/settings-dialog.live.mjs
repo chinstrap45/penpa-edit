@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { answerLeaving, AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
+import { answerLeaving, AKARI_SOLVE, board, boardCanvasInPage, makeNumberSolveLink, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
+import { NURIKABE_IMPORT, linkFromNewBoard, solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 

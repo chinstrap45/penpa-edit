@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, NEUTRAL_COLOUR, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
 import { PIN_TAB_SET, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

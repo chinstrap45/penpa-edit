@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { boardLinksInPage, gridTypeInPage, newGridInPage } from './edit-new-grid.mjs'
-import { linkFromNewBoard, openPenpa, useBrowser, withPage } from './page.mjs'
+import { openPenpa, useBrowser, withPage } from './page.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

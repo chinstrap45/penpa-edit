@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { animationsDone, newBoardSolveLink, openSolvePage, useBrowser, setTheme } from './page.mjs'
+import { animationsDone, openSolvePage, useBrowser, setTheme } from './page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

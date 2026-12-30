@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseAction, pressInView } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, makeNumberSolveLink, openSolvePage, PENPA_ORIGIN, pretendHidden, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseAction, pressInView } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { steady, TEXT_SCALE_MAX, tryTwice } from './desk-layout.mjs'
+import { DIGIT_CELL, SAME_ROW_CELL, openNumberBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

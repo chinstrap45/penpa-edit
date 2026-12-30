@@ -1,9 +1,10 @@
 // The page is served over one origin so the engine page and solve.html share the progress store.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, makeNumberSolveLink, openPenpa, SHADED_CELL, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
+import { board, makeNumberSolveLink, openPenpa, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { DIGIT_CELL, SHADED_CELL } from './boards.mjs'
 
 const browser = useBrowser()
 

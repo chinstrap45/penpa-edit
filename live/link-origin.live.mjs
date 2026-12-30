@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardLinkOf } from './board-coordinates.mjs'
-import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseAction, allowClipboard, readClipboard } from './page.mjs'
+import { boardLinkOf, labelsInPage } from './board-coordinates.mjs'
+import { controlButton, COORDINATE_KEYS, DESK_SIZE, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseAction, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 

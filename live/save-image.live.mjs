@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { inFirefox } from './firefox.mjs'
-import { allowClipboard, chooseAction, chooseSetterItem, controlButton, DESK_SIZE, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
+import { allowClipboard, chooseAction, chooseSetterItem, controlButton, DESK_SIZE, openPenpa, openSolvePage, setTheme, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfGrid, editLinkOfNewBoard } from './setter-page.mjs'
+import { linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

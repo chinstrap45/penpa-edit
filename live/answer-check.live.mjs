@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { ANSWER_CELL, makeNumberSolveLink, openPenpa, openSolvePage, SAME_ROW_CELL, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { ANSWER_CELL, makeNumberSolveLink, openPenpa, openSolvePage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { SAME_ROW_CELL } from './boards.mjs'
 
 const browser = useBrowser()
 

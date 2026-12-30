@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, closeSettings, newBoardSolveLink, openPenpa, openSettings, openSolvePage, scaleText, setTheme, setTool, showSection, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, closeSettings, openPenpa, openSettings, openSolvePage, scaleText, setTheme, setTool, showSection, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { dragColumnBar, moveCard } from './desk-layout.mjs'
 import { cellPixel } from './replay.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { boardLinkOf, SWITCH, RIM_PX } from './board-coordinates.mjs'
-import { afterChange, flipSettingsSwitch, linkFromNewBoard, loadLink, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
+import { afterChange, flipSettingsSwitch, loadLink, openPenpa, openSolvePage, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

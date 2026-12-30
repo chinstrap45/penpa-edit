@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, LONG_NAMED_PIN, moveCard, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { columnWidths as widths, columnWidthsAt, itIgnoresTheGrid, itLeavesASquareBoard, linkFor as sharedLinkFor, NINE, readBoard, SQUARE_SLACK_PX } from './sweep-cases.mjs'
+import { LONG_RULES_PUZZLE } from './boards.mjs'
+import { toggleInCardsMenu } from './cards-menu.mjs'
 
 const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key each closed card had before the settings store.

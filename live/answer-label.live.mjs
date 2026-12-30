@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

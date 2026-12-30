@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { contrastViolations, openIn, openSetterIn } from './contrast.mjs'
-import { animationsDone, closeSettings, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, SITE_NAME, useBrowser, waitForDesk } from './page.mjs'
+import { animationsDone, closeSettings, openPenpa, openSolvePage, SITE_NAME, useBrowser, waitForDesk } from './page.mjs'
 import { columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, moveCard, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

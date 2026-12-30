@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { board, currentTool, openSolvePage, setTool, solveLinkOfImport, useBrowser, useTool } from './page.mjs'
+import { board, currentTool, openSolvePage, setTool, useBrowser, useTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
+import { solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 

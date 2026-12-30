@@ -7,7 +7,8 @@
 // - `data-part="<id>"`: the parts of Penpa+'s page the pages keep, named by their ids: `timer`, `puzzleinfo`, `stop_watch`, `ruletext`, `puzzle-container`, `saveinfotitle`, `saveinforules`. None is shown. The last two hold the puzzle's title and rules, and `#saveinfoauthor` (no public name) its author. Penpa+'s controls (`header`, `tool-container`, `tool-holder`, `float-key`) are not on these pages (#923), and its `btnarea` and `timerpanel` (pzpr's) never were.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, openSettings, openSolvePage, useBrowser } from './page.mjs'
+import { linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

@@ -1,7 +1,8 @@
 // What a link or an import that the page takes itself leaves of the New grid state. The round trips are test/engine-new-grid-state.test.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkTextInPage, useBrowser, withPage } from './page.mjs'
+import { useBrowser, withPage } from './page.mjs'
+import { linkTextInPage } from './boards.mjs'
 
 const browser = useBrowser()
 

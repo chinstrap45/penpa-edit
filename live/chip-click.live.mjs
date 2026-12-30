@@ -1,7 +1,8 @@
 // The no-selection checks pass with or without the chips' own `user-select: none`: upstream's base CSS already sets it on every element.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, currentTool, newBoardSolveLink, openSolvePage, useBrowser, waitForTool, useTool } from './page.mjs'
+import { afterChange, currentTool, openSolvePage, useBrowser, waitForTool, useTool } from './page.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

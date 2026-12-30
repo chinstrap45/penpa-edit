@@ -2,13 +2,14 @@
 // the list, opens another address and lays the rows out.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, textRatio, titledNumberLink, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, answerLeaving, PENPA_ORIGIN, PHONE_HEIGHTS, setTool, shadedCellIndices, shadeInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { boardLink, key, openMenu, openPhone, phoneLink, pressBack, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inFirefoxRun } from './firefox.mjs'
 import { inWebKitRun } from './webkit.mjs'
+import { titledNumberLink } from './boards.mjs'
 
 /* global engine, keepThumbnailNow, localforage, SolveProgress, SOLVED_INDEX_KEY, UNSOLVED_INDEX_KEY */
 

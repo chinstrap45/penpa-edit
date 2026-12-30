@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { readRecording } from './recordings.mjs'
-import { LONG_RULES_PUZZLE, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, withPage } from './page.mjs'
+import { withPage } from './page.mjs'
+import { LONG_RULES_PUZZLE, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './boards.mjs'
 
 export function shadedHexBoardInPage ({ side, title, author, rules }) {
   UserSettings.gridtype = 'hex'

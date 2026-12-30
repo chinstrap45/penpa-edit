@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView, hoverUntilTooltip } from './page.mjs'
+import { openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView, hoverUntilTooltip } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

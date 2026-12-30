@@ -1,9 +1,10 @@
 // How the names are drawn is `tool-name-look.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { chipName, labelOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser } from './page.mjs'
+import { chipName, labelOf, listedTools, openSolvePage, setTool, shareOf, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
+import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 

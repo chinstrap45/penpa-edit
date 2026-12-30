@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, useBrowser } from './page.mjs'
+import { openPenpa, useBrowser } from './page.mjs'
 import { clickCell, downloadRecording, makeSurfaceSolveLink, openRecordingPage, pickModeInPage } from './replay.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
 

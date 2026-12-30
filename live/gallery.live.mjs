@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertOpensEntry, boardFrame, IDS, openReview, selectedId } from './gallery-page.mjs'
 import { galleryEntries, listedPuzzles } from './gallery-puzzles.mjs'
-import { flipSettingsSwitch, labelsInPage, openSolvePage, useBrowser } from './page.mjs'
+import { flipSettingsSwitch, openSolvePage, useBrowser } from './page.mjs'
+import { labelsInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
