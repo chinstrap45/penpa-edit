@@ -90,7 +90,8 @@ function boot_parameters() {
 }
 
 function duplicate(in_place = false) {
-    var address = pu.maketext_duplicate();
+    // caneff: a local page's link names the fork, which this page's address bar cannot take: the link on its own address
+    var address = pu.own_baseurl() + pu.maketext_duplicate().slice(pu.maketext_baseurl().length);
     if (pu.mmode === "solve") {
         address = address + "&l=solvedup";
     }

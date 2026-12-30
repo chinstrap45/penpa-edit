@@ -23,6 +23,17 @@ describe('the base address of a share link from a local page', () => {
     await context.close()
   })
 
+  // The history copy puts the solver's link in the address bar, which only takes an address of the page's own.
+  for (const [name, options] of [['file://', {}], ['localhost', { url: LOCAL_PAGE, setup: (ctx) => serveDocs(ctx, LOCALHOST) }]]) {
+    it(`leaves a ${name} page on its own address when the history copy rewrites the link`, async () => {
+      const { context, page } = await openPenpa(browser(), '', options)
+      const address = await page.evaluate(() => location.href.split('#')[0])
+      await page.evaluate(() => duplicate(true))
+      assert.ok((await page.evaluate(() => location.href)).startsWith(`${address}#m=edit&p=`))
+      await context.close()
+    })
+  }
+
   it('keeps a served page\'s own address', async () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     assert.equal(await baseUrl(page), `${PENPA_ORIGIN}/engine-test.html`)
