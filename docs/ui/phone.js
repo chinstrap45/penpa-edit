@@ -191,16 +191,13 @@
   }
 
   function mountKeys (tools, pins, onAdd) {
-    const keypad = createKeypad(tools, () => modes.draw(), cellPicking.countDigit)
+    const keypad = createKeypad(tools, () => modes.requestUpdate(), cellPicking.countDigit)
     const modes = createModeColumn(tools, pins, keypad, onAdd)
-    const play = el('div', { class: 'ph-play' }, [keypad.node, modes.node])
+    const play = el('div', { class: 'ph-play' }, [keypad, modes])
     part('keys').append(play)
-    engine.on('change', () => {
-      keypad.draw()
-      modes.draw()
-    })
-    keypad.draw()
-    modes.draw()
+    // On the page in this turn, for what measures and focuses the keys.
+    keypad.performUpdate()
+    modes.performUpdate()
     cellPicking.mount(play)
   }
 
