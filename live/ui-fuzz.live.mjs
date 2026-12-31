@@ -76,15 +76,15 @@ const SCRIPT = [
 ]
 
 const HUNT = ['--puzzle', 'akari']
-// Tried in order until a hunt is long enough to prove the shrink: a change of the pages moves the step a seed meets a plant on.
+// Several seeds, since a change of the pages moves the step a seed meets a plant on.
 const HUNT_SEEDS = [1, 2, 3, 6]
 const PIN_KEY_HUNT_SEEDS = [3, 5, 6]
 // Over the two actions a plant can need, so that the shrink has something to cut.
 const MIN_HUNT_ACTIONS = 3
-// A UI_PLANTS plant's hunt: short lists, and seeds that reach the plant within a few of them, before any other failure, so
-// the hunt, its shrink and the clean rerun of its lists take about a minute.
+// A UI_PLANTS plant's hunt: short lists, and seeds that reach the plant within about ten of them, before any other failure,
+// so the hunt, its shrink and the clean rerun of its lists take about a minute.
 const UI_PLANT_HUNT = [...HUNT, '--max-steps', '6']
-const UI_PLANT_HUNT_SEEDS = [5, 4, 1, 7]
+const UI_PLANT_HUNT_SEEDS = [15, 5, 36, 28]
 // Over test:live's 60 s per test, which several runs in one test need on a loaded box.
 const PLANT_TIMEOUT_MS = 240000
 const PLANT_FOCUS = ['mode']
@@ -135,13 +135,13 @@ async function fuzzCommand (args, target) {
   return { output: lines.join('\n'), result }
 }
 
-// The first seed's run whose hunt is long enough. It is chosen by the hunt alone, never by what the shrink made of it, so a
-// shrink that cuts nothing is not passed over.
-async function longHunt (args, seeds, target) {
+// Chooses by the hunt alone, never by what the shrink made of it, so a shrink that cuts nothing is not passed over.
+async function longHunt (args, seeds, target, error) {
   const short = []
   for (const seed of seeds) {
     const run = await fuzzCommand(['--seed', String(seed), ...args], target)
     assert.equal(run.result.failed, true, `the run finds the plant, got ${run.output}`)
+    assert.match(run.result.error, error)
     if (run.result.huntActions >= MIN_HUNT_ACTIONS) return run
     short.push(`seed ${seed}: ${run.result.huntActions}`)
   }
@@ -152,8 +152,7 @@ async function longHunt (args, seeds, target) {
 // printed command fails again on the same step, so does a reordered puzzle list. That is a property of the tool, so one test
 // pays for it and the others do not.
 async function findsAndShrinks (target, error, { hunt = HUNT, seeds = HUNT_SEEDS, focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
-  const { output, result: found } = await longHunt([...hunt, ...focus.flatMap((area) => ['--focus', area])], seeds, target)
-  assert.match(found.error, error)
+  const { output, result: found } = await longHunt([...hunt, ...focus.flatMap((area) => ['--focus', area])], seeds, target, error)
   assert.match(found.actions.at(-1), last, 'the shrunk list ends on the planted action')
   if (only) assert.equal(found.actions.length, 1, `shrunk to the one action, got ${found.actions.join('; ')}`)
   assert.ok(found.actions.length <= HANDFUL, `shrunk to at most ${HANDFUL} actions, got ${found.actions.join('; ')}`)
@@ -212,12 +211,12 @@ describe('the solve page\'s UI fuzz', () => {
     await runActionList({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
   })
 
-  it('finds a crash on a seeded run and shrinks it', async () => {
+  it('finds a crash on a seeded run and shrinks it', { timeout: PLANT_TIMEOUT_MS }, async () => {
     await findsAndShrinks(initScript(throwOnToolPickInPage), /planted tool pick/)
     takePageErrors()
   })
 
-  it('finds a broken rule on a seeded run and shrinks it', async () => {
+  it('finds a broken rule on a seeded run and shrinks it', { timeout: PLANT_TIMEOUT_MS }, async () => {
     await findsAndShrinks(initScript(overlapOnToolPickInPage), /^rules? broken after step \d+ \(.*\): cards-do-not-overlap: Board and Pinned overlap/)
   })
 
@@ -248,6 +247,7 @@ describe('the solve page\'s UI fuzz', () => {
     it(`finds the planted ${plant.id}, shrinks it, replays it on the same step and on a reordered puzzle list, and passes on the same seed without it`, { timeout: PLANT_TIMEOUT_MS }, async () => {
       const found = await findsAndShrinks({ served: true, setup: await uiPlantSetup(plant) }, plant.caughtBy, { hunt: UI_PLANT_HUNT, seeds: UI_PLANT_HUNT_SEEDS, focus: plant.focus, last: plant.last, only: false, replays: true })
       const clean = await runFuzz({ openTarget: openTarget(browser(), { served: true }), puzzles, ...parseFuzzArgs(UI_PLANT_HUNT), seed: found.seed, focus: plant.focus, runs: found.runs })
+      assert.equal(clean.seed, found.seed, 'the clean run hunts on the seed the plant was found on')
       assert.equal(clean.failed, false, `with no plant the same seed passes, got ${clean.error}`)
       assert.equal(clean.runs, found.runs, 'with no plant the same seed runs every list up to the planted one')
     })
