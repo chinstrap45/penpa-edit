@@ -22,9 +22,8 @@ const KEYCAP_COLOURS = {
 }
 const MAX_WIDTH_PX = 260
 
-async function open (t, options) {
-  const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, options)
-  t.after(() => context.close())
+async function open (options) {
+  const { page } = await openSolvePage(browser(), AKARI_SOLVE, options)
   return page
 }
 
@@ -90,8 +89,8 @@ async function spokenNames (page) {
 
 describe('the solve page\'s tooltips', () => {
   for (const theme of ['light', 'dark']) {
-    it(`look like the cards and read at WCAG AA, in the ${theme} theme`, async (t) => {
-      const page = await open(t)
+    it(`look like the cards and read at WCAG AA, in the ${theme} theme`, async () => {
+      const page = await open()
       await setTheme(page, theme)
       await addContrastHelpers(page)
       const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
@@ -107,8 +106,8 @@ describe('the solve page\'s tooltips', () => {
     })
   }
 
-  it('draws a shortcut as keycaps, and assistive tech still reads it', inFirefox('spoken-keycaps'), async (t) => {
-    const page = await open(t)
+  it('draws a shortcut as keycaps, and assistive tech still reads it', inFirefox('spoken-keycaps'), async () => {
+    const page = await open()
     const buttons = [['Undo', ['Ctrl', 'Z'], 'Undo Ctrl+Z'], ['Redo', ['Ctrl', 'Y'], 'Redo Ctrl+Y'], ['Pause', ['F4'], 'Pause F4']]
     for (const [name, keys, spoken] of buttons) {
       const host = controlButton(page, name)
@@ -143,8 +142,8 @@ describe('the solve page\'s tooltips', () => {
     }
   }
   for (const [name, openAndClose] of Object.entries(CLOSED)) {
-    it(`shows no tooltip once ${name} has closed`, async (t) => {
-      const page = await open(t)
+    it(`shows no tooltip once ${name} has closed`, async () => {
+      const page = await open()
       // A tooltip that does show proves the page is past the welcome's quiet window.
       await hoverTooltip(page, controlButton(page, 'Try'))
       await openAndClose(page)
@@ -154,8 +153,8 @@ describe('the solve page\'s tooltips', () => {
     })
   }
 
-  it('shows no tooltip for the button View focuses as it opens', async (t) => {
-    const page = await open(t)
+  it('shows no tooltip for the button View focuses as it opens', async () => {
+    const page = await open()
     await hoverTooltip(page, controlButton(page, 'Try'))
     await page.mouse.move(0, 0)
     await openView(page)
@@ -164,8 +163,8 @@ describe('the solve page\'s tooltips', () => {
     assert.equal(await page.locator('wa-tooltip[open]').count(), 0)
   })
 
-  it('shows a tooltip again on a hover after the dialog has closed', async (t) => {
-    const page = await open(t)
+  it('shows a tooltip again on a hover after the dialog has closed', async () => {
+    const page = await open()
     await openSettings(page)
     await closeSettings(page)
     await page.mouse.move(0, 0)
@@ -175,8 +174,8 @@ describe('the solve page\'s tooltips', () => {
     await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   })
 
-  it('leaves a click to what it lies over', async (t) => {
-    const page = await open(t)
+  it('leaves a click to what it lies over', async () => {
+    const page = await open()
     const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
     const under = await tooltip.evaluate((host) => {
       const { x, y, width, height } = host.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
@@ -185,8 +184,8 @@ describe('the solve page\'s tooltips', () => {
     assert.notEqual(under, 'wa-tooltip')
   })
 
-  it('says what Try does', async (t) => {
-    const page = await open(t)
+  it('says what Try does', async () => {
+    const page = await open()
     const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
     assert.equal(await tooltip.textContent(), 'Enter a guess you can keep or discard')
   })

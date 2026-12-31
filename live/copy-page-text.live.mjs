@@ -26,9 +26,8 @@ async function openSolved () {
 }
 
 describe('copy and cut with page text selected', () => {
-  it('Ctrl+C copies the solved message while a board cell is selected', async (t) => {
-    const { context, page } = await openSolved()
-    t.after(() => context.close())
+  it('Ctrl+C copies the solved message while a board cell is selected', async () => {
+    const { page } = await openSolved()
     await clearClipboard(page)
     await message(page).click({ clickCount: 3 })
     const selected = await page.evaluate(() => getSelection().toString().trim())
@@ -37,9 +36,8 @@ describe('copy and cut with page text selected', () => {
     assert.equal((await readClipboard(page)).trim(), selected)
   })
 
-  it('Ctrl+C with no page text selected still copies the selected cells, and they paste back', inFirefox('cell-paste'), async (t) => {
-    const { context, page } = await openWithClipboard()
-    t.after(() => context.close())
+  it('Ctrl+C with no page text selected still copies the selected cells, and they paste back', inFirefox('cell-paste'), async () => {
+    const { page } = await openWithClipboard()
     await clickCell(page, DIGIT_CELL)
     await page.keyboard.press('3')
     await clearClipboard(page)
@@ -50,9 +48,8 @@ describe('copy and cut with page text selected', () => {
     assert.deepEqual(Object.values(JSON.parse(await readSolverDigits(page))).map(([digit]) => digit), ['3', '3'])
   })
 
-  it('Ctrl+X with page text selected leaves the cells in place', async (t) => {
-    const { context, page } = await openSolved()
-    t.after(() => context.close())
+  it('Ctrl+X with page text selected leaves the cells in place', async () => {
+    const { page } = await openSolved()
     const before = await readSolverDigits(page)
     await message(page).click({ clickCount: 3 })
     await page.keyboard.press('Control+X')

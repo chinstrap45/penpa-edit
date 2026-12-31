@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { setSize } from './board-coordinates.mjs'
 import { cellPixel, clickCell, placePixels } from './replay.mjs'
@@ -55,7 +55,6 @@ describe('the Setter page\'s Answer check card', () => {
     page = opened.page
     await waitForDesk(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   // Drawn with the card closed, so its first look at the puzzle finds every layer drawn.
   const closeCard = () => toggleInCardsMenu(page, 'Answer check')
@@ -300,12 +299,8 @@ describe('the Setter page\'s Answer check card', () => {
     await drawAnswerUnseen()
     await layerBox(page, 'Shading').uncheck()
     const again = await reopen(page)
-    try {
-      assert.deepEqual(await ticked(again.page), ['sol_number'])
-      assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
-    } finally {
-      await again.context.close()
-    }
+    assert.deepEqual(await ticked(again.page), ['sol_number'])
+    assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
   })
 
   // The edit link `from` writes now, open with the card showing.
@@ -348,25 +343,17 @@ describe('the Setter page\'s Answer check card', () => {
   ]) {
     it(`counts ${layerName} where a link ticks only "${optionName}", and shows the option`, async () => {
       const again = await openWithCheck([id], { version })
-      try {
-        assert.equal(await status(again.page).innerText(), 'Checks 1 layer.')
-        assert.equal(await layerBox(again.page, layerName).isChecked(), true)
-        assert.equal(await optionBox(again.page, optionName).isChecked(), true)
-        await optionBox(again.page, optionName).uncheck()
-        assert.equal(await layerBox(again.page, layerName).isChecked(), true, 'unticking the option keeps the layer')
-      } finally {
-        await again.context.close()
-      }
+      assert.equal(await status(again.page).innerText(), 'Checks 1 layer.')
+      assert.equal(await layerBox(again.page, layerName).isChecked(), true)
+      assert.equal(await optionBox(again.page, optionName).isChecked(), true)
+      await optionBox(again.page, optionName).uncheck()
+      assert.equal(await layerBox(again.page, layerName).isChecked(), true, 'unticking the option keeps the layer')
     })
 
     it(`keeps ${layerName} checked with Several answers where a link ticks only "${optionName}"`, async () => {
       const again = await openWithCheck([id], { version })
-      try {
-        await card(again.page).getByRole('button', { name: 'Several answers' }).click()
-        assert.deepEqual(await ticked(again.page), [layerName === 'Lines' ? 'sol_or_loopline' : 'sol_or_loopedge'])
-      } finally {
-        await again.context.close()
-      }
+      await card(again.page).getByRole('button', { name: 'Several answers' }).click()
+      assert.deepEqual(await ticked(again.page), [layerName === 'Lines' ? 'sol_or_loopline' : 'sol_or_loopedge'])
     })
   }
 
@@ -380,18 +367,10 @@ describe('the Setter page\'s Answer check card', () => {
       await old.context.close()
     }
     const now = await openWithCheck(['sol_loopedge', 'sol_ignoreborder'], { version: [2, 26, 21] })
-    try {
-      assert.equal(await optionBox(now.page, borderOption).count(), 0, 'a newer puzzle ignores them by itself')
-      await layerBox(now.page, 'Numbers').check()
-      const after = await reopen(now.page)
-      try {
-        assert.deepEqual(await ticked(after.page), ['sol_ignoreborder', 'sol_loopedge', 'sol_number'])
-      } finally {
-        await after.context.close()
-      }
-    } finally {
-      await now.context.close()
-    }
+    assert.equal(await optionBox(now.page, borderOption).count(), 0, 'a newer puzzle ignores them by itself')
+    await layerBox(now.page, 'Numbers').check()
+    const after = await reopen(now.page)
+    assert.deepEqual(await ticked(after.page), ['sol_ignoreborder', 'sol_loopedge', 'sol_number'])
   })
 
   const skippedLine = () => card(page).locator('.ui-answer-unchecked > span')
@@ -621,12 +600,8 @@ describe('the Setter page\'s Answer check card', () => {
 describe('the Cards menu on the solve page', () => {
   it('has no Answer check card', async () => {
     const solve = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
-    try {
-      assert.equal((await readCardsMenu(solve.page)).some((item) => item.name === 'Answer check'), false)
-      assert.equal(await solve.page.getByRole('region', { name: 'Answer check' }).count(), 0)
-      await assert.rejects(solve.page.evaluate(() => engine.getUncheckedMarks()), /getUncheckedMarks/)
-    } finally {
-      await solve.context.close()
-    }
+    assert.equal((await readCardsMenu(solve.page)).some((item) => item.name === 'Answer check'), false)
+    assert.equal(await solve.page.getByRole('region', { name: 'Answer check' }).count(), 0)
+    await assert.rejects(solve.page.evaluate(() => engine.getUncheckedMarks()), /getUncheckedMarks/)
   })
 })

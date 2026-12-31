@@ -1,7 +1,7 @@
 // The controls of the Board card's header and of the corners, and the Rules card's header (#1094): where each is, what fits, and the menus.
 // Live, since places, widths, wrapping and focus are the browser's.
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { afterChange, allowClipboard, controlButton, cellSize, chooseSetterItem, flipSettingsSwitch, LAPTOP, loadLink, moreItem, narrowBoard, openMore, openPenpa, openSolvePage, openView, resetLayoutInSettings, saveSetting, setterMenuItem, setTheme, textRatio, addContrastHelpers, UPSTREAM_PAGE, WCAG_GRAPHIC, useBrowser, viewIsOpen, waitForDesk } from './page.mjs'
 import { assertNear, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, outside, overlapping, overlappingCards, readDesk, readDeskInPage, readHeaderInPage, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, setRightCardsClosed, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
@@ -24,7 +24,6 @@ const LONG_TITLE = 'A made-up title of so many words that it takes more than one
 
 describe('the page\'s controls', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   async function openSolve ({ viewport = LAPTOP, puzzle = TITLED } = {}) {
     opened = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle), { served: true, contextOptions: { viewport } })
@@ -757,12 +756,9 @@ describe('the page\'s controls', () => {
 })
 
 describe('the Rules card\'s header', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (puzzle, options) {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...TITLED, ...puzzle })
-    opened = await openSolvePage(browser(), link, { served: true, contextOptions: { viewport: LAPTOP }, ...options })
+    const opened = await openSolvePage(browser(), link, { served: true, contextOptions: { viewport: LAPTOP }, ...options })
     return opened.page
   }
 

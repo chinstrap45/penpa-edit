@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { controlButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -63,15 +63,13 @@ async function fillShare (page) {
 }
 
 describe('the Setter page\'s Rules card', () => {
-  let opened
   let page
   beforeEach(async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   const isOnTitle = () => page.evaluate(() => document.activeElement.label)
   const close = async () => {
@@ -126,7 +124,6 @@ describe('the Setter page\'s Share dialog', () => {
     await waInput(shareDialog(page), 'Title').waitFor()
     await fillShare(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   const copied = async (name, button = copyButton(page, name)) => {
     if (FOLDED.includes(name) && !await otherLinks(page).evaluate((node) => node.open)) {
@@ -161,60 +158,44 @@ describe('the Setter page\'s Share dialog', () => {
   it('names edit.html in the edit and clone links, solve.html in the solve and contest links and upstream\'s site in the replay link, on a served page', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     const served = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
-    try {
-      await waitForDesk(served.page)
-      const addresses = await served.page.evaluate(() => Object.fromEntries(Object.entries(engine.getLinks()).map(([name, url]) => [name, url.slice(0, url.indexOf('#'))])))
-      assert.deepEqual(addresses, {
-        edit: 'https://penpa.test/edit.html',
-        solve: 'https://penpa.test/solve.html',
-        clone: 'https://penpa.test/edit.html',
-        contest: 'https://penpa.test/solve.html',
-        replay: UPSTREAM_SITE
-      })
-    } finally {
-      await served.context.close()
-    }
+    await waitForDesk(served.page)
+    const addresses = await served.page.evaluate(() => Object.fromEntries(Object.entries(engine.getLinks()).map(([name, url]) => [name, url.slice(0, url.indexOf('#'))])))
+    assert.deepEqual(addresses, {
+      edit: 'https://penpa.test/edit.html',
+      solve: 'https://penpa.test/solve.html',
+      clone: 'https://penpa.test/edit.html',
+      contest: 'https://penpa.test/solve.html',
+      replay: UPSTREAM_SITE
+    })
   })
 
   it('writes the edit link with the answer layer and the fields, which return on the Setter page', async () => {
     const link = await copied('edit')
     const again = await openPenpa(browser(), hashOf(link), { edit: true, contextOptions: DESK_SIZE })
-    try {
-      await waitForDesk(again.page)
-      assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo()),
-        { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE })
-      await controlButton(again.page, 'Share').click()
-      assert.equal(await shareDialog(again.page).getByLabel('Message when solved').inputValue(), MESSAGE)
-      const shown = await again.page.evaluate(puzzleInPage)
-      assert.deepEqual({ answers: shown.answers, solveMode: shown.solveMode }, { answers: 1, solveMode: false })
-    } finally {
-      await again.context.close()
-    }
+    await waitForDesk(again.page)
+    assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo()),
+      { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE })
+    await controlButton(again.page, 'Share').click()
+    assert.equal(await shareDialog(again.page).getByLabel('Message when solved').inputValue(), MESSAGE)
+    const shown = await again.page.evaluate(puzzleInPage)
+    assert.deepEqual({ answers: shown.answers, solveMode: shown.solveMode }, { answers: 1, solveMode: false })
   })
 
   it('shows the title, author, source and rules on the solve page opened from the solve link', async () => {
     const link = await copied('solve')
     const solve = await openSolvePage(browser(), hashOf(link))
-    try {
-      assert.deepEqual(await solve.page.evaluate(() => engine.getInfo()), { title: TITLE, author: AUTHOR, rules: RULES })
-      assert.equal(await solve.page.evaluate(sourceInPage), SOURCE)
-    } finally {
-      await solve.context.close()
-    }
+    assert.deepEqual(await solve.page.evaluate(() => engine.getInfo()), { title: TITLE, author: AUTHOR, rules: RULES })
+    assert.equal(await solve.page.evaluate(sourceInPage), SOURCE)
   })
 
   it('shows the custom answer message to a solver who finishes', async () => {
     const link = await copied('solve')
     const solve = await openSolvePage(browser(), hashOf(link))
-    try {
-      await setTool(solve.page, { mode: 'number', submode: '1' })
-      await clickCell(solve.page, ANSWER_CELL)
-      await solve.page.keyboard.press('2')
-      await solve.page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-      assert.equal(await solve.page.locator('.ui-solved-message').innerText(), MESSAGE)
-    } finally {
-      await solve.context.close()
-    }
+    await setTool(solve.page, { mode: 'number', submode: '1' })
+    await clickCell(solve.page, ANSWER_CELL)
+    await solve.page.keyboard.press('2')
+    await solve.page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
+    assert.equal(await solve.page.locator('.ui-solved-message').innerText(), MESSAGE)
   })
 
   it('opens on the three main copy buttons without scrolling on a 1366x768 window, the solve links first and filled, the first focused', async () => {
@@ -263,29 +244,25 @@ describe('the Setter page\'s Share dialog', () => {
   it('opens a contest link on a solve page with no undo, redo or Try, and no Move tool', async () => {
     const link = await copied('contest')
     const solve = await openSolvePage(browser(), hashOf(link))
-    try {
-      await setTool(solve.page, { mode: 'number', submode: '1' })
-      await clickCell(solve.page, ANSWER_CELL)
-      await solve.page.keyboard.press('2')
-      const typed = () => solve.page.evaluate(() => Object.keys(pu.pu_a.number).length)
-      await settleTo(typed, 1)
-      for (const name of ['Undo', 'Redo']) {
-        assert.equal(await controlButton(solve.page, name).evaluate((node) => node.hasAttribute('disabled')), true, `${name} is off`)
-      }
-      assert.equal(await solve.page.locator('.ui-try').evaluate((node) => node.hasAttribute('disabled')), true, 'Try is off')
-      await solve.page.keyboard.press('Control+z')
-      assert.equal(await solve.page.evaluate(() => engine.undo()), false)
-      // With something to redo, which no undo here can make: the link alone keeps Redo off.
-      assert.equal(await solve.page.evaluate(() => {
-        const { command_undo: done, command_redo: undone } = pu[pu.mode.qa]
-        undone.push(done.__a.at(-1))
-        return engine.getState().canRedo || engine.redo()
-      }), false)
-      assert.equal(await typed(), 1)
-      assert.equal(await solve.page.evaluate(() => engine.listTools().some(({ mode }) => mode === 'move')), false)
-    } finally {
-      await solve.context.close()
+    await setTool(solve.page, { mode: 'number', submode: '1' })
+    await clickCell(solve.page, ANSWER_CELL)
+    await solve.page.keyboard.press('2')
+    const typed = () => solve.page.evaluate(() => Object.keys(pu.pu_a.number).length)
+    await settleTo(typed, 1)
+    for (const name of ['Undo', 'Redo']) {
+      assert.equal(await controlButton(solve.page, name).evaluate((node) => node.hasAttribute('disabled')), true, `${name} is off`)
     }
+    assert.equal(await solve.page.locator('.ui-try').evaluate((node) => node.hasAttribute('disabled')), true, 'Try is off')
+    await solve.page.keyboard.press('Control+z')
+    assert.equal(await solve.page.evaluate(() => engine.undo()), false)
+    // With something to redo, which no undo here can make: the link alone keeps Redo off.
+    assert.equal(await solve.page.evaluate(() => {
+      const { command_undo: done, command_redo: undone } = pu[pu.mode.qa]
+      undone.push(done.__a.at(-1))
+      return engine.getState().canRedo || engine.redo()
+    }), false)
+    assert.equal(await typed(), 1)
+    assert.equal(await solve.page.evaluate(() => engine.listTools().some(({ mode }) => mode === 'move')), false)
   })
 
   it('puts the details under their heading after the links, Title and Author side by side', async () => {
@@ -307,12 +284,8 @@ describe('the Setter page\'s Share dialog', () => {
     await settleTo(() => page.evaluate(() => engine.getShareInfo().genres), ['classic'])
     const link = await copied('edit')
     const again = await openPenpa(browser(), hashOf(link), { edit: true, contextOptions: DESK_SIZE })
-    try {
-      await waitForDesk(again.page)
-      assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo().genres), ['classic'])
-    } finally {
-      await again.context.close()
-    }
+    await waitForDesk(again.page)
+    assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo().genres), ['classic'])
   })
 
   const testSolve = (setter) => shareDialog(setter).getByRole('button', { name: 'Test solve' }).click()

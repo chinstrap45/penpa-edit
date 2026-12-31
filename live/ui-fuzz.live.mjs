@@ -210,13 +210,9 @@ describe('the solve page\'s UI fuzz', () => {
 
   it('names the column of a card moved by hand', async () => {
     const target = await openTarget(browser())(puzzles[0])
-    try {
-      await target.page.locator('section.ui-card-mouse').evaluate((card) => { card.style.marginTop = '40px' })
-      const now = await target.snapshot()
-      assert.match(ruleViolations({ now, before: now, action: null, opened: now, history: [] }).join('; '), /^columns-filled: the left column has a 40 px gap above Mouse/)
-    } finally {
-      await target.close()
-    }
+    await target.page.locator('section.ui-card-mouse').evaluate((card) => { card.style.marginTop = '40px' })
+    const now = await target.snapshot()
+    assert.match(ruleViolations({ now, before: now, action: null, opened: now, history: [] }).join('; '), /^columns-filled: the left column has a 40 px gap above Mouse/)
   })
 
   for (const { kind, seed, gesture, last } of DESK_ACTIONS) {

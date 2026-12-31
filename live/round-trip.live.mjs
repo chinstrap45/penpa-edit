@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, before, beforeEach, describe, it } from 'node:test'
+import { before, beforeEach, describe, it } from 'node:test'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { AKARI_SOLVE, openPenpa, openReloader, useBrowser } from './page.mjs'
 import { readRecording } from './recordings.mjs'
@@ -30,9 +30,8 @@ async function entriesInPage () {
 describe('openReloader', () => {
   // Chromium keeps no cookie for `file://`, so only the served page shows one.
   for (const served of [false, true]) {
-    it(`boots each load with none of what the page before it left${served ? ', served' : ', over file://'}`, async (t) => {
+    it(`boots each load with none of what the page before it left${served ? ', served' : ', over file://'}`, async () => {
       const reloader = await openReloader(browser(), { served })
-      t.after(() => reloader.close())
       const first = await reloader.load(AKARI_SOLVE)
       await first.page.evaluate(leaveEntriesInPage)
       assert.deepEqual(await first.page.evaluate(entriesInPage), {
@@ -78,7 +77,6 @@ describe('roundTrips', () => {
 
   let trips
   beforeEach(() => { trips = roundTrips(browser()) })
-  afterEach(async () => { await trips.close() })
 
   const load = (link, board) => trips.load(link, board, readPage)
 

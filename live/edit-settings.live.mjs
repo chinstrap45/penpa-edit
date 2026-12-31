@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { controlButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
 import { contrastViolations, judgeShortText, openSetterIn } from './contrast.mjs'
 import { cellPixel } from './replay.mjs'
@@ -64,15 +64,13 @@ async function middleClickBoard (page) {
 const layer = (page) => page.evaluate(() => engine.getLayer())
 
 describe('the Setter page\'s Tab set and setter settings', () => {
-  let opened
   let page
   beforeEach(async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
-    opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('puts the Tab set chosen on the Setter page in the solve link a solver opens, and keeps every tool for the setter', async () => {
     const tools = await page.evaluate(() => engine.listTools().length)
@@ -83,11 +81,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.equal(await page.evaluate(() => engine.listTools().length), tools)
     const link = await page.evaluate(() => engine.getLinks().solve)
     const solve = await openSolvePage(browser(), hashOf(link))
-    try {
-      assert.deepEqual(await solve.page.evaluate(() => engine.tabSet()), CHOSEN_TOOLS)
-    } finally {
-      await solve.context.close()
-    }
+    assert.deepEqual(await solve.page.evaluate(() => engine.tabSet()), CHOSEN_TOOLS)
   })
 
   it('shows the kept Tab set after a reload, and takes a mode unticked out of the link', async () => {
@@ -103,11 +97,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await tabBox(page, 'Number Normal').uncheck()
     const link = await page.evaluate(() => engine.getLinks().solve)
     const solve = await openSolvePage(browser(), hashOf(link))
-    try {
-      assert.deepEqual(await solve.page.evaluate(() => engine.tabSet()), [CHOSEN_TOOLS[0], CHOSEN_TOOLS[2]])
-    } finally {
-      await solve.context.close()
-    }
+    assert.deepEqual(await solve.page.evaluate(() => engine.tabSet()), [CHOSEN_TOOLS[0], CHOSEN_TOOLS[2]])
   })
 
   it('offers every mode once, in families that start closed, with the family word left off Lines, Edges and Sudoku rows', async () => {
@@ -190,16 +180,12 @@ describe('the Setter page\'s Tab set and setter settings', () => {
   for (const theme of ['light', 'dark']) {
     it(`keeps the dialog's text and count badges at WCAG AA contrast in the ${theme} theme`, async () => {
       const setter = await openSetterIn(browser(), theme)
-      try {
-        await openTabSetDialog(setter.page)
-        await familyBox(setter.page, 'Lines').check()
-        await familyHeader(setter.page, 'Lines').click()
-        // The badge is one digit. Axe reports it as overlapped text, which `contrastViolations` measures.
-        await judgeShortText(setter.page)
-        assert.deepEqual(await contrastViolations(setter.page, 'wa-dialog.ui-tab-set'), [])
-      } finally {
-        await setter.context.close()
-      }
+      await openTabSetDialog(setter.page)
+      await familyBox(setter.page, 'Lines').check()
+      await familyHeader(setter.page, 'Lines').click()
+      // The badge is one digit. Axe reports it as overlapped text, which `contrastViolations` measures.
+      await judgeShortText(setter.page)
+      assert.deepEqual(await contrastViolations(setter.page, 'wa-dialog.ui-tab-set'), [])
     })
   }
 
@@ -305,13 +291,9 @@ describe('the Setter page\'s Tab set and setter settings', () => {
 describe('the solve page beside the setter settings', () => {
   it('has no Setter section, no middle button setting and no Tab set menu item', async () => {
     const solve = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
-    try {
-      assert.equal(await setterMenuItem(solve.page, 'Tab set').count(), 0)
-      assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
-      await openSettings(solve.page)
-      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'About'])
-    } finally {
-      await solve.context.close()
-    }
+    assert.equal(await setterMenuItem(solve.page, 'Tab set').count(), 0)
+    assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
+    await openSettings(solve.page)
+    assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'About'])
   })
 })

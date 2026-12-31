@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, chooseSetterItem } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
@@ -41,17 +41,15 @@ const METHODS = {
 }
 
 describe('the Setter page\'s Transform dialog', () => {
-  let opened
   let page
   let link
   beforeEach(async () => {
     link = await editLinkOfNewBoard(browser(), { ...SIZE, given: '7' })
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
     await chooseSetterItem(page, 'Transform')
   })
-  afterEach(async () => { await opened?.context.close() })
 
   const SEQUENCES = {
     'rotate left': ['Rotate left'],

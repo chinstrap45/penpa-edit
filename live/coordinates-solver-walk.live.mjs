@@ -27,7 +27,7 @@ const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => St
 describe('board coordinates, one solver\'s walk', () => {
   it('a new solver turns the labels on from the header, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
-    const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
+    const { page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
 
     assert.equal(await pressed(page), 'false')
     await openView(page)
@@ -80,6 +80,5 @@ describe('board coordinates, one solver\'s walk', () => {
     assert.deepEqual(await texts(page, 'row'), numbers(1, 5), 'the rows of the range, counted from the pick, after a reload')
     assert.deepEqual(await texts(page, 'column', 'end'), numbers(1, 5), 'bottom labels: 4 sides after a reload')
     assert.deepEqual(await texts(page, 'row', 'end'), numbers(1, 5), 'right labels: 4 sides after a reload')
-    await context.close()
   })
 })

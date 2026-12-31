@@ -28,9 +28,8 @@ const openWithQuestionMark = async (page) => {
 }
 
 describe('the Help sheet and its keyboard shortcuts', () => {
-  it('? on the board opens it, with the Board, Tools and Page groups, and Penpa+ opens no sheet of its own', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('? on the board opens it, with the Board, Tools and Page groups, and Penpa+ opens no sheet of its own', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => pu.mode_set('line'))
     await openWithQuestionMark(page)
     for (const group of GROUPS) {
@@ -39,9 +38,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false)
   })
 
-  it('the ? button beside the gear opens it, with the tips and the welcome', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('the ? button beside the gear opens it, with the tips and the welcome', async () => {
+    const { page } = await openSolve()
     const help = controlButton(page, 'Help')
     assert.equal(await help.evaluate((node) => node.nextElementSibling?.getAttribute('data-button')), 'settings')
     await help.click()
@@ -63,9 +61,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     await sheetOf(page).waitFor({ state: 'detached' })
   })
 
-  it('lists every row the key owners describe, one key column and the action beside it, the state inline', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('lists every row the key owners describe, one key column and the action beside it, the state inline', async () => {
+    const { page } = await openSolve()
     await openWithQuestionMark(page)
     const described = await page.evaluate(() => window.uiKeys.groups.flatMap((group) => window.uiKeys.rowsOf(group))
       .map(({ keys, text, state }) => ({ keys: keys.split(', '), text: state ? `${text} ${state}` : text })))
@@ -85,9 +82,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     assert.deepEqual(columns, { keys: 1, text: 1, beside: true })
   })
 
-  it('? in a text field types a ?', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('? in a text field types a ?', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => {
       document.querySelector('.ui-root').insertAdjacentHTML('beforeend', '<wa-input label="Search here"></wa-input>')
     })
@@ -98,26 +94,23 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     assert.equal(await sheetOf(page).count(), 0, 'no sheet')
   })
 
-  it('? in the paste-a-link box types a ?', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { solve: true })
-    t.after(() => context.close())
+  it('? in the paste-a-link box types a ?', async () => {
+    const { page } = await openPenpa(browser(), '', { solve: true })
     const box = page.getByRole('textbox', { name: 'Puzzle link' })
     await box.click()
     await page.keyboard.press('?')
     assert.equal(await box.inputValue(), '?')
   })
 
-  it('Settings → Keyboard has a button that opens it', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Settings → Keyboard has a button that opens it', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await (await showSection(page, 'Keyboard')).getByRole('button', { name: SHORTCUTS_BUTTON }).click()
     await sheetOf(page).waitFor({ state: 'attached' })
   })
 
-  it('the switch turned off in Settings → Keyboard stops Z–N picking pins and updates the sheet', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('the switch turned off in Settings → Keyboard stops Z–N picking pins and updates the sheet', async () => {
+    const { page } = await openSolve()
     const pressXFromSurface = async () => {
       await setTool(page, { mode: 'surface' })
       await clickCell(page, CELL)
@@ -137,9 +130,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     assert.match(await row.innerText(), /Off: turn it on in Settings > Keyboard/)
   })
 
-  it('Escape closes it and the keyboard is the board\'s again', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Escape closes it and the keyboard is the board\'s again', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => pu.mode_set('number'))
     await clickCell(page, CELL)
     await openWithQuestionMark(page)
@@ -149,9 +141,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
   })
 
   for (const [on, word] of [[true, 'On'], [false, 'Off']]) {
-    it(`the Z X C V B N row says ${word} with the setting ${word.toLowerCase()}`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`the Z X C V B N row says ${word} with the setting ${word.toLowerCase()}`, async () => {
+      const { page } = await openSolve()
       await setShortcuts(page, on)
       await openWithQuestionMark(page)
       const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V B N' })
@@ -162,9 +153,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
   }
 
   for (const chord of ['Control+?', 'Alt+?']) {
-    it(`${chord} opens the sheet and Penpa+ opens none of its own`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`${chord} opens the sheet and Penpa+ opens none of its own`, async () => {
+      const { page } = await openSolve()
       await page.evaluate(() => pu.mode_set('line'))
       await page.keyboard.press(chord)
       await sheetOf(page).waitFor({ state: 'attached' })
@@ -172,9 +162,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     })
   }
 
-  it('with no pins the sheet lists no pin keys', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('with no pins the sheet lists no pin keys', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => window.pinList.list.replace([]))
     await openWithQuestionMark(page)
     const texts = await rowsOfGroup(page, 'Tools').allInnerTexts()
@@ -182,9 +171,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     assert.deepEqual(texts.filter((text) => /Tab|Z X C V B N/.test(text)), [])
   })
 
-  it('the Sudoku hold rows name the tools the held keys lend', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('the Sudoku hold rows name the tools the held keys lend', async () => {
+    const { page } = await openSolve()
     await openWithQuestionMark(page)
     const texts = await rowsOfGroup(page, 'Tools').allInnerTexts()
     assert.equal(texts.some((text) => /^Shift \(hold\)\s+Corner marks while held, in Sudoku/.test(text)), true, texts.join(' | '))
@@ -192,9 +180,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
   })
 
   describe('every group\'s keys do what the sheet says', () => {
-    it('Board: a digit goes into the selected cell', async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it('Board: a digit goes into the selected cell', async () => {
+      const { page } = await openSolve()
       await page.evaluate(() => pu.mode_set('number'))
       await clickCell(page, CELL)
       await openWithQuestionMark(page)
@@ -204,9 +191,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
       await settleTo(() => typedDigits(page), ['5'])
     })
 
-    it('Tools: Tab steps to the next pin', async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it('Tools: Tab steps to the next pin', async () => {
+      const { page } = await openSolve()
       await clickCell(page, CELL)
       await openWithQuestionMark(page)
       assert.equal(await rowsOfGroup(page, 'Tools').filter({ hasText: 'Next pinned tool' }).count(), 1)
@@ -218,9 +204,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
       assert.deepEqual({ mode: after.mode, submode: after.submode }, expected)
     })
 
-    it('Page: Ctrl+Z undoes the last entry', async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it('Page: Ctrl+Z undoes the last entry', async () => {
+      const { page } = await openSolve()
       await page.evaluate(() => pu.mode_set('number'))
       await clickCell(page, CELL)
       const blank = await board(page)
@@ -234,9 +219,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     })
 
     // Pressed in the page, in the task the sheet closes in: a key from outside rarely lands that soon.
-    it('Page: Ctrl+Z undoes the last entry at the moment the sheet closes', async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it('Page: Ctrl+Z undoes the last entry at the moment the sheet closes', async () => {
+      const { page } = await openSolve()
       await page.evaluate(() => pu.mode_set('number'))
       await clickCell(page, CELL)
       await page.keyboard.press('3')
@@ -255,9 +239,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
       await settleTo(() => typedDigits(page), [])
     })
 
-    it('Page: F4 pauses', async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it('Page: F4 pauses', async () => {
+      const { page } = await openSolve()
       await openWithQuestionMark(page)
       assert.equal(await rowsOfGroup(page, 'Page').filter({ hasText: 'F4' }).count(), 1)
       await closeSheet(page)

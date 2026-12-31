@@ -8,9 +8,8 @@ const browser = useBrowser()
 const DISCORD_URL = 'https://discord.com/users/184770560356646923'
 
 describe('the contact lines in Settings, under About', () => {
-  it('names @ChinStrap on Discord and links the Redirect script, each in a new tab that leaves the page as it was', async (t) => {
+  it('names @ChinStrap on Discord and links the Redirect script, each in a new tab that leaves the page as it was', async () => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true })
-    t.after(() => context.close())
     const dialog = await openSettings(page)
     await showSection(page, 'About')
     const contact = dialog.locator('.ui-settings-contact')

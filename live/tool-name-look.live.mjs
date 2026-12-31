@@ -300,7 +300,7 @@ const PIN_HUES = 24
 describe('contrast', () => {
   for (const theme of ['light', 'dark']) {
     it(`holds muted text at ${WCAG_AA_TEXT}:1 and rings and icons at ${WCAG_GRAPHIC}:1, on plain, tinted and hovered chips in the ${theme} theme`, async () => {
-      const { context, page } = await open()
+      const { page } = await open()
       await addContrastHelpers(page)
       await setTheme(page, theme)
       const tools = await page.evaluate(([n, loose]) => engine.listTools()
@@ -342,7 +342,6 @@ describe('contrast', () => {
       assert.equal(hues.size, PIN_HUES + 1, 'every pin\'s own ring, and the neutral one')
       await mains(page, 'Pinned').first().hover()
       assert.equal(await page.locator('.ui-chip-unpin').first().evaluate((node) => getComputedStyle(node).opacity), SHOWN_MINUS_OPACITY)
-      await context.close()
     })
   }
 })

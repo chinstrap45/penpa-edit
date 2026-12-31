@@ -14,7 +14,7 @@ const browser = useBrowser()
 const COLUMNS = 10
 const ROW = Array.from({ length: COLUMNS }, (_, column) => column)
 
-const open = (t, fields = { size: COLUMNS, rows: 14 }) => openPhoneToTouch(t, browser(), fields)
+const open = (fields = { size: COLUMNS, rows: 14 }) => openPhoneToTouch(browser(), fields)
 const setTool = (page, tool) => page.evaluate((wanted) => engine.setTool(wanted), tool)
 const LINE_AND_CROSS = { mode: 'combi', submode: 'lineox' }
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
@@ -33,8 +33,8 @@ async function dragAlong (page, touch, row, off = 0) {
 }
 
 describe('one finger on the phone page', () => {
-  it('shades and lines all ten cells of a drag the browser reports in three events, and one Undo takes each back', async (t) => {
-    const { page, touch } = await open(t)
+  it('shades and lines all ten cells of a drag the browser reports in three events, and one Undo takes each back', async () => {
+    const { page, touch } = await open()
     await shade(page)
     await dragAlong(page, touch, 3)
     await touch('touchEnd')
@@ -51,8 +51,8 @@ describe('one finger on the phone page', () => {
     await settleTo(() => place(page, 'Undo').isDisabled(), true)
   })
 
-  it('lines all ten cells with a tool that also marks edges, a third of a cell off their centres', async (t) => {
-    const { page, touch } = await open(t)
+  it('lines all ten cells with a tool that also marks edges, a third of a cell off their centres', async () => {
+    const { page, touch } = await open()
     const { cellSize } = await page.evaluate(() => engine.getState())
     for (const mode of [{ mode: 'combi', submode: 'linex' }, LINE_AND_CROSS]) {
       await setTool(page, mode)
@@ -63,8 +63,8 @@ describe('one finger on the phone page', () => {
     }
   })
 
-  it('draws the line of Line + edge × from beside an edge, with no ×, and the same drag takes it away', async (t) => {
-    const { page, touch } = await open(t)
+  it('draws the line of Line + edge × from beside an edge, with no ×, and the same drag takes it away', async () => {
+    const { page, touch } = await open()
     await setTool(page, { mode: 'combi', submode: 'linex' })
     const size = await cell(page)
     const besideTheEdge = async (column) => {
@@ -82,8 +82,8 @@ describe('one finger on the phone page', () => {
     assert.deepEqual(lines, [[3, 3], []])
   })
 
-  it('shades with one colour only: the second tap clears', async (t) => {
-    const { page } = await open(t)
+  it('shades with one colour only: the second tap clears', async () => {
+    const { page } = await open()
     await shade(page)
     const colours = []
     for (let tap = 0; tap < 2; tap++) {
@@ -93,8 +93,8 @@ describe('one finger on the phone page', () => {
     assert.deepEqual(colours, [[1], []])
   })
 
-  it('marks nothing beside a board narrower than the screen', async (t) => {
-    const { page } = await open(t, { size: COLUMNS, rows: 20 })
+  it('marks nothing beside a board narrower than the screen', async () => {
+    const { page } = await open({ size: COLUMNS, rows: 20 })
     await shade(page)
     const { x, y } = await centreOfCell(page, 4, 0)
     assert.ok(x > 60, `there is room beside the board: its first column is at ${x}`)
@@ -105,8 +105,8 @@ describe('one finger on the phone page', () => {
 })
 
 describe('a tap on the phone page', () => {
-  it('puts the × of Line × on the nearest edge from near a cell\'s centre, and takes it away again', async (t) => {
-    const { page } = await open(t, { size: 9 })
+  it('puts the × of Line × on the nearest edge from near a cell\'s centre, and takes it away again', async () => {
+    const { page } = await open({ size: 9 })
     await setTool(page, { mode: 'combi', submode: 'linex' })
     const { x, y } = await centreOfCell(page, 4, 4)
     const nearCentre = async () => {
@@ -120,8 +120,8 @@ describe('a tap on the phone page', () => {
     assert.deepEqual(await nearCentre(), [])
   })
 
-  it('marks no cell outside the frame with Shade + line', async (t) => {
-    const { page } = await open(t, { size: 9 })
+  it('marks no cell outside the frame with Shade + line', async () => {
+    const { page } = await open({ size: 9 })
     const shaded = await page.evaluate(() => {
       engine.setTool({ mode: 'combi', submode: 'yajilin' })
       engine.pickMark('combo')
@@ -145,8 +145,8 @@ const view = (page) => page.evaluate(() => {
 const near = (a, b, px, message) => assert.ok(Math.abs(a - b) <= px, `${message}: ${a}, not ${b}`)
 
 describe('two fingers on the phone page', () => {
-  it('zoom round the point between them and scroll, moving no key, and Fit shows the whole board again', async (t) => {
-    const { page, touch } = await open(t)
+  it('zoom round the point between them and scroll, moving no key, and Fit shows the whole board again', async () => {
+    const { page, touch } = await open()
     await shade(page)
     const [fitted, before] = [await cell(page), await view(page)]
     assert.equal(await fitButton(page).count(), 0, 'no Fit on a board that fits')
@@ -167,8 +167,8 @@ describe('two fingers on the phone page', () => {
     assert.equal(await fitButton(page).count(), 0)
   })
 
-  it('show Fit on the board alone, and the last cell can be scrolled out from under it', async (t) => {
-    const { page, touch } = await open(t)
+  it('show Fit on the board alone, and the last cell can be scrolled out from under it', async () => {
+    const { page, touch } = await open()
     const at = await centreOfCell(page, 6, 4)
     await pinch(touch, at, { times: 2 })
     for (let i = 0; i < 5; i++) await pinch(touch, at, { by: { x: -150, y: -200 } })
@@ -179,8 +179,8 @@ describe('two fingers on the phone page', () => {
     assert.ok(last.y + await cell(page) / 2 <= fit.y, `the last row ends at ${last.y + await cell(page) / 2}, Fit starts at ${fit.y}`)
   })
 
-  it('stop at the size that fits, with Fit gone', async (t) => {
-    const { page, touch } = await open(t)
+  it('stop at the size that fits, with Fit gone', async () => {
+    const { page, touch } = await open()
     const [fitted, before] = [await cell(page), await view(page)]
     const at = await centreOfCell(page, 6, 4)
     await pinch(touch, at, { times: 2 })
@@ -190,8 +190,8 @@ describe('two fingers on the phone page', () => {
     assert.equal(await fitButton(page).count(), 0)
   })
 
-  it('zoom no further than an iPhone can draw', async (t) => {
-    const { page, touch } = await open(t, { size: COLUMNS, rows: 20 })
+  it('zoom no further than an iPhone can draw', async () => {
+    const { page, touch } = await open({ size: COLUMNS, rows: 20 })
     const at = await centreOfCell(page, 9, 4)
     for (let i = 0; i < 3; i++) await pinch(touch, at, { spread: 20, times: 5 })
     const { pixels } = await page.evaluate(() => engine.getCanvasBox())
@@ -207,8 +207,8 @@ describe('two fingers on the phone page', () => {
   }
   for (const [name, tool] of Object.entries(TOOLS)) {
     for (const [how, isDragging] of [['while the first rests', false], ['while the first draws', true]]) {
-      it(`leave board, history and selection alone when the second lands 200 ms late, ${how}, with ${name}`, async (t) => {
-        const { page, touch } = await open(t)
+      it(`leave board, history and selection alone when the second lands 200 ms late, ${how}, with ${name}`, async () => {
+        const { page, touch } = await open()
         await setTool(page, tool)
         // A step to redo, which a mark that is taken back must not cost.
         await tapCell(page, 1, 1)
@@ -242,8 +242,8 @@ describe('two fingers on the phone page', () => {
 })
 
 describe('one finger on a zoomed board', () => {
-  it('marks no cell out of sight when it slides off the board, and a tap on a half-shown cell scrolls nothing', async (t) => {
-    const { page, touch } = await open(t)
+  it('marks no cell out of sight when it slides off the board, and a tap on a half-shown cell scrolls nothing', async () => {
+    const { page, touch } = await open()
     await shade(page)
     await pinch(touch, await centreOfCell(page, 6, 4), { times: 2 })
     const { rows, columns, right } = await page.evaluate(() => ({ ...engine.getGridAxes(), right: document.querySelector('.ph-board').getBoundingClientRect().right }))
@@ -296,8 +296,8 @@ describe('a touch on the phone page that is cut off', () => {
       ['Thermometer', { mode: 'special', submode: 'thermo' }, ({ thermo }) => thermo],
       ['Line + cross', LINE_AND_CROSS, ({ line }) => Object.keys(line)]
     ]) {
-      it(`${how} leaves no half-drawn mark of ${name}, and the next tap works`, async (t) => {
-        const { page, touch } = await open(t)
+      it(`${how} leaves no half-drawn mark of ${name}, and the next tap works`, async () => {
+        const { page, touch } = await open()
         await setTool(page, tool)
         const before = await answer(page)
         await dragAlong(page, touch, 3)

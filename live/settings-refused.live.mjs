@@ -16,9 +16,8 @@ describe('a setting the browser will not store', () => {
     }
   }
   for (const [name, open] of Object.entries(PAGES)) {
-    it(`applies, and one notice says it is not saved, on the ${name} page`, async (t) => {
-      const { context, page } = await open()
-      t.after(() => context.close())
+    it(`applies, and one notice says it is not saved, on the ${name} page`, async () => {
+      const { page } = await open()
       await page.evaluate(refuseStorageInPage, { prefix: 'chinstrap-settings' })
       await page.evaluate(() => engine.setTheme('dark'))
       const notice = page.getByRole('alert').filter({ hasText: 'Your settings are not being saved in this browser. They hold until you close this page.' })

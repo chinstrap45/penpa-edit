@@ -86,7 +86,7 @@ const isWanted = (page, name) => page.evaluate((n) => window.boardView.isWanted(
 
 describe('the settings store (#826)', () => {
   it('takes every old key into the store once, removes it, and leaves the data keys as they are', async () => {
-    const { context, page } = await open({ ...OLD_SETTINGS, ...DATA })
+    const { page } = await open({ ...OLD_SETTINGS, ...DATA })
     const saved = await entries(page)
     assert.deepEqual(Object.keys(saved).filter((key) => key in OLD_SETTINGS), [], 'no old key is left')
     for (const [key, value] of Object.entries(DATA)) assert.equal(saved[key], value, key)
@@ -103,42 +103,37 @@ describe('the settings store (#826)', () => {
     await waitForDesk(page)
     const { layout: _, ...later } = (await store(page)).settings
     assert.deepEqual(later, MIGRATED, 'a later load reads the store')
-    await context.close()
   })
 
   it('takes a v1-only machine\'s size in percent and its labels on all four sides', async () => {
-    const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-size-v1': '80' })
+    const { page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-size-v1': '80' })
     assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 80, '80% of 19px is 15px, which is 80%')
     assert.equal(await savedSetting(page, 'farLabels'), true)
-    await context.close()
   })
 
   it('keeps the labels on two sides for a v1-only machine that had turned the far ones off', async () => {
-    const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' })
+    const { page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' })
     assert.equal(await savedSetting(page, 'farLabels'), null)
     assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 100, 'the old look')
-    await context.close()
   })
 
   it('starts a fresh browser at the defaults', async () => {
-    const { context, page } = await open({})
+    const { page } = await open({})
     const { layout, ...others } = (await store(page)).settings
     assert.deepEqual(others, { welcomeSeen: true })
     assert.equal(await isDark(page), false)
     assert.equal(await isWanted(page, 'coordinates'), false)
     assert.equal(await isWanted(page, 'crop'), true)
-    await context.close()
   })
 
   for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['no settings object', '{"version":1}']]) {
     it(`opens a store holding ${what} at the defaults, and replaces it with one it reads`, async () => {
-      const { context, page, errors } = await open({ [SETTINGS_KEY]: raw })
+      const { page, errors } = await open({ [SETTINGS_KEY]: raw })
       assert.equal(await isDark(page), false)
       assert.equal(await isWanted(page, 'coordinates'), false)
       await page.evaluate(() => engine.setTheme('dark'))
       assert.equal((await store(page)).settings.theme, 'dark')
       assert.deepEqual(errors, [])
-      await context.close()
     })
   }
 
@@ -166,7 +161,6 @@ describe('the settings store (#826)', () => {
     }
     assert.deepEqual((await context.cookies()).map(({ name, value }) => [name, value]), [['secondcolor', '3']])
     assert.deepEqual(errors, [])
-    await context.close()
   })
 
   it('keeps each choice when two tabs set settings in turn', async () => {
@@ -182,7 +176,6 @@ describe('the settings store (#826)', () => {
     await first.evaluate(() => window.boardView.setWanted('crop', false))
     const { theme, coordinates, crop } = (await store(first)).settings
     assert.deepEqual({ theme, coordinates, crop }, { theme: 'dark', coordinates: true, crop: false })
-    await context.close()
   })
 
   const REFUSALS = [
@@ -192,7 +185,7 @@ describe('the settings store (#826)', () => {
   ]
   for (const [when, until] of REFUSALS) {
     it(`carries the old settings over on the next visit when ${when}`, async () => {
-      const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, {
+      const { page } = await openSolvePage(browser(), AKARI_SOLVE, {
         served: true,
         look: 'new',
         storage: { 'chinstrap.pinPresets': JSON.stringify(PRESETS) },
@@ -203,12 +196,11 @@ describe('the settings store (#826)', () => {
       await page.reload()
       await waitForDesk(page)
       assert.deepEqual(await savedSetting(page, 'pinPresets'), PRESETS)
-      await context.close()
     })
   }
 
   it('is one store for the Solve page and the Setter page', async () => {
-    const { context, page } = await open({})
+    const { page } = await open({})
     await page.goto(`${PENPA_ORIGIN}/edit.html`)
     await waitForDesk(page)
     await page.evaluate(() => { engine.setTheme('dark'); window.boardView.setWanted('coordinates', true) })
@@ -220,6 +212,5 @@ describe('the settings store (#826)', () => {
     await waitForDesk(page)
     assert.equal(await isDark(page), true)
     assert.equal(await isWanted(page, 'coordinates'), true)
-    await context.close()
   })
 })

@@ -48,15 +48,14 @@ export async function openMenu (page) {
   await sheet(page, 'Menu').waitFor()
 }
 
-export async function openPhone (t, browser, query, options) {
+export async function openPhone (browser, query, options) {
   const opened = await openPhonePage(browser, query, options)
-  t.after(() => opened.context.close())
   return opened.page
 }
 
 // The page with the rules, which a first opening shows, closed.
-export async function openPhoneOnBoard (t, browser, query, options) {
-  const page = await openPhone(t, browser, query, options)
+export async function openPhoneOnBoard (browser, query, options) {
+  const page = await openPhone(browser, query, options)
   await sheet(page, 'Made up').getByRole('button', { name: 'Close' }).tap()
   await settleTo(() => sheetCount(page), 0)
   return page
@@ -148,8 +147,8 @@ export const withLastPinTools = (pins) => (context) => context.addInitScript(([k
 export const withLastPins = (names) => withLastPinTools(names.map(toolOf))
 
 // The page on a 9x9 board unless told, with the modes named as its pins and the first in use.
-export async function openModes (t, browser, names, { board = { size: 9 }, ...options } = {}) {
-  const page = await openPhone(t, browser, await boardLink(browser, board), {
+export async function openModes (browser, names, { board = { size: 9 }, ...options } = {}) {
+  const page = await openPhone(browser, await boardLink(browser, board), {
     setup: withLastPins(names),
     ...options
   })
@@ -307,8 +306,8 @@ export async function touchOf (page) {
 }
 
 // The page on a board, and its `touchOf`.
-export async function openPhoneToTouch (t, browser, fields) {
-  const page = await openPhoneOnBoard(t, browser, await phoneLink(browser, fields))
+export async function openPhoneToTouch (browser, fields) {
+  const page = await openPhoneOnBoard(browser, await phoneLink(browser, fields))
   return { page, touch: await touchOf(page) }
 }
 

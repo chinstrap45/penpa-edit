@@ -13,9 +13,8 @@ const MOVES = [[SHADED_CELL, '3'], [DIGIT_CELL, '1'], [MARK_CELL, '2']]
 
 const copyReplay = (page) => chooseAction(page, 'Copy replay link')
 
-async function openSolver (t) {
+async function openSolver () {
   const opened = await openNumberBoard(browser())
-  t.after(() => opened.context.close())
   await allowClipboard(opened.context)
   return opened.page
 }
@@ -34,8 +33,7 @@ async function copyLink (page) {
 async function playback (t, link) {
   const upstream = unpackUpstreamDocs()
   t.after(() => upstream.remove())
-  const { context, page } = await openPenpa(browser(), link.slice(link.indexOf('#')), { url: upstream.pageUrl })
-  t.after(() => context.close())
+  const { page } = await openPenpa(browser(), link.slice(link.indexOf('#')), { url: upstream.pageUrl })
   const forward = page.locator('#replay_forward_btn')
   await forward.waitFor()
   const seen = [await readSolverDigits(page)]
@@ -56,8 +54,8 @@ async function statesWhileEntering (page, moves, from) {
 }
 
 describe('Copy replay link', () => {
-  it('copies a link on upstream\'s site, carrying the mark', async (t) => {
-    const page = await openSolver(t)
+  it('copies a link on upstream\'s site, carrying the mark', async () => {
+    const page = await openSolver()
 
     const link = await copyLink(page)
 
@@ -66,7 +64,7 @@ describe('Copy replay link', () => {
   })
 
   it('copies a link that plays the solver\'s marks back in order', async (t) => {
-    const page = await openSolver(t)
+    const page = await openSolver()
     const expected = await statesWhileEntering(page, MOVES)
 
     const link = await copyLink(page)
@@ -75,7 +73,7 @@ describe('Copy replay link', () => {
   })
 
   it('keeps the moves made before a reload', async (t) => {
-    const page = await openSolver(t)
+    const page = await openSolver()
     const before = await statesWhileEntering(page, MOVES.slice(0, 2))
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     await page.reload()
@@ -88,8 +86,8 @@ describe('Copy replay link', () => {
     assert.deepEqual(await playback(t, link), expected)
   })
 
-  it('shows a plain message and the selected link, kept until closed, when the clipboard is not allowed', async (t) => {
-    const page = await openSolver(t)
+  it('shows a plain message and the selected link, kept until closed, when the clipboard is not allowed', async () => {
+    const page = await openSolver()
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await page.clock.install()
 
@@ -110,8 +108,8 @@ describe('Copy replay link', () => {
     assert.equal(await notice.isVisible(), false)
   })
 
-  it('leaves the focus on the link to copy by hand once the menu has closed', async (t) => {
-    const page = await openSolver(t)
+  it('leaves the focus on the link to copy by hand once the menu has closed', async () => {
+    const page = await openSolver()
     await page.evaluate(() => {
       navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))
       // Past the timeouts that hand the focus back to the board.
@@ -124,8 +122,8 @@ describe('Copy replay link', () => {
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Link to copy')
   })
 
-  it('says so when Penpa+ cannot encode the replay', async (t) => {
-    const page = await openSolver(t)
+  it('says so when Penpa+ cannot encode the replay', async () => {
+    const page = await openSolver()
     // Penpa+ writes its own failure into the link rather than throwing.
     await page.evaluate(() => { pu.maketext_replay = () => `${location.href}&r=penpaerror` })
 
@@ -134,9 +132,8 @@ describe('Copy replay link', () => {
     await settleTo(() => page.getByRole('alert').filter({ hasText: 'Could not make the replay link.' }).count(), 1, 'the page says it failed')
   })
 
-  it('is not on the Setter page', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true })
-    t.after(() => context.close())
+  it('is not on the Setter page', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true })
     await controlButton(page, 'Share').waitFor()
 
     assert.equal(await controlButton(page, 'Copy replay link').count(), 0)

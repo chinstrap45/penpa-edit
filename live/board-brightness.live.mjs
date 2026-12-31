@@ -13,10 +13,9 @@ const WHITE = 255
 // A screenshot's channel may round either way.
 const CHANNEL_SLACK = 1
 
-async function open (t, { colorScheme = 'light', theme } = {}) {
+async function open ({ colorScheme = 'light', theme } = {}) {
   const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
-  const { context, page } = await openSolvePage(browser(), link, { served: true, contextOptions: { ...DESK_SIZE, colorScheme } })
-  t.after(() => context.close())
+  const { page } = await openSolvePage(browser(), link, { served: true, contextOptions: { ...DESK_SIZE, colorScheme } })
   if (theme) await showTheme(page, theme)
   return page
 }
@@ -65,8 +64,8 @@ async function canvasData (page) {
 }
 
 describe('the board\'s brightness in the dark theme', () => {
-  it('is 92% on a first visit, and full in the light theme', async (t) => {
-    const page = await open(t)
+  it('is 92% on a first visit, and full in the light theme', async () => {
+    const page = await open()
     await assertBoardAt(page, 100, 'light')
     await showTheme(page, 'dark')
     await assertBoardAt(page, 92, 'dark')
@@ -75,8 +74,8 @@ describe('the board\'s brightness in the dark theme', () => {
     await assertBoardAt(page, 100, 'light again')
   })
 
-  it('follows a change of the system\'s theme', async (t) => {
-    const page = await open(t)
+  it('follows a change of the system\'s theme', async () => {
+    const page = await open()
     await assertBoardAt(page, 100)
     await page.emulateMedia({ colorScheme: 'dark' })
     await assertBoardAt(page, 92)
@@ -84,8 +83,8 @@ describe('the board\'s brightness in the dark theme', () => {
     await assertBoardAt(page, 100)
   })
 
-  it('is chosen in Settings under Page, after Theme, and applies at once', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('is chosen in Settings under Page, after Theme, and applies at once', async () => {
+    const page = await open({ theme: 'dark' })
     await openSettings(page)
     const panel = await showSection(page, 'Page')
     assert.deepEqual((await panel.locator('wa-select').evaluateAll((all) => all.map((s) => s.label))).slice(0, 2), ['Theme', FIELD])
@@ -97,16 +96,16 @@ describe('the board\'s brightness in the dark theme', () => {
     }
   })
 
-  it('has no filter at 100%', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('has no filter at 100%', async () => {
+    const page = await open({ theme: 'dark' })
     const filter = () => page.evaluate(() => getComputedStyle(document.querySelector('section[aria-label="Board"] .ui-body > *')).filter)
     await settleTo(filter, 'brightness(0.92)')
     await choose(page, '100%')
     await settleTo(filter, 'none')
   })
 
-  it('is kept through a theme switch, Reset layout, a reload and another puzzle', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('is kept through a theme switch, Reset layout, a reload and another puzzle', async () => {
+    const page = await open({ theme: 'dark' })
     await choose(page, '76%')
     await showTheme(page, 'light')
     await assertBoardAt(page, 100, 'light')
@@ -127,8 +126,8 @@ describe('the board\'s brightness in the dark theme', () => {
   })
 
   for (const stored of [50, '76', 'dim']) {
-    it(`reads a stored ${JSON.stringify(stored)} as 92%`, async (t) => {
-      const page = await open(t, { theme: 'dark' })
+    it(`reads a stored ${JSON.stringify(stored)} as 92%`, async () => {
+      const page = await open({ theme: 'dark' })
       await saveSetting(page, 'boardBrightness', stored)
       await page.reload()
       await waitForDesk(page)
@@ -137,8 +136,8 @@ describe('the board\'s brightness in the dark theme', () => {
     })
   }
 
-  it('changes no canvas pixel, and a click still lands', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('changes no canvas pixel, and a click still lands', async () => {
+    const page = await open({ theme: 'dark' })
     await choose(page, '100%')
     const full = await canvasData(page)
     await choose(page, '76%')
@@ -150,8 +149,8 @@ describe('the board\'s brightness in the dark theme', () => {
     await settleTo(() => page.evaluate(() => engine.getState().canUndo), true)
   })
 
-  it('leaves the Paused cover undimmed', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('leaves the Paused cover undimmed', async () => {
+    const page = await open({ theme: 'dark' })
     await page.evaluate(() => engine.pauseTimer())
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()
@@ -163,8 +162,8 @@ describe('the board\'s brightness in the dark theme', () => {
     assert.equal(await drawnAt(page, point), full)
   })
 
-  it('dims the coordinate gutter and its bands as one piece, and the labels stay at WCAG AA, at 76%', async (t) => {
-    const page = await open(t, { theme: 'dark' })
+  it('dims the coordinate gutter and its bands as one piece, and the labels stay at WCAG AA, at 76%', async () => {
+    const page = await open({ theme: 'dark' })
     await flipSettingsSwitch(page, SWITCH)
     await choose(page, '76%')
     // A white ground for the gutter, so its dimming shows: the dark theme's own is black, which no brightness changes.

@@ -32,9 +32,8 @@ async function replayFromHelp (page) {
 }
 
 describe('the welcome dialog on a first visit', () => {
-  it('shows three pictures, each over a heading and a line, in the approved words', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('shows three pictures, each over a heading and a line, in the approved words', async () => {
+    const { page } = await openFirstVisit()
     await welcome(page).waitFor()
     await dialogAtRest(page, 'wa-dialog.ui-welcome')
     const columns = await welcomeBox(page).locator('.ui-welcome-column').evaluateAll((nodes) => nodes.map((node) => ({
@@ -55,27 +54,24 @@ describe('the welcome dialog on a first visit', () => {
     assert.equal(await startButton(page).count(), 1)
   })
 
-  it('is marked seen as it opens, so a reload does not bring it back', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('is marked seen as it opens, so a reload does not bring it back', async () => {
+    const { page } = await openFirstVisit()
     await welcome(page).waitFor()
     assert.equal(await storedWelcome(page), true)
     await page.reload()
     assert.equal(await welcomeShownAfterLoad(page), 0, 'the welcome shows on the first visit only')
   })
 
-  it('Start solving closes it for good', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('Start solving closes it for good', async () => {
+    const { page } = await openFirstVisit()
     await startButton(page).click()
     await welcomeBox(page).waitFor({ state: 'detached' })
     await page.reload()
     assert.equal(await welcomeShownAfterLoad(page), 0)
   })
 
-  it('Escape closes it and does not reach the board: the selection stays, and a digit typed while it is up is not entered', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('Escape closes it and does not reach the board: the selection stays, and a digit typed while it is up is not entered', async () => {
+    const { page } = await openFirstVisit()
     await welcome(page).waitFor()
     await page.keyboard.press('Escape')
     await welcomeBox(page).waitFor({ state: 'detached' })
@@ -111,9 +107,8 @@ describe('the clock on a first visit (#639)', () => {
     Escape: (page) => page.keyboard.press('Escape')
   }
   for (const [way, close] of Object.entries(ways)) {
-    it(`reads 00:00 until the welcome is closed by ${way}, and runs from there`, async (t) => {
-      const { context, page } = await openFirstVisit()
-      t.after(() => context.close())
+    it(`reads 00:00 until the welcome is closed by ${way}, and runs from there`, async () => {
+      const { page } = await openFirstVisit()
       await dialogAtRest(page, 'wa-dialog.ui-welcome')
       await assertClockWaits(page, 'the clock waits behind the welcome')
       await close(page)
@@ -124,9 +119,8 @@ describe('the clock on a first visit (#639)', () => {
     })
   }
 
-  it('raises no pause cover when the board is redrawn behind the welcome', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('raises no pause cover when the board is redrawn behind the welcome', async () => {
+    const { page } = await openFirstVisit()
     await welcome(page).waitFor()
     const size = await page.evaluate(() => engine.getState().cellSize)
     await page.setViewportSize({ width: 1000, height: 700 })
@@ -134,9 +128,8 @@ describe('the clock on a first visit (#639)', () => {
     await assertClockWaits(page, 'no cover, and still 00:00')
   })
 
-  it('waits in a first visit that loads hidden, through its first showing', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome: true, setup: (context) => context.addInitScript(pretendHidden, true) })
-    t.after(() => context.close())
+  it('waits in a first visit that loads hidden, through its first showing', async () => {
+    const { page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome: true, setup: (context) => context.addInitScript(pretendHidden, true) })
     await welcome(page).waitFor()
     await setPageHidden(page, false)
     await assertClockWaits(page, 'showing the tab does not start it')
@@ -147,9 +140,8 @@ describe('the clock on a first visit (#639)', () => {
     await ranFor(page, 1)
   })
 
-  it('keeps the clock of a first visit that resumes saved progress', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { served: true, welcome: true })
-    t.after(() => context.close())
+  it('keeps the clock of a first visit that resumes saved progress', async () => {
+    const { page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { served: true, welcome: true })
     await startButton(page).click()
     await ranFor(page, 2)
     assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress was saved')
@@ -162,9 +154,8 @@ describe('the clock on a first visit (#639)', () => {
     await ranFor(page, resumed + 1)
   })
 
-  it('leaves a clock alone when the welcome is replayed from Help', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
-    t.after(() => context.close())
+  it('leaves a clock alone when the welcome is replayed from Help', async () => {
+    const { page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     await ranFor(page, 1)
     await replayFromHelp(page)
     const behind = (await timer(page)).seconds
@@ -176,9 +167,8 @@ describe('the clock on a first visit (#639)', () => {
     assert.equal(after > behind, true, `and not reset as it closed: ${after} after ${behind}`)
   })
 
-  it('does not start a clock the solver paused behind the welcome', async (t) => {
-    const { context, page } = await openFirstVisit()
-    t.after(() => context.close())
+  it('does not start a clock the solver paused behind the welcome', async () => {
+    const { page } = await openFirstVisit()
     await welcome(page).waitFor()
     await page.evaluate(() => engine.pauseTimer())
     await startButton(page).click()

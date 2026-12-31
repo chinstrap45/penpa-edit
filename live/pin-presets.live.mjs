@@ -417,9 +417,8 @@ describe('the save form', () => {
     assert.equal(await focusInPinnedCard(page), false, 'the focus left the card')
   })
 
-  it('holds the preset field, and a name form as tall, on a large desk', async (t) => {
+  it('holds the preset field, and a name form as tall, on a large desk', async () => {
     const large = await openSolvePage(browser(), await link(['Line Normal']), { contextOptions: { viewport: { width: 2400, height: 1350 } } })
-    t.after(() => large.context.close())
     const { page } = large
     const heightOf = async (locator) => (await locator.boundingBox()).height
     const row = pinnedCard(page).locator('.ui-preset-row:not([hidden])')
@@ -539,9 +538,8 @@ describe('saving a preset', () => {
 })
 
 describe('saving a preset in each of two tabs', () => {
-  it('lists both', async (t) => {
+  it('lists both', async () => {
     const { context, page: first } = await openSolvePage(browser(), await link(PIN_TAB_SET), { served: true })
-    t.after(() => context.close())
     const second = await context.newPage()
     await second.goto(first.url())
     await waitForDesk(second)
@@ -712,9 +710,8 @@ describe('preset undo', () => {
     assert.equal(await presetList(page).getByRole('option', { name: 'Mine', exact: true }).count(), 1)
   }))
 
-  it('an Undo line goes away after a few seconds', async (t) => {
+  it('an Undo line goes away after a few seconds', async () => {
     const opened = await openSolvePage(browser(), await linkHash())
-    t.after(() => opened.context.close())
     const { page } = opened
     await page.clock.install()
     await choosePreset(page, 'Slitherlink')

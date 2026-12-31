@@ -39,8 +39,7 @@ async function pageDialogStyleInPage (props) {
 describe('a Penpa+ popup', () => {
   for (const theme of ['light', 'dark']) {
     it(`on solve.html has the page dialog's font, colours and button, in the ${theme} theme`, async (t) => {
-      const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
-      t.after(() => context.close())
+      const { page } = await openSolvePage(browser(), AKARI_SOLVE)
       await page.evaluate((t) => engine.setTheme(t), theme)
       await animationsDone(page)
       await openSettings(page)

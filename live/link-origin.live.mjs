@@ -24,9 +24,8 @@ const labelsOf = async (page) => {
 const pickKeys = (page) => page.evaluate((prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix)), PICK_KEY_PREFIX)
 const solveLink = () => boardLinkOf(browser(), { columns: SIDE, rows: SIDE })
 
-async function open (t, link) {
+async function open (link) {
   const opened = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON })
-  t.after(() => opened.context.close())
   return opened
 }
 
@@ -62,23 +61,23 @@ async function copiedReplay ({ context, page }) {
 }
 
 describe('a solve link with `o`', () => {
-  it('numbers the board from it, saves no pick, and the replay link carries it on', async (t) => {
-    const opened = await open(t, await solveLink() + O)
+  it('numbers the board from it, saves no pick, and the replay link carries it on', async () => {
+    const opened = await open(await solveLink() + O)
     await settleTo(() => labelsOf(opened.page), LABELS, 'the labels count from the link\'s origin')
     assert.deepEqual(await pickKeys(opened.page), [])
     const replay = await copiedReplay(opened)
     assert.ok(replay.includes(O), replay)
   })
 
-  it('writes the replay link as it was when there is no origin', async (t) => {
-    const opened = await open(t, await solveLink())
+  it('writes the replay link as it was when there is no origin', async () => {
+    const opened = await open(await solveLink())
     const replay = await copiedReplay(opened)
     assert.equal(steady(replay), steady(await opened.page.evaluate(() => engine.getReplayLink())))
   })
 
-  it('gives way to the viewer\'s own pick, on later opens too, and comes back when that is reset', async (t) => {
+  it('gives way to the viewer\'s own pick, on later opens too, and comes back when that is reset', async () => {
     const link = await solveLink() + O
-    const { context, page } = await open(t, link)
+    const { context, page } = await open(link)
     const ownLabels = { columns: ['0', '1', '2', '3', '4', '5', '6'], rows: ['0', '1', '2', '3', '4', '5', '6'] }
     await pickCell(page, { row: 1, col: 1 })
     await settleTo(() => labelsOf(page), ownLabels, 'the viewer\'s pick wins')
@@ -92,38 +91,36 @@ describe('a solve link with `o`', () => {
   })
 
   for (const value of ['garbage', '1', '-1,0', '1.5,2', '1,2,3', '2,7', '7,2']) {
-    it(`ignores o=${value}: the default origin, and a replay link without it`, async (t) => {
-      const opened = await open(t, `${await solveLink()}&o=${value}`)
+    it(`ignores o=${value}: the default origin, and a replay link without it`, async () => {
+      const opened = await open(`${await solveLink()}&o=${value}`)
       await settleTo(() => labelsOf(opened.page), DEFAULT_LABELS, 'the labels count from the default origin')
       assert.doesNotMatch(await copiedReplay(opened), /&o=/)
     })
   }
 
-  it('is neither applied nor written on a hex grid', async (t) => {
+  it('is neither applied nor written on a hex grid', async () => {
     const link = await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' })
-    const plain = await open(t, link)
+    const plain = await open(link)
     await settleTo(() => labelsOf(plain.page).then((l) => l.columns.length > 0 && l.rows.length > 0), true, 'hex labels are drawn')
     const expected = await labelsOf(plain.page)
-    const opened = await open(t, `${link}&o=1,1`)
+    const opened = await open(`${link}&o=1,1`)
     await settleTo(() => labelsOf(opened.page), expected, 'hex labels are unchanged by o')
     assert.doesNotMatch(await copiedReplay(opened), /&o=/)
   })
 
-  it('opens on the engine page as the same puzzle as without it', async (t) => {
+  it('opens on the engine page as the same puzzle as without it', async () => {
     const link = await solveLink()
     const boardOf = async (data) => {
-      const { context, page } = await openPenpa(browser(), `${data}&${PENPA_MARK}`)
-      t.after(() => context.close())
+      const { page } = await openPenpa(browser(), `${data}&${PENPA_MARK}`)
       return page.evaluate(boardInPage)
     }
     assert.deepEqual(await boardOf(link + O), await boardOf(link))
   })
 
   for (const mode of ['solve', 'edit']) {
-    it(`keeps it on the forward from index.html to ${mode}.html`, async (t) => {
+    it(`keeps it on the forward from index.html to ${mode}.html`, async () => {
       const link = mode === 'solve' ? await solveLink() : await editLinkOfNewBoard(browser(), { columns: SIDE })
-      const { context, page } = await openPenpa(browser(), '', { served: true, forward: true, contextOptions: DESK_SIZE })
-      t.after(() => context.close())
+      const { page } = await openPenpa(browser(), '', { served: true, forward: true, contextOptions: DESK_SIZE })
       const visited = []
       page.on('framenavigated', (frame) => visited.push(frame.url()))
       await page.goto(`${PENPA_ORIGIN}/index.html${link}${O}`)
@@ -136,9 +133,8 @@ describe('a solve link with `o`', () => {
 describe('the Setter page\'s links', () => {
   const LINKS = ['edit', 'solve', 'clone', 'contest', 'replay']
 
-  async function openSetter (t, link) {
+  async function openSetter (link) {
     const opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
-    t.after(() => opened.context.close())
     await waitForDesk(opened.page)
     await allowClipboard(opened.context)
     await opened.page.evaluate(() => window.boardView.setWanted('coordinates', true))
@@ -170,8 +166,8 @@ describe('the Setter page\'s links', () => {
     return { own, links, discord, testSolve }
   }
 
-  it('carry the pick, each as the link without it plus `o`', async (t) => {
-    const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
+  it('carry the pick, each as the link without it plus `o`', async () => {
+    const setter = await openSetter(await editLinkOfNewBoard(browser(), { columns: SIDE }))
     await pickCell(setter.page, PICK)
     const { own, links, discord, testSolve } = await written(setter)
     for (const name of LINKS) {
@@ -181,8 +177,8 @@ describe('the Setter page\'s links', () => {
     assert.ok(testSolve.endsWith(O), testSolve)
   })
 
-  it('are unchanged without a pick', async (t) => {
-    const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
+  it('are unchanged without a pick', async () => {
+    const setter = await openSetter(await editLinkOfNewBoard(browser(), { columns: SIDE }))
     const { own, links, discord, testSolve } = await written(setter)
     for (const name of LINKS) {
       assert.equal(steady(links[name]), steady(own[name]), name)
@@ -191,20 +187,20 @@ describe('the Setter page\'s links', () => {
     assert.equal(hashOf(testSolve), hashOf(own.solve))
   })
 
-  it('open in a fresh browser with the setter\'s labels and no pick saved', async (t) => {
-    const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
+  it('open in a fresh browser with the setter\'s labels and no pick saved', async () => {
+    const setter = await openSetter(await editLinkOfNewBoard(browser(), { columns: SIDE }))
     await pickCell(setter.page, PICK)
     await settleTo(() => labelsOf(setter.page), LABELS, 'the setter\'s labels')
     await controlButton(setter.page, 'Share').click()
     const solve = await copyLinkOf(setter.page, 'solve')
     const edit = await copyLinkOf(setter.page, 'edit')
 
-    const viewer = await open(t, hashOf(solve))
+    const viewer = await open(hashOf(solve))
     await settleTo(() => labelsOf(viewer.page), LABELS, 'the viewer\'s labels')
     assert.deepEqual(await pickKeys(viewer.page), [])
 
     // The Setter page takes the link out of its address once loaded, and still has the origin.
-    const other = await openSetter(t, hashOf(edit))
+    const other = await openSetter(hashOf(edit))
     await settleTo(() => labelsOf(other.page), LABELS, 'the labels of the edit link')
     assert.deepEqual(await pickKeys(other.page), [])
     await controlButton(other.page, 'Share').click()

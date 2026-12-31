@@ -8,12 +8,12 @@ import { inEachLook, key, namedKeysInPage, openModes, useTool } from './phone-pa
 /* global engine */
 
 const browser = useBrowser()
-const open = (t, names, options) => openModes(t, browser(), names, options)
+const open = (names, options) => openModes(browser(), names, options)
 
 describe('the marks of every combined tool', () => {
   for (const [board, fields] of [['9x9', { size: 9 }], ['10x20', { size: 10, rows: 20 }]]) {
-    it(`have their names under them, none cut, on keys of the size the digits have, on ${board}`, async (t) => {
-      const page = await open(t, ['Digits', 'Shade'], { board: fields })
+    it(`have their names under them, none cut, on keys of the size the digits have, on ${board}`, async () => {
+      const page = await open(['Digits', 'Shade'], { board: fields })
       await addContrastHelpers(page)
       const tools = await page.evaluate(() => engine.listTools().filter((tool) => engine.listMarks(tool).length).map(({ mode, submode }) => ({ mode, submode })))
       assert.equal(tools.length, 17)
@@ -41,8 +41,8 @@ describe('the marks of every combined tool', () => {
 })
 
 describe('every tool', () => {
-  it('has keys, or says how it is used with no word of a mouse', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('has keys, or says how it is used with no word of a mouse', async () => {
+    const page = await open(['Digits'])
     const said = await page.evaluate(async () => {
       const said = []
       for (const tool of engine.listTools()) {
@@ -65,8 +65,8 @@ describe('every tool', () => {
     assert.deepEqual(linesOf('Polygon').map((line) => line.split(':')[0]), ['Tap corner by corner to draw a polygon.', 'Tap'], 'a drag is only a tap')
   })
 
-  it('of a Shape set in sizes or colours has each on a key, by a name that is whole', async (t) => {
-    const page = await open(t, ['Digits'], { board: { size: 10, rows: 20 } })
+  it('of a Shape set in sizes or colours has each on a key, by a name that is whole', async () => {
+    const page = await open(['Digits'], { board: { size: 10, rows: 20 } })
     const firsts = await page.evaluate(() => window.toolPictures.shapeSetsOf(engine.listTools()).sets.map(({ first, variants }) => ({ submode: first.submode, count: variants.length })))
     assert.equal(firsts.length, 18)
     await inEachLook(page, async (where) => {

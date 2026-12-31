@@ -9,9 +9,8 @@ const SCALE = 3
 // A pixel is a part's ink where the part moves it at least half as far from the bare button as the part's strongest pixel.
 const INK = 0.5
 
-it('the icon\'s four digits and grid are each at least 1px apart and none touches the icon\'s edge', async (t) => {
-  const { page, context } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, contextOptions: { ...DESK_SIZE, deviceScaleFactor: SCALE } })
-  t.after(() => context.close())
+it('the icon\'s four digits and grid are each at least 1px apart and none touches the icon\'s edge', async () => {
+  const { page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, contextOptions: { ...DESK_SIZE, deviceScaleFactor: SCALE } })
   await openView(page)
   const svg = page.locator('.ui-coordinates-toggle svg')
   const box = await svg.boundingBox()

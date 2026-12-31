@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { flipSettingsSwitch, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, refuseWritesInPage, savedIndexOf as indexOf } from './setter-page.mjs'
@@ -133,16 +133,14 @@ const FIELDS = {
 }
 
 describe('the Setter page\'s New grid dialog', () => {
-  let opened
   let page
   beforeEach(async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4, given: '7' })
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   // The create is stubbed, with no reload: it never settles for a null `result`, and resolves any other.
   async function stubbedCreate (result) {

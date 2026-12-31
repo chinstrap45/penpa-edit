@@ -73,9 +73,8 @@ describe('solve.html on a solve link', () => {
 })
 
 describe('solve.html on the sample puzzle link', () => {
-  it('opens a real puzzle link without a page error', async (t) => {
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
-    t.after(() => context.close())
+  it('opens a real puzzle link without a page error', async () => {
+    const { page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
     await page.getByRole('region', { name: 'Board' }).waitFor()
     const read = async () => (await boardAgainstCard(page)).inside
     await settleTo(read, true)
@@ -153,10 +152,9 @@ describe('the engine', () => {
 })
 
 describe('getState\'s historyLength', () => {
-  it('grows with each entry, falls back with an undo, rises with a redo and is 0 after a restart', async (t) => {
+  it('grows with each entry, falls back with an undo, rises with a redo and is 0 after a restart', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openPenpa(browser(), link, { solve: true })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { solve: true })
     await page.evaluate(() => engine.ready)
     const length = () => page.evaluate(() => engine.getState().historyLength)
     assert.equal(await length(), 0, 'a fresh puzzle has no history')
@@ -184,16 +182,15 @@ function typeDigitInGroupInPage ({ index, digit }) {
 }
 
 describe('undoTo', () => {
-  const open = async (t) => {
+  const open = async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openPenpa(browser(), link, { solve: true })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { solve: true })
     await page.evaluate(() => engine.ready)
     return page
   }
 
-  it('lands on a history length across an undo group, and what it took back is redoable', async (t) => {
-    const page = await open(t)
+  it('lands on a history length across an undo group, and what it took back is redoable', async () => {
+    const page = await open()
     const length = () => page.evaluate(() => engine.getState().historyLength)
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '3' })
     const mark = await length()
@@ -209,8 +206,8 @@ describe('undoTo', () => {
     assert.equal(await length(), last, 'redo brings back what undoTo took back')
   })
 
-  it('lands below a length inside a group, and does nothing at or above the current length', async (t) => {
-    const page = await open(t)
+  it('lands below a length inside a group, and does nothing at or above the current length', async () => {
+    const page = await open()
     const length = () => page.evaluate(() => engine.getState().historyLength)
     await page.evaluate(typeDigitInGroupInPage, { index: ANSWER_CELL, digit: '4' })
     const grouped = await length()
@@ -221,10 +218,9 @@ describe('undoTo', () => {
 })
 
 describe('getState on a solved board', () => {
-  it('says solved', async (t) => {
+  it('says solved', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openPenpa(browser(), link, { solve: true })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { solve: true })
     await page.evaluate(() => engine.ready)
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     await settleTo(() => page.evaluate(() => engine.getState().solved), true)
@@ -297,16 +293,14 @@ describe('the theme', () => {
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null
   const theme = (page) => page.evaluate(() => engine.ready.then(() => engine.getSettings().theme))
 
-  it('opens light whatever Penpa+\'s own theme is', async (t) => {
+  it('opens light whatever Penpa+\'s own theme is', async () => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, cookies: [PENPA_DARK] })
-    t.after(() => context.close())
     assert.equal(await theme(page), 'light')
     assert.equal(await themeCookie(context), '2', 'Penpa+\'s theme is left as it was')
   })
 
-  it('keeps a dark choice for the next visit', async (t) => {
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true })
-    t.after(() => context.close())
+  it('keeps a dark choice for the next visit', async () => {
+    const { page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true })
     await page.evaluate(() => engine.ready.then(() => engine.setTheme('dark')))
     await page.reload()
     assert.equal(await theme(page), 'dark')
@@ -316,13 +310,12 @@ describe('the theme', () => {
 // A key handler main.js adds without the gate would get every key; onKey refuses then, so the UI
 // fails loudly instead of leaving it ungated.
 describe('the key gate with one of Penpa+\'s key handlers left out of it', () => {
-  it('makes engine.onKey throw', async (t) => {
+  it('makes engine.onKey throw', async () => {
     const main = readFileSync(new URL('../docs/js/main.js', import.meta.url), 'utf8')
     const ungated = main.replace('gated(onKeyUp)', 'onKeyUp')
     assert.notEqual(ungated, main, 'the planted line found its place')
     const setup = (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: ungated }))
-    const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, setup })
-    t.after(() => context.close())
+    const { page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, setup })
     const message = await page.evaluate(() => engine.ready.then(() => {
       try {
         engine.onKey(() => {})
@@ -360,22 +353,20 @@ describe('the cost of a change to one card', () => {
   const MOST_RESTYLED = 200
 
   // A `:has()` on `body` or `html` can make every added node restyle the whole desk (boot.css, the loading screen's rules).
-  it('restyles a few elements, not the whole desk', inFirefox('style-passes'), async (t) => {
-    const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
-    t.after(() => context.close())
+  it('restyles a few elements, not the whole desk', inFirefox('style-passes'), async () => {
+    const { page } = await openSolvePage(browser(), AKARI_SOLVE)
     const restyled = await restyledByOneNode(page)
     assert.ok(restyled < MOST_RESTYLED, `one added node restyled ${restyled} elements`)
   })
 })
 
 describe('a solve link that opens in another mode', () => {
-  it('rejects engine.ready and ends on the paste page', async (t) => {
+  it('rejects engine.ready and ends on the paste page', async () => {
     const general = readFileSync(new URL('../docs/js/general.js', import.meta.url), 'utf8')
     const forced = general.replace('await load(urlParam);', 'await load(urlParam); pu.mmode = \'edit\';')
     assert.notEqual(forced, general, 'the planted line found its place')
     const setup = (context) => context.route(jsRequest('general.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: forced }))
-    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { served: true, setup })
-    t.after(() => context.close())
+    const { page } = await openPastePage(browser(), AKARI_SOLVE, { served: true, setup })
     assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
     // The paste page came with the rejection, so `ready` has settled by the next task unless the rejection never came.
     const outcome = await page.evaluate(() => Promise.race([

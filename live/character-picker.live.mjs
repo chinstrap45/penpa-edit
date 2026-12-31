@@ -1,6 +1,6 @@
 // The Character picker on the solve and Setter pages: clicks, typing and focus, which only a page can show.
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { openPenpa, openSolvePage, readSolverDigits, readSolverMarks, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -45,15 +45,13 @@ const PAGES = [
 
 for (const [name, open] of PAGES) {
   describe(`the Character picker on the ${name} page`, () => {
-    let opened
     let page
     beforeEach(async () => {
-      opened = await open()
+      const opened = await open()
       page = opened.page
       await setTool(page, NORMAL)
       await clickCell(page, CELL)
     })
-    afterEach(async () => { await opened?.context.close() })
 
     it('enters ♔, α and × at the cursor on a click, and leaves the keyboard with the board', async () => {
       await toggle(page).click()
@@ -76,15 +74,13 @@ for (const [name, open] of PAGES) {
 }
 
 describe('the Character picker', () => {
-  let opened
   let page
   beforeEach(async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: DESK_SIZE })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: DESK_SIZE })
     page = opened.page
     await setTool(page, NORMAL)
     await clickCell(page, CELL)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('is folded until asked for, and is offered with the Number tool alone', async () => {
     assert.equal(await picker(page).count(), 0)
@@ -241,18 +237,14 @@ describe('a character in a share link', () => {
       await setter.context.close()
     }
     const solve = await openSolvePage(browser(), hashOf(link), { contextOptions: DESK_SIZE })
-    try {
-      const { page } = solve
-      assert.equal(await page.evaluate(() => engine.getPuzzleId()), givens, 'the given α is in the link')
-      const solved = () => page.evaluate(() => engine.getState().solved)
-      assert.equal(await solved(), false, 'not solved by entering nothing')
-      await setTool(page, NORMAL)
-      await clickCell(page, CELL)
-      await toggle(page).click()
-      await pick(page, 'Chess', '♔')
-      assert.equal(await settle(solved, true), true)
-    } finally {
-      await solve.context.close()
-    }
+    const { page } = solve
+    assert.equal(await page.evaluate(() => engine.getPuzzleId()), givens, 'the given α is in the link')
+    const solved = () => page.evaluate(() => engine.getState().solved)
+    assert.equal(await solved(), false, 'not solved by entering nothing')
+    await setTool(page, NORMAL)
+    await clickCell(page, CELL)
+    await toggle(page).click()
+    await pick(page, 'Chess', '♔')
+    assert.equal(await settle(solved, true), true)
   })
 })

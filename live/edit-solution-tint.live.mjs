@@ -40,10 +40,9 @@ const switchTo = (page, name) => page.getByRole('radio', { name, exact: true }).
 
 describe('the Setter page\'s Solution tint', () => {
   for (const theme of ['light', 'dark']) {
-    it(`is on exactly while the Solution layer is drawn, by button, F2, F3, a middle click and a reload, and leaves the board's fill (${theme})`, async (t) => {
+    it(`is on exactly while the Solution layer is drawn, by button, F2, F3, a middle click and a reload, and leaves the board's fill (${theme})`, async () => {
       const link = await editLinkOfNewBoard(browser(), { columns: 6 })
-      const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
-      t.after(() => context.close())
+      const { page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
       await waitForDesk(page)
       await addContrastHelpers(page)
       await setTheme(page, theme)
@@ -73,9 +72,8 @@ describe('the Setter page\'s Solution tint', () => {
     })
   }
 
-  it('is never on solve.html', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
-    t.after(() => context.close())
+  it('is never on solve.html', async () => {
+    const { page } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     await page.keyboard.press('F3')
     await setTheme(page, 'dark')
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('ui-solution-layer')), false)

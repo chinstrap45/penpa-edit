@@ -40,56 +40,40 @@ describe('switching tools in the middle of a polygon', () => {
   const open = async () => openSolvePage(browser(), await newBoardSolveLink(browser()))
 
   it('ends the polygon without the vertex that followed the pointer, and the Wall tool opens', async () => {
-    const { page, context } = await open()
-    try {
-      const corners = await openPolygon(page)
-      await setTool(page, { mode: 'wall', submode: null })
-      assert.equal(await page.evaluate(() => engine.getTool().mode), 'wall')
-      assert.deepEqual(await polygons(page), [corners.slice(0, 2)])
-    } finally {
-      await context.close()
-    }
+    const { page } = await open()
+    const corners = await openPolygon(page)
+    await setTool(page, { mode: 'wall', submode: null })
+    assert.equal(await page.evaluate(() => engine.getTool().mode), 'wall')
+    assert.deepEqual(await polygons(page), [corners.slice(0, 2)])
   })
 
   it('ends it when only the sub-mode changes', async () => {
-    const { page, context } = await open()
-    try {
-      await openPolygon(page)
-      await setTool(page, { mode: 'special', submode: 'thermo' })
-      await setTool(page, { mode: 'special', submode: 'polygon' })
-      assert.equal(await isOpen(page), false, 'a click now starts a polygon of its own')
-    } finally {
-      await context.close()
-    }
+    const { page } = await open()
+    await openPolygon(page)
+    await setTool(page, { mode: 'special', submode: 'thermo' })
+    await setTool(page, { mode: 'special', submode: 'polygon' })
+    assert.equal(await isOpen(page), false, 'a click now starts a polygon of its own')
   })
 
   it('keeps it open when the tool stays the same', async () => {
-    const { page, context } = await open()
-    try {
-      const corners = await openPolygon(page)
-      await setTool(page, { mode: 'special', submode: 'polygon' })
-      assert.deepEqual(await polygons(page), [corners])
-      assert.equal(await isOpen(page), true, 'a click now extends it')
-    } finally {
-      await context.close()
-    }
+    const { page } = await open()
+    const corners = await openPolygon(page)
+    await setTool(page, { mode: 'special', submode: 'polygon' })
+    assert.deepEqual(await polygons(page), [corners])
+    assert.equal(await isOpen(page), true, 'a click now extends it')
   })
 })
 
 describe('Restart in the middle of a polygon', () => {
   it('ends it, so the next click starts one', async () => {
-    const { page, context } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
-    try {
-      await openPolygon(page)
-      // The engine's own call: under the desktop page's question the mouse has left the board, which ends a polygon too.
-      await page.evaluate(() => engine.restart())
-      await settleTo(() => polygons(page), [])
-      const [first, second] = [await pointPixel(page, CORNERS[0]), await pointPixel(page, CORNERS[1])]
-      await page.mouse.click(first.x, first.y)
-      await page.mouse.click(second.x, second.y)
-      assert.deepEqual(await polygons(page), [[CORNERS[0], CORNERS[1], CORNERS[1]]])
-    } finally {
-      await context.close()
-    }
+    const { page } = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    await openPolygon(page)
+    // The engine's own call: under the desktop page's question the mouse has left the board, which ends a polygon too.
+    await page.evaluate(() => engine.restart())
+    await settleTo(() => polygons(page), [])
+    const [first, second] = [await pointPixel(page, CORNERS[0]), await pointPixel(page, CORNERS[1])]
+    await page.mouse.click(first.x, first.y)
+    await page.mouse.click(second.x, second.y)
+    assert.deepEqual(await polygons(page), [[CORNERS[0], CORNERS[1], CORNERS[1]]])
   })
 })

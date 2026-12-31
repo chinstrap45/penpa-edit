@@ -148,7 +148,6 @@ describe('redraws per action on the solve page', () => {
       assert.deepEqual(byClick, [1, 1, 1, 1])
     } finally {
       page = first
-      await pinned.context.close()
     }
   })
 

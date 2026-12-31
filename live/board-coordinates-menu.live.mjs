@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { board, currentTool, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton, openSettings } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
@@ -41,7 +41,6 @@ const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
 
 describe('the Board coordinates button', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   it('follows Settings\' switch', async () => {
     opened = await open()
@@ -403,7 +402,6 @@ describe('the Board coordinates button', () => {
 
 describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
   const pickButtons = (page) => ['Pick', 'Reset', 'Pick range', 'Reset range'].map((name) => page.getByRole('button', { name, exact: true }))
 
   it('are enabled on a square-cell grid with the coordinates on', async () => {
@@ -435,7 +433,6 @@ describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () 
 
 describe('the Board coordinates button and its menu (#695)', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
   const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
   const open = async (storage) => openSolvePage(browser(), await boardLink({ columns: 25, rows: 25 }), { served: true, look: 'new', storage })
 

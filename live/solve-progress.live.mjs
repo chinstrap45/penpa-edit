@@ -37,9 +37,8 @@ async function typeDigit (page, cell, digit) {
   await settleTo(async () => (await typedDigits(page)).includes(digit), true, 'the digit is on the board')
 }
 
-async function open (t) {
+async function open () {
   const opened = await openNumberBoard(browser())
-  t.after(() => opened.context.close())
   return opened.page
 }
 
@@ -52,8 +51,8 @@ async function walk (page, action) {
 }
 
 describe('solve progress across a reload', () => {
-  it('opens with the same board and walks the same undo and redo states', async (t) => {
-    const page = await open(t)
+  it('opens with the same board and walks the same undo and redo states', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await page.evaluate(shadeInPage, SHADED)
     await typeDigit(page, OTHER_CELL, '8')
@@ -74,8 +73,8 @@ describe('solve progress across a reload', () => {
     assert.deepEqual(await walkAll(), before)
   })
 
-  it('keeps the history out of the stored link', async (t) => {
-    const page = await open(t)
+  it('keeps the history out of the stored link', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await typeDigit(page, OTHER_CELL, '8')
     await page.evaluate(() => engine.undo())
@@ -93,8 +92,8 @@ describe('solve progress across a reload', () => {
     assert.deepEqual(await page.evaluate(() => engine.getState().historyLength), 1, 'the page keeps its own history after a save')
   })
 
-  it('keeps the time spent after the last change', async (t) => {
-    const page = await open(t)
+  it('keeps the time spent after the last change', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await saveNow(page)
     const stored = JSON.stringify(await ownEntry(page))
@@ -109,8 +108,8 @@ describe('solve progress across a reload', () => {
     assert.equal(await page.evaluate(() => sw_timer.getTimeValues().minutes), 42)
   })
 
-  it('undoes a change made after the reload without taking one made before it', async (t) => {
-    const page = await open(t)
+  it('undoes a change made after the reload without taking one made before it', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await saveNow(page)
     const before = await entered(page)
@@ -120,8 +119,8 @@ describe('solve progress across a reload', () => {
     assert.deepEqual(await entered(page), before)
   })
 
-  it('opens the board, with no history, when the stored history is damaged', async (t) => {
-    const page = await open(t)
+  it('opens the board, with no history, when the stored history is damaged', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await saveNow(page)
     const warnings = []
@@ -141,8 +140,8 @@ describe('solve progress across a reload', () => {
 })
 
 describe('leaving the solve page while a change is not saved', () => {
-  it('asks while the save is held back, and not once it has landed', async (t) => {
-    const page = await open(t)
+  it('asks while the save is held back, and not once it has landed', async () => {
+    const page = await open()
     await saveNow(page)
     await page.evaluate(holdWritesInPage)
     await typeDigit(page, CELL, '7')
@@ -153,8 +152,8 @@ describe('leaving the solve page while a change is not saved', () => {
     assert.deepEqual(await typedDigits(page), ['7'])
   })
 
-  it('asks for a change made in the same task, before its save has begun', async (t) => {
-    const page = await open(t)
+  it('asks for a change made in the same task, before its save has begun', async () => {
+    const page = await open()
     await clickCell(page, CELL)
     await saveNow(page)
     await reloadAndStay(page, shadeInPage, SHADED)
@@ -163,8 +162,8 @@ describe('leaving the solve page while a change is not saved', () => {
     assert.equal(await page.evaluate(() => engine.getState().historyLength), 1)
   })
 
-  it('asks after a save that failed, until a later one lands', async (t) => {
-    const page = await open(t)
+  it('asks after a save that failed, until a later one lands', async () => {
+    const page = await open()
     await saveNow(page)
     await page.evaluate(() => {
       window.failures = 0
@@ -181,8 +180,8 @@ describe('leaving the solve page while a change is not saved', () => {
   })
 
   // The save that fills a block of the history writes it after its head, so the next save can land first.
-  it('asks nothing once every save has landed, the older one last', async (t) => {
-    const page = await open(t)
+  it('asks nothing once every save has landed, the older one last', async () => {
+    const page = await open()
     await clickCell(page, CELL)
     await page.evaluate(shadeManyInPage, await page.evaluate(() => HISTORY_CHUNK) - 1)
     await saveNow(page)
@@ -202,8 +201,8 @@ describe('leaving the solve page while a change is not saved', () => {
     ['the progress was cleared', () => engine.clearSavedProgress()],
     ['the page shows a replay', () => { pu.replay = true }]
   ]) {
-    it(`asks nothing where no progress is kept: ${name}`, async (t) => {
-      const page = await open(t)
+    it(`asks nothing where no progress is kept: ${name}`, async () => {
+      const page = await open()
       await clickCell(page, CELL)
       await saveNow(page)
       await page.evaluate(stopKeeping)
@@ -214,8 +213,8 @@ describe('leaving the solve page while a change is not saved', () => {
 })
 
 describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
-  it('opens with that progress, and the next change makes our entry', async (t) => {
-    const page = await open(t)
+  it('opens with that progress, and the next change makes our entry', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     // Penpa+'s entry in place of ours; saving is off so leaving the page does not write ours back.
     await storePenpaEntry(page)
@@ -231,8 +230,8 @@ describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
     await settleTo(async () => (await ownEntry(page))?.history.pu_a.command_undo.length, 2)
   })
 
-  it('opens from that progress, and warns, when our entry holds no link', async (t) => {
-    const page = await open(t)
+  it('opens from that progress, and warns, when our entry holds no link', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await storePenpaEntry(page)
     const warnings = []
@@ -248,8 +247,8 @@ describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
 })
 
 describe('Clear progress', () => {
-  it('removes both entries, and a reload opens the puzzle fresh', async (t) => {
-    const page = await open(t)
+  it('removes both entries, and a reload opens the puzzle fresh', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await saveNow(page)
     await storePenpaEntry(page)
@@ -261,8 +260,8 @@ describe('Clear progress', () => {
 })
 
 describe('Penpa+\'s close-time save', () => {
-  it('writes nothing on the solve page', async (t) => {
-    const page = await open(t)
+  it('writes nothing on the solve page', async () => {
+    const page = await open()
     await typeDigit(page, CELL, '7')
     await settleTo(async () => (await ownEntry(page)) !== null, true, 'the autosave wrote')
     await page.evaluate(async () => {
@@ -279,8 +278,8 @@ describe('an older tab of one solve', () => {
   // A tab hears of another's save by a message and through localStorage, which a slow machine can deliver after that save returns.
   const untilTold = (page) => settleTo(() => page.evaluate(() => HistoryStore.superseded(SolveProgress.key(PenpaProgress.getHash(pu.url)))), true)
 
-  async function openBehind (t) {
-    const older = await open(t)
+  async function openBehind () {
+    const older = await open()
     await typeDigit(older, CELL, '7')
     await saveNow(older)
     const newer = await openSecond(older)
@@ -296,8 +295,8 @@ describe('an older tab of one solve', () => {
     ['hidden', (page) => setPageHidden(page, true)],
     ['left', (page) => page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))]
   ]) {
-    it(`writes nothing over the newer save when it is ${name}`, async (t) => {
-      const { older, newer } = await openBehind(t)
+    it(`writes nothing over the newer save when it is ${name}`, async () => {
+      const { older, newer } = await openBehind()
       await leave(older)
       // The leaving save asks for its write before this read, and IndexedDB runs them in order.
       assert.equal(await savedEntries(older), 3)
@@ -305,22 +304,22 @@ describe('an older tab of one solve', () => {
     })
   }
 
-  it('writes nothing over the newer save when only its tool changes', async (t) => {
-    const { older } = await openBehind(t)
+  it('writes nothing over the newer save when only its tool changes', async () => {
+    const { older } = await openBehind()
     await setTool(older, { mode: 'surface' })
     await saveNow(older)
     assert.equal(await savedEntries(older), 3)
   })
 
-  it('writes nothing over the newer save when a redo with nothing to redo is pressed', async (t) => {
-    const { older } = await openBehind(t)
+  it('writes nothing over the newer save when a redo with nothing to redo is pressed', async () => {
+    const { older } = await openBehind()
     await older.keyboard.press('Control+y')
     await saveNow(older)
     assert.equal(await savedEntries(older), 3)
   })
 
-  it('writes nothing over the newer save when localStorage is full', async (t) => {
-    const older = await open(t)
+  it('writes nothing over the newer save when localStorage is full', async () => {
+    const older = await open()
     // No writer's name is kept, in either tab.
     const names = { prefix: 'chinstrap-history-v1:' }
     await older.evaluate(refuseStorageInPage, names)
@@ -336,8 +335,8 @@ describe('an older tab of one solve', () => {
     assert.equal(await savedEntries(older), 3)
   })
 
-  it('makes no thumbnail over the newer save\'s', async (t) => {
-    const older = await open(t)
+  it('makes no thumbnail over the newer save\'s', async () => {
+    const older = await open()
     await holdClock(older)
     await older.evaluate(countThumbnailsInPage)
     await typeDigit(older, CELL, '7')
@@ -350,8 +349,8 @@ describe('an older tab of one solve', () => {
     assert.equal(await made(older), 0, 'the one waiting is not made')
   })
 
-  it('saves its board once that changes, the later save winning', async (t) => {
-    const { older } = await openBehind(t)
+  it('saves its board once that changes, the later save winning', async () => {
+    const { older } = await openBehind()
     await typeDigit(older, OTHER_CELL, '5')
     await saveNow(older)
     assert.equal(await savedEntries(older), 2)
@@ -366,8 +365,8 @@ const headKey = (page) => page.evaluate(() => SolveProgress.key(PenpaProgress.ge
 const NO_STRAYS = { unnamed: [], gone: [] }
 
 // Saved twice, so the second head names the blocks the first one wrote.
-async function openLong (t) {
-  const page = await open(t)
+async function openLong () {
+  const page = await open()
   await page.evaluate(shadeManyInPage, LONG)
   await saveNow(page)
   await saveNow(page)
@@ -403,8 +402,8 @@ async function savedWhole (page, other) {
 }
 
 describe('the save of a long history', () => {
-  it('writes only what changed since the save before', async (t) => {
-    const page = await openLong(t)
+  it('writes only what changed since the save before', async () => {
+    const page = await openLong()
     await page.evaluate(countWrittenEntriesInPage)
     await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
@@ -413,8 +412,8 @@ describe('the save of a long history', () => {
   })
 
   // The load itself saves, so this compares block ids across the reload instead of counting one save's writes.
-  it('keeps the blocks of a reloaded history that have not changed', async (t) => {
-    const page = await openLong(t)
+  it('keeps the blocks of a reloaded history that have not changed', async () => {
+    const page = await openLong()
     const blockIds = async () => page.evaluate(async (key) => Object.values((await localforage.getItem(key)).stacks).flatMap(({ chunks }) => chunks), await headKey(page))
     const saved = await blockIds()
     assert.equal(saved.length > 4, true, `${saved.length} blocks named`)
@@ -432,8 +431,8 @@ describe('the save of a long history', () => {
     assert.deepEqual(saved.filter((id) => !now.includes(id)), [], 'every block is still named')
   })
 
-  it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async (t) => {
-    const page = await openLong(t)
+  it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async () => {
+    const page = await openLong()
     for (let round = 0; round < 2; round++) {
       // A long walk back past a chunk or two, part of the way forward, a save, then an edit that drops the redo stack.
       await page.evaluate(() => { for (let i = 0; i < 300; i++) engine.undo(); for (let i = 0; i < 20; i++) engine.redo() })
@@ -449,8 +448,8 @@ describe('the save of a long history', () => {
     }
   })
 
-  it('loads a progress stored whole, as `{ link, history }`', async (t) => {
-    const page = await openLong(t)
+  it('loads a progress stored whole, as `{ link, history }`', async () => {
+    const page = await openLong()
     const before = await stacks(page)
     await page.evaluate(async () => {
       UserSettings.save_current_puzzle = false
@@ -461,8 +460,8 @@ describe('the save of a long history', () => {
     await settleTo(() => stacks(page), before)
   })
 
-  it('keeps the history whole when a second tab saved the same puzzle in between', async (t) => {
-    const page = await openLong(t)
+  it('keeps the history whole when a second tab saved the same puzzle in between', async () => {
+    const page = await openLong()
     const second = await openSecond(page)
     await second.evaluate(() => { for (let i = 0; i < 200; i++) engine.undo() })
     await second.evaluate(shadeManyInPage, 1)
@@ -479,8 +478,8 @@ describe('the save of a long history', () => {
   })
 
   // The first tab's cleanup lists the stored blocks while the second one's are new, and deletes only once the second has saved.
-  it('keeps the blocks a second tab stores while the first one clears up', async (t) => {
-    const page = await openLong(t)
+  it('keeps the blocks a second tab stores while the first one clears up', async () => {
+    const page = await openLong()
     const second = await openSecond(page)
     await page.evaluate(() => {
       const keys = localforage.keys.bind(localforage)
@@ -503,8 +502,8 @@ describe('the save of a long history', () => {
   })
 
   // The two storages take the tabs' writes in opposite orders: the writer's name ends as the second tab's, the head as the first one's.
-  it('keeps the blocks of a second tab whose head the first one wrote over', async (t) => {
-    const page = await openLong(t)
+  it('keeps the blocks of a second tab whose head the first one wrote over', async () => {
+    const page = await openLong()
     const second = await openSecond(page)
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
@@ -530,8 +529,8 @@ describe('the save of a long history', () => {
   })
 
   // The opposite order: the writer's name ends as the second tab's, and the head as the first one's, which names stored blocks.
-  it('keeps the blocks of the first tab whose head lands over the second one while that one clears up', async (t) => {
-    const page = await openLong(t)
+  it('keeps the blocks of the first tab whose head lands over the second one while that one clears up', async () => {
+    const page = await openLong()
     const second = await openSecond(page)
     // A change, or the first tab leaves the second one's newer save alone. Its second save names the blocks the first one stored.
     await page.evaluate(shadeManyInPage, 1)
@@ -579,8 +578,8 @@ describe('the save of a long history', () => {
     await settleTo(() => stacks(page), before)
   })
 
-  it('names no block that the first tab removed since the second one read its head', async (t) => {
-    const page = await openLong(t)
+  it('names no block that the first tab removed since the second one read its head', async () => {
+    const page = await openLong()
     const second = await openSecond(page)
     await second.evaluate(() => { UserSettings.save_current_puzzle = false })
     await saveNow(page)
@@ -598,8 +597,8 @@ describe('the save of a long history', () => {
     await savedWhole(second, page)
   })
 
-  it('stores no blocks when the storage refuses the head', async (t) => {
-    const page = await open(t)
+  it('stores no blocks when the storage refuses the head', async () => {
+    const page = await open()
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
       const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
@@ -611,8 +610,8 @@ describe('the save of a long history', () => {
     assert.deepEqual((await strayChunks(page, await headKey(page))).unnamed, [])
   })
 
-  it('puts the history back with a puzzle removed from Unsolved puzzles and put back', async (t) => {
-    const page = await openLong(t)
+  it('puts the history back with a puzzle removed from Unsolved puzzles and put back', async () => {
+    const page = await openLong()
     const before = await stacks(page)
     await page.evaluate(async () => {
       UserSettings.save_current_puzzle = false
@@ -623,8 +622,8 @@ describe('the save of a long history', () => {
     await settleTo(() => stacks(page), before)
   })
 
-  it('keeps in the head a block the storage refused', async (t) => {
-    const page = await open(t)
+  it('keeps in the head a block the storage refused', async () => {
+    const page = await open()
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
       localforage.setItem = (key, value) => key.startsWith(HISTORY_CHUNK_PREFIX) ? Promise.reject(new Error('refused')) : setItem(key, value)
@@ -637,8 +636,8 @@ describe('the save of a long history', () => {
     await settleTo(() => stacks(page), before)
   })
 
-  it('restores no history, and says so, when a block of it is lost', async (t) => {
-    const page = await openLong(t)
+  it('restores no history, and says so, when a block of it is lost', async () => {
+    const page = await openLong()
     const warnings = []
     page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
     await page.evaluate(async () => {
@@ -650,8 +649,8 @@ describe('the save of a long history', () => {
     assert.equal(await page.evaluate(() => engine.getState().historyLength), 0)
   })
 
-  it('leaves no chunk behind when the progress is cleared', async (t) => {
-    const page = await openLong(t)
+  it('leaves no chunk behind when the progress is cleared', async () => {
+    const page = await openLong()
     const key = await headKey(page)
     await page.evaluate(() => engine.clearSavedProgress())
     assert.deepEqual(await page.evaluate((k) => localforage.keys().then((keys) => keys.filter((name) => name.includes(k))), key), [])

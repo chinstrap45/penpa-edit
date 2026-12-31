@@ -22,9 +22,8 @@ describe('the scripts and the clock on every page (#1313)', () => {
     'the engine page': (setup) => openPenpa(browser(), '', { served: true, setup })
   }
   for (const [name, open] of Object.entries(PAGES)) {
-    it(`${name} asks for TinyColor and neither jQuery nor Spectrum, and its clock runs, pauses and resets`, async (t) => {
-      const { context, page, asked } = await watched(open)
-      t.after(() => context.close())
+    it(`${name} asks for TinyColor and neither jQuery nor Spectrum, and its clock runs, pauses and resets`, async () => {
+      const { page, asked } = await watched(open)
       assert.ok(asked.some((url) => /\/js\/libs\/tinycolor\.js/.test(url)), 'TinyColor is asked for')
       assert.deepEqual(asked.filter((url) => /jquery|spectrum/i.test(url)), [])
       const text = () => page.evaluate(() => document.getElementById('timer').textContent)

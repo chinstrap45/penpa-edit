@@ -26,18 +26,16 @@ describe('an OR answer check with an empty category', () => {
     assert.deepEqual(author.answer, [[String(author.cell)], []])
   })
 
-  it('leaves the empty grid unsolved', async (t) => {
-    const { context, page } = await openPenpa(browser(), author.query)
-    t.after(() => context.close())
+  it('leaves the empty grid unsolved', async () => {
+    const { page } = await openPenpa(browser(), author.query)
     // Waits for 1 (solved); a fixed page stays 0 until `settle` gives up on it.
     const solved = await settle(() => page.evaluate(() => pu.sol_flag), 1)
     assert.equal(solved, 0)
     assert.equal(await page.evaluate(() => sw_timer.isPaused()), false, 'timer still running')
   })
 
-  it('solves once the cell is shaded', async (t) => {
-    const { context, page } = await openSolvePage(browser(), author.query)
-    t.after(() => context.close())
+  it('solves once the cell is shaded', async () => {
+    const { page } = await openSolvePage(browser(), author.query)
     await page.evaluate(() => { window.solvedEvents = 0; engine.on('solved', () => window.solvedEvents++) })
     await page.evaluate((cell) => { pu.pu_a.surface[cell] = 1; pu.redraw() }, author.cell)
     await settleTo(() => page.evaluate(() => pu.sol_flag), 1)
@@ -50,9 +48,8 @@ describe('the solved flag of a number answer check', () => {
   before(async () => { query = await makeNumberSolveLink(browser()) })
 
   // A solve link carries no genre tags, so the page is tagged here for its conflict check to run.
-  it('clears when a move puts a conflict on a solved board', async (t) => {
-    const { context, page } = await openPenpa(browser(), query)
-    t.after(() => context.close())
+  it('clears when a move puts a conflict on a solved board', async () => {
+    const { page } = await openPenpa(browser(), query)
     await page.evaluate(() => { pu.user_tags = ['classic'] })
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     await settleTo(() => page.evaluate(() => pu.sol_flag), 1, 'the board is solved (the premise)')
@@ -61,14 +58,12 @@ describe('the solved flag of a number answer check', () => {
     assert.equal(await page.evaluate(() => pu.sol_flag), 0)
   })
 
-  it('is set when a solved board is loaded, with no input', async (t) => {
+  it('is set when a solved board is loaded, with no input', async () => {
     const source = await openPenpa(browser(), query)
-    t.after(() => source.context.close())
     await source.page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     await settleTo(() => source.page.evaluate(() => pu.sol_flag), 1, 'the board is solved (the premise)')
     const link = await source.page.evaluate(duplicateLinkInPage)
     const copy = await openPenpa(browser(), link.slice(link.indexOf('#')))
-    t.after(() => copy.context.close())
     await settleTo(() => copy.page.evaluate(() => pu.sol_flag), 1)
   })
 })

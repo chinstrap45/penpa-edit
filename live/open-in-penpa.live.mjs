@@ -34,7 +34,7 @@ async function openWithEntries () {
 
 describe('the Penpa+ action', () => {
   it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
-    const { context, page, made } = await openWithEntries()
+    const { page, made } = await openWithEntries()
     await open(page)
     // Back needs the new page attached: pressed at the commit, while Chromium is still swapping pages, `goBack` can fail with "Not attached to an active page".
     await page.waitForURL(UPSTREAM_PAGE)
@@ -45,11 +45,10 @@ describe('the Penpa+ action', () => {
     await page.goBack()
     await waitForDesk(page)
     await settleTo(() => entered(page), made, 'the solve page shows what it had')
-    await context.close()
   })
 
   it('asks first when the progress is not being saved, and opens upstream\'s site only on "Open anyway"', async () => {
-    const { context, page } = await openWithEntries()
+    const { page } = await openWithEntries()
     await page.evaluate(() => engine.setSetting('local_storage', false))
     await open(page)
     const dialog = page.getByRole('dialog', { name: 'Progress is not being saved' })
@@ -63,12 +62,10 @@ describe('the Penpa+ action', () => {
     await open(page)
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
-    await context.close()
   })
 
-  it('asks the same question when the save fails because the storage is full', async (t) => {
-    const { context, page } = await openWithEntries()
-    t.after(() => context.close())
+  it('asks the same question when the save fails because the storage is full', async () => {
+    const { page } = await openWithEntries()
     await page.evaluate(refuseWritesInPage)
     await open(page)
     await page.getByRole('dialog', { name: 'Progress is not being saved' }).waitFor()
@@ -76,9 +73,8 @@ describe('the Penpa+ action', () => {
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
   })
 
-  it('asks once, not in the browser\'s words too, when the page is allowed no storage', async (t) => {
-    const { context, page } = await openWithEntries()
-    t.after(() => context.close())
+  it('asks once, not in the browser\'s words too, when the page is allowed no storage', async () => {
+    const { page } = await openWithEntries()
     const asked = answerLeaving(page, { leave: true })
     await page.evaluate(() => { PenpaProgress._localStorageAvailable = false })
     await page.evaluate(shadeInPage, SHADED_CELL + 1)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { assertNear, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, RIGHT_CARDS, readDesk } from './desk-layout.mjs'
 import { openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -23,11 +23,8 @@ const unfoldButton = (page, name) => page.getByRole('button', { name: `Unfold th
 const title = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('heading', { name })
 
 describe('a folded card', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (viewport = LAPTOP) {
-    opened = await openSolvePage(browser(), await puzzleLink(), { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), await puzzleLink(), { contextOptions: { viewport } })
     return opened.page
   }
 

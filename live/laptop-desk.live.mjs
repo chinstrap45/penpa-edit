@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards, leftColumnBottom } from './desk-layout.mjs'
 import { controlButton, cellSize, hoverUntilTooltip, openView, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -50,11 +50,8 @@ const near = (a, b) => Math.abs(a - b) <= SLACK_PX
 
 const shownTooltips = async (page) => (await page.locator('wa-tooltip[open]').allTextContents()).map((t) => t.trim())
 describe('the header and corner buttons on a laptop screen', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (puzzle, viewport) {
-    opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
     return opened.page
   }
 
@@ -104,11 +101,8 @@ describe('the header and corner buttons on a laptop screen', () => {
 })
 
 describe('the desk on a laptop screen', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
-    opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
     return opened.page
   }
 
@@ -257,7 +251,6 @@ describe('the desk on a laptop screen', () => {
 
 describe('the desk holds together', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
     opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })

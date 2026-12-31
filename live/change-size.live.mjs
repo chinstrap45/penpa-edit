@@ -60,9 +60,8 @@ function boardLinkInPage ({ columns, rows, gridtype = 'square', space = 0, topCl
 const boardLink = (options) => linkFromNewBoard(browser(), boardLinkInPage, options)
 
 describe('engine.changeSize on a square-cell board', () => {
-  it('adds a blank row or column on the side it names, and removes it again', async (t) => {
-    const { context, page, errors } = await openNumberBoard()
-    t.after(() => context.close())
+  it('adds a blank row or column on the side it names, and removes it again', async () => {
+    const { page, errors } = await openNumberBoard()
     assert.deepEqual(await shape(page), START)
     const steps = [
       ['top', 1, { columns: 4, rows: 5, given: [0, 1] }],
@@ -82,17 +81,15 @@ describe('engine.changeSize on a square-cell board', () => {
     assert.deepEqual(errors, [])
   })
 
-  it('throws on a side or change it does not know', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('throws on a side or change it does not know', async () => {
+    const { page } = await openNumberBoard()
     assert.match(await refusal(page, 'up', 1), /no side "up"/)
     assert.match(await refusal(page, 'top', 2), /change must be 1 or -1, got 2/)
     assert.deepEqual(await shape(page), START)
   })
 
-  it('reports the board\'s size, and what each side allows, in getSizeChanges', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('reports the board\'s size, and what each side allows, in getSizeChanges', async () => {
+    const { page } = await openNumberBoard()
     await page.evaluate(() => engine.changeSize('top', 1))
     const changes = await page.evaluate(() => engine.getSizeChanges())
     assert.equal(changes.unavailable, null)
@@ -103,18 +100,16 @@ describe('engine.changeSize on a square-cell board', () => {
     for (const side of ['bottom', 'left', 'right']) assert.match(changes.sides[side].remove, /part of the grid/, `${side} cannot remove`)
   })
 
-  it('refuses to remove a row or column of the grid itself, and changes nothing', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('refuses to remove a row or column of the grid itself, and changes nothing', async () => {
+    const { page } = await openNumberBoard()
     for (const side of ['top', 'bottom', 'left', 'right']) {
       assert.match(await refusal(page, side, -1), /part of the grid/, side)
       assert.deepEqual(await shape(page), START, `nothing changed on ${side}`)
     }
   })
 
-  it('refuses to remove a blank row that holds a given, and removes one that holds nothing', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, space: 1, topClues: 3 }))
-    t.after(() => context.close())
+  it('refuses to remove a blank row that holds a given, and removes one that holds nothing', async () => {
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, space: 1, topClues: 3 }))
     const before = await layout(page)
     const sides = (await page.evaluate(() => engine.getSizeChanges())).sides
     assert.match(sides.top.remove, /holds a given/)
@@ -127,9 +122,8 @@ describe('engine.changeSize on a square-cell board', () => {
     assert.deepEqual([after.columns, after.rows, after.givens], [before.columns - 1, before.rows - 1, before.givens])
   })
 
-  it('refuses to remove a blank row that holds an entry Penpa+ keeps there', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('refuses to remove a blank row that holds an entry Penpa+ keeps there', async () => {
+    const { page } = await openNumberBoard()
     await page.evaluate(() => engine.changeSize('top', 1))
     await page.evaluate(() => { pu.pu_a.number[2 + 2 * pu.nx0] = ['5', 2, '1'] })
     assert.match(await refusal(page, 'top', -1), /holds an entry/)
@@ -137,18 +131,16 @@ describe('engine.changeSize on a square-cell board', () => {
     assert.deepEqual([after.rows, after.entries], [5, 1])
   })
 
-  it('refuses to remove a blank row that holds a given thermometer or line', async (t) => {
+  it('refuses to remove a blank row that holds a given thermometer or line', async () => {
     for (const topLine of ['thermo', 'line']) {
-      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, space: 1, topLine }))
-      t.after(() => context.close())
+      const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, space: 1, topLine }))
       assert.match(await refusal(page, 'top', -1), /holds a given/, topLine)
       assert.equal((await page.evaluate(() => engine.getSizeChanges())).sides.bottom.remove, null, `${topLine}: the bottom row can go`)
     }
   })
 
-  it('refuses to add past Penpa+\'s largest board', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 100, rows: 2 }))
-    t.after(() => context.close())
+  it('refuses to add past Penpa+\'s largest board', async () => {
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 100, rows: 2 }))
     const sides = (await page.evaluate(() => engine.getSizeChanges())).sides
     assert.match(sides.left.add, /100/)
     assert.match(sides.right.add, /100/)
@@ -157,10 +149,9 @@ describe('engine.changeSize on a square-cell board', () => {
     assert.deepEqual((await shape(page)).columns, 100)
   })
 
-  it('adds and removes on the side named as the board is drawn, when the link turns or flips it', async (t) => {
+  it('adds and removes on the side named as the board is drawn, when the link turns or flips it', async () => {
     for (const options of [{ turn: 90 }, { turn: 180 }, { turn: 270 }, { flip: 'UD' }, { flip: 'LR' }]) {
-      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 3, rows: 2, ...options }))
-      t.after(() => context.close())
+      const { page } = await openSolvePage(browser(), await boardLink({ columns: 3, rows: 2, ...options }))
       const before = await shape(page)
       await page.evaluate(() => engine.changeSize('top', 1))
       const after = await shape(page)
@@ -172,9 +163,8 @@ describe('engine.changeSize on a square-cell board', () => {
     }
   })
 
-  it('keeps the new size through a reload of saved progress and in the solve link', async (t) => {
-    const { context, page } = await openNumberBoard({ served: true })
-    t.after(() => context.close())
+  it('keeps the new size through a reload of saved progress and in the solve link', async () => {
+    const { page } = await openNumberBoard({ served: true })
     await page.evaluate(() => { engine.changeSize('top', 1); engine.changeSize('left', 1) })
     const changed = await shape(page)
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
@@ -183,13 +173,11 @@ describe('engine.changeSize on a square-cell board', () => {
     await waitForDesk(page)
     assert.deepEqual(await shape(page), changed, 'the reload keeps it')
     const fresh = await openSolvePage(browser(), solveLink)
-    t.after(() => fresh.context.close())
     assert.deepEqual(await shape(fresh.page), changed, 'the solve link keeps it')
   })
 
-  it('is not taken back by undo, which takes back the entry before it', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('is not taken back by undo, which takes back the entry before it', async () => {
+    const { page } = await openNumberBoard()
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '3' })
     await page.evaluate(() => engine.changeSize('top', 1))
     assert.equal(await page.evaluate(() => engine.undo()), true)
@@ -199,9 +187,8 @@ describe('engine.changeSize on a square-cell board', () => {
 })
 
 describe('engine.changeSize on a grid that is not square', () => {
-  it('is unavailable, saying why, and refuses every change', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
-    t.after(() => context.close())
+  it('is unavailable, saying why, and refuses every change', async () => {
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
     const changes = await page.evaluate(() => engine.getSizeChanges())
     assert.match(changes.unavailable, /square cells/)
     for (const side of ['top', 'bottom', 'left', 'right']) {
@@ -221,27 +208,24 @@ const openDialog = async (page) => {
 const sideHost = (dialog, label) => dialog.locator('wa-button').filter({ hasText: label })
 
 describe('the Add or remove rows and columns dialog', () => {
-  it('is mounted inside .ui-root, and takes the dark colours there', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('is mounted inside .ui-root, and takes the dark colours there', async () => {
+    const { page } = await openNumberBoard()
     const dialog = await openDialog(page)
     assert.equal(await dialog.evaluate((node) => Boolean(node.closest('.ui-root'))), true)
     await setTheme(page, 'dark')
     assert.equal(await dialog.locator('.ui-size-board').evaluate((node) => getComputedStyle(node).backgroundColor), await computedColour(page, 'oklch(0.268 0.0147 264.3)'))
   })
 
-  it('says why, with no size, when the grid under an open page stops being square', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('says why, with no size, when the grid under an open page stops being square', async () => {
+    const { page } = await openNumberBoard()
     await page.evaluate(() => { pu.grid_is_square = () => false })
     const dialog = await openDialog(page)
     await dialog.getByRole('status').getByText(/square cells/).waitFor()
     assert.equal(await dialog.locator('.ui-size-board').textContent(), '')
   })
 
-  it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async (t) => {
-    const { context, page, errors } = await openNumberBoard()
-    t.after(() => context.close())
+  it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async () => {
+    const { page, errors } = await openNumberBoard()
     await pressInView(page, 'Zoom in', 3)
     const zoomed = await cellSize(page)
     const dialog = await openDialog(page)
@@ -258,9 +242,8 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.deepEqual(errors, [])
   })
 
-  it('says why a side cannot change when its button is pressed, and changes nothing', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
+  it('says why a side cannot change when its button is pressed, and changes nothing', async () => {
+    const { page } = await openNumberBoard()
     const dialog = await openDialog(page)
     const remove = dialog.getByRole('button', { name: 'Remove the row above' })
     assert.match(await sideHost(dialog, 'Remove the row above').textContent(), /Remove the row above: The top row is part of the grid\./, 'its name says why')
@@ -271,9 +254,8 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.deepEqual(await shape(page), START)
   })
 
-  it('has no button on a grid that is not square', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
-    t.after(() => context.close())
+  it('has no button on a grid that is not square', async () => {
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
     await controlButton(page, 'Restart').waitFor()
     assert.equal(await controlButton(page, DIALOG).count(), 0)
   })
@@ -297,10 +279,9 @@ describe('a resize keeps what the solver set on the puzzle', () => {
   }
 
   for (const resizes of [1, 2]) {
-    it(`keeps the pins, the conflicts-off setting and the Rules card's size after ${resizes} resize(s) and a reload`, async (t) => {
+    it(`keeps the pins, the conflicts-off setting and the Rules card's size after ${resizes} resize(s) and a reload`, async () => {
       const link = await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner'], RULES)
-      const { context, page } = await openSolvePage(browser(), link, { served: true })
-      t.after(() => context.close())
+      const { page } = await openSolvePage(browser(), link, { served: true })
       await setThings(page)
       const size = await rulesSize(page)
       const idBefore = await page.evaluate(() => engine.getPuzzleId())
@@ -317,11 +298,10 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     })
   }
 
-  it('keeps the puzzle\'s own pins after an added row, though another puzzle\'s were changed since', async (t) => {
+  it('keeps the puzzle\'s own pins after an added row, though another puzzle\'s were changed since', async () => {
     const link = await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner'])
     const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface'], size: 5 })
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
+    const { page } = await openSolvePage(browser(), link, { served: true })
     const address = page.url().split('#')[0]
     await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
     await page.evaluate(() => engine.changeSize('top', 1))
@@ -333,9 +313,8 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await settleTo(() => pinned(page), ['Sudoku Corner'])
   })
 
-  it('keeps a solved puzzle\'s clock stopped when it was undone, resized and reloaded', async (t) => {
-    const { context, page } = await openNumberBoard({ served: true })
-    t.after(() => context.close())
+  it('keeps a solved puzzle\'s clock stopped when it was undone, resized and reloaded', async () => {
+    const { page } = await openNumberBoard({ served: true })
     await setTool(page, { mode: 'number', submode: '1' })
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await clickCell(page, ANSWER_CELL)

@@ -178,9 +178,8 @@ describe('the versions the picker lists', () => {
 })
 
 describe('a picked shape version in a recording', () => {
-  it('is written by a click on its picture and replays', async (t) => {
-    const { context, page } = await openSolvePage(browser(), '?record=1' + await newBoardSolveLink(browser()))
-    t.after(() => context.close())
+  it('is written by a click on its picture and replays', async () => {
+    const { page } = await openSolvePage(browser(), '?record=1' + await newBoardSolveLink(browser()))
     // The recorder takes a puzzle's calls once an input has reached the page.
     await clickCell(page, 0)
     await pickShape(page, 'star')
@@ -192,9 +191,8 @@ describe('a picked shape version in a recording', () => {
   })
 
   // A recording the UI driver can replay is made at the engine page's cell size, so its pick is the call the picture makes.
-  it('replays by a click on the picture under the UI driver', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), await makeSurfaceSolveLink(browser()))
-    t.after(() => context.close())
+  it('replays by a click on the picture under the UI driver', async () => {
+    const { page } = await openRecordingPage(browser(), await makeSurfaceSolveLink(browser()))
     await clickCell(page, 5)
     await page.evaluate(pickModeInPage, { mode: 'symbol', tool: 'star' })
     await page.evaluate(() => pu.choose_version('star', 3))

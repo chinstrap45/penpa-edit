@@ -9,9 +9,8 @@ const browser = useBrowser()
 
 const BROKEN = '#m=edit&p=!!!notbase64'
 
-async function openBroken (t, { welcomeSeen = true } = {}) {
-  const { context, page } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
-  t.after(() => context.close())
+async function openBroken ({ welcomeSeen = true } = {}) {
+  const { page } = await openPenpa(browser(), BROKEN, { edit: true, welcome: true, ready: () => document.querySelector('.ui-paste') !== null })
   if (welcomeSeen) {
     await page.evaluate(() => settingsStore.set('welcomeSeen', true))
   }
@@ -21,8 +20,8 @@ async function openBroken (t, { welcomeSeen = true } = {}) {
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
 describe('a broken edit link on edit.html', () => {
-  it('shows an edit link box, and New grid and Saved puzzles', async (t) => {
-    const { page, box } = await openBroken(t)
+  it('shows an edit link box, and New grid and Saved puzzles', async () => {
+    const { page, box } = await openBroken()
     await box.waitFor()
     assert.equal(await page.getByRole('heading', { name: "This edit link didn't open" }).count(), 1)
     assert.match(await page.locator('#paste-link-input').getAttribute('placeholder'), /edit\.html\?m=edit&p=/)
@@ -32,8 +31,8 @@ describe('a broken edit link on edit.html', () => {
   })
 
   for (const name of ['New grid', 'Saved puzzles']) {
-    it(`leaves for a fresh Setter page with the ${name} dialog open, once`, async (t) => {
-      const { page } = await openBroken(t)
+    it(`leaves for a fresh Setter page with the ${name} dialog open, once`, async () => {
+      const { page } = await openBroken()
       await button(page, name).click()
       await page.getByRole('dialog', { name }).waitFor()
       assert.equal(new URL(page.url()).hash, '')
@@ -43,8 +42,8 @@ describe('a broken edit link on edit.html', () => {
       assert.equal(await page.getByRole('dialog', { name }).count(), 0, 'a reload asks for no dialog')
     })
 
-    it(`puts no Welcome over the ${name} dialog on a first visit, and keeps it for the next`, async (t) => {
-      const { page } = await openBroken(t, { welcomeSeen: false })
+    it(`puts no Welcome over the ${name} dialog on a first visit, and keeps it for the next`, async () => {
+      const { page } = await openBroken({ welcomeSeen: false })
       await button(page, name).click()
       await page.getByRole('dialog', { name }).waitFor()
       assert.equal(await page.locator('.ui-welcome').count(), 0)
@@ -52,9 +51,9 @@ describe('a broken edit link on edit.html', () => {
     })
   }
 
-  it('keeps its own address when the setter stays at the browser\'s leave prompt over a pasted link', async (t) => {
+  it('keeps its own address when the setter stays at the browser\'s leave prompt over a pasted link', async () => {
     const link = 'https://chinstrap45.github.io/penpa-edit/edit.html' + await editLinkOfNewBoard(browser(), { columns: 4 })
-    const { page, box } = await openBroken(t)
+    const { page, box } = await openBroken()
     const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const address = page.url()
@@ -64,9 +63,9 @@ describe('a broken edit link on edit.html', () => {
     assert.equal(page.url(), address)
   })
 
-  it('opens a pasted edit link, and refuses a solve link', async (t) => {
+  it('opens a pasted edit link, and refuses a solve link', async () => {
     const link = 'https://chinstrap45.github.io/penpa-edit/edit.html' + await editLinkOfNewBoard(browser(), { columns: 4 })
-    const { page, box, error } = await openBroken(t)
+    const { page, box, error } = await openBroken()
     await box.fill(link.replace('m=edit', 'm=solve'))
     await button(page, 'Open').click()
     await settleTo(async () => /solve link/.test(await error.textContent()), true)
@@ -77,8 +76,8 @@ describe('a broken edit link on edit.html', () => {
     assert.equal(await page.evaluate(() => pu.nx), 4)
   })
 
-  it('opens a pasted puzz.link link on the Setter page', async (t) => {
-    const { page, box } = await openBroken(t)
+  it('opens a pasted puzz.link link on the Setter page', async () => {
+    const { page, box } = await openBroken()
     await box.fill('https://puzz.link/p?nurikabe/5/5/1g2g3')
     await button(page, 'Open').click()
     await page.getByRole('region', { name: 'Board' }).waitFor()
@@ -86,16 +85,16 @@ describe('a broken edit link on edit.html', () => {
     assert.deepEqual(await page.evaluate(() => [pu.nx, pu.mmode === 'solve']), [5, false])
   })
 
-  it('shows a puzz.link link that cannot be imported, with the link to open and no board sentence', async (t) => {
-    const { page, box, error } = await openBroken(t)
+  it('shows a puzz.link link that cannot be imported, with the link to open and no board sentence', async () => {
+    const { page, box, error } = await openBroken()
     await box.fill('https://puzz.link/p?starbattle/10/10/')
     await button(page, 'Open').click()
     await error.getByRole('link', { name: 'open it on puzz.link' }).waitFor()
     assert.equal(await error.innerText(), 'This puzz.link link could not be imported. It may be incomplete or damaged.\nIt may still open on puzz.link: open it on puzz.link.')
   })
 
-  it('says a link could not be opened when opening it throws', async (t) => {
-    const { page, box, error } = await openBroken(t)
+  it('says a link could not be opened when opening it throws', async () => {
+    const { page, box, error } = await openBroken()
     await page.evaluate(() => { engine.loadLink = () => Promise.reject(new Error('planted')) })
     await box.fill('https://puzz.link/p?nurikabe/5/5/1g2g3')
     await button(page, 'Open').click()

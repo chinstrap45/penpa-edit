@@ -22,7 +22,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   const openNine = () => openNineByNine(browser())
 
   it('bands every row and column a dragged selection spans, each once', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await useTool(page, SELECT_TOOL)
     const from = await cellPoint(page, 2, 3)
     const to = await cellPoint(page, 4, 3)
@@ -31,49 +31,44 @@ describe('the selection band behind the labels of the selected rows and columns 
     await page.mouse.move(to.x, to.y, { steps: 6 })
     await page.mouse.up()
     assert.deepEqual(await bandedAs(page, labelNames([2, 3, 4], 3)), labelNames([2, 3, 4], 3))
-    await context.close()
   })
 
   it('bands every row and column of cells that share neither, each once', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await useTool(page, SELECT_TOOL)
     await page.evaluate(() => { pu.selection = [[2, 3], [2, 7], [6, 7]].map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() })
     assert.deepEqual(await bandedAs(page, labelNames([2, 6], [3, 7])), labelNames([2, 6], [3, 7]))
-    await context.close()
   })
 
   for (const [name, tool] of [['Number', { mode: 'number', submode: '1' }], ['Multicolor', { mode: 'multicolor', submode: null }], ['Number\'s corner marks', { mode: 'number', submode: '3' }]]) {
     it(`bands the selected cell in ${name}, a tool that selects`, async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, tool)
       assert.deepEqual(await bandedAs(page, []), [])
       await press(page, await cellPoint(page, 5, 3))
       assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
-      await context.close()
     })
   }
 
   it('clears the band when the selection is cleared', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await page.keyboard.press('Escape')
     assert.deepEqual(await bandedAs(page, []), [], 'Escape clears the selection and the band')
-    await context.close()
   })
 
   it('follows the selection when the keyboard moves it', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await selectCell(page, 5, 3)
     await page.keyboard.press('ArrowRight')
     assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
     await page.keyboard.press('ArrowDown')
     assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
-    await context.close()
   })
 
   it('leaves the band where the selection is as the mouse moves over the board, and marks nothing while nothing is selected', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await useTool(page, SELECT_TOOL)
     const there = await cellPoint(page, 7, 7)
     await page.mouse.move(there.x, there.y)
@@ -83,7 +78,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     await page.mouse.move(there.x, there.y, { steps: 5 })
     await afterChange(page)
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'the mouse over another cell, the selection\'s cell still banded')
-    await context.close()
   })
 
   describe('in a tool that selects no cells, the last press', () => {
@@ -91,7 +85,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     const between = (a, b, at = 0.5) => ({ x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at })
 
     it('stays on the cell a drag began at, and does not follow the mouse', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, SURFACE)
       const from = await cellPoint(page, 2, 3)
       const to = await cellPoint(page, 7, 3)
@@ -107,22 +101,20 @@ describe('the selection band behind the labels of the selected rows and columns 
       await page.mouse.move(from.x, from.y + 60, { steps: 5 })
       await afterChange(page)
       assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 3), 'the mouse moved on')
-      await context.close()
     })
 
     it('clears on a press Penpa+ ignores: the board\'s outer margin, in a tool that is kept off it', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, { mode: 'line', submode: '1' })
       await press(page, await cellPoint(page, 5, 3))
       assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
       const { canvas } = await readCells(page)
       await press(page, { x: canvas.left + 3, y: canvas.top + 3 })
       assert.deepEqual(await bandedAs(page, []), [], 'a press on the canvas\'s margin')
-      await context.close()
     })
 
     it('is replaced by the selection in a tool that selects, and comes back in one that does not until a press there selects', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
       await useTool(page, SELECT_TOOL)
@@ -134,31 +126,28 @@ describe('the selection band behind the labels of the selected rows and columns 
       assert.deepEqual(await bandedAs(page, labelNames(7, 7)), labelNames(7, 7), 'the selection')
       await useTool(page, SURFACE)
       assert.deepEqual(await bandedAs(page, []), [], 'the press that selected replaced the last press')
-      await context.close()
     })
 
     it('moves with the cell when the board changes size', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 6, 5))
       assert.deepEqual(await bandedAs(page, labelNames(6, 5)), labelNames(6, 5))
       await page.evaluate(() => engine.changeSize('right', 1))
       assert.deepEqual(await bandedAs(page, labelNames(6, 5)), labelNames(6, 5), 'a column added on the right: the cell is where it was')
-      await context.close()
     })
 
     it('starts with none in a new puzzle', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
       assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
       await page.evaluate(() => create_newboard(undefined, { size1: 9, size2: 9, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 }))
       assert.deepEqual(await bandedAs(page, []), [])
-      await context.close()
     })
 
     it('bands both cells of an inner edge pressed, and the one cell of an edge on the grid\'s border', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, { mode: 'lineE', submode: '4' })
       const [a, b] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 3)]
       await press(page, between(a, b))
@@ -167,21 +156,19 @@ describe('the selection band behind the labels of the selected rows and columns 
       const pitch = await columnPitch(page)
       await press(page, { x: top.x, y: top.y - pitch / 2 })
       assert.deepEqual(await bandedAs(page, labelNames(5, 1)), labelNames(5, 1), 'the grid\'s top edge over column 5')
-      await context.close()
     })
 
     it('bands the two rows and two columns of a corner pressed', async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await useTool(page, { mode: 'lineE', submode: '1' })
       const [first, last] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 4)]
       await press(page, between(first, last))
       assert.deepEqual(await bandedAs(page, labelNames([4, 5], [3, 4])), labelNames([4, 5], [3, 4]))
-      await context.close()
     })
   })
 
   it('sizes a band to its label\'s cell along the axis and to the gutter across it', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await selectCell(page, 5, 3)
     const pitch = await columnPitch(page)
     const gutter = await gutterPx(page)
@@ -194,7 +181,6 @@ describe('the selection band behind the labels of the selected rows and columns 
       assert.ok(Math.abs(size.width - (isColumn ? pitch : gutter)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
       assert.ok(Math.abs(size.height - (isColumn ? gutter : pitch)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
     }
-    await context.close()
   })
 
   const bandsInPage = () => {
@@ -220,7 +206,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
 
   it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the selected cell\'s span (#521)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, bands } = await page.evaluate(bandsInPage)
@@ -234,11 +220,10 @@ describe('the selection band behind the labels of the selected rows and columns 
       assertWithin(b[outer], layer[outer], EDGE_SLACK_PX, `${name} band's ${outer}, the layer's`)
       assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, ROUNDING_SLACK_PX, `${name} band's middle along the axis, the selected cell's`)
     }
-    await context.close()
   })
 
   it('lands each band\'s four edges on whole pixels, filling its gutter and cell (#523)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, gutter, bands } = await page.evaluate(bandsInPage)
@@ -255,11 +240,10 @@ describe('the selection band behind the labels of the selected rows and columns 
       assertWithin(b[along[0]], cell[along[0]], ROUNDING_SLACK_PX, `${name} band's ${along[0]}, the selected cell's`)
       assertWithin(b[along[1]], cell[along[1]], ROUNDING_SLACK_PX, `${name} band's ${along[1]}, the selected cell's`)
     }
-    await context.close()
   })
 
   it('keeps each band on whole pixels, slid with its labels, once the board is scrolled (#523)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await page.mouse.click(view.left + 120, view.top + 120)
@@ -275,12 +259,11 @@ describe('the selection band behind the labels of the selected rows and columns 
     const nearRow = bands.find((b) => b.axis === 'row' && b.side === 'start')
     assertWithin(nearColumn.top, view.top, 1, `the column band slid down with its labels (${slid.y})`)
     assertWithin(nearRow.left, view.left, 1, `the row band slid right with its labels (${slid.x})`)
-    await context.close()
   })
 
   for (const theme of ['light', 'dark']) {
     it(`paints a band over its whole gutter and leaves the board's border as it was, in the ${theme} theme (#523)`, async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const { layer, bands } = await page.evaluate(bandsInPage)
@@ -309,30 +292,27 @@ describe('the selection band behind the labels of the selected rows and columns 
         assert.equal(firstUnder, deepUnder, `${side} gutter's first pixel under the band, against one 3 deeper in it (off the band the first pixel reads ${firstOff})`)
         assert.notEqual(firstUnder, firstOff, `${side} band is drawn`)
       })
-      await context.close()
     })
   }
 
   it('leaves no band when the coordinates are turned off', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await flipSettingsSwitch(page, SWITCH)
     assert.deepEqual(await page.evaluate(bandedInPage), [])
     assert.deepEqual(await page.evaluate(labelsInPage), [])
-    await context.close()
   })
 
   it('bands only the sides that are drawn when "Labels on all four sides" is off (#509)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await flipSettingsSwitch(page, FAR_SWITCH)
     await selectCell(page, 5, 3)
     assert.deepEqual(await bandedAs(page, labelNames(5, 3, ['start'])), labelNames(5, 3, ['start']))
-    await context.close()
   })
 
   it('marks no label while "Highlight the selected row and column" is off, and marks again when it is on (#516)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
     await openSettings(page)
@@ -350,11 +330,10 @@ describe('the selection band behind the labels of the selected rows and columns 
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'switch off')
     await flipSettingsSwitch(page, SELECTION_SWITCH)
     assert.deepEqual(await bandedAs(page, labelNames(4, 4)), labelNames(4, 4), 'switch on again')
-    await context.close()
   })
 
   it('keeps the selection switch across a reload (#516)', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await openSettings(page)
     await showSection(page, 'Page')
     assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), true, 'on at first')
@@ -366,22 +345,20 @@ describe('the selection band behind the labels of the selected rows and columns 
     await showSection(page, 'Page')
     assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), false, 'off after a reload')
     await closeSettings(page)
-    await context.close()
   })
 
   it('bands a one-cell grid', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 1, rows: 1 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 1, rows: 1 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await selectCell(page, 1, 1)
     assert.deepEqual(await bandedAs(page, labelNames(1, 1)), labelNames(1, 1))
     const [cell] = Object.values((await readCells(page)).cells)
     const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-selected[data-axis="column"][data-side="start"]'), '::before').width))
     assert.ok(Math.abs(width - (cell.right - cell.left)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
-    await context.close()
   })
 
   it('bands a framed cell, and only the label a clue-margin cell has under "Number the inner grid only"', async () => {
-    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
+    const { page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const columns = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     assert.deepEqual(columns.map((l) => l.text), ['1', '2', '3', '4', '5', '6', '7', '8', '9'], 'the clue margin has no label')
@@ -394,11 +371,10 @@ describe('the selection band behind the labels of the selected rows and columns 
     assert.deepEqual(await bandedAs(page, labelNames([], 1)), labelNames([], 1), 'the clue margin left of the grid is in row 1 and in no labelled column')
     await press(page, { x, y: y - pitch })
     assert.deepEqual(await bandedAs(page, labelNames(1, [])), labelNames(1, []), 'the clue margin above the grid is in column 1 and in no labelled row')
-    await context.close()
   })
 
   it('draws no band on a grid that is not square', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await useTool(page, SELECT_TOOL)
     const labels = await page.evaluate(labelsInPage)
@@ -406,11 +382,10 @@ describe('the selection band behind the labels of the selected rows and columns 
     const second = labels.find((l) => l.axis === 'column')
     await press(page, { x: second.cx, y: first.cy })
     assert.deepEqual(await bandedAs(page, []), [])
-    await context.close()
   })
 
   it('stays on the selected cell\'s labels when the board scrolls, labels slid or not', async () => {
-    const { context, page } = await openNine()
+    const { page } = await openNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await useTool(page, SELECT_TOOL)
@@ -419,23 +394,21 @@ describe('the selection band behind the labels of the selected rows and columns 
     assert.equal(before.length, 4, 'the click selected a cell')
     await scrollThird(page)
     assert.deepEqual(await page.evaluate(bandedInPage), before, 'the same labels are banded')
-    await context.close()
   })
 
   for (const [theme, ink] of [['light', 'oklch(0.2101 0.0318 264.66 / 0.08)'], ['dark', 'oklch(1 0 0 / 0.15)']]) {
     it(`inks the band ${ink} in the ${theme} theme`, async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const inks = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => getComputedStyle(n, '::before').backgroundColor))
       assert.deepEqual(inks, [ink, ink, ink, ink])
-      await context.close()
     })
   }
 
   for (const theme of ['light', 'dark']) {
     it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
-      const { context, page } = await openNine()
+      const { page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const marked = new Set(await bandedAs(page, labelNames(5, 3)))
@@ -446,7 +419,6 @@ describe('the selection band behind the labels of the selected rows and columns 
         assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: banded ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
         assert.notDeepEqual(ground, theme === 'light' ? GUTTER_TINT : DARK_CARD, `${theme}: banded ${label} sits on the band, not the bare gutter`)
       }
-      await context.close()
     })
   }
 })
@@ -456,7 +428,7 @@ describe('the corner name of the selected cells (#699)', () => {
   const open = () => openCornerNamed(browser())
 
   it('names one cell, and two or more cells by their count, whatever their shape', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     const all = Array.from({ length: 81 }, (_, i) => [(i % 9) + 1, Math.floor(i / 9) + 1])
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
@@ -471,35 +443,31 @@ describe('the corner name of the selected cells (#699)', () => {
       await select(page, cells)
       await named(page, expected)
     }
-    await context.close()
   })
 
   it('is off until its switch is on, and draws nothing then', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await useTool(page, SELECT_TOOL)
     await select(page, [[5, 3]])
     assert.equal(await page.evaluate(nameIn), null)
-    await context.close()
   })
 
   it('is empty with nothing selected, and when the selection is cleared', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     assert.equal(await page.evaluate(nameIn), '')
     await selectCellAt(page, 5, 3)
     await named(page, 'r3c5')
     await page.keyboard.press('Escape')
     await named(page, '')
-    await context.close()
   })
 
   it('names the last press in a tool that selects no cells', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await useTool(page, { mode: 'surface', submode: null })
     assert.equal(await page.evaluate(nameIn), '')
     await selectCellAt(page, 2, 8)
     await named(page, 'r8c2')
-    await context.close()
   })
 
   const labelled = async (page, axis, text) => (await page.evaluate(labelsInPage)).find((l) => l.side === 'start' && l.axis === axis && l.text === text)
@@ -513,7 +481,7 @@ describe('the corner name of the selected cells (#699)', () => {
   }
 
   it('names one cell by its label: 0, a negative label or a letter', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await pickColumn4Row3(page)
     await select(page, [[3, 3]])
     await named(page, 'r1c0')
@@ -523,11 +491,10 @@ describe('the corner name of the selected cells (#699)', () => {
     await settleTo(async () => (await columnTexts(page)).slice(0, 4), ['A', 'B', 'C', '1'], 'the labels before 1 are letters')
     await select(page, [[1, 3]])
     await named(page, 'r1cA')
-    await context.close()
   })
 
   it('counts from the picked cell, and leaves out a cell outside the range', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await pickColumn4Row3(page)
     await select(page, [[5, 4]])
     await named(page, 'r2c2')
@@ -543,11 +510,10 @@ describe('the corner name of the selected cells (#699)', () => {
     await named(page, 'r1c3')
     await select(page, [[8, 3], [9, 3]])
     await named(page, '')
-    await context.close()
   })
 
   it('sets the name bold in the labels\' colour, 62% of their size when that fits', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(() => window.boardView.setLook('size', 100))
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
@@ -559,7 +525,6 @@ describe('the corner name of the selected cells (#699)', () => {
     assert.ok(Math.abs(read.size - read.labelSize * 0.62) < 0.01, `name ${read.size}px, label ${read.labelSize}px`)
     assert.equal(read.weight, '700')
     assert.equal(read.ink, read.labelInk)
-    await context.close()
   })
 
   function cornerNameLayoutInPage () {
@@ -581,7 +546,7 @@ describe('the corner name of the selected cells (#699)', () => {
   const cellsOf = (columns, count) => Array.from({ length: count }, (_, i) => [(i % columns) + 1, Math.floor(i / columns) + 1])
 
   it('keeps one size and place for the main line whatever is selected, the word cells smaller under it', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     const reads = []
     for (const [cells, expected] of [[[[5, 3]], 'r3c5'], [[[5, 3], [6, 3], [7, 3]], '3 cells'], [[[2, 3], [2, 7], [6, 7]], '3 cells'], [cellsOf(9, 12), '12 cells']]) {
       await select(page, cells)
@@ -594,7 +559,6 @@ describe('the corner name of the selected cells (#699)', () => {
       assert.ok(read.unit.size < read.main.size, `cells at ${read.unit.size}px under ${read.main.size}px`)
       assert.ok(read.unit.top > read.main.top && read.unit.bottom > read.main.bottom, 'cells is under the number')
     }
-    await context.close()
   })
 
   const scaleAndSize = (page, scale, size) => page.evaluate(({ scale, size }) => {
@@ -604,7 +568,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   for (const columns of [9, 12]) {
     it(`widens the gutter to hold the widest name at 10px times the text scale, only while the name is on, on a ${columns} by ${columns} board`, async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLink({ columns, rows: columns }), { served: true })
+      const { page } = await openSolvePage(browser(), await boardLink({ columns, rows: columns }), { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await useTool(page, SELECT_TOOL)
       for (const scale of [1, 2]) {
@@ -633,21 +597,19 @@ describe('the corner name of the selected cells (#699)', () => {
           await flipSettingsSwitch(page, CORNER_SWITCH)
         }
       }
-      await context.close()
     })
   }
 
   it('keeps the board inside its card when the gutter widens', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 60))
     await flipSettingsSwitch(page, CORNER_SWITCH)
     await settleTo(() => page.evaluate(() => { const body = document.querySelector('.ui-card-board .ui-body'); return [body.scrollWidth - body.clientWidth, body.scrollHeight - body.clientHeight] }), [0, 0], 'no scrollbar')
-    await context.close()
   })
 
   it('keeps the labels on their cells when the gutter widens on a zoomed board, which is not refitted', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 60))
     await zoomIn(page)
@@ -663,11 +625,10 @@ describe('the corner name of the selected cells (#699)', () => {
       return { before, after: offsets() }
     })
     assert.ok(after.every((offset, i) => Math.abs(offset - before[i]) <= SLACK_PX), `${after} from the corner, ${before} before the gutter widened`)
-    await context.close()
   })
 
   it('keeps the gutter still while a pick\'s preview relabels under the pointer', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(() => window.boardView.setLook('size', 60))
     const first = await labelled(page, 'column', '1')
     const last = await labelled(page, 'column', '9')
@@ -683,11 +644,10 @@ describe('the corner name of the selected cells (#699)', () => {
     await settleTo(async () => (await columnTexts(page))[0], '-7', 'the preview from column 9')
     assert.equal(await page.evaluate(gutterInPage), gutter)
     await page.keyboard.press('Escape')
-    await context.close()
   })
 
   it('stays inside the corner square on a zoomed, scrolled board', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(() => window.boardView.setLook('size', 60))
     await zoomIn(page)
     await scrollThird(page)
@@ -698,11 +658,10 @@ describe('the corner name of the selected cells (#699)', () => {
       assert.ok(line.left >= square.left - 0.5 && line.right <= square.right + 0.5 && line.top >= square.top - 0.5 && line.bottom <= square.bottom + 0.5, `${JSON.stringify(line)} leaves the square ${JSON.stringify(square)}`)
     }
     await assertInCard(page, square, '3 cells')
-    await context.close()
   })
 
   it('stays in the corner when the board scrolls', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await select(page, [[5, 3]])
@@ -711,35 +670,31 @@ describe('the corner name of the selected cells (#699)', () => {
     const box = await page.evaluate(() => { const r = document.querySelector('.ui-grid-corner-name').getBoundingClientRect(); return { left: r.left, top: r.top } })
     const after = await page.evaluate(bodyViewInPage)
     assert.ok(Math.abs(box.left - after.left) < 2 && Math.abs(box.top - after.top) < 2, `corner at ${box.left},${box.top} in a view at ${after.left},${after.top} (was ${view.left},${view.top})`)
-    await context.close()
   })
 
   it('works with the selection band switched off', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await flipSettingsSwitch(page, SELECTION_SWITCH)
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
     assert.deepEqual(await page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 0)
-    await context.close()
   })
 
   it('is hidden while the coordinates are off', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
     await flipSettingsSwitch(page, SWITCH)
     assert.equal(await page.evaluate(nameIn), null)
-    await context.close()
   })
 
   it('is not drawn on a grid that is not square', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     // Settings disables the switch on such a grid, so it is turned on over a square one, where the name's box is drawn.
     assert.equal(await page.evaluate(nameIn), '')
     await loadLink(page, await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }))
     assert.notEqual((await page.evaluate(labelsInPage)).length, 0, 'the coordinates are on')
     assert.equal(await page.evaluate(nameIn), null)
-    await context.close()
   })
 
   async function selectCellAt (page, column, row) {
@@ -766,7 +721,7 @@ describe('the labels are drawn again when what they were drawn from changes (#10
   }
   for (const [what, change] of Object.entries(changes)) {
     it(`draws the labels again after a change of ${what} alone`, async () => {
-      const { context, page } = await openCornerNamed(browser())
+      const { page } = await openCornerNamed(browser())
       await page.evaluate(() => window.boardView.setLook('size', 20))
       await selectCell(page, 5, 3)
       await keepNodes(page)
@@ -775,31 +730,28 @@ describe('the labels are drawn again when what they were drawn from changes (#10
       await page.keyboard.press('ArrowRight')
       await afterChange(page)
       assert.equal((await keptNodes(page)).same, 0, 'none of the old label nodes is left')
-      await context.close()
     })
   }
 })
 
 describe('the selection band behind the labels (#527)', () => {
   it('bands the selected cell\'s column and row labels on all four sides, and moves with the selection', async () => {
-    const { context, page } = await openNineByNine(browser())
+    const { page } = await openNineByNine(browser())
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before anything is selected')
     await selectCell(page, 5, 3)
     assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
     await selectCell(page, 2, 8)
     assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
-    await context.close()
   })
 
   it('bands the row and column of the cell pressed, until the next press moves it', async () => {
-    const { context, page } = await openNineByNine(browser())
+    const { page } = await openNineByNine(browser())
     await useTool(page, SURFACE)
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'nothing before a press')
     await press(page, await cellPoint(page, 5, 3))
     assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
     await press(page, await cellPoint(page, 2, 8))
     assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
-    await context.close()
   })
 })
 
@@ -807,7 +759,7 @@ describe('the labels are kept while only the selection moves (#1038)', () => {
   const allKept = { labels: 36, same: 36, added: 0 }
 
   it('keeps the same label nodes over an arrow key and a digit, moving the highlight and naming the new cell', async () => {
-    const { context, page } = await openCornerNamed(browser())
+    const { page } = await openCornerNamed(browser())
     await selectCell(page, 5, 3)
     await named(page, 'r3c5')
     await keepNodes(page)
@@ -824,6 +776,5 @@ describe('the labels are kept while only the selection moves (#1038)', () => {
     assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
     assert.equal(await page.evaluate(nameIn), 'r4c6')
     assert.deepEqual(await keptNodes(page), allKept, 'after the digit')
-    await context.close()
   })
 })

@@ -1,7 +1,7 @@
 // The footer at the bottom left (#1148): the page's name and Penpa+'s copyright. Live, since its lines, place, focus order and
 // contrast are the browser's.
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { contrastViolations, openIn, openSetterIn } from './contrast.mjs'
 import { animationsDone, closeSettings, openPenpa, openSolvePage, SITE_NAME, useBrowser, waitForDesk } from './page.mjs'
 import { columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, moveCard, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
@@ -50,7 +50,6 @@ function assertShown (footer, what) {
 
 describe('the footer', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   const titled = () => linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: 'A Made-up Sudoku' })
 
