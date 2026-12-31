@@ -59,7 +59,7 @@ describe("the repo's .gitattributes", () => {
 })
 
 // With the key set, a local merge keeps our side of an owned file with no conflict, and the other side's work is lost
-// (#117): the driver is only ever passed to one command with `git -c` (AGENTS.md § Upstream).
+// (#117): the driver is only ever passed to one command with `git -c` (.agents/upstream-merge.md).
 const assertNoMergeOursDriver = (dir) => {
   const { status, stdout } = spawnSync('git', ['config', '--get', 'merge.ours.driver'], { cwd: dir, encoding: 'utf8' })
   assert.deepEqual({ status, stdout }, { status: 1, stdout: '' }, 'merge.ours.driver is set in git config: unset it')

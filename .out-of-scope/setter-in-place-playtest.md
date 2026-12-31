@@ -13,7 +13,7 @@ setter the exact page solvers will see, and their saved progress, for the cost o
 The cost the request named, a new tab for each test, is fixed apart from this: Test solve reuses one tab (#829).
 
 The other half of the same request, a Solution Diff that shows which Solution-layer marks the answer check covers, is
-kept: #823 holds it, parked behind #722. Dropped by Chris, 2026-12-15, in triage.
+kept: #823, now done. Dropped by Chris, 2026-12-15, in triage.
 
 ## Prior requests
 

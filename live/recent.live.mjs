@@ -176,9 +176,8 @@ describe('the Recent card with one tool', () => {
 
 describe('the desk with the Recent card, at the gallery\'s sizes', () => {
   for (const [width, height] of [[1366, 768], [1920, 1080]]) {
-    it(`overlaps no card on a first visit nor when Recent appears, at ${width}x${height}`, async (t) => {
+    it(`overlaps no card on a first visit nor when Recent appears, at ${width}x${height}`, async () => {
       const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: { width, height } } })
-      t.after(() => opened.context.close())
       const { page } = opened
       const overlapping = async () => {
         const { cards } = await steady(page, readDeskInPage, CARDS)

@@ -12,9 +12,7 @@ The pins are already one step away. The preset list in `docs/ui/preset-list.js` 
 "Puzzle defaults" row restores the pins the puzzle's link opens with, so a setter who sets pins ships them in the link.
 Guessing from the genre needs genre tags (`pu.user_tags`), which many links do not carry.
 
-Which layers the answer check should cover is the question #823 (Solution Diff) and #722 (single- and multi-answer
-rules) answer. A suggestion made before #722 settles which rule is right would suggest against a rule that may change.
-Dropped by Chris, 2026-12-15, in triage.
+Suggesting answer-check layers from the genre needs the same genre tags. Dropped by Chris, 2026-12-15, in triage.
 
 ## Prior requests
 

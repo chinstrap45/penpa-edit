@@ -88,8 +88,8 @@ const PART_LANDINGS = {
 }
 
 describe('a tap on the phone page', () => {
-  it('lands by one rule with every tool, each of its marks, and Draw on edges off and on', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+  it('lands by one rule with every tool, each of its marks, and Draw on edges off and on', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 9 }))
     const taps = await page.evaluate(tapWithEveryToolInPage, SAMPLES)
     const names = new Set(taps.map(([tool]) => tool))
     assert.ok(names.size > 100, `${names.size} tools`)
@@ -158,8 +158,8 @@ function dragWithEveryToolInPage (paths) {
 }
 
 describe('a drag on the phone page', () => {
-  it('draws the line by one rule with every tool that draws one from cell to cell or corner to corner, and each of its marks', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+  it('draws the line by one rule with every tool that draws one from cell to cell or corner to corner, and each of its marks', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 9 }))
     const RIGHT = [1, 0]
     const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
     const paths = Object.fromEntries(tools.map((tool) => [tool, dragSamples(tool, RIGHT).map((from) => dragPlaces(tool, from, RIGHT))]))

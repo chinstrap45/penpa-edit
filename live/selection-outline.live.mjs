@@ -78,9 +78,8 @@ const SHAPE = { mode: 'symbol', submode: 'circle_L' }
 let boardLink
 const link = () => (boardLink ??= linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 }))
 
-const open = async (t) => {
-  const { context, page } = await openSolvePage(browser(), await link(), { served: true, contextOptions: WINDOW })
-  t.after(() => context.close())
+const open = async () => {
+  const { page } = await openSolvePage(browser(), await link(), { served: true, contextOptions: WINDOW })
   return page
 }
 
@@ -90,14 +89,14 @@ describe('the selection and cursor outlines of solve.html', () => {
     ['Number\'s cursor', { tool: NUMBER_QUARTER, at: IN_QUARTER, row: ACROSS_DIAMOND_EDGE }],
     ['a Shape\'s cursor', { tool: SUDOKU_TOOL, then: SHAPE }]
   ]) {
-    it(`outline ${name}, in the blue with no red or orange round it`, async (t) => {
-      const read = await selected(await open(t), tools)
+    it(`outline ${name}, in the blue with no red or orange round it`, async () => {
+      const read = await selected(await open(), tools)
       assert.ok(read.blues > CELL_PX, `blue outline pixels, got ${read.blues}`)
       assert.equal(read.warm, 0, 'red or orange pixels round the cell')
     })
 
-    it(`show white on both sides of the blue round ${name} on a dark-shaded cell`, async (t) => {
-      const { across } = await selected(await open(t), { ...tools, shaded: true })
+    it(`show white on both sides of the blue round ${name} on a dark-shaded cell`, async () => {
+      const { across } = await selected(await open(), { ...tools, shaded: true })
       const first = across.indexOf('blue')
       const last = across.lastIndexOf('blue')
       assert.notEqual(first, -1, 'the row crosses the blue outline')
@@ -106,8 +105,8 @@ describe('the selection and cursor outlines of solve.html', () => {
     })
   }
 
-  it('draw the small circle of a selected corner in the blue with no red or orange round it', async (t) => {
-    const page = await open(t)
+  it('draw the small circle of a selected corner in the blue with no red or orange round it', async () => {
+    const page = await open()
     await page.evaluate(() => engine.setSetting('draw_edges', true))
     const read = await selected(page, { tool: NUMBER_NORMAL, at: ON_CORNER })
     assert.ok(read.blues > 0, `blue pixels, got ${read.blues}`)

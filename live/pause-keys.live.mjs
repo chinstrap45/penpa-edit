@@ -26,9 +26,8 @@ const PAGES = [
 
 describe('a paused board', () => {
   for (const { name, open, keys } of PAGES) {
-    it(`takes no key but F4 on ${name}`, async (t) => {
-      const { context, page } = await open()
-      t.after(() => context.close())
+    it(`takes no key but F4 on ${name}`, async () => {
+      const { page } = await open()
       const held = () => page.evaluate(() => {
         const { historyLength, canRedo, tool } = engine.getState()
         return { board: window.readEngineState(), layer: engine.getLayer(), historyLength, canRedo, tool }

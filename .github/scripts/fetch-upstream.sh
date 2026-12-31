@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetches the Penpa+ commit our code last merged, as the `upstream/master` ref the tests read. Not upstream's newest: a release
-# there would fail every PR here (#1202). A hand merge of upstream (AGENTS.md § Upstream) moves the commit to the one it merged.
+# there would fail every PR here (#1202). A hand merge of upstream (.agents/upstream-merge.md) moves the commit to the one it merged.
 set -euo pipefail
 
 commit=c9d80b5cebac388d51a1e8b5479205aa8a5f43b4

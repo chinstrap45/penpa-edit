@@ -15,7 +15,7 @@ const browser = useBrowser()
 const SIZE = 'Add or remove rows and columns'
 const RESTART = 'Restart the puzzle?'
 
-const open = async (t, fields = { size: 9 }) => openPhone(t, browser(), await boardLink(browser(), fields))
+const open = async (fields = { size: 9 }) => openPhone(browser(), await boardLink(browser(), fields))
 const row = (page, title, name) => sheet(page, title).getByRole('button', { name, exact: true })
 const isShown = (page, title) => sheet(page, title).isVisible()
 const back = pressBack
@@ -29,8 +29,8 @@ async function pauseByMenu (page) {
 }
 
 describe('Back in the phone page\'s menu', () => {
-  it('closes what the menu opened, then the menu, then picking or Tools, one at a time', async (t) => {
-    const page = await openPhone(t, browser(), await phoneLink(browser()))
+  it('closes what the menu opened, then the menu, then picking or Tools, one at a time', async () => {
+    const page = await openPhone(browser(), await phoneLink(browser()))
     await back(page)
     await settleTo(() => sheetCount(page), 0)
     await digits(page)
@@ -67,8 +67,8 @@ describe('Back in the phone page\'s menu', () => {
 })
 
 describe('the sheets of the phone page\'s menu', () => {
-  it('have their rows in order, each of the menu\'s with an icon, and fit or scroll with Close in reach, in both themes', async (t) => {
-    const page = await open(t)
+  it('have their rows in order, each of the menu\'s with an icon, and fit or scroll with Close in reach, in both themes', async () => {
+    const page = await open()
     await addContrastHelpers(page)
     await openMenu(page)
     const names = (title) => sheet(page, title).locator('.ph-row-name').allInnerTexts()
@@ -128,8 +128,8 @@ describe('the sheets of the phone page\'s menu', () => {
 })
 
 describe('the phone page\'s menu', () => {
-  it('shows every row to Restart with no scrolling, each large enough for a finger', async (t) => {
-    const page = await open(t)
+  it('shows every row to Restart with no scrolling, each large enough for a finger', async () => {
+    const page = await open()
     for (const height of PHONE_HEIGHTS) {
       await page.setViewportSize({ width: 412, height })
       await waitForBar(page, height)
@@ -154,8 +154,8 @@ describe('the phone page\'s menu', () => {
   })
 
   for (const [height, colorScheme] of [[PHONE_HEIGHTS[0], 'light'], [PHONE_HEIGHTS[1], 'dark']]) {
-    it(`ends a polygon begun when it restarts the puzzle, so the next one is drawn, at 412x${height} in ${colorScheme}`, async (t) => {
-      const page = await open(t)
+    it(`ends a polygon begun when it restarts the puzzle, so the next one is drawn, at 412x${height} in ${colorScheme}`, async () => {
+      const page = await open()
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width: 412, height })
       await waitForBar(page, height)
@@ -185,8 +185,8 @@ describe('the phone page\'s menu', () => {
     })
   }
 
-  it('pauses behind a cover and resumes, and Restart asks, then ends the picking and a Try begun on an empty board', async (t) => {
-    const page = await open(t)
+  it('pauses behind a cover and resumes, and Restart asks, then ends the picking and a Try begun on an empty board', async () => {
+    const page = await open()
     const boardShown = () => page.getByRole('region', { name: 'Board', exact: true }).isVisible()
     const cover = pausedCover(page)
     await digits(page)
@@ -229,8 +229,8 @@ describe('the phone page\'s menu', () => {
     assert.ok(seconds < before && !paused, `the clock is at ${seconds} s, from ${before} s`)
   })
 
-  it('keeps a real keyboard off the paused board, leaving it F4 and the keys of Resume', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { hasHoldHint: true })
+  it('keeps a real keyboard off the paused board, leaving it F4 and the keys of Resume', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 9 }), { hasHoldHint: true })
     const isPaused = () => page.evaluate(() => engine.getTimer().paused)
     const onBoard = async () => ({
       digits: await typedDigits(page),
@@ -279,8 +279,8 @@ describe('the phone page\'s menu', () => {
     assert.equal(await savedSetting(page, 'holdHintDone'), null, 'the digits of a paused board do not count')
   })
 
-  it('changes only the clock\'s text when the clock ticks', async (t) => {
-    const page = await open(t)
+  it('changes only the clock\'s text when the clock ticks', async () => {
+    const page = await open()
     await openMenu(page)
     const time = sheet(page, 'Menu').locator('.ph-row-time')
     await time.waitFor()
@@ -297,8 +297,8 @@ describe('the phone page\'s menu', () => {
     assert.deepEqual(elsewhere, [])
   })
 
-  it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved or the storage is full', async (t) => {
-    const page = await open(t)
+  it('copies the replay link, changes a zoomed board\'s size, and asks before Penpa+ when nothing is saved or the storage is full', async () => {
+    const page = await open()
     await allowClipboard(page.context())
     const touch = await touchOf(page)
     const fitted = await cellSize(page)

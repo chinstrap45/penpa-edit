@@ -36,7 +36,7 @@ async function withPlanted (page) {
   await page.addScriptTag({ url: `${PENPA_ORIGIN}/planted.js` })
 }
 
-async function openSolve (t, options = {}) {
+async function openSolve (options = {}) {
   const opened = await openSolvePage(browser(), await solveLink(), { served: true, setup: plantScripts, ...options })
   await allowClipboard(opened.context)
   await withPlanted(opened.page)
@@ -67,8 +67,8 @@ async function copied (page) {
 const activeElement = (page) => page.evaluate(() => document.activeElement.outerHTML.slice(0, 80))
 
 describe('a failure of the page\'s own code', () => {
-  it('shows one notice with Copy details and a dismiss button, and takes no focus', async (t) => {
-    const { page } = await openSolve(t)
+  it('shows one notice with Copy details and a dismiss button, and takes no focus', async () => {
+    const { page } = await openSolve()
     assert.equal(await notices(page).count(), 0, 'no notice before anything fails')
     const focused = await activeElement(page)
 
@@ -96,7 +96,7 @@ describe('a failure of the page\'s own code', () => {
   const CLEAR = { grid: true, inView: true, trial: true }
 
   for (const [name, fields, viewport] of [['a 9x9 board on a laptop', { size: 9 }, LAPTOP], ['a tall board in a narrow window', { size: 10, rows: 20 }, { width: 1100, height: 768 }]]) {
-    it(`covers no grid on ${name}, with a Try on and the details shown`, async (t) => {
+    it(`covers no grid on ${name}, with a Try on and the details shown`, async () => {
       const { page } = await openSolvePage(browser(), await solveLink(fields), { served: true, setup: plantScripts, contextOptions: { viewport } })
       await withPlanted(page)
       await page.getByRole('button', { name: 'Try', exact: true }).click()
@@ -117,7 +117,7 @@ describe('a failure of the page\'s own code', () => {
     })
   }
 
-  it('shows an error raised before the page had a place for the notice', async (t) => {
+  it('shows an error raised before the page had a place for the notice', async () => {
     const early = async (context) => {
       await context.route(/\/ui\/tool-guide\.js/, (route) => route.fulfill({
         contentType: 'text/javascript',
@@ -130,8 +130,8 @@ describe('a failure of the page\'s own code', () => {
     await settleTo(() => said(page), [SAYS])
   })
 
-  it('shows one for a rejection with no stack to tell whose it is', async (t) => {
-    const { page } = await openSolve(t)
+  it('shows one for a rejection with no stack to tell whose it is', async () => {
+    const { page } = await openSolve()
 
     await page.evaluate((reason) => setTimeout(() => { Promise.reject(reason) }), 'a bare string')
     await takeRaised(1)
@@ -140,7 +140,7 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^a bare string$/m)
   })
 
-  it('takes a short title and author out, and no line of the message for a stack frame', async (t) => {
+  it('takes a short title and author out, and no line of the message for a stack frame', async () => {
     const { page } = await openSolvePage(browser(), await solveLink({ title: 'Fog', author: 'Bo' }), { served: true, setup: plantScripts })
     await allowClipboard(page.context())
     await withPlanted(page)
@@ -152,8 +152,8 @@ describe('a failure of the page\'s own code', () => {
     assert.equal(text.match(/\bFog\b/), null, text)
   })
 
-  it('leaves the message out when the puzzle cannot be read to clean it', async (t) => {
-    const { page } = await openSolve(t)
+  it('leaves the message out when the puzzle cannot be read to clean it', async () => {
+    const { page } = await openSolve()
     await plant(page, 'plant', `about ${TITLE}`)
     await page.evaluate(() => { engine.getInfo = () => { throw new Error('unreadable') } })
 
@@ -163,8 +163,8 @@ describe('a failure of the page\'s own code', () => {
     assert.equal(text.includes(TITLE), false, text)
   })
 
-  it('shows one for an unhandled rejection', async (t) => {
-    const { page } = await openSolve(t)
+  it('shows one for an unhandled rejection', async () => {
+    const { page } = await openSolve()
 
     await plant(page, 'reject', 'a rejected promise')
 
@@ -172,8 +172,8 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Error: a rejected promise$/m)
   })
 
-  it('copies the error, the page, the version, the browser and the tool, and nothing of the puzzle', async (t) => {
-    const { page } = await openSolve(t)
+  it('copies the error, the page, the version, the browser and the tool, and nothing of the puzzle', async () => {
+    const { page } = await openSolve()
     const address = page.url()
     const data = address.slice(address.indexOf('&p=') + 3)
     await page.evaluate(() => engine.setTool({ mode: 'surface' }))
@@ -195,8 +195,8 @@ describe('a failure of the page\'s own code', () => {
     }
   })
 
-  it('leaves out what a parse error quotes of its input', async (t) => {
-    const { page } = await openSolve(t)
+  it('leaves out what a parse error quotes of its input', async () => {
+    const { page } = await openSolve()
 
     await plant(page, 'parse', '{"e":"7 3 9"} trailing')
     await plant(page, 'parse', 'secret 7 3 9')
@@ -206,7 +206,7 @@ describe('a failure of the page\'s own code', () => {
     assert.equal(text.includes('7 3 9'), false, text)
   })
 
-  it('calls the dev site dev', async (t) => {
+  it('calls the dev site dev', async () => {
     const dev = 'https://chinstrap45.github.io/penpa-edit/dev/'
     const { context, page } = await openPenpa(browser(), '', {
       solve: true,
@@ -217,7 +217,6 @@ describe('a failure of the page\'s own code', () => {
         await ctx.route(`${dev}planted.js`, (route) => route.fulfill({ contentType: 'text/javascript', body: PLANTED }))
       }
     })
-    t.after(() => context.close())
     await waitForDesk(page)
     await allowClipboard(context)
 
@@ -227,8 +226,8 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Page: https:\/\/chinstrap45\.github\.io\/penpa-edit\/dev\/solve\.html \(dev\)$/m)
   })
 
-  it('adds no second notice for a repeat, and updates the one notice for another error', async (t) => {
-    const { page } = await openSolve(t)
+  it('adds no second notice for a repeat, and updates the one notice for another error', async () => {
+    const { page } = await openSolve()
     const dismiss = () => notices(page).getByRole('button', { name: 'Dismiss' }).click()
 
     await plant(page, 'plant', 'the same')
@@ -245,8 +244,8 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Error: another$/m)
   })
 
-  it('shows nothing for a script of another origin or scheme, for inline script an extension put in the page, or for the ResizeObserver notice', async (t) => {
-    const { page } = await openSolve(t)
+  it('shows nothing for a script of another origin or scheme, for inline script an extension put in the page, or for the ResizeObserver notice', async () => {
+    const { page } = await openSolve()
 
     await page.addScriptTag({ content: "setTimeout(() => { throw new Error('extension') })\n//# sourceURL=chrome-extension://abcd/content.js" })
     await page.addScriptTag({ content: "setTimeout(() => { Promise.reject(new Error('extension rejection')) })\n//# sourceURL=moz-extension://abcd/content.js" })
@@ -265,8 +264,8 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await copied(page), /^Error: ours$/m)
   })
 
-  it('shows nothing for a rejection in a script an extension put in the page', { skip: !inFirefoxRun() && 'only Firefox names such a script in the stack' }, async (t) => {
-    const { page } = await openSolve(t)
+  it('shows nothing for a rejection in a script an extension put in the page', { skip: !inFirefoxRun() && 'only Firefox names such a script in the stack' }, async () => {
+    const { page } = await openSolve()
 
     await page.addScriptTag({ content: "setTimeout(() => { Promise.reject(new Error('unnamed extension rejection')) })" })
     await takeRaised(1)
@@ -276,8 +275,8 @@ describe('a failure of the page\'s own code', () => {
     await settleTo(() => said(page), [SAYS])
   })
 
-  it('cannot loop on an error inside its own code', async (t) => {
-    const { page } = await openSolve(t)
+  it('cannot loop on an error inside its own code', async () => {
+    const { page } = await openSolve()
 
     await page.addScriptTag({ content: "setTimeout(() => { Promise.reject({ get message () { throw new Error('inside the notice') } }) })" })
     await takeRaised(1)
@@ -287,8 +286,8 @@ describe('a failure of the page\'s own code', () => {
     assert.deepEqual(takePageErrors(), [], 'the notice raised nothing of its own')
   })
 
-  it('shows the details to copy by hand where the browser refuses the clipboard', async (t) => {
-    const { page } = await openSolve(t)
+  it('shows the details to copy by hand where the browser refuses the clipboard', async () => {
+    const { page } = await openSolve()
     await plant(page, 'plant', 'refused')
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')) })
 
@@ -299,8 +298,8 @@ describe('a failure of the page\'s own code', () => {
     assert.match(await field.inputValue(), /^Error: refused$/m)
   })
 
-  it('leaves the boot failure message alone on top', async (t) => {
-    const { page } = await openSolve(t)
+  it('leaves the boot failure message alone on top', async () => {
+    const { page } = await openSolve()
     await plant(page, 'plant', 'then the page fails')
     await settleTo(() => said(page), [SAYS])
 
@@ -311,8 +310,8 @@ describe('a failure of the page\'s own code', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`reads in the ${theme} theme`, async (t) => {
-      const { page } = await openSolve(t)
+    it(`reads in the ${theme} theme`, async () => {
+      const { page } = await openSolve()
       await setTheme(page, theme)
       await addContrastHelpers(page)
       await plant(page, 'plant', 'themed')
@@ -323,9 +322,8 @@ describe('a failure of the page\'s own code', () => {
     })
   }
 
-  it('shows on the Setter page', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, served: true, setup: plantScripts })
-    t.after(() => context.close())
+  it('shows on the Setter page', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true, served: true, setup: plantScripts })
     await waitForDesk(page)
     await withPlanted(page)
 
@@ -334,9 +332,8 @@ describe('a failure of the page\'s own code', () => {
     await settleTo(() => said(page), [SAYS])
   })
 
-  it('shows on the paste page', async (t) => {
-    const { context, page } = await openPastePage(browser(), '', { served: true, setup: plantScripts })
-    t.after(() => context.close())
+  it('shows on the paste page', async () => {
+    const { page } = await openPastePage(browser(), '', { served: true, setup: plantScripts })
     await withPlanted(page)
 
     await plant(page, 'plant', 'with no puzzle')
@@ -345,16 +342,15 @@ describe('a failure of the page\'s own code', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`follows the Phone page's notices, off the board, in the ${theme} theme`, async (t) => {
+    it(`follows the Phone page's notices, off the board, in the ${theme} theme`, async () => {
       // A tall board takes all the height the keys and the notes leave it. Progress that could not be read gives the page a note of its own.
-      const { context, page } = await openPhonePage(browser(), await solveLink({ size: 10, rows: 20 }), {
+      const { page } = await openPhonePage(browser(), await solveLink({ size: 10, rows: 20 }), {
         setup: async (context) => {
           await plantScripts(context)
           await context.addInitScript(refuseStorageInPage, { prefix: 'chinstrap', until: 0 })
         },
         contextOptions: { colorScheme: theme }
       })
-      t.after(() => context.close())
       await withPlanted(page)
       await addContrastHelpers(page)
       // The page's first visit shows the rules over it.

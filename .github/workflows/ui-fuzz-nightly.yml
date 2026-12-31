@@ -1,5 +1,7 @@
 name: UI fuzz nightly
 
+# `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`, #234), which files an issue for a failure; a manual run's `dry_run` prints
+# the issues instead.
 on:
   schedule:
     - cron: '47 6 * * *'

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { after, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { afterChange, board, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { cellPixel, numberPlaces } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -21,13 +21,8 @@ async function typeAt (page, pixel, digit) {
 }
 
 describe('the Draw on edges control', () => {
-  const opened = []
-  after(async () => { await Promise.all(opened.map((o) => o.context.close())) })
-
   async function open (query) {
-    const page = await openSolvePage(browser(), query)
-    opened.push(page)
-    return page.page
+    return (await openSolvePage(browser(), query)).page
   }
 
   let links
@@ -121,12 +116,8 @@ const storedDrawEdges = (page, link) => page.evaluate(async ({ field, puzzle }) 
 }, { field: DRAW_EDGES_FIELD, puzzle: /(?:^|&)p=([^&=]*)/.exec(link.slice(1))[1] })
 
 describe('the Draw on edges value the engine page saved', () => {
-  const contexts = []
-  after(async () => { await Promise.all(contexts.map((context) => context.close())) })
-
   async function solveAfterEngineFlip (link) {
-    const { context, page } = await openPenpa(browser(), link, { served: true })
-    contexts.push(context)
+    const { page } = await openPenpa(browser(), link, { served: true })
     await page.evaluate(() => sw_timer.pause())
     const want = await page.evaluate(() => !UserSettings.draw_edges)
     await page.evaluate((want) => { UserSettings.draw_edges = want }, want)
@@ -156,13 +147,9 @@ describe('the Draw on edges value the engine page saved', () => {
 })
 
 describe('the Draw on edges value solve.html saves and reads', () => {
-  const opened = []
-  after(async () => { await Promise.all(opened.map((o) => o.context.close())) })
-
   it('writes the link\'s value into the saved progress after a flip', async () => {
     const link = await newBoardSolveLink(browser())
     const o = await openSolvePage(browser(), link, { served: true })
-    opened.push(o)
     await o.page.evaluate(() => engine.setSetting('draw_edges', true))
     assert.equal(await o.page.evaluate(() => engine.saveProgress()), true)
     assert.equal(await storedDrawEdges(o.page, link), false)
@@ -171,7 +158,6 @@ describe('the Draw on edges value solve.html saves and reads', () => {
   it('reads the value from a link that carries its puzzle in the query', async () => {
     const hash = await newBoardSolveLink(browser(), undefined, undefined, true)
     const o = await openSolvePage(browser(), '?' + hash.slice(1))
-    opened.push(o)
     assert.equal(await edgesState(o.page), true)
   })
 })

@@ -133,9 +133,9 @@ test('a night whose run passed with no action list did not run', async () => {
   assert.deepEqual(filed.map((i) => i.title), [didNotRunIssue('x').title])
 })
 
-test('a filed issue body ends with a Blocked by section', async () => {
+test('a filed issue body leaves the Blocked by section to the filer', async () => {
   const { filed } = await night([FAILED, PASSED])
-  assert.match(filed[0].body, /\n## Blocked by\n\n- None — can start immediately\.$/)
+  assert.doesNotMatch(filed[0].body + didNotRunIssue('x').body, /Blocked by/)
 })
 
 const fakeFiler = (ok = true) => {

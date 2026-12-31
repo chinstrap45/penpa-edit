@@ -46,10 +46,9 @@ describe('making a link', () => {
 })
 
 describe('an edit link opened on solve.html', () => {
-  it('opens on edit.html with its puzzle, in Edit mode', async (t) => {
+  it('opens on edit.html with its puzzle, in Edit mode', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' })
-    const { context, page } = await openPenpa(browser(), link, { solve: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { solve: true, contextOptions: DESK_SIZE })
     await settleTo(() => new URL(page.url()).pathname.split('/').pop(), 'edit.html')
     await waitForDesk(page)
     assert.deepEqual(await page.evaluate(() => Object.values(pu.pu_q.number)), [['7', 1, '1']])
@@ -64,10 +63,9 @@ async function storeProgressForLinkInPage () {
 }
 
 describe('an edit link with solve progress saved under it', () => {
-  it('opens on edit.html as the link\'s own puzzle', async (t) => {
+  it('opens on edit.html as the link\'s own puzzle', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' })
-    const { context, page } = await openPenpa(browser(), link, { served: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { served: true, contextOptions: DESK_SIZE })
     await page.waitForFunction(() => pu.url)
     await page.evaluate(storeProgressForLinkInPage)
     await page.goto(new URL(`/edit.html${link}`, page.url()).href)

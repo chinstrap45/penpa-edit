@@ -7,7 +7,7 @@ const browser = useBrowser()
 
 describe('number mode, circle submode (PR 216)', () => {
   it('deletes an empty circle on one more backspace', async () => {
-    const { context, page } = await openPenpa(browser())
+    const { page } = await openPenpa(browser())
     const remains = await page.evaluate(() => {
       const k = pu.nx0 * 2 + 3
       pu.mode.qa = 'pu_q'
@@ -19,7 +19,6 @@ describe('number mode, circle submode (PR 216)', () => {
       return k in pu.pu_q.number
     })
     assert.equal(remains, false)
-    await context.close()
   })
 })
 
@@ -42,10 +41,9 @@ describe('long links and Load URL (PR 229)', () => {
     ['a link pasted without https://', (d) => `chinstrap45.github.io/penpa-edit/?${d}`]
   ]) {
     it(`loads ${name}`, async () => {
-      const { context, page } = await openPenpa(browser())
+      const { page } = await openPenpa(browser())
       const read = await loadedClues(page, makeUrl)
       await settleTo(read, 1)
-      await context.close()
     })
   }
 })

@@ -20,9 +20,8 @@ describe('the recorder', () => {
   let query
   before(async () => { query = await makeSurfaceSolveLink(browser()) })
 
-  it('writes the solver\'s clicks, keys, mode changes, undo and redo as steps and downloads them', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('writes the solver\'s clicks, keys, mode changes, undo and redo as steps and downloads them', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     const cells = await page.evaluate((list) => list.map((i) => pu.centerlist[i]), [LEFT_CELL, RIGHT_CELL, NUMBER_CELL])
     await page.evaluate(pickModeInPage, { mode: 'surface' })
     await clickCell(page, LEFT_CELL)
@@ -63,9 +62,8 @@ describe('the recorder', () => {
   })
 
   // The tool lists are hidden until their dialog opens; `window_click` in `main_pointer.js` reads only the mousedown's target.
-  it('writes a Shape or Composite tool choice and a number orientation as mode changes', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('writes a Shape or Composite tool choice and a number orientation as mode changes', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     await page.evaluate(pickModeInPage, { mode: 'symbol' })
     await page.evaluate(pickModeInPage, { mode: 'symbol', tool: 'star' })
     await page.evaluate(pickModeInPage, { mode: 'combi' })
@@ -84,9 +82,8 @@ describe('the recorder', () => {
   })
 
   // `main_keys.js` clears and fills the selection itself on these keys, with no engine call.
-  it('writes Escape and Ctrl+A as selection steps', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('writes Escape and Ctrl+A as selection steps', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     await page.evaluate(pickModeInPage, { mode: 'number' })
     await clickCell(page, NUMBER_CELL)
     await page.keyboard.press('Escape')
@@ -101,9 +98,8 @@ describe('the recorder', () => {
   })
 
   // A page script stands in for a key `main_keys.js` might one day give a selection to with no engine call.
-  it('refuses a key that leaves a selection neither empty nor whole', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('refuses a key that leaves a selection neither empty nor whole', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     await page.evaluate(() => document.addEventListener('keydown', (e) => { if (e.key === 'F2') pu.selection = [pu.centerlist[0]] }))
     await page.evaluate(pickModeInPage, { mode: 'number' })
     await page.keyboard.press('F2')
@@ -112,9 +108,8 @@ describe('the recorder', () => {
   })
 
   // `handle_rect_mousedown` starts a rectangle selection on Alt only in Sudoku, Number, Surface and Multicolor.
-  it('refuses an Alt-click where it starts a rectangle selection and records it as a click elsewhere', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('refuses an Alt-click where it starts a rectangle selection and records it as a click elsewhere', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     await page.evaluate(pickModeInPage, { mode: 'surface' })
     await page.keyboard.down('Alt')
     await clickCell(page, LEFT_CELL)
@@ -129,9 +124,8 @@ describe('the recorder', () => {
       ['unsupported', 'pointer down'])
   })
 
-  it('records nothing while Penpa+ plays back its own replay', async (t) => {
-    const { context, page } = await openRecordingPage(browser(), query)
-    t.after(() => context.close())
+  it('records nothing while Penpa+ plays back its own replay', async () => {
+    const { page } = await openRecordingPage(browser(), query)
     await page.evaluate(() => { pu.replay = true })
     await clickCell(page, LEFT_CELL)
     await page.evaluate(() => { pu.replay = false })
@@ -140,9 +134,8 @@ describe('the recorder', () => {
     assert.deepEqual(steps.filter((s) => s.action !== 'out'), [])
   })
 
-  it('writes a setter\'s layer switch as a mode change, and the Problem layer and the grid\'s cells into the final board', async (t) => {
-    const { context, page } = await openPenpa(browser(), '?record=1' + await linkFromNewBoard(browser(), editLinkInPage))
-    t.after(() => context.close())
+  it('writes a setter\'s layer switch as a mode change, and the Problem layer and the grid\'s cells into the final board', async () => {
+    const { page } = await openPenpa(browser(), '?record=1' + await linkFromNewBoard(browser(), editLinkInPage))
     const cells = await page.evaluate(() => pu.centerlist.slice())
     await page.evaluate(pickModeInPage, { mode: 'number' })
     await clickCell(page, LEFT_CELL)
@@ -161,9 +154,8 @@ describe('the recorder', () => {
     assert.deepEqual(recording.final.centerlist, cells.filter((c) => c !== cells[NUMBER_CELL]))
   })
 
-  it('does nothing without the flag', async (t) => {
-    const { context, page } = await openPenpa(browser(), query)
-    t.after(() => context.close())
+  it('does nothing without the flag', async () => {
+    const { page } = await openPenpa(browser(), query)
     await clickCell(page, LEFT_CELL)
     await page.keyboard.press('Control+z')
     assert.equal(await page.locator('#recorder_download').count(), 0, 'no download button')

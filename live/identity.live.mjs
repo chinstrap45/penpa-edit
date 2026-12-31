@@ -29,9 +29,8 @@ describe('the title in the file as served', () => {
 
 describe('the page head', () => {
   for (const [name, options] of [['index.html', { url: `${PENPA_ORIGIN}/index.html`, ready: () => true }], PAGES[1], ['edit.html', { edit: true }], ['phone.html', { phone: true }]]) {
-    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives its own address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
-      const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
-      t.after(() => context.close())
+    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives its own address, and has nothing of swaroopg92 or Penpa+`, async () => {
+      const { page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       const head = await page.evaluate(headIdentity)
       // A puzzle with a title or an author puts it before the name.
       assert.equal(head.title.endsWith(SITE_NAME), true, `title: ${head.title}`)
@@ -51,9 +50,8 @@ describe('the page head', () => {
 describe('a popup', () => {
   for (const [name, options] of PAGES) {
     for (const [kind, want] of [['errorMsg', "That didn't work"], ['infoMsg', 'Good to know']]) {
-      it(`${kind} on ${name} is titled "${want}", with nothing of Swaroop's`, async (t) => {
-        const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
-        t.after(() => context.close())
+      it(`${kind} on ${name} is titled "${want}", with nothing of Swaroop's`, async () => {
+        const { page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
         await page.evaluate((fn) => window[fn]('A message'), kind)
         const title = () => page.locator('.swal2-title').textContent()
         await settleTo(title, want)
@@ -64,9 +62,8 @@ describe('a popup', () => {
 })
 
 describe('the puzzle title', () => {
-  it('ends the tab title with the site name, not Penpa+', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
-    t.after(() => context.close())
+  it('ends the tab title with the site name, not Penpa+', async () => {
+    const { page } = await openPenpa(browser(), '', { served: true })
     const title = await page.evaluate(retitleInPage, 'Mine')
     assert.equal(title, `Mine - ${SITE_NAME}`)
   })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { loadLink, openSolvePage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { newBoardSolveLink } from './boards.mjs'
@@ -15,7 +15,6 @@ const RULES = ['Plain line.', LONG_ITEM, '1. numbered item', `See ${URL}.`, '<b>
 
 describe('the Rules card', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   const open = async (rules) => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, rules))
@@ -88,7 +87,6 @@ describe('the Rules card', () => {
         assert.equal(overflow, 0, 'a link with rules shows all of them')
       }
       await opened.context.close()
-      opened = undefined
     }
   })
 })

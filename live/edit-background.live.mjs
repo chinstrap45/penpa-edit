@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView, hoverUntilTooltip } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -89,17 +89,15 @@ const drawnScale = (page) => page.evaluate(() => pu.size / pu.link_size)
 const PLACED = { 'From the left (px)': 0, 'From the top (px)': 0, 'Width (px)': 200, 'Height (px)': 200 }
 
 describe('the Setter page\'s Background dialog', () => {
-  let opened
   let page
   let image
   beforeEach(async () => {
     const link = await linkFromNewBoard(browser(), boardLinkInPage, GIVEN_AT)
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
     image = await page.evaluate(redImageInPage)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('shows the image at its place and opacity, behind the grid, and stays open', async () => {
     await putImage(page, image, { ...PLACED, 'Opacity (%)': 50 })
@@ -141,12 +139,8 @@ describe('the Setter page\'s Background dialog', () => {
     const link = await page.evaluate(() => engine.getLinks().edit)
 
     const penpa = await openPenpa(browser(), link.slice(link.indexOf('#')))
-    try {
-      await settleTo(async () => isPink(await pixel(penpa.page, CORNER)), true)
-      assert.deepEqual(await backgroundData(penpa.page), kept)
-    } finally {
-      await penpa.context.close()
-    }
+    await settleTo(async () => isPink(await pixel(penpa.page, CORNER)), true)
+    assert.deepEqual(await backgroundData(penpa.page), kept)
   })
 
   it('keeps the image in Saved puzzles, and the dialog shows its values after a reload', async () => {
@@ -279,19 +273,13 @@ describe('the Setter page\'s Background image at another cell size', () => {
 
   let first
   let image
-  const opened = []
-  const open = async (link, options) => {
-    const page = await openPenpa(browser(), link.slice(link.indexOf('#')), options)
-    opened.push(page)
-    return page
-  }
+  const open = (link, options) => openPenpa(browser(), link.slice(link.indexOf('#')), options)
   beforeEach(async () => {
     const link = await linkFromNewBoard(browser(), boardLinkInPage, GIVEN_AT)
     first = await open(link, { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(first.page)
     image = await first.page.evaluate(redImageInPage)
   })
-  afterEach(async () => { await Promise.all(opened.splice(0).map(({ context }) => context.close())) })
 
   // Placed so that the image's edges are away from the grid's lines at every cell size a window fits.
   const PLACE = { x: 28, y: 47, width: 76, height: 76 }
@@ -328,7 +316,6 @@ describe('the Setter page\'s Background image at another cell size', () => {
       const setter = await open(links.edit, { edit: true, contextOptions: { viewport } })
       await waitForDesk(setter.page)
       const solver = await openSolvePage(browser(), links.solve.slice(links.solve.indexOf('#')), { contextOptions: { viewport } })
-      opened.push(solver)
       fits.add(await cellSize(setter.page))
       fits.add(await cellSize(solver.page))
       const written = [
@@ -385,7 +372,6 @@ describe('the Setter page\'s Background image at another cell size', () => {
 
 describe('the Setter page\'s "Show Solution" button', () => {
   const WHY = 'The Solution layer always shows while you draw it'
-  let opened
   let page
   const eye = () => page.getByRole('button', { name: 'Show Solution', exact: true })
   const pressed = () => eye().getAttribute('aria-pressed')
@@ -395,7 +381,7 @@ describe('the Setter page\'s "Show Solution" button', () => {
 
   beforeEach(async () => {
     const link = await linkFromNewBoard(browser(), boardLinkInPage, GIVEN_AT)
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    const opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
     await switchTo('Solution')
@@ -405,7 +391,6 @@ describe('the Setter page\'s "Show Solution" button', () => {
     await switchTo('Problem')
     await openView(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('hides the Solution layer on the board and shows it again, the givens staying, with its state and eye following', async () => {
     await settleTo(pressed, 'true')
@@ -441,22 +426,18 @@ describe('the Setter page\'s "Show Solution" button', () => {
     await switchTo('Problem')
     await settleTo(() => shaded(ANSWER_AT), false)
     await openView(page)
-    assert.equal(await eye().isDisabled(), false)
+    await settleTo(() => eye().isDisabled(), false)
     assert.equal(await eye().getAttribute('aria-description'), null)
   })
 })
 
 describe('the engine page\'s Display size', () => {
   it('still writes its own size into a link', async () => {
-    const { page, context } = await openPenpa(browser())
-    try {
-      const size = await page.evaluate(() => {
-        UserSettings.displaysize = 60
-        return Number(pu.__export_text_shared(false).split(',')[3])
-      })
-      assert.equal(size, 60)
-    } finally {
-      await context.close()
-    }
+    const { page } = await openPenpa(browser())
+    const size = await page.evaluate(() => {
+      UserSettings.displaysize = 60
+      return Number(pu.__export_text_shared(false).split(',')[3])
+    })
+    assert.equal(size, 60)
   })
 })

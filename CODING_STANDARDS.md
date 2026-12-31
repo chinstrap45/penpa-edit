@@ -62,8 +62,8 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
 ## Release
 
 13. **The Redirect script** lives in `chinstrap45/sudokupad-scripts`. A change to how the fork's links work (a new page, the
-    `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover:
-    `test/userscript.test.mjs` pins its bytes.
+    `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover that
+    moves installed copies to it (Chris, 2026-12-24): `test/userscript.test.mjs` pins its bytes.
 
 ## Upstream files
 
@@ -111,3 +111,13 @@ The Phone page's own screens are Lit elements (`adr/0003-lit-on-the-phone-page.m
     style sheets to 1,000 lines (`live/size-limits.json` lists those over it, each at its present size): a file that reaches the limit is split
     by topic, never squeezed to fit. A topic of the Engine is a `docs/js/class_p_*.js`, added to Puzzle with `addToPuzzle`; a topic of the Bridge is a
     `docs/js/engine_bridge_*.js`, added to `engine` with `addToEngine`.
+
+## Naming
+
+23. **The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone** (Chris, 2026-12-07). The one exception is
+    the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026" (Chris, 2026-12-26, #1148). It is never
+    ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the handover userscript's `@name`
+    (an installed copy is known by it) keep that (Chris, 2026-12-03). The label under the phone app's icon is `Penpa` (`Penpa dev`
+    for the dev site), since a phone cuts a long one; the app's full name is the page's (Chris, 2026-12-27). The page's identity
+    only stops naming Swaroop or upstream as its owner, with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines
+    stay.

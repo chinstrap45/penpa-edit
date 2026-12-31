@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { loadLink, openSolvePage, recentCard, resetLayoutInSettings, setTheme, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
 import { assertNear, CARD_GAP_PX, dockedFaults, sameBox, leftColumnBottom, SLACK_PX, TOP_MARGIN_PX, readDesk } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
@@ -27,10 +27,8 @@ const pinRecent = async (page) => {
 }
 
 describe('what a link leaves empty is hidden', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
   const open = async (link, options = {}) => {
-    opened = await openSolvePage(browser(), link, { served: true, contextOptions: LAPTOP, ...options })
+    const opened = await openSolvePage(browser(), link, { served: true, contextOptions: LAPTOP, ...options })
     return opened.page
   }
 

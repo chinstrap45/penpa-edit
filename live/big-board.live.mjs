@@ -21,9 +21,8 @@ const boardWidthInCells = (page) => page.evaluate(() => pu.width_c)
 const cardBodyHeight = (page) => page.evaluate(() => document.querySelector('section[aria-label="Board"] .ui-body').clientHeight)
 
 describe('solve.html with a big Board card', () => {
-  it('fits a 6x6 board to the card past 90 px per cell, and refits after a resize', async (t) => {
-    const { context, page } = await openBig()
-    t.after(() => context.close())
+  it('fits a 6x6 board to the card past 90 px per cell, and refits after a resize', async () => {
+    const { page } = await openBig()
     const fits = async () => { const r = await boardAgainstCard(page); return r.inside && r.h > 6 * PENPA_MAX && r.h > (await cardBodyHeight(page)) * 0.8 }
     await settleTo(fits, true, 'the board fills the card')
     assert.ok(await cellSize(page) > PENPA_MAX, 'the cell size is past 90')
@@ -36,9 +35,8 @@ describe('solve.html with a big Board card', () => {
     assert.equal(await maxSizeMessages(page), 0, 'no max-size message')
   })
 
-  it('zooms in past 90 up to CELL_SIZE_RANGE.max and no further, without a message', async (t) => {
-    const { context, page } = await openBig()
-    t.after(() => context.close())
+  it('zooms in past 90 up to CELL_SIZE_RANGE.max and no further, without a message', async () => {
+    const { page } = await openBig()
     const sizes = await page.evaluate(() => {
       const { max } = engine.CELL_SIZE_RANGE
       engine.setCellSize(91)
@@ -54,9 +52,8 @@ describe('solve.html with a big Board card', () => {
     assert.equal(await maxSizeMessages(page), 0, 'no max-size message')
   })
 
-  it('leaves the engine page a cell size of 12-90, no max-size message and the same board after a large fit', async (t) => {
-    const { context, page } = await openBig()
-    t.after(() => context.close())
+  it('leaves the engine page a cell size of 12-90, no max-size message and the same board after a large fit', async () => {
+    const { page } = await openBig()
     await settleTo(async () => (await cellSize(page)) > PENPA_MAX, true, 'the fit is past 90')
     const cells = await boardWidthInCells(page)
     const saved = await page.evaluate(() => {
@@ -74,14 +71,12 @@ describe('solve.html with a big Board card', () => {
     assert.equal(await boardWidthInCells(page), cells, 'the engine page lays the board out as solve.html did')
   })
 
-  it('opens a link written at a large size on the engine page with no max-size message', async (t) => {
-    const { context, page } = await openBig()
-    t.after(() => context.close())
+  it('opens a link written at a large size on the engine page with no max-size message', async () => {
+    const { page } = await openBig()
     await settleTo(async () => (await cellSize(page)) > PENPA_MAX, true, 'the fit is past 90')
     const cells = await boardWidthInCells(page)
     const link = await page.evaluate(() => { const url = pu.maketext_solve(); return url.slice(url.indexOf('#')) })
     const opened = await openPenpa(browser(), link, { served: true })
-    t.after(() => opened.context.close())
     assert.equal(await maxSizeMessages(opened.page), 0, 'no max-size message')
     const size = await opened.page.evaluate(() => UserSettings.displaysize)
     assert.ok(size >= PENPA_MIN && size <= PENPA_MAX, `the engine page draws at ${size}`)
@@ -90,9 +85,8 @@ describe('solve.html with a big Board card', () => {
 })
 
 describe('the engine with no solve page round it', () => {
-  it('still caps the cell size at 90 and shows its message', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
-    t.after(() => context.close())
+  it('still caps the cell size at 90 and shows its message', async () => {
+    const { page } = await openPenpa(browser(), '', { served: true })
     await page.evaluate(() => { UserSettings.displaysize = 200 })
     assert.equal(await page.evaluate(() => UserSettings.displaysize), PENPA_MAX)
     assert.equal(await maxSizeMessages(page), 1)

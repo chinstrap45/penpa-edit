@@ -1,6 +1,6 @@
 // The cases of Line + direction marks' one-stroke right drag, run on each page by its live file through that page's own calls.
 import assert from 'node:assert/strict'
-import { after, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { board } from './page.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
 import { cellPixel, pointPixel } from './replay.mjs'
@@ -71,12 +71,8 @@ export async function expectedStroke (page, cells, arrows) {
 // `driver`: `open(query)` opens the page, and `useLinedir(page)`, `useLinex(page)`, `undo(page)` and `solved(page)` are that page's calls.
 export function linedirDragCases (name, browser, driver) {
   describe(`Line + direction marks on ${name}`, () => {
-    const opened = []
-    after(async () => { await Promise.all(opened.map((o) => o.context.close())) })
-
     async function fresh () {
       const o = await driver.open(await squareAnswerLink(browser()))
-      opened.push(o)
       await driver.useLinedir(o.page)
       return o.page
     }
@@ -287,12 +283,8 @@ const VARIANTS = {
 export function linedirAngledCases (name, browser, driver) {
   for (const gridtype of ['hex', 'tri']) {
     describe(`Line + direction marks on a ${gridtype} grid on ${name}`, () => {
-      const opened = []
-      after(async () => { await Promise.all(opened.map((o) => o.context.close())) })
-
       async function fresh (variant = 'as made') {
         const o = await driver.open(await angledLink(browser(), gridtype))
-        opened.push(o)
         await o.page.evaluate(VARIANTS[variant])
         await driver.useLinedir(o.page)
         return o.page

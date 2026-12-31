@@ -1,4 +1,3 @@
-// The pass with a puzzle loaded, in each theme, is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
@@ -17,9 +16,13 @@ async function openWelcomeIn (theme) {
 
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast, ${theme} theme`, () => {
-    it('holds with the clock paused and dimmed (#532)', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with a puzzle loaded', async () => {
+      const { page } = await openIn(browser(), theme)
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
+    it('holds with the clock paused and dimmed (#532)', async () => {
+      const { page } = await openIn(browser(), theme)
       await page.getByRole('button', { name: 'Pause', exact: true }).click()
       await page.getByRole('region', { name: 'Paused' }).waitFor()
       assert.equal(await page.getByRole('timer').evaluate((node) => node.classList.contains('is-paused')), true, 'the clock is dimmed')
@@ -28,9 +31,8 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates-selection.live.mjs)', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates-selection.live.mjs)', async () => {
+      const { page } = await openIn(browser(), theme)
       await flipSettingsSwitch(page, 'Show board coordinates')
       const point = await page.evaluate(() => {
         const at = (axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`).getBoundingClientRect()
@@ -42,16 +44,14 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on at the quiet defaults (#694; axe skips the aria-hidden labels, whose #8a8a8a on white is 3.45:1 by the spec\'s choice, so this judges the rest of the page)', async (t) => {
-      const { context, page } = await openIn(browser(), theme, { look: 'new' })
-      t.after(() => context.close())
+    it('holds with the board coordinates on at the quiet defaults (#694; axe skips the aria-hidden labels, whose #8a8a8a on white is 3.45:1 by the spec\'s choice, so this judges the rest of the page)', async () => {
+      const { page } = await openIn(browser(), theme, { look: 'new' })
       await flipSettingsSwitch(page, 'Show board coordinates')
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the Board coordinates menu open, coordinates off and on (#939)', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with the Board coordinates menu open, coordinates off and on (#939)', async () => {
+      const { page } = await openIn(browser(), theme)
       await openView(page)
       await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
       const menu = page.locator('.ui-coordinates-menu')
@@ -63,9 +63,8 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [], 'on')
     })
 
-    it('holds with Settings open', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with Settings open', async () => {
+      const { page } = await openIn(browser(), theme)
       await openSettings(page)
       for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'About']) {
         await showSection(page, section)
@@ -75,9 +74,8 @@ for (const theme of ['light', 'dark']) {
       }
     })
 
-    it('holds with the Help sheet open', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with the Help sheet open', async () => {
+      const { page } = await openIn(browser(), theme)
       await page.keyboard.press('?')
       await page.getByRole('dialog', { name: 'Help' }).waitFor()
       await pointerAway(page)
@@ -85,18 +83,16 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the Add or remove rows and columns dialog open', async (t) => {
-      const { context, page } = await openIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds with the Add or remove rows and columns dialog open', async () => {
+      const { page } = await openIn(browser(), theme)
       await chooseAction(page, 'Add or remove rows and columns')
       await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds on the Setter page with the Solution layer drawn (#783)', async (t) => {
-      const { context, page } = await openSetterIn(browser(), theme)
-      t.after(() => context.close())
+    it('holds on the Setter page with the Solution layer drawn (#783)', async () => {
+      const { page } = await openSetterIn(browser(), theme)
       await page.getByRole('radio', { name: 'Solution', exact: true }).click()
       await settleTo(() => page.evaluate(() => engine.getLayer()), 'solution')
       await pointerAway(page)
@@ -104,18 +100,16 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds on the welcome dialog', async (t) => {
-      const { context, page } = await openWelcomeIn(theme)
-      t.after(() => context.close())
+    it('holds on the welcome dialog', async () => {
+      const { page } = await openWelcomeIn(theme)
       assert.deepEqual(await contrastViolations(page, WELCOME_DIALOG), [])
     })
   })
 }
 
 describe('WCAG AA contrast, the Mode list', () => {
-  it('holds with a search typed, light theme (#940)', async (t) => {
-    const { context, page } = await openIn(browser(), 'light')
-    t.after(() => context.close())
+  it('holds with a search typed, light theme (#940)', async () => {
+    const { page } = await openIn(browser(), 'light')
     const search = page.getByRole('region', { name: 'Mode' }).getByRole('combobox')
     // 'lineox' draws a hint beside its row; 'line' draws group counts of two figures, which axe judges (it leaves a one-character count).
     for (const [words, drawn] of [['lineox', '.ui-tmatch:not([hidden])'], ['line', '.ui-tcount']]) {
@@ -128,17 +122,15 @@ describe('WCAG AA contrast, the Mode list', () => {
 })
 
 describe('the contrast check', () => {
-  it('fails on a planted low-contrast colour', async (t) => {
-    const { context, page } = await openIn(browser(), 'light')
-    t.after(() => context.close())
+  it('fails on a planted low-contrast colour', async () => {
+    const { page } = await openIn(browser(), 'light')
     await page.addStyleTag({ content: '.ui-card, .ui-card * { color: #bbb !important; background: #fff !important; }' })
     const found = await contrastViolations(page)
     assert.ok(found.length > 0, 'a planted #bbb on white is reported')
   })
 
-  it('fails on a planted low-contrast colour in the Settings dialog, which axe cannot judge itself', async (t) => {
-    const { context, page } = await openIn(browser(), 'light')
-    t.after(() => context.close())
+  it('fails on a planted low-contrast colour in the Settings dialog, which axe cannot judge itself', async () => {
+    const { page } = await openIn(browser(), 'light')
     await openSettings(page)
     await showSection(page, 'Board')
     await animationsDone(page)
@@ -147,9 +139,8 @@ describe('the contrast check', () => {
     assert.ok(found.some((line) => line.includes('ui-help')), `a planted #ddd help line is reported: ${JSON.stringify(found)}`)
   })
 
-  it('fails on a planted low-contrast colour in the welcome dialog', async (t) => {
-    const { context, page } = await openWelcomeIn('light')
-    t.after(() => context.close())
+  it('fails on a planted low-contrast colour in the welcome dialog', async () => {
+    const { page } = await openWelcomeIn('light')
     await page.addStyleTag({ content: '.ui-welcome p { color: #ddd !important; }' })
     const found = await contrastViolations(page, WELCOME_DIALOG)
     assert.ok(found.some((line) => line.includes('ui-welcome')), `a planted #ddd welcome line is reported: ${JSON.stringify(found)}`)
@@ -158,15 +149,14 @@ describe('the contrast check', () => {
 
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast without a desk, ${theme} theme`, () => {
-    async function openBrokenIn (t, { edit = false } = {}) {
-      const { context, page } = await openPenpa(browser(), `#m=${edit ? 'edit' : 'solve'}&p=!!!notbase64`, {
+    async function openBrokenIn ({ edit = false } = {}) {
+      const { page } = await openPenpa(browser(), `#m=${edit ? 'edit' : 'solve'}&p=!!!notbase64`, {
         edit,
         solve: !edit,
         welcome: true,
         ready: () => document.querySelector('.ui-paste') !== null,
         setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
       })
-      t.after(() => context.close())
       await page.getByRole('heading', { name: edit ? "This edit link didn't open" : "This link didn't open" }).waitFor()
       await page.addScriptTag({ path: AXE_SOURCE })
       await addContrastHelpers(page)
@@ -175,18 +165,18 @@ for (const theme of ['light', 'dark']) {
       return page
     }
 
-    it('holds on the paste page of a broken link', async (t) => {
-      const page = await openBrokenIn(t)
+    it('holds on the paste page of a broken link', async () => {
+      const page = await openBrokenIn()
       assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
     })
 
-    it('holds on the Setter\'s Paste page of a broken link', async (t) => {
-      const page = await openBrokenIn(t, { edit: true })
+    it('holds on the Setter\'s Paste page of a broken link', async () => {
+      const page = await openBrokenIn({ edit: true })
       assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
     })
 
-    it('holds in a Penpa+ popup', async (t) => {
-      const page = await openBrokenIn(t)
+    it('holds in a Penpa+ popup', async () => {
+      const page = await openBrokenIn()
       await page.evaluate(() => window.infoMsg('<h2 class="info">A message</h2>'))
       await page.locator('.swal2-popup').waitFor()
       await animationsDone(page)

@@ -18,9 +18,9 @@ const toolsPage = (page) => page.getByRole('region', { name: 'Tools', exact: tru
 const foreign = (page) => page.evaluate(foreignInPage)
 
 describe('a solve on the phone page', () => {
-  it('goes from the rules to marks, a Try, another puzzle and back, with nothing lost and nothing of the desktop', async (t) => {
+  it('goes from the rules to marks, a Try, another puzzle and back, with nothing lost and nothing of the desktop', async () => {
     const link = await phoneLink(browser(), { size: 9 })
-    const page = await openPhone(t, browser(), link)
+    const page = await openPhone(browser(), link)
     await sheet(page, 'Made up').getByText('Shade some cells.').waitFor()
     await sheet(page, 'Made up').getByRole('button', { name: 'Close' }).tap()
     await settleTo(() => sheetCount(page), 0)

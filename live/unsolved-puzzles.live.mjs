@@ -16,9 +16,8 @@ const titledLink = (title, author) => titledNumberLink(browser(), title, author)
 
 const saveNow = (page) => settleTo(() => page.evaluate(() => engine.saveProgress()), true)
 
-async function openTitled (t, title = TITLE, author = AUTHOR) {
+async function openTitled (title = TITLE, author = AUTHOR) {
   const opened = await openSolvePage(browser(), await titledLink(title, author))
-  t.after(() => opened.context.close())
   await setTool(opened.page, { mode: 'number', submode: '1' })
   return opened.page
 }
@@ -47,8 +46,8 @@ const progressKeys = (page) => page.evaluate(() => localforage.keys().then((keys
 const deleteFirst = (page) => rows(page).first().getByRole('button', { name: /^Delete/ }).click()
 
 describe('the Unsolved puzzles list on the Paste page', () => {
-  it('shows a puzzle that was opened and changed, with its title, author, last change and thumbnail', async (t) => {
-    const page = await openTitled(t)
+  it('shows a puzzle that was opened and changed, with its title, author, last change and thumbnail', async () => {
+    const page = await openTitled()
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     // The thumbnail is stored before the page leaves.
@@ -64,16 +63,15 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.match(await rows(page).first().locator('img').getAttribute('src'), /^data:image\//)
   })
 
-  it('shows the paste box alone when there is nothing to list', async (t) => {
-    const { context, page } = await openPastePage(browser(), '')
-    t.after(() => context.close())
+  it('shows the paste box alone when there is nothing to list', async () => {
+    const { page } = await openPastePage(browser(), '')
     await listRead(page)
     assert.equal(await unsolvedHeading(page).count(), 0)
     assert.equal(await rows(page).count(), 0)
   })
 
-  it('lists the newest first', async (t) => {
-    const page = await openTitled(t, 'First one')
+  it('lists the newest first', async () => {
+    const page = await openTitled('First one')
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     await loadLink(page, await titledLink('Second one', AUTHOR))
@@ -84,8 +82,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual(await rowNames(page), ['Second one', 'First one'])
   })
 
-  it('opens a puzzle from the list with its marks, undo and redo as pasting its link does', async (t) => {
-    const page = await openTitled(t)
+  it('opens a puzzle from the list with its marks, undo and redo as pasting its link does', async () => {
+    const page = await openTitled()
     await typeDigit(page, DIGIT_CELL, '7')
     await typeDigit(page, DIGIT_CELL + 1, '8')
     await page.evaluate(() => engine.undo())
@@ -99,9 +97,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual(history, { canUndo: true, canRedo: true })
   })
 
-  it('keeps its own address when the solver stays at the browser\'s leave prompt over a row', async (t) => {
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a row', async () => {
     const opened = await openSolvePage(browser(), await titledLink(TITLE, AUTHOR))
-    t.after(() => opened.context.close())
     const { page } = opened
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
@@ -115,10 +112,9 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.equal(page.url(), address)
   })
 
-  it('opens a puzzle that came from a link with a `?` query', async (t) => {
+  it('opens a puzzle that came from a link with a `?` query', async () => {
     const link = await titledLink(TITLE, AUTHOR)
-    const { context, page } = await openSolvePage(browser(), `?${link.slice(1)}`)
-    t.after(() => context.close())
+    const { page } = await openSolvePage(browser(), `?${link.slice(1)}`)
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
@@ -128,8 +124,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await settleTo(() => typedDigits(page), ['7'])
   })
 
-  it('drops a puzzle once it is solved', async (t) => {
-    const page = await openTitled(t)
+  it('drops a puzzle once it is solved', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await typeDigit(page, ANSWER_CELL, '2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
@@ -139,8 +135,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
 
-  it('does not list a puzzle marked solved after its last save', async (t) => {
-    const page = await openTitled(t)
+  it('does not list a puzzle marked solved after its last save', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await toPastePage(page)
     // The Paste page saves nothing, so the entry is still in the index when the mark is planted.
@@ -151,8 +147,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
 
-  it('drops a puzzle whose progress was cleared', async (t) => {
-    const page = await openTitled(t)
+  it('drops a puzzle whose progress was cleared', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await page.evaluate(() => engine.clearSavedProgress())
     assert.deepEqual(await index(page), [], 'the entry leaves the index, not only the list')
@@ -160,8 +156,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
 
-  it('does not list a puzzle whose progress Penpa+\'s Clear all removed', async (t) => {
-    const page = await openTitled(t)
+  it('does not list a puzzle whose progress Penpa+\'s Clear all removed', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await toPastePage(page)
     await page.evaluate(() => PenpaProgress.clearAllPuzzles())
@@ -172,8 +168,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
 
-  it('keeps 100: the 101st drops the oldest from the list, and that puzzle\'s link still restores its progress', async (t) => {
-    const page = await openTitled(t, 'The oldest')
+  it('keeps 100: the 101st drops the oldest from the list, and that puzzle\'s link still restores its progress', async () => {
+    const page = await openTitled('The oldest')
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     const marks = (await board(page)).entered
@@ -203,8 +199,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual((await board(page)).entered, marks, 'its link restores its progress')
   })
 
-  it('deletes an entry with its progress, and Undo brings both back', async (t) => {
-    const page = await openTitled(t)
+  it('deletes an entry with its progress, and Undo brings both back', async () => {
+    const page = await openTitled()
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     const marks = (await board(page)).entered
@@ -226,8 +222,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.deepEqual((await board(page)).entered, marks)
   })
 
-  it('shows the paste box alone again once the Undo notice of the last delete has gone', async (t) => {
-    const page = await openTitled(t)
+  it('shows the paste box alone again once the Undo notice of the last delete has gone', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await toPastePage(page)
     await rows(page).first().waitFor()
@@ -237,8 +233,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await unsolvedHeading(page).waitFor({ state: 'hidden', timeout: 20000 })
   })
 
-  it('reports a stored list that is damaged', async (t) => {
-    const page = await openTitled(t)
+  it('reports a stored list that is damaged', async () => {
+    const page = await openTitled()
     await saveNow(page)
     await toPastePage(page)
     await page.evaluate(() => localforage.setItem(UNSOLVED_INDEX_KEY, 'not a list'))
@@ -247,10 +243,9 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     assert.match(await page.getByRole('alert').filter({ hasText: 'Could not read' }).textContent(), /damaged/)
   })
 
-  it('never lists progress saved on the engine page', async (t) => {
+  it('never lists progress saved on the engine page', async () => {
     const link = await titledLink(TITLE, AUTHOR)
-    const { context, page } = await openPenpa(browser(), link)
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link)
     assert.equal(await page.evaluate(() => saveProgressNow()), true, 'the page saved its progress')
     assert.equal(await index(page), null)
   })
@@ -260,16 +255,16 @@ describe('a solve\'s thumbnail', () => {
   const storedThumb = async (page) => page.evaluate((hash) => localforage.getItem(UNSOLVED_THUMB_KEY(hash)), await progressHash(page))
   const undoSteps = async (page) => (await storedSolveProgress(page))?.history.pu_a.command_undo.length
 
-  async function openHeld (t) {
-    const page = await openTitled(t)
+  async function openHeld () {
+    const page = await openTitled()
     await saveNow(page)
     await holdClock(page)
     await page.evaluate(countThumbnailsInPage)
     return page
   }
 
-  it('is made once for a run of edits, after they stop, while each edit is saved', async (t) => {
-    const page = await openHeld(t)
+  it('is made once for a run of edits, after they stop, while each edit is saved', async () => {
+    const page = await openHeld()
     for (const [edit, cell] of [DIGIT_CELL, DIGIT_CELL + 1, DIGIT_CELL + 2].entries()) {
       await page.evaluate(shadeInPage, cell)
       await page.clock.runFor(await pause(page) / 2)
@@ -280,8 +275,8 @@ describe('a solve\'s thumbnail', () => {
     assert.equal(await made(page), 1)
   })
 
-  it('is current after leaving the page right after an edit', async (t) => {
-    const page = await openHeld(t)
+  it('is current after leaving the page right after an edit', async () => {
+    const page = await openHeld()
     const before = await storedThumb(page)
     await page.evaluate(shadeInPage, DIGIT_CELL)
     const want = await page.evaluate(() => boardThumbnail())
@@ -291,8 +286,8 @@ describe('a solve\'s thumbnail', () => {
     await settleTo(() => storedThumb(page), want)
   })
 
-  it('is current after hiding the page right after an edit', async (t) => {
-    const page = await openHeld(t)
+  it('is current after hiding the page right after an edit', async () => {
+    const page = await openHeld()
     await page.evaluate(shadeInPage, DIGIT_CELL)
     const want = await page.evaluate(() => boardThumbnail())
     assert.notEqual(await storedThumb(page), want, 'the edit shows in a thumbnail')
@@ -300,16 +295,16 @@ describe('a solve\'s thumbnail', () => {
     await settleTo(() => storedThumb(page), want)
   })
 
-  it('is not made for a puzzle seen solved as the page is left', async (t) => {
-    const page = await openHeld(t)
+  it('is not made for a puzzle seen solved as the page is left', async () => {
+    const page = await openHeld()
     await typeDigit(page, ANSWER_CELL, '2')
     await settleTo(() => page.evaluate(() => localStorage.getItem(solvedMarkKey(engine.getOriginalPuzzleId())) !== null), true, 'the puzzle is seen solved')
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     assert.equal(await made(page), 0)
   })
 
-  it('is not stored for a puzzle whose progress was cleared while it waited', async (t) => {
-    const page = await openHeld(t)
+  it('is not stored for a puzzle whose progress was cleared while it waited', async () => {
+    const page = await openHeld()
     await page.evaluate(shadeInPage, DIGIT_CELL)
     await page.clock.runFor(1)
     await page.evaluate(() => engine.clearSavedProgress())
@@ -325,8 +320,8 @@ describe('storage that refuses writes as the page opens', () => {
     IDBObjectStore.prototype.put = function () { throw new DOMException('the storage is full', 'QuotaExceededError') }
   }
 
-  it('still opens saved progress and lists the puzzle', async (t) => {
-    const page = await openTitled(t)
+  it('still opens saved progress and lists the puzzle', async () => {
+    const page = await openTitled()
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     const marks = (await board(page)).entered
@@ -338,8 +333,8 @@ describe('storage that refuses writes as the page opens', () => {
     assert.deepEqual(await rowNames(page), [TITLE])
   })
 
-  it('still opens progress that only Penpa+\'s own entry holds', async (t) => {
-    const page = await openTitled(t)
+  it('still opens progress that only Penpa+\'s own entry holds', async () => {
+    const page = await openTitled()
     await typeDigit(page, DIGIT_CELL, '7')
     const marks = (await board(page)).entered
     const link = await page.evaluate(duplicateLinkInPage)
@@ -355,8 +350,8 @@ describe('storage that refuses writes as the page opens', () => {
     assert.deepEqual((await board(page)).entered, marks)
   })
 
-  it('opens the puzzle and says so when the progress cannot be read either', async (t) => {
-    const page = await openTitled(t)
+  it('opens the puzzle and says so when the progress cannot be read either', async () => {
+    const page = await openTitled()
     await page.addInitScript(refuseWritesInPage)
     await page.addInitScript(() => { IDBObjectStore.prototype.get = function () { throw new DOMException('unreadable', 'UnknownError') } })
     await page.reload()
@@ -366,8 +361,8 @@ describe('storage that refuses writes as the page opens', () => {
 })
 
 describe('two tabs writing the list at once', () => {
-  it('lists every puzzle', async (t) => {
-    const first = await openTitled(t, 'First one')
+  it('lists every puzzle', async () => {
+    const first = await openTitled('First one')
     await saveNow(first)
     const second = await first.context().newPage()
     await second.goto(first.url().split('#')[0] + await titledLink('Second one', AUTHOR))

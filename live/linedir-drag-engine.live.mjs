@@ -32,7 +32,6 @@ describe('Line + direction marks under a touch drag on the engine page', () => {
 
   async function touchDrag (t, query, cellsOf, { fromEdge } = {}) {
     const { context, page } = await openPenpa(browser(), query, { contextOptions: TOUCH_PATH })
-    t.after(() => context.close())
     await useLinedir(page)
     assert.equal(await page.evaluate(() => window.ondown_key), 'touchstart', 'the page takes its touch path')
     const cdp = await context.newCDPSession(page)

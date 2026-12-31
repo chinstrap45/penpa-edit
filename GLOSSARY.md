@@ -6,12 +6,12 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 - **Penpa+**: the puzzle editor and solver at `https://swaroopg92.github.io/penpa-edit/`. Not "Penpa" alone, which names the older original.
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
-- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. How its pages name themselves is `AGENTS.md`'s.
+- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. How its pages name themselves is `CODING_STANDARDS.md` rule 23.
 - **Owned file**: a file of the fork's own, or an upstream one it has taken over, marked `merge=ours`: the lint reads it, and a hand merge of upstream keeps our side where both sides changed it.
 - **Prod**: the version of the fork's pages that solvers and setters get, at the site's root. It changes only on a **Promotion**.
 - **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`.
 - **Promotion**: moving **Prod** to exactly what **Dev** holds, on Chris's word.
-- **Redirect script**: Penpa+ Redirect, `penpa-redirect.user.js` in `chinstrap45/sudokupad-scripts`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button. A change to how the fork's links work needs its change there; `userscript/penpa-redirect.user.js` here is a frozen handover.
+- **Redirect script**: Penpa+ Redirect, `penpa-redirect.user.js` in `chinstrap45/sudokupad-scripts`, which sends Penpa+ links to the fork, except one marked as sent to upstream's site by the Penpa+ button.
 
 ## The engine
 

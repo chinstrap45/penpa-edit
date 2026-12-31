@@ -1,6 +1,7 @@
 name: Soak nightly
 
 # A long scripted session that fails when the page slows or its save keeps growing (#979, `live/soak.mjs`). No PR runs it.
+# A failure files or comments on the issue `Nightly soak failed`; a green run comments on it.
 on:
   schedule:
     - cron: '17 7 * * *'
@@ -27,7 +28,7 @@ jobs:
         timeout-minutes: 45
         # `bash` sets pipefail, so the pipe to tee keeps the soak's exit status.
         shell: bash
-      - if: failure()
-        run: bash .github/scripts/soak-issue.sh "$RUNNER_TEMP/soak.log" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - if: success() || failure()
+        run: bash .github/scripts/soak-issue.sh "$RUNNER_TEMP/soak.log" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${{ job.status }}"
         env:
           GH_TOKEN: ${{ github.token }}

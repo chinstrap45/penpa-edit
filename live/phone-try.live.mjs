@@ -18,8 +18,8 @@ const TALL_BOARD = { size: 10, rows: 20 }
 const TALL = ['10x14', '10x20']
 const TRIAL_RULE = 'Keep or discard all you do next'
 
-async function open (t, board) {
-  const page = await openPhone(t, browser(), await boardLink(browser(), board))
+async function open (board) {
+  const page = await openPhone(browser(), await boardLink(browser(), board))
   await shade(page)
   return page
 }
@@ -41,8 +41,8 @@ const boardNow = (page) => page.evaluate(() => {
 
 describe('a trial and the board\'s size', () => {
   for (const [name, fields] of BOARDS) {
-    it(`leaves ${name} as it was, with Keep and Discard ${TALL.includes(name) ? 'behind Try' : 'under it'} and the keys large enough, in both themes`, async (t) => {
-      const page = await open(t, fields)
+    it(`leaves ${name} as it was, with Keep and Discard ${TALL.includes(name) ? 'behind Try' : 'under it'} and the keys large enough, in both themes`, async () => {
+      const page = await open(fields)
       await addContrastHelpers(page)
       // Digits' keys and eight modes.
       await page.evaluate(() => {
@@ -82,8 +82,8 @@ describe('a trial and the board\'s size', () => {
     })
   }
 
-  it('has no strip where only the line on holding a cell has the room for it', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), STRIP_BOARD), { hasHoldHint: true })
+  it('has no strip where only the line on holding a cell has the room for it', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), STRIP_BOARD), { hasHoldHint: true })
     await shade(page)
     const keysHeight = () => page.locator('.ph-keys').evaluate((node) => node.clientHeight)
     // Seven px more than the keys at their least and the strip: half the line's room.
@@ -96,8 +96,8 @@ describe('a trial and the board\'s size', () => {
     assert.equal(await strip(page).isVisible(), false)
   })
 
-  it('gives the strip\'s room to the note that progress is not saved, and keeps the trial behind Try', async (t) => {
-    const page = await open(t, STRIP_BOARD)
+  it('gives the strip\'s room to the note that progress is not saved, and keeps the trial behind Try', async () => {
+    const page = await open(STRIP_BOARD)
     await tapTry(page)
     assert.equal(await strip(page).isVisible(), true)
     const before = await boardNow(page)
@@ -164,8 +164,8 @@ const PLACES = {
 describe('Keep and Discard', () => {
   for (const [where, { board, act, another, depth, choices, deepChoices, endBoth }] of Object.entries(PLACES)) {
     // One cell shaded before the first trial, in it and in a second.
-    async function openDeep (t) {
-      const page = await open(t, board)
+    async function openDeep () {
+      const page = await open(board)
       const columns = board.size
       await tapCell(page, 0, 0)
       await tapTry(page)
@@ -176,8 +176,8 @@ describe('Keep and Discard', () => {
       return { page, first: [0], second: [0, columns], third: [0, columns, 2 * columns] }
     }
 
-    it(`end one trial at a time in ${where}, and Redo brings back what Discard took`, async (t) => {
-      const { page, first, second, third } = await openDeep(t)
+    it(`end one trial at a time in ${where}, and Redo brings back what Discard took`, async () => {
+      const { page, first, second, third } = await openDeep()
       assert.equal(await depth(page), 'Trial 2')
       await act(page, 'Discard')
       await shaded(page, second, 'only the second trial\'s cell is gone')
@@ -194,8 +194,8 @@ describe('Keep and Discard', () => {
       assert.equal(await depth(page), null)
     })
 
-    it(`end both trials from the second in ${where}`, async (t) => {
-      const { page, first, second, third } = await openDeep(t)
+    it(`end both trials from the second in ${where}`, async () => {
+      const { page, first, second, third } = await openDeep()
       assert.deepEqual(await choices(page), deepChoices)
       await endBoth(page, 'Keep')
       await shaded(page, third)
@@ -229,8 +229,8 @@ const textBox = (locator) => locator.evaluate((node) => {
 
 describe('what a trial does', () => {
   const SCREENS = [[320, 768], [360, 740], [412, 824]]
-  async function openAt (t, board, [width, height]) {
-    const page = await open(t, board)
+  async function openAt (board, [width, height]) {
+    const page = await open(board)
     await page.setViewportSize({ width, height })
     await waitForBar(page, height)
     await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().width), width)
@@ -241,8 +241,8 @@ describe('what a trial does', () => {
   for (const screen of SCREENS) {
     const where = screen.join('x')
 
-    it(`is said on the strip at ${where}, whole, beside Keep and Discard alone and apart`, async (t) => {
-      const page = await openAt(t, STRIP_BOARD, screen)
+    it(`is said on the strip at ${where}, whole, beside Keep and Discard alone and apart`, async () => {
+      const page = await openAt(STRIP_BOARD, screen)
       for (const title of ['Trial 1', 'Trial 2']) {
         await tapTry(page)
         assert.deepEqual(await buttonsOf(strip(page)), ['Keep', 'Discard'], title)
@@ -260,8 +260,8 @@ describe('what a trial does', () => {
       }
     })
 
-    it(`is said in the panel of a tall board at ${where}`, async (t) => {
-      const page = await openAt(t, TALL_BOARD, screen)
+    it(`is said in the panel of a tall board at ${where}`, async () => {
+      const page = await openAt(TALL_BOARD, screen)
       await tapTry(page)
       for (const title of ['Trial 1', 'Trial 2']) {
         assert.equal(await isInBar(page), true)
@@ -277,14 +277,14 @@ describe('what a trial does', () => {
 })
 
 describe('a contest link on the phone page', () => {
-  it('has Try off, as a trial\'s Discard is an undo', async (t) => {
+  it('has Try off, as a trial\'s Discard is an undo', async () => {
     const link = await linkFromNewBoard(browser(), () => {
       create_newboard()
       UserSettings.tab_settings = ['Surface']
       const url = pu.maketext_compsolve()
       return url.slice(url.indexOf('#'))
     })
-    const page = await openPhone(t, browser(), link)
+    const page = await openPhone(browser(), link)
     await settleTo(() => place(page, 'Menu').isEnabled(), true)
     assert.equal(await place(page, 'Try').isEnabled(), false)
   })
@@ -296,8 +296,8 @@ describe('the Try panel', () => {
     'a tap on the board': (page) => tapCell(page, 0, 0)
   }
   for (const [way, act] of Object.entries(WAYS)) {
-    it(`closes on ${way}, with the trial still on and nothing marked`, async (t) => {
-      const page = await open(t, TALL_BOARD)
+    it(`closes on ${way}, with the trial still on and nothing marked`, async () => {
+      const page = await open(TALL_BOARD)
       await tapTry(page)
       assert.equal(await sheetCount(page), 0, 'the first tap only starts the trial')
       await tapTry(page)
@@ -310,8 +310,8 @@ describe('the Try panel', () => {
     })
   }
 
-  it('is told by the bar\'s colour, which reads in both themes', async (t) => {
-    const page = await open(t, TALL_BOARD)
+  it('is told by the bar\'s colour, which reads in both themes', async () => {
+    const page = await open(TALL_BOARD)
     await addContrastHelpers(page)
     const ground = () => page.evaluate(() => getComputedStyle(document.querySelector('.ph-bar')).backgroundColor)
     for (const colorScheme of ['light', 'dark']) {
@@ -332,8 +332,8 @@ describe('a trial while cells are picked', () => {
   const picked = (page) => page.evaluate(() => [engine.isPicking(), engine.getMarkedAxes().cells.length])
 
   for (const [where, { board, act }] of Object.entries(PLACES)) {
-    it(`leaves the picking on through Try, Keep and Discard in ${where}, and Back closes one thing at a time`, async (t) => {
-      const page = await openPhone(t, browser(), await boardLink(browser(), board))
+    it(`leaves the picking on through Try, Keep and Discard in ${where}, and Back closes one thing at a time`, async () => {
+      const page = await openPhone(browser(), await boardLink(browser(), board))
       await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
       const touch = await touchOf(page)
       const startPicking = async () => {
@@ -375,8 +375,8 @@ describe('a trial while cells are picked', () => {
 })
 
 describe('a hidden board', () => {
-  it('dims Undo, Redo and Try, and hides Keep and Discard, until it shows again', async (t) => {
-    const page = await open(t, STRIP_BOARD)
+  it('dims Undo, Redo and Try, and hides Keep and Discard, until it shows again', async () => {
+    const page = await open(STRIP_BOARD)
     await tapCell(page, 0, 0)
     await tapCell(page, 1, 0)
     await place(page, 'Undo').tap()
@@ -396,8 +396,8 @@ describe('a hidden board', () => {
 })
 
 describe('a solve', () => {
-  async function openAnswered (t) {
-    const page = await openPhone(t, browser(), await makeNumberSolveLink(browser()))
+  async function openAnswered () {
+    const page = await openPhone(browser(), await makeNumberSolveLink(browser()))
     await setTool(page, { mode: 'number', submode: '1' })
     return page
   }
@@ -408,8 +408,8 @@ describe('a solve', () => {
   }
   const time = (page) => page.getByRole('timer', { name: 'Solved in' })
 
-  it('shows its message and time, then the time in Try\'s place, and keeps what a trial entered', async (t) => {
-    const page = await openAnswered(t)
+  it('shows its message and time, then the time in Try\'s place, and keeps what a trial entered', async () => {
+    const page = await openAnswered()
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     const tryBox = await place(page, 'Try').boundingBox()
     await tapTry(page)
@@ -434,8 +434,8 @@ describe('a solve', () => {
     assert.equal(await sheetCount(page), 0)
   })
 
-  it('copies the replay link from its message, or shows it when the browser will not copy', async (t) => {
-    const page = await openAnswered(t)
+  it('copies the replay link from its message, or shows it when the browser will not copy', async () => {
+    const page = await openAnswered()
     await allowClipboard(page.context())
     await solve(page)
     const copy = sheet(page, 'Puzzle solved').getByRole('button', { name: 'Copy replay link' })

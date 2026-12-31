@@ -60,8 +60,8 @@ async function tapAndLoad (page, target) {
 }
 
 // `First`, 6x6 with a cell shaded, one solved, then `last`, which is left open.
-async function openThree (t, last = 'Last') {
-  const page = await openPhone(t, browser(), await made({ title: 'First', author: 'A Tester' }))
+async function openThree (last = 'Last') {
+  const page = await openPhone(browser(), await made({ title: 'First', author: 'A Tester' }))
   await shadeAndKeep(page, 1, 2)
   await goTo(page, await titledNumberLink(browser(), 'Solved one', ''))
   await setTool(page, { mode: 'number', submode: '1' })
@@ -75,8 +75,8 @@ async function openThree (t, last = 'Last') {
 }
 
 describe('Recent puzzles in the menu', () => {
-  it('has each puzzle with progress, the newest first, with its size, its time and a mark on a solved one, in room and in both themes', async (t) => {
-    const page = await openThree(t, LONG)
+  it('has each puzzle with progress, the newest first, with its size, its time and a mark on a solved one, in room and in both themes', async () => {
+    const page = await openThree(LONG)
     await openRecent(page)
     await settleTo(() => titles(page), [LONG, 'Solved one', 'First'])
     const details = await page.locator('.ui-puzzle-details').allInnerTexts()
@@ -98,8 +98,8 @@ describe('Recent puzzles in the menu', () => {
     await assertReads(page, page.locator('.ui-puzzle-title, .ui-puzzle-author:not(:empty), .ui-puzzle-details, .ui-puzzle-time'))
   })
 
-  it('opens a puzzle with its progress, a solved one too, and the open one\'s row goes back to the board', async (t) => {
-    const page = await openThree(t)
+  it('opens a puzzle with its progress, a solved one too, and the open one\'s row goes back to the board', async () => {
+    const page = await openThree()
     await openRecent(page)
     await page.evaluate(() => { window.hasStayed = true })
     await rowOf(page, 'Last').tap()
@@ -123,9 +123,9 @@ describe('Recent puzzles in the menu', () => {
     assert.match(await rowOf(page, 'Solved one').locator('.ui-puzzle-details').innerText(), /\sso\sfar$/)
   })
 
-  it('has a grid with no columns and rows by its type and side, and opens a puzzle at the address it was opened on', async (t) => {
+  it('has a grid with no columns and rows by its type and side, and opens a puzzle at the address it was opened on', async () => {
     const hexagon = `?${(await boardLinkOf(browser(), { columns: 4, rows: 4, gridtype: 'hex' })).slice(1)}`
-    const page = await openPhone(t, browser(), hexagon)
+    const page = await openPhone(browser(), hexagon)
     await shade(page)
     await page.locator('#canvas').tap()
     await settleTo(async () => (await shadedCellIndices(page)).length, 1)
@@ -138,8 +138,8 @@ describe('Recent puzzles in the menu', () => {
     assert.equal((await shadedCellIndices(page)).length, 1)
   })
 
-  it('keeps the other rows and the focus when a puzzle in it goes or changes', async (t) => {
-    const page = await openThree(t)
+  it('keeps the other rows and the focus when a puzzle in it goes or changes', async () => {
+    const page = await openThree()
     await openRecent(page)
     await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
     await rowOf(page, 'First').focus()
@@ -155,8 +155,8 @@ describe('Recent puzzles in the menu', () => {
     assert.equal(await page.evaluate(() => document.activeElement === window.rowsBefore[2].querySelector('button')), true)
   })
 
-  it('asks first when the open puzzle is not being saved', async (t) => {
-    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+  it('asks first when the open puzzle is not being saved', async () => {
+    const page = await openPhone(browser(), await made({ title: 'First' }))
     await shadeAndKeep(page, 1, 2)
     await goTo(page, await made({ title: 'Last' }))
     await page.evaluate(() => engine.setSetting('local_storage', false))
@@ -171,8 +171,8 @@ describe('Recent puzzles in the menu', () => {
     assert.equal(await titleNow(page), 'First')
   })
 
-  it('asks once, not in the browser\'s words too, when the last change could not be saved', async (t) => {
-    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+  it('asks once, not in the browser\'s words too, when the last change could not be saved', async () => {
+    const page = await openPhone(browser(), await made({ title: 'First' }))
     await shadeAndKeep(page, 1, 2)
     await goTo(page, await made({ title: 'Last' }))
     const asked = answerLeaving(page, { leave: true })
@@ -185,8 +185,8 @@ describe('Recent puzzles in the menu', () => {
     assert.deepEqual(asked, [])
   })
 
-  it('says what it is for while empty, and says so when the list cannot be read', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('says what it is for while empty, and says so when the list cannot be read', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     await page.evaluate(() => engine.clearSavedProgress())
     await openRecent(page)
     await recent(page).getByText('Puzzles you start are listed here.').waitFor()
@@ -221,8 +221,8 @@ describe('deleting a recent puzzle', () => {
   const undo = (page, title) => page.getByRole('button', { name: `Undo delete of ${title}` })
   const listed = (page) => page.evaluate(async () => (await engine.unsolvedPuzzles.recent()).map(({ title }) => title))
 
-  it('takes it, and its progress, and puts both back with Undo, a solved one too; the open one has no Delete', async (t) => {
-    const page = await openThree(t)
+  it('takes it, and its progress, and puts both back with Undo, a solved one too; the open one has no Delete', async () => {
+    const page = await openThree()
     await openRecent(page)
     await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
     assert.equal(await remove(page, 'Last').count(), 0)
@@ -240,16 +240,16 @@ describe('deleting a recent puzzle', () => {
     assert.deepEqual(await shadedCellIndices(page), [8])
   })
 
-  it('leaves no entry of a solved puzzle behind', async (t) => {
-    const page = await openThree(t)
+  it('leaves no entry of a solved puzzle behind', async () => {
+    const page = await openThree()
     await openRecent(page)
     await remove(page, 'Solved one').tap()
     await settleTo(async () => (await titles(page)).includes('Solved one'), false)
     assert.deepEqual(await page.evaluate(async () => (await localforage.getItem(SOLVED_INDEX_KEY)).map(({ title }) => title)), [])
   })
 
-  it('leaves Undo on the page with no puzzle when the last one goes', async (t) => {
-    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+  it('leaves Undo on the page with no puzzle when the last one goes', async () => {
+    const page = await openPhone(browser(), await made({ title: 'First' }))
     await shadeAndKeep(page, 1, 2)
     await page.evaluate(() => localStorage.removeItem(window.solvePage.LAST_PUZZLE_KEY))
     await goToAddress(page, '')
@@ -260,8 +260,8 @@ describe('deleting a recent puzzle', () => {
     await settleTo(() => titles(page), ['First'])
   })
 
-  it('says so when it cannot be deleted', async (t) => {
-    const page = await openThree(t)
+  it('says so when it cannot be deleted', async () => {
+    const page = await openThree()
     await openRecent(page)
     await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
     await page.evaluate(() => { localforage.setItem = () => Promise.reject(new Error('stubbed')) })
@@ -272,8 +272,8 @@ describe('deleting a recent puzzle', () => {
 })
 
 describe('Recent puzzles with no puzzle open', () => {
-  it('are under the box for a link, scroll to the last and open, and are not there while there are none', async (t) => {
-    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+  it('are under the box for a link, scroll to the last and open, and are not there while there are none', async () => {
+    const page = await openPhone(browser(), await made({ title: 'First' }))
     const openBare = async () => {
       await page.evaluate(() => localStorage.removeItem(window.solvePage.LAST_PUZZLE_KEY))
       await goToAddress(page, '')

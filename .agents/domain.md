@@ -16,7 +16,6 @@ Single-context repo:
 ```
 /
 ├── GLOSSARY.md
-├── docs/agents.md   (upstream's architecture overview)
 └── adr/             (decision records)
 ```
 

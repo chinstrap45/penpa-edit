@@ -20,32 +20,28 @@ describe('a bad link', () => {
   it('loads the puzzle when a tracking parameter precedes the hash', async () => {
     const source = 'https://example.com/puzzle'
     const link = await linkWithSource(source)
-    const { context, page } = await openPenpa(browser(), `?fbclid=x${link}`)
+    const { page } = await openPenpa(browser(), `?fbclid=x${link}`)
     await settleTo(() => sourceOf(page), source)
-    await context.close()
   })
 
   it('opens the editor when the link is only a tracking parameter', async () => {
-    const { context, page } = await openPenpa(browser(), '?utm_source=x')
+    const { page } = await openPenpa(browser(), '?utm_source=x')
     const state = () => page.evaluate(() => ({ dialog: Boolean(document.querySelector('.swal2-container')), mode: pu.mmode }))
     await settleTo(state, { dialog: false, mode: '' })
-    await context.close()
   })
 
   it('round-trips a Source field holding a comma', async () => {
     const source = 'https://example.com/a,b'
     const link = await linkWithSource(source)
-    const { context, page } = await openPenpa(browser(), link)
+    const { page } = await openPenpa(browser(), link)
     await settleTo(() => sourceOf(page), source)
-    await context.close()
   })
 
   it('shows an error dialog for a truncated link', async () => {
     const link = await linkWithSource('')
-    const { context, page } = await openPenpa(browser(), link.slice(0, link.length - 40))
+    const { page } = await openPenpa(browser(), link.slice(0, link.length - 40))
     const shown = () => page.evaluate(() => Boolean(document.querySelector('.swal2-icon-error')))
     await settleTo(shown, true)
-    await context.close()
   })
 })
 
@@ -71,19 +67,17 @@ describe('the solve link of a one-row Firefly', () => {
       return pu.maketext_solve().split('#')[1]
     })
     await first.close()
-    const { context, page } = await openPenpa(browser(), `#${hash}`)
+    const { page } = await openPenpa(browser(), `#${hash}`)
     await settleTo(() => page.evaluate(() => [pu.nx, pu.ny]), [11, 2])
-    await context.close()
   })
 })
 
 describe('a link whose board cannot be built', () => {
   it('shows the size error and opens the editor', async () => {
     const link = await linkWithHeader("header[1] = '101'")
-    const { context, page } = await openPenpa(browser(), link)
+    const { page } = await openPenpa(browser(), link)
     const state = () => page.evaluate(() => ({ dialog: Boolean(document.querySelector('.swal2-icon-error')), size: [pu.nx, pu.ny] }))
     await settleTo(state, { dialog: true, size: [10, 10] })
-    await context.close()
   })
 
   it('shows the size error when the spaces fill more than the board', async () => {
@@ -94,9 +88,8 @@ describe('a link whose board cannot be built', () => {
       return '#m=edit&p=' + encrypt_data(lines.join('\n'))
     })
     await context.close()
-    const { context: second, page: reopened } = await openPenpa(browser(), hash)
+    const { page: reopened } = await openPenpa(browser(), hash)
     const shown = () => reopened.evaluate(() => Boolean(document.querySelector('.swal2-icon-error')))
     await settleTo(shown, true)
-    await second.close()
   })
 })

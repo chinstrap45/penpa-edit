@@ -22,9 +22,8 @@ async function typeAndWaitForWrite (page, cell, digit) {
   await settleTo(() => page.evaluate((n) => window.failedWrites > n, before), true, 'the write was tried')
 }
 
-async function open (t, name, options) {
-  const { context, page } = await openNumberBoard(browser(), options)
-  t.after(() => context.close())
+async function open (name, options) {
+  const { page } = await openNumberBoard(browser(), options)
   await page.evaluate(failWritesInPage, name)
   return page
 }
@@ -32,8 +31,8 @@ async function open (t, name, options) {
 const notice = (page) => page.getByRole('alert').filter({ hasText: 'Your progress is not being saved' })
 
 describe('a failed solve-page autosave', () => {
-  it('is told once, and Dismiss clears it for good', async (t) => {
-    const page = await open(t, 'QuotaExceededError')
+  it('is told once, and Dismiss clears it for good', async () => {
+    const page = await open('QuotaExceededError')
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
     assert.equal(await notice(page).locator('span').textContent(),
@@ -50,9 +49,8 @@ describe('a failed solve-page autosave', () => {
     assert.equal(await notice(page).locator('span').textContent(), 'Your progress is not being saved in this browser. Keep the page open until you finish.')
   })
 
-  it('is told when the page was allowed no storage from the start', async (t) => {
-    const { context, page } = await openNumberBoard(browser())
-    t.after(() => context.close())
+  it('is told when the page was allowed no storage from the start', async () => {
+    const { page } = await openNumberBoard(browser())
     await page.evaluate(() => { PenpaProgress._localStorageAvailable = false })
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '1' })
     await notice(page).waitFor()
@@ -64,8 +62,8 @@ describe('a failed solve-page autosave', () => {
     await page.locator('.ui-copy-notice').waitFor()
   }
 
-  it('sits just under the header, centred, when it is the only notice', async (t) => {
-    const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
+  it('sits just under the header, centred, when it is the only notice', async () => {
+    const page = await open('QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
     assert.deepEqual(await placeUnderHeader(page.locator('.ui-saved-notice')), { gap: 0, offCentre: 0 })
@@ -74,8 +72,8 @@ describe('a failed solve-page autosave', () => {
     assert.deepEqual(await placeUnderHeader(page.locator('.ui-copy-notice')), { gap: 4, offCentre: 0 })
   })
 
-  it('is stacked with a refused copy\'s notice, each whole and its button reachable', async (t) => {
-    const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
+  it('is stacked with a refused copy\'s notice, each whole and its button reachable', async () => {
+    const page = await open('QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
     await refuseCopy(page)

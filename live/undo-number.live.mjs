@@ -43,7 +43,7 @@ function deleteDigitInPage ({ index, key, editMode }) {
 describe('undo after typing a number in a single cell', () => {
   for (const way of WAYS) {
     it(`removes one shaded cell, not two, when an undo of the number lay between them: ${way.name}`, async () => {
-      const { context, page } = await openPenpa(browser())
+      const { page } = await openPenpa(browser())
       await page.evaluate(() => { pu.mode.qa = 'pu_a' })
       await page.evaluate(shadeInPage, FIRST_SHADED)
       await page.evaluate(typeDigitInPage, { index: TYPED, ...way })
@@ -55,7 +55,6 @@ describe('undo after typing a number in a single cell', () => {
       const shaded = await page.evaluate(() => Object.keys(pu.pu_a.surface))
       const first = String(await page.evaluate((i) => pu.centerlist[i], FIRST_SHADED))
       assert.deepEqual(shaded, [first], 'the first shaded cell survives the undo of the second')
-      await context.close()
     })
   }
 })
@@ -63,7 +62,7 @@ describe('undo after typing a number in a single cell', () => {
 describe('undo after deleting the digit of a single cell', () => {
   for (const way of DELETES) {
     it(`removes one shaded cell, not two, when an undo of the deletion lay between them: ${way.name}`, async () => {
-      const { context, page } = await openPenpa(browser())
+      const { page } = await openPenpa(browser())
       await page.evaluate(() => { pu.mode.qa = 'pu_a' })
       await page.evaluate(shadeInPage, FIRST_SHADED)
       await page.evaluate(deleteDigitInPage, { index: TYPED, ...way })
@@ -75,7 +74,6 @@ describe('undo after deleting the digit of a single cell', () => {
       const shaded = await page.evaluate(() => Object.keys(pu.pu_a.surface))
       const first = String(await page.evaluate((i) => pu.centerlist[i], FIRST_SHADED))
       assert.deepEqual(shaded, [first], 'the first shaded cell survives the undo of the second')
-      await context.close()
     })
   }
 })
@@ -102,9 +100,8 @@ async function undoRedo (page, read) {
 
 describe('undo of one action that changes several things', () => {
   // On the answer layer, whose replay records the deletion too.
-  it('brings back all of a cell\'s corner and side marks after Delete in Number mode', async (t) => {
-    const { context, page } = await openPenpa(browser())
-    t.after(() => context.close())
+  it('brings back all of a cell\'s corner and side marks after Delete in Number mode', async () => {
+    const { page } = await openPenpa(browser())
     await page.evaluate((i) => {
       pu.mode.qa = 'pu_a'
       pu.mode_set('sudoku')
@@ -131,9 +128,8 @@ describe('undo of one action that changes several things', () => {
     { name: 'Edge Free', mode: 'lineE', ends: (i, j) => [pu.point[pu.centerlist[i]].surround[0], pu.point[pu.centerlist[j]].surround[0]] }
   ]
 
-  async function openFree (t, { mode }) {
-    const { context, page } = await openPenpa(browser())
-    t.after(() => context.close())
+  async function openFree ({ mode }) {
+    const { page } = await openPenpa(browser())
     await page.evaluate((m) => {
       pu.mode_set(m)
       pu.mode.pu_q[m][0] = '3'
@@ -152,8 +148,8 @@ describe('undo of one action that changes several things', () => {
   }
 
   for (const free of FREE) {
-    it(`brings back a whole erased ${free.name} stroke`, async (t) => {
-      const { page, segments, stroke } = await openFree(t, free)
+    it(`brings back a whole erased ${free.name} stroke`, async () => {
+      const { page, segments, stroke } = await openFree(free)
       await stroke(free.ends, STROKE_FROM, STROKE_TO)
       const drawn = await segments(page)
       assert.equal(drawn.length, 3, 'the stroke has three segments')
@@ -162,8 +158,8 @@ describe('undo of one action that changes several things', () => {
       assert.deepEqual(await undoRedo(page, segments), { undone: drawn, redone: [] })
     })
 
-    it(`keeps a one-segment ${free.name} stroke apart from the stroke before it`, async (t) => {
-      const { page, segments, stroke } = await openFree(t, free)
+    it(`keeps a one-segment ${free.name} stroke apart from the stroke before it`, async () => {
+      const { page, segments, stroke } = await openFree(free)
       await stroke(free.ends, STROKE_FROM, STROKE_TO)
       const drawn = await segments(page)
       await stroke(free.ends, SINGLE_FROM, SINGLE_TO)

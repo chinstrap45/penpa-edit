@@ -13,9 +13,8 @@ async function reopenSaved (page, value) {
   await page.reload()
 }
 
-async function open (t, system, saved) {
-  const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { ...DESK_SIZE, colorScheme: system } })
-  t.after(() => context.close())
+async function open (system, saved) {
+  const { page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { ...DESK_SIZE, colorScheme: system } })
   if (saved !== undefined) {
     await reopenSaved(page, saved)
     await waitForDesk(page)
@@ -50,16 +49,16 @@ const SYSTEM = 'Same as my system'
 describe('the theme "Same as my system"', () => {
   for (const [why, saved] of [['no saved theme', undefined], ['a saved theme that is not known', 'sepia']]) {
     for (const system of ['light', 'dark']) {
-      it(`is what a page with ${why} has, in the ${system} theme of the system`, async (t) => {
-        const page = await open(t, system, saved)
+      it(`is what a page with ${why} has, in the ${system} theme of the system`, async () => {
+        const page = await open(system, saved)
         await settleTo(() => shown(page), both(system))
         assert.equal(await chosenInSettings(page), SYSTEM)
       })
     }
   }
 
-  it('follows a change of the system\'s theme without a reload', async (t) => {
-    const page = await open(t, 'light')
+  it('follows a change of the system\'s theme without a reload', async () => {
+    const page = await open('light')
     await page.evaluate(() => { window.notReloaded = true })
     for (const system of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: system })
@@ -69,8 +68,8 @@ describe('the theme "Same as my system"', () => {
   })
 
   for (const [name, saved, system] of [['Light', 'light', 'dark'], ['Dark', 'dark', 'light']]) {
-    it(`gives way to a saved ${name}, through a change of the system's theme, and comes back when chosen`, async (t) => {
-      const page = await open(t, system, saved)
+    it(`gives way to a saved ${name}, through a change of the system's theme, and comes back when chosen`, async () => {
+      const page = await open(system, saved)
       await settleTo(() => shown(page), both(saved))
       assert.equal(await chosenInSettings(page), name)
       await page.emulateMedia({ colorScheme: saved })
@@ -93,12 +92,11 @@ describe('the theme "Same as my system"', () => {
     })
   }
 
-  it('is followed by the paste page without a reload, and a saved theme there is not moved', async (t) => {
+  it('is followed by the paste page without a reload, and a saved theme there is not moved', async () => {
     for (const [saved, before, after] of [[undefined, 'light', 'dark'], [undefined, 'dark', 'light'], ['light', 'light', 'light']]) {
       // Saved before the first load: beside openPastePage's init script, a value written on the page is often lost in a reload.
       const setup = saved && ((context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, saved]))
-      const { context, page } = await openPastePage(browser(), '', { setup, contextOptions: { ...DESK_SIZE, colorScheme: before } })
-      t.after(() => context.close())
+      const { page } = await openPastePage(browser(), '', { setup, contextOptions: { ...DESK_SIZE, colorScheme: before } })
       await page.evaluate(() => { window.notReloaded = true })
       const dark = () => page.evaluate(() => [document.documentElement, document.querySelector('.ui-paste-page')]
         .map((node) => node.className.includes('dark')))
@@ -124,9 +122,8 @@ describe('the Theme field in Settings', () => {
     ['the largest', { width: 2560, height: 1440 }, 20]
   ]) {
     for (const theme of ['light', 'dark']) {
-      it(`shows each choice whole at ${size} text size, in the ${theme} theme`, async (t) => {
-        const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { viewport, colorScheme: theme } })
-        t.after(() => context.close())
+      it(`shows each choice whole at ${size} text size, in the ${theme} theme`, async () => {
+        const { page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { viewport, colorScheme: theme } })
         await saveSetting(page, 'rulesText', rulesText)
         await page.reload()
         await waitForDesk(page)
@@ -145,9 +142,8 @@ describe('the Theme field in Settings', () => {
 })
 
 describe('the Setter bar', () => {
-  it('stays dark with "Same as my system" on a dark system', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: { ...DESK_SIZE, colorScheme: 'dark' } })
-    t.after(() => context.close())
+  it('stays dark with "Same as my system" on a dark system', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true, contextOptions: { ...DESK_SIZE, colorScheme: 'dark' } })
     await waitForDesk(page)
     // The bar reads the theme again at each change of the board.
     await page.locator('#canvas').click()

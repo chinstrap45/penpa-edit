@@ -48,35 +48,31 @@ describe('a browser with Penpa+ settings in cookies', () => {
     assert.ok(listed.length > 10, 'the engine lists the settings the check compares')
     assert.deepEqual(picked(shown, listed), picked(KEPT_STORED, listed))
     assert.equal(await page.evaluate(() => UserSettings.shortcuts_enabled), false)
-    await context.close()
   })
 
   it('loads a store that holds names no setting has any more', async () => {
     const old = { app_language: 'JP', shorten_links: true, quick_panel_button: false, responsive_mode: 2, timerbar_status: 2, warn_long_links: false, resize_whitespace: true }
-    const { context, page } = await open({ storage: Object.fromEntries([settingsEntry({ ...old, secondcolor: 4 })]) })
+    const { page } = await open({ storage: Object.fromEntries([settingsEntry({ ...old, secondcolor: 4 })]) })
     assert.equal((await settingsOf(page)).secondcolor, 4)
     assert.deepEqual(await page.evaluate(() => [UserSettings.app_language, UserSettings.shorten_links, PenpaText.get('close')]), [undefined, undefined, 'Close'])
     await page.evaluate(() => engine.setSetting('starbattle_dots', 2))
     assert.deepEqual(picked(await stored(page), ['secondcolor', 'starbattle_dots']), { secondcolor: 4, starbattle_dots: 2 })
-    await context.close()
   })
 
   it('keeps the store\'s value over a cookie\'s', async () => {
-    const { context, page } = await open({ cookies: [cookie('secondcolor', '3'), cookie('starbattle_dots', '3')], storage: Object.fromEntries([settingsEntry({ secondcolor: 4 })]) })
+    const { page } = await open({ cookies: [cookie('secondcolor', '3'), cookie('starbattle_dots', '3')], storage: Object.fromEntries([settingsEntry({ secondcolor: 4 })]) })
     assert.deepEqual(picked(await settingsOf(page), ['secondcolor', 'starbattle_dots']), { secondcolor: 4, starbattle_dots: 3 })
-    await context.close()
   })
 
   it('says so and takes the rest when the Tab set cookie is not JSON', async () => {
     const warnings = []
-    const { context, page } = await open({
+    const { page } = await open({
       cookies: [cookie('tab_settings', '[Surface'), cookie('secondcolor', '3')],
       setup: (c) => c.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
     })
     assert.equal((await settingsOf(page)).secondcolor, 3)
     assert.equal((await stored(page)).tab_settings?.length ?? 0, 0)
     assert.ok(warnings.some((text) => text.includes('tab_settings')), `a warning names the cookie: ${warnings}`)
-    await context.close()
   })
 })
 
@@ -84,21 +80,19 @@ describe('a new board', () => {
   it('has the saved grid type, cell size and Tab set', async () => {
     const storage = Object.fromEntries([settingsEntry({ gridtype: 'hex', displaysize: 50, tab_settings: ['Surface'] })])
     const storageState = { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(storage).map(([name, value]) => ({ name, value })) }] }
-    const { context, page } = await openPenpa(browser(), '', { served: true, contextOptions: { ...DESK_SIZE, storageState } })
+    const { page } = await openPenpa(browser(), '', { served: true, contextOptions: { ...DESK_SIZE, storageState } })
     await waitForSettingsLoaded(page)
     assert.deepEqual(await page.evaluate(() => [UserSettings.gridtype, UserSettings.displaysize, UserSettings.tab_settings]), ['hex', 50, ['Surface']])
-    await context.close()
   })
 })
 
 describe('a link in Penpa+\'s first format', () => {
   it('has the saved outline and shortcuts choices, and keeps a new choice', async () => {
     const storage = Object.fromEntries([settingsEntry({ outline_text: false, shortcuts_enabled: false })])
-    const { context, page } = await openSolvePage(browser(), NO_M_LINK, { served: true, look: 'new', storage, edit: true, solve: false })
+    const { page } = await openSolvePage(browser(), NO_M_LINK, { served: true, look: 'new', storage, edit: true, solve: false })
     assert.deepEqual(picked(await settingsOf(page), ['outline_text', 'shortcuts_enabled']), { outline_text: false, shortcuts_enabled: false })
     await page.evaluate(() => engine.setSetting('secondcolor', 3))
     assert.equal((await stored(page)).secondcolor, 3)
-    await context.close()
   })
 })
 
@@ -129,18 +123,16 @@ describe('engine.setSetting', () => {
     await next.goto(page.url())
     await waitForDesk(next)
     assert.deepEqual(picked(await settingsOf(next), Object.keys(CHANGED)), CHANGED)
-    await context.close()
   })
 
   it('saves no shortcuts value the solver did not choose', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     // As Penpa+ does for an alphabet puzzle.
     await page.evaluate(() => {
       UserSettings.shortcuts_enabled = false
       engine.setSetting('secondcolor', 3)
     })
     assert.equal('shortcuts_enabled' in await stored(page), false)
-    await context.close()
   })
 
   it('leaves the choices another open tab made', async () => {
@@ -156,18 +148,16 @@ describe('engine.setSetting', () => {
     await settleTo(async () => picked(await stored(page), ['conflict_detection', 'outline_text']), { conflict_detection: 3, outline_text: false })
     await page.evaluate(() => engine.setSetting('secondcolor', 3))
     assert.deepEqual(picked(await stored(page), ['conflict_detection', 'outline_text', 'secondcolor']), { conflict_detection: 3, outline_text: false, secondcolor: 3 })
-    await context.close()
   })
 
   it('keeps no "off for this puzzle" conflict detection among the settings', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(() => {
       engine.setSetting('conflict_detection', 3)
       engine.setSetting('conflict_detection', 2)
       engine.setSetting('secondcolor', 3)
     })
     assert.equal('conflict_detection' in await stored(page), false)
-    await context.close()
   })
 })
 
@@ -189,7 +179,6 @@ describe('a setting Penpa+\'s own controls change', () => {
     const second = await restarted(first.context, '')
     await waitForSettingsLoaded(second.page)
     assert.deepEqual(await second.page.evaluate(() => [UserSettings.secondcolor, UserSettings.ignore_line_style]), [3, true])
-    await second.context.close()
   })
 })
 
@@ -212,7 +201,6 @@ describe('conflict detection', () => {
     await setThenSaveOthers(first.page, OFF_THIS_PUZZLE)
     const second = await restarted(first.context, AKARI_SOLVE)
     assert.equal(await readConflictDetection(second.page), ON)
-    await second.context.close()
   })
 
   it('"off for this puzzle" is on in another puzzle opened in a new tab of the same browser', async () => {
@@ -221,24 +209,21 @@ describe('conflict detection', () => {
     const next = await context.newPage()
     await next.goto(page.url().split(/[?#]/)[0] + AKARI_SOLVE)
     assert.equal(await readConflictDetection(next), ON)
-    await context.close()
   })
 
   it('"off for this puzzle" is on again when another puzzle loads in the same page', async () => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
+    const { page } = await openPenpa(browser(), '', { served: true })
     await setThenSaveOthers(page, OFF_THIS_PUZZLE)
     await page.evaluate((q) => import_url(location.origin + '/' + q), AKARI_SOLVE)
     await settleTo(() => page.evaluate(() => pu.mmode), 'solve', 'the second puzzle loaded')
     assert.equal(await readConflictDetection(page), ON)
-    await context.close()
   })
 
   it('"off for this puzzle" is on again after New Grid in the same page', async () => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
+    const { page } = await openPenpa(browser(), '', { served: true })
     await setThenSaveOthers(page, OFF_THIS_PUZZLE)
     await page.evaluate(() => create_newboard())
     assert.equal(await readConflictDetection(page), ON)
-    await context.close()
   })
 
   it('"off for every puzzle" survives a restart', async () => {
@@ -246,6 +231,5 @@ describe('conflict detection', () => {
     await setThenSaveOthers(first.page, OFF_ALL_PUZZLES)
     const second = await restarted(first.context, '')
     assert.equal(await readConflictDetection(second.page), OFF_ALL_PUZZLES)
-    await second.context.close()
   })
 })

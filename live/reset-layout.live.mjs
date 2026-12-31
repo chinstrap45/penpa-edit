@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -52,13 +52,10 @@ function assertCardsOnDesk (read) {
 }
 
 describe('Reset layout fits the desk to the puzzle', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   // A board wider than its card cannot fill the card's height, so a test of one passes `waitForFit: false` and waits in `reset` on what it fits.
   async function open (puzzle, contextOptions = FULL_HD, { waitForFit = true } = {}) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
-    opened = await openSolvePage(browser(), link, { contextOptions })
+    const opened = await openSolvePage(browser(), link, { contextOptions })
     await showRecent(opened.page)
     if (waitForFit) await settleTo(() => boardFills(opened.page), true)
     return opened.page

@@ -10,7 +10,7 @@ The audit (`research/fork-audit-2026-11.md`) put most of Penpa+'s bugs in its UI
 
 - **`docs/js/class_p.js` is ours and holds the Engine alone,** with one `class_p_*.js` beside it for each topic of `Puzzle`'s methods (#1303). The lint fails a line of any of them that touches the page. Upstream's changes to `class_p.js` are ported by hand or dropped.
 - **The Bridge is the one way in** (one `engine` object: `docs/js/engine_bridge.js`, start-up, and a `docs/js/engine_bridge_*.js` for each topic, each adding its own calls through `engine_calls.js`, which throws on a name added twice). The Bridge is one interface in several files (Chris, 2026-12-29). `test/ui-boundary.test.mjs` fails a UI file that reaches past it. It began as an interim layer over Penpa+'s hidden controls; the split removed those controls and kept its calls.
-- **Any other upstream file is owned only when owning it makes more sense than patching it** (Chris, 2026-11-14). The rest keep merging, by hand (`AGENTS.md` § Upstream; Chris, 2026-12-15, #815).
+- **Any other upstream file is owned only when owning it makes more sense than patching it** (Chris, 2026-11-14). The rest keep merging, by hand (`.agents/upstream-merge.md`; Chris, 2026-12-15, #815).
 - **One UI on the Engine.** The fork serves no page of Penpa+'s: `index.html` only forwards.
 
 ## Links (Chris, 2026-12-23)

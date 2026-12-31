@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { answerLeaving, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
 import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
@@ -35,7 +35,6 @@ describe('the Setter page\'s Load dialog', () => {
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('asks for an edit link or a puzz.link link in the box', async () => {
     await chooseSetterItem(page, 'Load')
@@ -87,10 +86,9 @@ describe('the Setter page\'s Load dialog', () => {
   })
 
   // The cell size is part of a link, so one taken from the window would make the same puzz.link link share differently.
-  it('loads a puzz.link link at the same cell size in any window', async (t) => {
+  it('loads a puzz.link link at the same cell size in any window', async () => {
     const linkAt = async (viewport) => {
       const sized = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport } })
-      t.after(() => sized.context.close())
       await waitForDesk(sized.page)
       await submitLink(sized.page, NURIKABE_IMPORT)
       await sized.page.waitForEvent('load')

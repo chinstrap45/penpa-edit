@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { FOOTER_GAP_PX, MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
 import { LAPTOP, currentTool, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
@@ -40,9 +40,6 @@ function pinByNameInPage ({ names, current }) {
 }
 
 describe('the Mode card while stepping through the pins', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   const cards = (page) => steady(page, readCardsInPage, CARDS)
 
   async function stepThroughPins (page) {
@@ -58,7 +55,7 @@ describe('the Mode card while stepping through the pins', () => {
 
   it('keeps one height, and Recent one top, on Long rules at 1366x768', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // Fitted while the pin with the fewest Mode rows is current, so a card sized for the current tool alone is too short.
     await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Line Normal' })
@@ -69,7 +66,7 @@ describe('the Mode card while stepping through the pins', () => {
 
   it('grows to its tallest pin as the pins change, and keeps that height on a shorter pin', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // No Reset layout, and a Pinned card that keeps its height: the change of pins alone resizes Mode.
     await page.evaluate(pinByNameInPage, { names: ['Line Normal', 'Surface'], current: 'Line Normal' })
@@ -82,7 +79,7 @@ describe('the Mode card while stepping through the pins', () => {
   })
 
   it('keeps one height, and Recent one top, with the Sudoku preset', async () => {
-    opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     await choosePreset(page, 'Sudoku, Kakuro, Skyscrapers')
     const reads = await stepThroughPins(page)
@@ -91,9 +88,6 @@ describe('the Mode card while stepping through the pins', () => {
 })
 
 describe('the side columns end at the desk\'s bottom, the left one above the footer', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   const puzzles = {
     'Long rules': (b) => linkFromNewBoard(b, puzzleSolveLinkInPage, LONG_RULES_PUZZLE),
     'sudoku-9x9': (b) => solveLinkOfImport(b, IMPORTS['sudoku-9x9'])
@@ -101,7 +95,7 @@ describe('the side columns end at the desk\'s bottom, the left one above the foo
   for (const [name, linkOf] of Object.entries(puzzles)) {
     for (const viewport of [LAPTOP, FULL_HD, HUGE]) {
       it(`ends Recent on the Board card's bottom and Mouse above the footer on ${name} at ${viewport.width}x${viewport.height}`, async () => {
-        opened = await openSolvePage(browser(), await linkOf(browser()), { contextOptions: { viewport } })
+        const opened = await openSolvePage(browser(), await linkOf(browser()), { contextOptions: { viewport } })
         await useUnpinnedTool(opened.page)
         const read = await steady(opened.page, readCardsInPage, CARDS)
         const footer = await opened.page.locator('.ui-footer').boundingBox()
@@ -113,9 +107,6 @@ describe('the side columns end at the desk\'s bottom, the left one above the foo
 })
 
 describe('the Mouse card while stepping through the pins', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function mouseAtEachPin (page) {
     const count = await page.evaluate(() => window.pinList.list.snapshot().length)
     const reads = []
@@ -141,7 +132,7 @@ describe('the Mouse card while stepping through the pins', () => {
   ]
   for (const { name, viewport, link, preset } of cases) {
     it(`shows every pin's rows in full, with no scrollbar and one height on ${name}`, async () => {
-      opened = await openSolvePage(browser(), await link(browser()), { contextOptions: { viewport } })
+      const opened = await openSolvePage(browser(), await link(browser()), { contextOptions: { viewport } })
       const { page } = opened
       if (preset) await choosePreset(page, preset)
       const reads = await mouseAtEachPin(page)

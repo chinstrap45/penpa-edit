@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { animationsDone, openSolvePage, useBrowser, setTheme, setTool } from './page.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
@@ -16,12 +16,9 @@ function readLookInPage (name) {
 }
 
 describe('the Mouse card looks like its neighbours', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   for (const theme of ['light', 'dark']) {
     it(`draws the frame, the title bar and the body like the Rules card's, and the rows with no fill, in the ${theme} theme`, async () => {
-      opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, 'Put a digit in every cell.'))
+      const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, 'Put a digit in every cell.'))
       const { page } = opened
       await setTheme(page, theme)
       await animationsDone(page)
@@ -46,7 +43,7 @@ describe('the Mouse card looks like its neighbours', () => {
   }
 
   it('at 1024x768 puts every gesture over its text, which takes the card\'s width', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: { width: 1024, height: 768 } } })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: { width: 1024, height: 768 } } })
     const { page } = opened
     await setTool(page, { mode: 'surface' })
     const rows = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Mouse"] .ui-mrow')].map((row) => {
@@ -62,7 +59,7 @@ describe('the Mouse card looks like its neighbours', () => {
   })
 
   it('rings the colour dot in the dark theme as the Board header\'s', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     const { page } = opened
     await setTheme(page, 'dark')
     await setTool(page, { mode: 'surface' })

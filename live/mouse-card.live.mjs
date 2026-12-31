@@ -788,14 +788,13 @@ const squareOnlyRows = (drawn) => Object.entries(drawn).flatMap(([k, rows]) => r
 const noted = (drawn) => Object.values(drawn).flat().filter(([, effect]) => /square grids/.test(effect))
 
 describe('rows only a grid of square cells has (#639)', () => {
-  const openRecording = async (t, recording) => {
-    const { context, page } = await openSolvePage(browser(), (await readRecording(recording)).header.source)
-    t.after(() => context.close())
+  const openRecording = async (recording) => {
+    const { page } = await openSolvePage(browser(), (await readRecording(recording)).header.source)
     return page
   }
 
-  it('shows each on a square grid, without a note', async (t) => {
-    const drawn = await drawnRows(await openRecording(t, 'solve/sudoku-9x9'))
+  it('shows each on a square grid, without a note', async () => {
+    const drawn = await drawnRows(await openRecording('solve/sudoku-9x9'))
     const rows = squareOnlyRows(drawn)
     for (const row of ['surface/ Alt+drag', 'surface/ Alt+right drag', 'multicolor/ Alt+drag', 'number/1 Alt+drag', 'sudoku/1 Alt+drag', 'sudoku/1 Shift+digit']) {
       assert.equal(rows.includes(row), true, `${row} in ${rows.join(', ')}`)
@@ -804,8 +803,8 @@ describe('rows only a grid of square cells has (#639)', () => {
   })
 
   for (const recording of ['grid/hex-sudoku', 'grid/tri-sudoku']) {
-    it(`shows none on ${recording}, and the other rows with a key still work there`, async (t) => {
-      const page = await openRecording(t, recording)
+    it(`shows none on ${recording}, and the other rows with a key still work there`, async () => {
+      const page = await openRecording(recording)
       const drawn = await drawnRows(page)
       assert.deepEqual({ rows: squareOnlyRows(drawn), noted: noted(drawn) }, { rows: [], noted: [] })
 

@@ -63,12 +63,8 @@ describe('engine.listTools', () => {
       return url.slice(url.indexOf('#'))
     })
     const hex = await openSolve(link)
-    try {
-      assert.equal(await hex.page.evaluate(() => pu.gridtype), 'hex')
-      assert.deepEqual(await hex.page.evaluate(toolFactsDifferingFromPenpa), [])
-    } finally {
-      await hex.context.close()
-    }
+    assert.equal(await hex.page.evaluate(() => pu.gridtype), 'hex')
+    assert.deepEqual(await hex.page.evaluate(toolFactsDifferingFromPenpa), [])
   })
 
   it("words a Shape's Mouse card rows and tooltip by its onOff", async () => {
@@ -500,7 +496,7 @@ describe('Number orientation', () => {
     }
   })
 
-  it('offers nothing, and no empty group, on a grid with no directions', async (t) => {
+  it('offers nothing, and no empty group, on a grid with no directions', async () => {
     const link = await linkFromNewBoard(browser(), () => {
       UserSettings.gridtype = 'hex'
       create_newboard(undefined, { ...newgrid_form(), size1: 3, size2: 3 })
@@ -508,7 +504,6 @@ describe('Number orientation', () => {
       return url.slice(url.indexOf('#'))
     })
     const hex = await openSolvePage(browser(), link)
-    t.after(() => hex.context.close())
     await setTool(hex.page, { mode: 'number', submode: '1' })
     assert.deepEqual(await hex.page.evaluate(() => engine.listOrientations()), [])
     assert.equal(await hex.page.evaluate(() => engine.getOrientation()), null)
@@ -773,9 +768,8 @@ describe('the Mouse card reads at a glance (#203)', () => {
 })
 
 describe('a mode solve mode hides', () => {
-  it('is still the tool in use, and the cards draw it without an error', async (t) => {
+  it('is still the tool in use, and the cards draw it without an error', async () => {
     const opened = await openSolve()
-    t.after(() => opened.context.close())
     await opened.page.evaluate(() => pu.mode_set('board'))
     assert.equal((await currentTool(opened.page)).mode, 'board')
     const headline = opened.page.getByRole('region', { name: 'Mouse' }).getByRole('heading', { level: 3 })

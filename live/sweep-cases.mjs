@@ -1,5 +1,5 @@
-// The cases of the viewport sweeps that `sweeps-typical.live.mjs` runs, shared with the sweep files
-// (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
+// The cases of the viewport sweeps, shared by the sweep files (#973): `side-columns`, `desk-window-sizes`,
+// `docked-desk` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { outside, overlapping, overlappingCards, readHeaderInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX, readDesk } from './desk-layout.mjs'
@@ -13,10 +13,6 @@ export const SIDE_SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 
   { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
 export const LAPTOP = SIDE_SIZES[1]
 export const HUGE = SIDE_SIZES[4]
-
-// The typical case's window size, the laptop's; the sweep files skip it.
-export const TYPICAL_WINDOW = LAPTOP
-export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: LAPTOP }
 
 // The floor of each gallery puzzle's cell size, per size above: the size drawn beside side columns that leave the Board a square.
 export const CELL_FLOORS = {

@@ -125,7 +125,7 @@ describe('AGENTS.md', () => {
     for (const command of commands) assert.match(command, / --name seam-penpa-\$\$ /)
   })
 
-  it('tells a worker the memory cap on the Seam line, where the 4G default kills the run (#813)', () => {
+  it('spells the memory cap out on the Seam line, so it does not move with job-run\'s default (#813)', () => {
     assert.match(text, /^- \*\*Seam\*\*: [^\n]*job-run --memory \d+G/m)
   })
 })

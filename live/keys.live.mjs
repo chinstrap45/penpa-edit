@@ -44,9 +44,8 @@ function recordPreventionInPage () {
 
 describe('browser keys', () => {
   for (const mode of ['sudoku', 'line']) {
-    it(`F5 and Alt+Left are not prevented in ${mode} mode`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`F5 and Alt+Left are not prevented in ${mode} mode`, async () => {
+      const { page } = await openSolve()
       await setMode(page, mode)
       await page.evaluate(recordPreventionInPage)
       await page.keyboard.press('F5')
@@ -56,9 +55,8 @@ describe('browser keys', () => {
     })
   }
 
-  it('Ctrl+D, Ctrl+digit outside Sudoku, PageDown, Home and a bare Alt are not prevented', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Ctrl+D, Ctrl+digit outside Sudoku, PageDown, Home and a bare Alt are not prevented', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await clickCell(page, CELL)
     const before = await board(page)
@@ -72,9 +70,8 @@ describe('browser keys', () => {
     assert.deepEqual(await board(page), before, 'none of them touched the board')
   })
 
-  it('Ctrl+digit in Sudoku writes a centre mark and is prevented', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Ctrl+digit in Sudoku writes a centre mark and is prevented', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'sudoku')
     await clickCell(page, CELL)
     await page.evaluate(recordPreventionInPage)
@@ -83,9 +80,8 @@ describe('browser keys', () => {
     assert.deepEqual(Object.values((await board(page)).entered.number ?? {}), [['5', 9, '6']], 'one centre mark was written')
   })
 
-  it('Ctrl+digit in Sudoku stays the browser\'s once the hold has ended, off the Centre tool', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Ctrl+digit in Sudoku stays the browser\'s once the hold has ended, off the Centre tool', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'sudoku')
     await clickCell(page, CELL)
     const before = await board(page)
@@ -98,9 +94,8 @@ describe('browser keys', () => {
     assert.deepEqual(await board(page), before, 'the board is untouched')
   })
 
-  it('F2 and F3 do not open Penpa+\'s setter-mode question', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('F2 and F3 do not open Penpa+\'s setter-mode question', async () => {
+    const { page } = await openSolve()
     await page.keyboard.press('F2')
     await page.keyboard.press('F3')
     assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false)
@@ -109,8 +104,8 @@ describe('browser keys', () => {
 
 // The Phone page loads none of keys.js or pins.js, so a plugged-in keyboard's keys reach Penpa+'s own handler.
 describe('a keyboard on the Phone page', () => {
-  it('steps no Tab set, opens no clone and changes no layer', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
+  it('steps no Tab set, opens no clone and changes no layer', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 9 }))
     await page.evaluate(() => { pu.tab_set = ['Surface', 'Wall'] })
     const seen = () => page.evaluate(() => ({ mode: pu.mode[pu.mode.qa].edit_mode, layer: pu.mode.qa, dialog: engine.getState().penpaDialogOpen }))
     const before = await seen()
@@ -156,9 +151,8 @@ describe('typing in a field', () => {
 })
 
 describe('Escape', () => {
-  it('closes a menu first, then the dialog, then clears the selection', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('closes a menu first, then the dialog, then clears the selection', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await clickCell(page, CELL)
     assert.equal(await selected(page), 1)
@@ -185,10 +179,9 @@ describe('Escape', () => {
 })
 
 describe('the solved dialog', () => {
-  it('is the desk\'s own, not a Penpa+ popup, and a digit typed while it is open does not change the board', async (t) => {
+  it('is the desk\'s own, not a Penpa+ popup, and a digit typed while it is open does not change the board', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
     assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false, 'no Penpa+ popup')
@@ -200,9 +193,8 @@ describe('the solved dialog', () => {
 })
 
 describe('Penpa+\'s own popups', () => {
-  it('block the board\'s keys while one is open, and stop blocking when it closes', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('block the board\'s keys while one is open, and stop blocking when it closes', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await clickCell(page, CELL)
     const before = await board(page)
@@ -220,9 +212,8 @@ describe('Penpa+\'s own popups', () => {
 
 describe('?', () => {
   for (const mode of ['number', 'surface']) {
-    it(`changes no cell and opens no Penpa+ dialog in ${mode} mode`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`changes no cell and opens no Penpa+ dialog in ${mode} mode`, async () => {
+      const { page } = await openSolve()
       await setMode(page, mode)
       await clickCell(page, CELL)
       const before = await board(page)
@@ -234,9 +225,8 @@ describe('?', () => {
 })
 
 describe('focus returns to the board', () => {
-  it('after a board click', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('after a board click', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await page.evaluate(addFieldsInPage)
     await page.getByRole('combobox', { name: 'Native pick' }).focus()
@@ -245,9 +235,8 @@ describe('focus returns to the board', () => {
     assert.deepEqual(await typedDigits(page), ['4'])
   })
 
-  it('after a dialog closes', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('after a dialog closes', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await page.evaluate(addFieldsInPage)
     await page.evaluate(addDialogInPage, DIALOG_NAME)
@@ -264,9 +253,8 @@ describe('focus returns to the board', () => {
     assert.deepEqual(await typedDigits(page), ['6'])
   })
 
-  it('after a menu choice', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('after a menu choice', async () => {
+    const { page } = await openSolve()
     await setMode(page, 'number')
     await page.evaluate(addDialogInPage, DIALOG_NAME)
     await page.evaluate(() => {
@@ -288,11 +276,10 @@ describe('focus returns to the board', () => {
 describe('content keys', () => {
   const KEYS = ['5', 'ArrowRight', '7', 'Backspace', 'ArrowDown', '3', 'Delete', 'ArrowLeft', ' ', 'ArrowUp', '1']
   for (const mode of ['number', 'sudoku']) {
-    it(`do on solve.html what they do on the old page: ${mode} mode`, async (t) => {
+    it(`do on solve.html what they do on the old page: ${mode} mode`, async () => {
       const runs = []
       for (const solve of [false, true]) {
-        const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve, contextOptions: DESK_SIZE })
-        t.after(() => context.close())
+        const { page } = await openPenpa(browser(), AKARI_SOLVE, { solve, contextOptions: DESK_SIZE })
         if (solve) await waitForDesk(page)
         await setMode(page, mode)
         await page.evaluate((i) => { pu.selection = [pu.centerlist[i]]; pu.cursol = pu.centerlist[i] }, CELL)
@@ -310,9 +297,8 @@ describe('every key the Help sheet lists for the board', () => {
   const NUMBER = { mode: 'number', submode: '1' }
   const MULTICOLOR = { mode: 'multicolor', submode: null }
 
-  const opened = async (t, tool) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  const opened = async (tool) => {
+    const { page } = await openSolve()
     await page.evaluate((m) => engine.setTool(m), tool)
     await clickCell(page, CELL)
     return page
@@ -324,39 +310,39 @@ describe('every key the Help sheet lists for the board', () => {
   const marks = (page) => page.evaluate(() => Object.values(pu.pu_a.number).map(([digit, , kind]) => `${digit}:${kind}`))
   const smallMarks = (page) => page.evaluate(() => Object.values(pu.pu_a.numberS).map(([digit]) => digit))
 
-  it('is listed', async (t) => {
-    const page = await opened(t, SUDOKU)
+  it('is listed', async () => {
+    const page = await opened(SUDOKU)
     const listed = await page.evaluate(() => window.uiKeys.groups.flatMap((group) => window.uiKeys.rowsOf(group)).flatMap(({ keys }) => keys.split(', ')))
     for (const key of ['Ctrl+Arrow keys', 'Shift+Arrow keys', 'Ctrl+A', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Space', 'Ctrl+Space', 'Shift+Space', 'Shift+Delete', 'Ctrl+Delete', 'Alt+0', 'Alt+1', 'Alt+2', 'Ctrl+Y', 'Ctrl+Shift+Z']) {
       assert.equal(listed.includes(key), true, key)
     }
   })
 
-  it('Ctrl+A selects every cell', async (t) => {
-    const page = await opened(t, SUDOKU)
+  it('Ctrl+A selects every cell', async () => {
+    const page = await opened(SUDOKU)
     await press(page, 'Control+a')
     await settleTo(() => selected(page), await page.evaluate(() => pu.centerlist.length))
   })
 
   for (const chord of ['Control+ArrowRight', 'Shift+ArrowRight']) {
-    it(`${chord} adds the next cell to the selection`, async (t) => {
-      const page = await opened(t, SUDOKU)
+    it(`${chord} adds the next cell to the selection`, async () => {
+      const page = await opened(SUDOKU)
       assert.equal(await selected(page), 1)
       await press(page, chord)
       await settleTo(() => selected(page), 2)
     })
   }
 
-  it('Ctrl+Shift+Z redoes', async (t) => {
-    const page = await opened(t, SUDOKU)
+  it('Ctrl+Shift+Z redoes', async () => {
+    const page = await opened(SUDOKU)
     await press(page, '4', 'Control+z')
     await settleTo(() => typedDigits(page), [])
     await press(page, 'Control+Shift+Z')
     await settleTo(() => typedDigits(page), ['4'])
   })
 
-  it('Ctrl+C and Ctrl+V copy a cell, Ctrl+X cuts it', async (t) => {
-    const page = await opened(t, SUDOKU)
+  it('Ctrl+C and Ctrl+V copy a cell, Ctrl+X cuts it', async () => {
+    const page = await opened(SUDOKU)
     await press(page, '4', 'Control+c')
     await clickCell(page, OTHER_CELL)
     await press(page, 'Control+v')
@@ -365,16 +351,16 @@ describe('every key the Help sheet lists for the board', () => {
     await settleTo(() => typedDigits(page), ['4'])
   })
 
-  it('Space clears what the current tool wrote', async (t) => {
-    const page = await opened(t, SUDOKU)
+  it('Space clears what the current tool wrote', async () => {
+    const page = await opened(SUDOKU)
     await press(page, '4')
     await settleTo(() => typedDigits(page), ['4'])
     await press(page, ' ')
     await settleTo(() => typedDigits(page), [])
   })
 
-  it('Ctrl+Space clears the cell at the cursor in Number mode', async (t) => {
-    const page = await opened(t, NUMBER)
+  it('Ctrl+Space clears the cell at the cursor in Number mode', async () => {
+    const page = await opened(NUMBER)
     await press(page, '4')
     await settleTo(() => typedDigits(page), ['4'])
     await press(page, 'Control+ ')
@@ -382,8 +368,8 @@ describe('every key the Help sheet lists for the board', () => {
   })
 
   for (const [chord, left] of [['Shift+Delete', [[], ['2:6']]], ['Control+Delete', [['1'], []]]]) {
-    it(`${chord} clears the ${chord === 'Shift+Delete' ? 'corner' : 'centre'} marks in Sudoku`, async (t) => {
-      const page = await opened(t, { mode: 'sudoku', submode: '2' })
+    it(`${chord} clears the ${chord === 'Shift+Delete' ? 'corner' : 'centre'} marks in Sudoku`, async () => {
+      const page = await opened({ mode: 'sudoku', submode: '2' })
       await press(page, '1')
       await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '3' }))
       await press(page, '2')
@@ -394,8 +380,8 @@ describe('every key the Help sheet lists for the board', () => {
   }
 
   for (const chord of ['Alt+0', 'Alt+1', 'Alt+2']) {
-    it(`${chord} puts a second row colour in a Multicolour cell, and takes it out again`, async (t) => {
-      const page = await opened(t, MULTICOLOR)
+    it(`${chord} puts a second row colour in a Multicolour cell, and takes it out again`, async () => {
+      const page = await opened(MULTICOLOR)
       const colours = () => page.evaluate(() => Object.values(pu.pu_a.surface).flat().length)
       await press(page, chord)
       await settleTo(colours, 1)

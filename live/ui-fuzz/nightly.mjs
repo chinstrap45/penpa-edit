@@ -14,7 +14,6 @@ const FILER = '.github/scripts/file-issue-once.sh'
 const MIN_RUN_MINUTES = 1
 // The run's minutes, a shrink of up to 10 minutes (engine.mjs) and the page starts; a fuzz still running after this has hung.
 const FUZZ_TIMEOUT_MS = (FUZZ_MINUTES + 20) * MINUTE_MS
-const BLOCKED_BY = '## Blocked by\n\n- None — can start immediately.'
 
 // A short, stable name for what failed, from the error line `run.mjs` prints: the broken rules' names, the first crash
 // signal, or a thrown step's error without the step's label, with numbers folded, so the same failure on another seed,
@@ -50,7 +49,7 @@ function fuzzIssue (f, { runUrl } = {}) {
   ].join('\n')
   return {
     title: failureTitle(f.error),
-    body: `The nightly UI fuzz (\`npm run fuzz:ui:nightly\`) failed on the ${f.puzzle} puzzle, seed ${f.seed}.\n\n${details}\nFiled by \`npm run fuzz:ui:nightly\` (\`live/ui-fuzz/nightly.mjs\`).\n\n${BLOCKED_BY}`
+    body: `The nightly UI fuzz (\`npm run fuzz:ui:nightly\`) failed on the ${f.puzzle} puzzle, seed ${f.seed}.\n\n${details}\nFiled by \`npm run fuzz:ui:nightly\` (\`live/ui-fuzz/nightly.mjs\`).`
   }
 }
 
@@ -62,9 +61,7 @@ export const didNotRunIssue = (why, { runUrl } = {}) => ({
     why,
     '',
     ...(runUrl ? [`Run: ${runUrl}`, ''] : []),
-    'Filed by `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`).',
-    '',
-    BLOCKED_BY
+    'Filed by `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`).'
   ].join('\n')
 })
 

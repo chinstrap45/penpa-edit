@@ -22,11 +22,9 @@ describe('canonical state on a live page', () => {
   let query
   before(async () => { query = await makeNumberSolveLink(browser()) })
 
-  it('is byte-identical for two loads of one link with the same digit typed at different timer readings', async (t) => {
+  it('is byte-identical for two loads of one link with the same digit typed at different timer readings', async () => {
     const first = await openSolve(query)
     const second = await openSolve(query)
-    t.after(() => first.context.close())
-    t.after(() => second.context.close())
     assert.equal(await read(second.page), await read(first.page), 'the same right after loading')
     await second.page.evaluate((seconds) => {
       sw_timer.stop()
@@ -42,9 +40,8 @@ describe('canonical state on a live page', () => {
   })
 
   // A solve link carries no genre tags, so the page is tagged here for its conflict check to run.
-  it('writes the answer, mode, selection, conflicts and verdict the page holds', async (t) => {
-    const { context, page } = await openSolve(query)
-    t.after(() => context.close())
+  it('writes the answer, mode, selection, conflicts and verdict the page holds', async () => {
+    const { page } = await openSolve(query)
     await page.evaluate(() => { pu.user_tags = ['classic'] })
     await page.evaluate(typeDigitInPage, { index: OTHER_CELL, digit: '1' })
     const [given, typed] = await page.evaluate((cells) => cells.map((i) => pu.centerlist[i]), [GIVEN_CELL, OTHER_CELL])
@@ -64,9 +61,8 @@ describe('canonical state on a live page', () => {
     assert.deepEqual(expected.filter((l) => !lines.includes(l)), [], 'every expected line is written')
   })
 
-  it('changes only the moved digit\'s line when a digit moves to another cell', async (t) => {
-    const { context, page } = await openSolve(query)
-    t.after(() => context.close())
+  it('changes only the moved digit\'s line when a digit moves to another cell', async () => {
+    const { page } = await openSolve(query)
     const cells = await page.evaluate(([from, to]) => [pu.centerlist[from], pu.centerlist[to]], [ANSWER_CELL, OTHER_CELL])
     await page.evaluate((from) => { pu.pu_a.number[from] = ['3', 2, '1'] }, cells[0])
     const was = (await read(page)).split('\n')
@@ -86,16 +82,14 @@ describe('canonical state on a live page', () => {
 
   // A duplicate link carries no selection (`maketext_duplicate` writes none), so the copy opens with none: today's
   // engine behaviour, pinned here.
-  it('reopens a solved board from its duplicate link to the same state but the selection', async (t) => {
+  it('reopens a solved board from its duplicate link to the same state but the selection', async () => {
     const source = await openSolve(query)
-    t.after(() => source.context.close())
     await source.page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     const solved = await settle(() => read(source.page).then(lineOf('sol_flag')), 'sol_flag = 1')
     assert.equal(solved, 'sol_flag = 1', 'the board is solved (the premise)')
     const state = await read(source.page)
     assert.match(state, /^selection = \[\d+\]$/m, 'a cell is selected (the premise)')
     const copy = await openPenpa(browser(), await source.page.evaluate(linkOfKindInPage, 'clone'))
-    t.after(() => copy.context.close())
     const expected = state.replace(/^selection = .*$/m, 'selection = []')
     await settleTo(() => read(copy.page), expected)
   })

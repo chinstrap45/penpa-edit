@@ -11,7 +11,7 @@ import { FULL_ROUND_TRIPS_ENV, replay } from './replay.mjs'
 // Every replay and hunt here round-trips every checkpoint, so the tables stay comparable with earlier runs.
 process.env[FULL_ROUND_TRIPS_ENV] = '1'
 
-// Replays at once: the box is shared, and the seam's own runs use 4.
+// Replays at once: the box is shared with the seam's own runs.
 const LANES = 2
 const SOLVE_UNREACHABLE = { mouse_board: 'Board is hidden in solve mode (`set_solvemode` in `general.js`)' }
 

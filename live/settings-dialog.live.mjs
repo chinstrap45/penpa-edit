@@ -81,15 +81,13 @@ async function typeDigit (page, index, digit) {
 const saveProgress = (page) => page.evaluate(() => engine.saveProgress())
 
 describe('engine.getSettings and engine.setSetting', () => {
-  it('lists the fixed settings and the theme, and no other', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('lists the fixed settings and the theme, and no other', async () => {
+    const { page } = await openSolve()
     assert.deepEqual(Object.keys(await settings(page)).sort(), [...SETTING_NAMES, 'theme'].sort(), 'the fixed list, and the theme')
   })
 
-  it('throws on an unknown name and on a value the setting does not take, and changes nothing', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('throws on an unknown name and on a value the setting does not take, and changes nothing', async () => {
+    const { page } = await openSolve()
     const before = await settings(page)
     const failure = (name, value) => page.evaluate(([n, v]) => {
       try {
@@ -108,9 +106,8 @@ describe('engine.getSettings and engine.setSetting', () => {
   })
 
   for (const control of CONTROLS) {
-    it(`sets ${control.name} and saves it at once`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`sets ${control.name} and saves it at once`, async () => {
+      const { page } = await openSolve()
       assert.equal((await settings(page))[control.name], control.from, 'a fresh browser holds the default')
       await page.evaluate(([n, v]) => engine.setSetting(n, v), [control.name, control.to])
       assert.equal((await settings(page))[control.name], control.to)
@@ -141,9 +138,8 @@ const rowLines = (page) => page.evaluate(() => [...document.querySelectorAll('wa
   .map((row) => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderBottomWidth]))
 
 describe('the Settings dialog', () => {
-  it('has a rail of six sections and opens on Page every time', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('has a rail of six sections and opens on Page every time', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     assert.deepEqual(await page.getByRole('tablist').getByRole('tab').allTextContents(), SECTIONS)
     assert.deepEqual(await chosenSections(page), ['Page'])
@@ -156,9 +152,8 @@ describe('the Settings dialog', () => {
     assert.deepEqual(await chosenSections(page), ['Page'])
   })
 
-  it('moves between sections with Up and Down, round both ends, focus going with it', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('moves between sections with Up and Down, round both ends, focus going with it', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await page.getByRole('tab', { name: 'Page', exact: true }).focus()
     const at = async () => ({ chosen: await chosenSections(page), focused: await page.evaluate(() => document.activeElement.textContent) })
@@ -171,9 +166,8 @@ describe('the Settings dialog', () => {
     assert.deepEqual(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.tabIndex)), [-1, -1, -1, 0, -1, -1], 'Tab stops on the chosen section alone')
   })
 
-  it('keeps one size whatever the section, scrolls only the section, and fits a 1366x768 window', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE, { contextOptions: { viewport: LAPTOP } })
-    t.after(() => context.close())
+  it('keeps one size whatever the section, scrolls only the section, and fits a 1366x768 window', async () => {
+    const { page } = await openSolve(AKARI_SOLVE, { contextOptions: { viewport: LAPTOP } })
     await openSettings(page)
     await dialogAtRest(page)
     const first = await page.evaluate(dialogBoxInPage)
@@ -206,9 +200,8 @@ describe('the Settings dialog', () => {
     assert.deepEqual(rail, { inside: true, lastInView: true }, 'a short window scrolls the rail so About stays reachable')
   })
 
-  it('puts today\'s rows in their sections, with no Help section, and About last', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('puts today\'s rows in their sections, with no Help section, and About last', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     const progress = await showSection(page, 'Progress')
     assert.equal(await progress.getByRole('button', { name: CLEAR_BUTTON, exact: true }).count(), 1)
@@ -225,9 +218,8 @@ describe('the Settings dialog', () => {
     assert.match(await about.textContent(), /MIT licence.*Message me on Discord: @ChinStrap/s)
   })
 
-  it('names the row each Default button resets', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('names the row each Default button resets', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await flipSwitch(page, 'Show board coordinates')
     for (const label of ['Coordinate colour', 'Coordinate background colour (light theme)', 'Highlight colour']) {
@@ -235,10 +227,9 @@ describe('the Settings dialog', () => {
     }
   })
 
-  it('draws a 1px line between the rows shown, and none above the first or below the last', async (t) => {
+  it('draws a 1px line between the rows shown, and none above the first or below the last', async () => {
     // A Nurikabe hides the first two Board rows, so the third is the first shown.
-    const { context, page } = await openSolve(await importLink('nurikabe'))
-    t.after(() => context.close())
+    const { page } = await openSolve(await importLink('nurikabe'))
     await openSettings(page)
     for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard']) {
       await showSection(page, section)
@@ -248,9 +239,8 @@ describe('the Settings dialog', () => {
     }
   })
 
-  it('lines a row\'s switch or 190px select up on the right of its label, its help under the label', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('lines a row\'s switch or 190px select up on the right of its label, its help under the label', async () => {
+    const { page } = await openSolve()
     const dialog = await openSettings(page)
     await showSection(page, 'Board')
     await dialogAtRest(page)
@@ -277,9 +267,8 @@ describe('the Settings dialog', () => {
     assert.ok(boxes.help.top >= boxes.switchLabel.bottom && Math.abs(boxes.help.left - boxes.row.left) <= 1 && boxes.help.width <= 340, `help under the label: ${JSON.stringify(boxes.help)}`)
   })
 
-  it('brings focus that fell out of the dialog back to the chosen section\'s name, not to another\'s', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('brings focus that fell out of the dialog back to the chosen section\'s name, not to another\'s', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await showSection(page, 'Page')
     // A Tab keydown with no focus to move, as where headless Chromium's own Tab leaves an open dialog.
@@ -296,9 +285,8 @@ describe('the Settings dialog', () => {
     dark: { rail: 'oklch(0.2 0.012 264)', railEdge: 'oklch(0.34 0.02 264)', name: 'oklch(0.8 0.012 264)', chosen: 'oklch(0.93 0.03 255)', chosenFill: 'oklch(0.36 0.055 255)', line: 'oklch(0.34 0.02 264)' }
   }
   for (const [theme, want] of Object.entries(COLOURS)) {
-    it(`has the approved rail and row colours in the ${theme} theme`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`has the approved rail and row colours in the ${theme} theme`, async () => {
+      const { page } = await openSolve()
       await setTheme(page, theme)
       const dialog = await openSettings(page)
       await animationsDone(page)
@@ -318,9 +306,8 @@ describe('the Settings dialog', () => {
   }
 
   for (const [theme, colour] of [['light', 'oklch(0.48 0.13 255)'], ['dark', 'oklch(0.74 0.09 255)']]) {
-    it(`draws the About links in the page's accent, underlined and readable, in the ${theme} theme`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`draws the About links in the page's accent, underlined and readable, in the ${theme} theme`, async () => {
+      const { page } = await openSolve()
       await setTheme(page, theme)
       await openSettings(page)
       const about = await showSection(page, 'About')
@@ -338,9 +325,8 @@ describe('the Settings dialog', () => {
     })
   }
 
-  it('gives About the same space under the header line as the first row of another section', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('gives About the same space under the header line as the first row of another section', async () => {
+    const { page } = await openSolve()
     const dialog = await openSettings(page)
     await dialogAtRest(page)
     // How far under the section area's top line the first thing drawn in the section starts, inside any padding of its own.
@@ -354,9 +340,8 @@ describe('the Settings dialog', () => {
     assert.equal(await space('About', 'p'), await space('Board', '.ui-setting:not([hidden])'))
   })
 
-  it('has soft plain buttons in the light theme, and leaves the danger button red', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('has soft plain buttons in the light theme, and leaves the danger button red', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     const base = (name) => page.getByRole('button', { name, exact: true }).evaluate((node) => {
       const style = getComputedStyle(node.getRootNode().host.shadowRoot.querySelector('[part~="base"]'))
@@ -380,9 +365,8 @@ describe('the Settings dialog', () => {
   })
 
   for (const control of CONTROLS) {
-    it(`changes ${control.name} from ${control.section}, and shows it again after a reload`, async (t) => {
-      const { context, page } = await openSolve(control.on ? await importLink(control.on) : AKARI_SOLVE)
-      t.after(() => context.close())
+    it(`changes ${control.name} from ${control.section}, and shows it again after a reload`, async () => {
+      const { page } = await openSolve(control.on ? await importLink(control.on) : AKARI_SOLVE)
       await openSettings(page)
       const panel = await showSection(page, control.section)
       await useControl(page, panel, control)
@@ -445,9 +429,8 @@ describe('the Settings dialog is readable', () => {
     'Save a copy to the browser history on every save': ['switch', 'Keeps the puzzle in the browser\'s history list each time it is saved.']
   }
 
-  it('gives each of the four Penpa+ words a help line under its control', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('gives each of the four Penpa+ words a help line under its control', async () => {
+    const { page } = await openSolve()
     const dialog = await openSettings(page)
     for (const [label, [role, help]] of Object.entries(HELP)) {
       const control = role === 'switch' ? page.locator('wa-switch', { hasText: label }) : page.locator(`wa-select[label="${label}"]`)
@@ -456,17 +439,15 @@ describe('the Settings dialog is readable', () => {
     }
   })
 
-  it('logs no Web Awesome deprecation warning while loading the page and opening the Settings dialog', async (t) => {
+  it('logs no Web Awesome deprecation warning while loading the page and opening the Settings dialog', async () => {
     const warnings = []
-    const { context, page } = await openSolve(AKARI_SOLVE, { setup: (ctx) => ctx.on('page', (p) => p.on('console', (m) => { if (/deprecated/i.test(m.text())) warnings.push(m.text()) })) })
-    t.after(() => context.close())
+    const { page } = await openSolve(AKARI_SOLVE, { setup: (ctx) => ctx.on('page', (p) => p.on('console', (m) => { if (/deprecated/i.test(m.text())) warnings.push(m.text()) })) })
     await openSettings(page)
     assert.deepEqual(warnings, [])
   })
 
-  it('closes the dialog on Reset layout, so the result is seen', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('closes the dialog on Reset layout, so the result is seen', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
@@ -474,9 +455,8 @@ describe('the Settings dialog is readable', () => {
 })
 
 describe('conflict detection off for this puzzle only', () => {
-  it('survives a reload when set through the Bridge alone, under the existing key', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+  it('survives a reload when set through the Bridge alone, under the existing key', async () => {
+    const { page } = await openSolve(AKARI_SOLVE)
     await page.evaluate(() => engine.setSetting('conflict_detection', 2))
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap.conflict-off:')))
     assert.equal(keys.length, 1, 'one per-puzzle key, with the existing prefix')
@@ -486,10 +466,9 @@ describe('conflict detection off for this puzzle only', () => {
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('chinstrap.conflict-off:'))), false, 'the key is gone once it is on')
   })
 
-  it('is off again on reopening puzzle A and on for puzzle B', async (t) => {
+  it('is off again on reopening puzzle A and on for puzzle B', async () => {
     const linkB = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+    const { page } = await openSolve(AKARI_SOLVE)
     const dialog = await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
@@ -515,9 +494,8 @@ describe('conflict detection off for this puzzle only', () => {
 
   // Penpa+'s history copy rewrites the link's `#` part on every save, with the solver's progress in it; the setting is the
   // puzzle's, so it holds across it.
-  it('is off again after a reload of a link the history copy rewrote', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+  it('is off again after a reload of a link the history copy rewrote', async () => {
+    const { page } = await openSolve(AKARI_SOLVE)
     await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
@@ -531,9 +509,8 @@ describe('conflict detection off for this puzzle only', () => {
     assert.equal((await settings(page)).conflict_detection, 2, 'off again after the reload')
   })
 
-  it('is on again once the visitor turns it back on', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+  it('is on again once the visitor turns it back on', async () => {
+    const { page } = await openSolve(AKARI_SOLVE)
     const dialog = await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
@@ -549,10 +526,9 @@ describe('conflict detection off for this puzzle only', () => {
 })
 
 describe('Clear saved progress', () => {
-  it('removes the puzzle\'s saved progress, and the progress was there before', async (t) => {
+  it('removes the puzzle\'s saved progress, and the progress was there before', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, CELL)
     await page.keyboard.press('7')
@@ -574,10 +550,9 @@ describe('Clear saved progress', () => {
     await settleTo(() => typedDigits(page), [], 'the saved progress is gone')
   })
 
-  it('asks first: Cancel leaves the saved progress, and the question says it is this puzzle only', async (t) => {
+  it('asks first: Cancel leaves the saved progress, and the question says it is this puzzle only', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await typeDigit(page, CELL, '7')
     await saveProgress(page)
     assert.notEqual(await storedSolveProgress(page), null, 'the progress is stored')
@@ -592,10 +567,9 @@ describe('Clear saved progress', () => {
     assert.equal(await page.getByRole('switch', { name: 'Save progress in this browser' }).isChecked(), true, 'saving is still on')
   })
 
-  it('leaves the global Save progress switch as it was and notes that this puzzle was cleared', async (t) => {
+  it('leaves the global Save progress switch as it was and notes that this puzzle was cleared', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await typeDigit(page, CELL, '7')
     await saveProgress(page)
     const dialog = await openSettings(page)
@@ -610,10 +584,9 @@ describe('Clear saved progress', () => {
 })
 
 describe('engine.clearSavedProgress', () => {
-  it('resolves only once the progress is gone from storage', async (t) => {
+  it('resolves only once the progress is gone from storage', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await typeDigit(page, CELL, '7')
     await saveProgress(page)
     assert.notEqual(await storedSolveProgress(page), null, 'the progress is stored')
@@ -630,10 +603,9 @@ describe('engine.clearSavedProgress', () => {
 })
 
 describe('the Progress settings', () => {
-  it('save progress in this browser: off, a save stores nothing and the digit is not back after a reload', async (t) => {
+  it('save progress in this browser: off, a save stores nothing and the digit is not back after a reload', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await openSettings(page)
     await flipSwitch(page, 'Save progress in this browser')
     await settleTo(async () => (await settings(page)).local_storage, false)
@@ -648,10 +620,9 @@ describe('the Progress settings', () => {
     assert.deepEqual(await typedDigits(page), [], 'the digit is not back')
   })
 
-  it('save a copy to the browser history: a save adds a history entry only while it is on', async (t) => {
+  it('save a copy to the browser history: a save adds a history entry only while it is on', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     const where = () => page.evaluate(() => ({ hash: location.hash, entries: history.length }))
     await typeDigit(page, CELL, '7')
     const start = await where()
@@ -669,9 +640,8 @@ describe('the Progress settings', () => {
     assert.match(after.hash, /[#&]l=solvedup(&|$)/, 'on: the copy is a solving copy')
   })
 
-  it('ask before leaving the page: with every change saved, a reload asks only while it is on', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+  it('ask before leaving the page: with every change saved, a reload asks only while it is on', async () => {
+    const { page } = await openSolve(AKARI_SOLVE)
     const asked = answerLeaving(page, { leave: true })
     const reloadCounting = async () => {
       await clickCell(page, CELL)
@@ -692,10 +662,9 @@ describe('the Progress settings', () => {
 })
 
 describe('the keys', () => {
-  it('never reach the board from the dialog, and Escape returns focus to the board', async (t) => {
+  it('never reach the board from the dialog, and Escape returns focus to the board', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openSolve(link)
-    t.after(() => context.close())
+    const { page } = await openSolve(link)
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, CELL)
     const before = await board(page)
@@ -715,8 +684,7 @@ describe('the keys', () => {
   })
 
   it('make Z jump to the first pin with the shortcuts setting on, and do nothing with it off', async (t) => {
-    const { context, page } = await openSolve(AKARI_SOLVE)
-    t.after(() => context.close())
+    const { page } = await openSolve(AKARI_SOLVE)
     const [firstPin] = await page.evaluate(() => engine.tabSet())
     const { mode, submode } = (await page.evaluate(() => engine.listTools())).find((t) => t.mode !== firstPin.mode)
     const start = { mode, submode }
@@ -878,17 +846,15 @@ describe('each Board and Checking setting, on a board where it applies', () => {
     })
   })
 
-  it('custom_colors_on draws a given\'s own colour only while it is on', async (t) => {
-    const { context, page } = await openSolve(await settingLink('colour'))
-    t.after(() => context.close())
+  it('custom_colors_on draws a given\'s own colour only while it is on', async () => {
+    const { page } = await openSolve(await settingLink('colour'))
     assert.equal((await settings(page)).custom_colors_on, true, 'a link with colours of its own turns it on')
     await assertRedrawn(page, 'custom_colors_on', true, false)
   })
 
   for (const on of [false, true]) {
-    it(`ignore_line_style ${on ? 'on' : 'off'}: a red line ${on ? 'matches' : 'does not match'} the author's green line`, async (t) => {
-      const { context, page } = await openSolve(await settingLink('lineAnswer'))
-      t.after(() => context.close())
+    it(`ignore_line_style ${on ? 'on' : 'off'}: a red line ${on ? 'matches' : 'does not match'} the author's green line`, async () => {
+      const { page } = await openSolve(await settingLink('lineAnswer'))
       await setSetting(page, 'ignore_line_style', on)
       await setTool(page, { mode: 'line', submode: '1', style: 8 })
       const [from, to] = [await cellPixel(page, 0), await cellPixel(page, 1)]
@@ -904,9 +870,8 @@ describe('each Board and Checking setting, on a board where it applies', () => {
 })
 
 describe('the desk\'s own settings in the dialog', () => {
-  it('switches the theme, and keeps it for the next visit', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('switches the theme, and keeps it for the next visit', async () => {
+    const { page } = await openSolve()
     await openSettings(page)
     await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme', exact: true }).click()
     await page.getByRole('option', { name: 'Dark' }).click()
@@ -918,9 +883,8 @@ describe('the desk\'s own settings in the dialog', () => {
     assert.equal(await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme', exact: true }).inputValue(), 'Dark')
   })
 
-  it('resets the layout', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('resets the layout', async () => {
+    const { page } = await openSolve()
     const mouse = page.getByRole('region', { name: 'Mouse' })
     const start = await mouse.boundingBox()
     await page.getByRole('button', { name: 'Close the Mouse card' }).click()
@@ -930,9 +894,8 @@ describe('the desk\'s own settings in the dialog', () => {
     await settleTo(() => mouse.boundingBox(), start)
   })
 
-  it('has no preset delete group (a preset is deleted from the preset list)', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('has no preset delete group (a preset is deleted from the preset list)', async () => {
+    const { page } = await openSolve()
     const dialog = await openSettings(page)
     assert.equal(await dialog.getByRole('tab', { name: 'Pins' }).count(), 0, 'no Pins section')
     assert.equal(await dialog.getByRole('button', { name: 'Delete preset' }).count(), 0, 'no delete button')

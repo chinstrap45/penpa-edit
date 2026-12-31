@@ -11,7 +11,7 @@ import { settleTo } from './settle.mjs'
 /* global engine */
 
 const browser = useBrowser()
-const open = (t, names, options) => openModes(t, browser(), names, options)
+const open = (names, options) => openModes(browser(), names, options)
 
 const spoken = (page, name) => mode(page, name).evaluate((node) => node.ariaLabel ?? node.textContent)
 const keyNames = (page) => keypad(page).getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel ?? node.textContent))
@@ -54,11 +54,11 @@ async function endOffer (page) {
 }
 
 // The page as it opens on a 9x9 board, with the modes named as its pins.
-const openPinned = async (t, names, options) => openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { setup: withLastPins(names), ...options })
+const openPinned = async (names, options) => openPhone(browser(), await boardLink(browser(), { size: 9 }), { setup: withLastPins(names), ...options })
 
 describe('the keypad', () => {
-  it('writes digits and letters in the selected cell, erases them, and Undo takes each back', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'])
+  it('writes digits and letters in the selected cell, erases them, and Undo takes each back', async () => {
+    const page = await open(['Digits', 'Shade'])
     await pick(page, 'Digits')
     assert.deepEqual(await keyNames(page), DIGIT_KEYS)
     await tapCell(page, 2, 3)
@@ -78,8 +78,8 @@ describe('the keypad', () => {
     }
   })
 
-  it('writes and erases with the Number tool too', async (t) => {
-    const page = await open(t, ['Number'])
+  it('writes and erases with the Number tool too', async () => {
+    const page = await open(['Number'])
     await pick(page, 'Number')
     await tapCell(page, 0, 0)
     await key(page, '1').tap()
@@ -89,8 +89,8 @@ describe('the keypad', () => {
     await settleTo(() => numbers(page), [])
   })
 
-  it('has a tool\'s twelve colours in its squares, and the next tap on the board has the one chosen', async (t) => {
-    const page = await open(t, ['Shade', 'Digits'])
+  it('has a tool\'s twelve colours in its squares, and the next tap on the board has the one chosen', async () => {
+    const page = await open(['Shade', 'Digits'])
     await pick(page, 'Shade')
     assert.equal((await keyNames(page)).length, 12)
     await key(page, 'blue').tap()
@@ -99,8 +99,8 @@ describe('the keypad', () => {
     assert.deepEqual(Object.values((await answer(page)).surface), [5])
   })
 
-  it('colours the selected cell with Colours, and takes the colour off again', async (t) => {
-    const page = await open(t, ['Colours'])
+  it('colours the selected cell with Colours, and takes the colour off again', async () => {
+    const page = await open(['Colours'])
     await pick(page, 'Colours')
     await tapCell(page, 1, 1)
     await key(page, 'blue').tap()
@@ -109,8 +109,8 @@ describe('the keypad', () => {
     await settleTo(async () => Object.keys((await answer(page)).surface).length, 0)
   })
 
-  it('has a line\'s styles in its squares, and the next line is drawn in the one chosen', async (t) => {
-    const page = await open(t, ['Wall'])
+  it('has a line\'s styles in its squares, and the next line is drawn in the one chosen', async () => {
+    const page = await open(['Wall'])
     await pick(page, 'Wall')
     await key(page, 'red').tap()
     await settleTo(() => key(page, 'red').getAttribute('aria-pressed'), 'true')
@@ -118,8 +118,8 @@ describe('the keypad', () => {
     assert.equal(await page.evaluate(() => engine.getTool().style), wanted)
   })
 
-  it('has a shape\'s versions in its squares, places the one chosen and erases it', async (t) => {
-    const page = await open(t, ['Star'])
+  it('has a shape\'s versions in its squares, places the one chosen and erases it', async () => {
+    const page = await open(['Star'])
     await pick(page, 'Star')
     await key(page, 'Version 2').tap()
     await settleTo(() => key(page, 'Version 2').getAttribute('aria-pressed'), 'true')
@@ -132,8 +132,8 @@ describe('the keypad', () => {
 })
 
 describe('the keypad across an update', () => {
-  it('keeps the node of each of its twelve keys when a digit is typed', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('keeps the node of each of its twelve keys when a digit is typed', async () => {
+    const page = await open(['Digits'])
     await tapCell(page, 2, 3)
     await keypad(page).evaluate((node) => { window.keysBefore = [...node.querySelectorAll('button')] })
     await key(page, '7').tap()
@@ -142,8 +142,8 @@ describe('the keypad across an update', () => {
     assert.deepEqual(await keypad(page).evaluate((node) => [...node.querySelectorAll('button')].map((each, i) => each === window.keysBefore[i])), Array(12).fill(true))
   })
 
-  it('keeps the focus on the key of the same name in another tool\'s keys, and takes it when there is none', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('keeps the focus on the key of the same name in another tool\'s keys, and takes it when there is none', async () => {
+    const page = await open(['Digits'])
     const focused = () => page.evaluate(() => document.activeElement.ariaLabel ?? document.activeElement.textContent)
     await key(page, 'Erase').focus()
     await useTool(page, 'Star')
@@ -155,8 +155,8 @@ describe('the keypad across an update', () => {
     assert.equal(await focused(), 'Keypad')
   })
 
-  it('keeps the focus on the letters key, which moves among the keys it opens and closes', async (t) => {
-    const page = await open(t, ['Number'])
+  it('keeps the focus on the letters key, which moves among the keys it opens and closes', async () => {
+    const page = await open(['Number'])
     const focused = () => page.evaluate(() => document.activeElement.ariaLabel)
     for (const [from, to] of [['abc, letters', '123, number keys'], ['123, number keys', 'abc, letters']]) {
       await key(page, from).focus()
@@ -166,8 +166,8 @@ describe('the keypad across an update', () => {
     }
   })
 
-  it('keeps its scroll when a choice that leaves the choices open is made', async (t) => {
-    const page = await open(t, ['Number'])
+  it('keeps its scroll when a choice that leaves the choices open is made', async () => {
+    const page = await open(['Number'])
     await mode(page, 'Number').tap()
     await key(page, 'red').waitFor()
     const scrolled = await keypad(page).evaluate((node) => {
@@ -193,8 +193,8 @@ describe('the marks of a combined tool', () => {
     await afterChange(page)
   }
 
-  it('stand in the squares of Stars, and a tap places the one pressed where it belongs, clears it or replaces it', async (t) => {
-    const page = await open(t, ['Stars', 'Digits'])
+  it('stand in the squares of Stars, and a tap places the one pressed where it belongs, clears it or replaces it', async () => {
+    const page = await open(['Stars', 'Digits'])
     assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot', 'All in turn'])
     assert.equal(await spoken(page, 'Stars'), 'Stars', 'nothing is behind a second tap')
     const pressed = () => keypad(page).locator('[aria-pressed="true"]').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
@@ -220,8 +220,8 @@ describe('the marks of a combined tool', () => {
     await settleTo(() => placed(page), [[0, 'star', 2]])
   })
 
-  it('are laid by a dragged finger, or a ship end is made of the ship middle', async (t) => {
-    const page = await open(t, ['Ships'])
+  it('are laid by a dragged finger, or a ship end is made of the ship middle', async () => {
+    const page = await open(['Ships'])
     assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water', 'All in turn'])
     const touch = await touchOf(page)
     const drag = async (row) => {
@@ -240,8 +240,8 @@ describe('the marks of a combined tool', () => {
     await settleTo(async () => (await placed(page)).map(([version]) => [3, 4, 5, 6].includes(version)), [true])
   })
 
-  it('leave the line of Shade + line to a drag, with its colours behind a second tap', async (t) => {
-    const page = await open(t, ['Shade + line', 'Digits'])
+  it('leave the line of Shade + line to a drag, with its colours behind a second tap', async () => {
+    const page = await open(['Shade + line', 'Digits'])
     assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×', 'All in turn'])
     await key(page, 'Edge ×').tap()
     await nearEdge(page)
@@ -259,8 +259,8 @@ describe('the marks of a combined tool', () => {
 })
 
 describe('the names on the keys', () => {
-  it('stand under the marks, none cut, on keys of the size the digits have', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'], { board: { size: 10, rows: 20 } })
+  it('stand under the marks, none cut, on keys of the size the digits have', async () => {
+    const page = await open(['Digits', 'Shade'], { board: { size: 10, rows: 20 } })
     await addContrastHelpers(page)
     await inEachLook(page, async (where) => {
       await useTool(page, 'Digits')
@@ -277,8 +277,8 @@ describe('the names on the keys', () => {
     })
   })
 
-  it('tell the keys 5 to 0 of Darts apart, and each places its own', async (t) => {
-    const page = await open(t, ['Digits'], { board: { size: 10, rows: 20 } })
+  it('tell the keys 5 to 0 of Darts apart, and each places its own', async () => {
+    const page = await open(['Digits'], { board: { size: 10, rows: 20 } })
     await page.evaluate(() => engine.setTool({ mode: 'symbol', submode: 'darts' }))
     await key(page, 'Version 5, ring 5').waitFor()
     await inEachLook(page, async (where) => {
@@ -294,8 +294,8 @@ describe('the names on the keys', () => {
 describe('a tool with no keys', () => {
   const help = (page) => keypad(page).locator('.ph-use')
 
-  it('says how it is used, with its tap and its drag where it has them, and a tool with keys says nothing', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('says how it is used, with its tap and its drag where it has them, and a tool with keys says nothing', async () => {
+    const page = await open(['Digits'])
     const said = async (mode, submode) => {
       await page.evaluate((tool) => engine.setTool(tool), { mode, submode })
       await afterChange(page)
@@ -310,8 +310,8 @@ describe('a tool with no keys', () => {
   })
 
   for (const [board, fields] of [['9x9', { size: 9 }], ['10x20', { size: 10, rows: 20 }]]) {
-    it(`says it in the keys' room, in text that reads, on ${board}`, async (t) => {
-      const page = await open(t, ['Digits', 'Shade'], { board: fields })
+    it(`says it in the keys' room, in text that reads, on ${board}`, async () => {
+      const page = await open(['Digits', 'Shade'], { board: fields })
       await addContrastHelpers(page)
       await inEachLook(page, async (where) => {
         for (const submode of ['thermo', 'squareframe', 'polygon']) {
@@ -329,8 +329,8 @@ describe('a shape in sizes or colours', () => {
   const useShape = (page, submode) => page.evaluate((next) => engine.setTool({ mode: 'symbol', submode: next }), submode)
   const choicesIn = (page, name) => keypad(page).getByRole('group', { name, exact: true }).getByRole('button').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.ariaPressed]))
 
-  it('has its sizes behind the second tap beside the layering, and the next one tapped is placed in the version chosen', async (t) => {
-    const page = await open(t, ['Digits'], { board: { size: 9 } })
+  it('has its sizes behind the second tap beside the layering, and the next one tapped is placed in the version chosen', async () => {
+    const page = await open(['Digits'], { board: { size: 9 } })
     await useShape(page, 'circle_M')
     await key(page, 'Version 2').tap()
     await settleTo(() => spoken(page, 'Circle M'), 'Circle M, tap for size and style')
@@ -346,8 +346,8 @@ describe('a shape in sizes or colours', () => {
     await settleTo(async () => Object.values((await answer(page)).symbol).map(([version, name]) => [version, name]), [[2, 'circle_L']])
   })
 
-  it('leaves a pinned size as it is, which names its size, and stands beside it in another', async (t) => {
-    const page = await open(t, ['Digits'], { board: { size: 9 } })
+  it('leaves a pinned size as it is, which names its size, and stands beside it in another', async () => {
+    const page = await open(['Digits'], { board: { size: 9 } })
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'symbol', submode: 'square_M', style: null }]))
     await useShape(page, 'square_M')
     await settleTo(() => modeNames(page), ['Square M', 'Digits'])
@@ -359,8 +359,8 @@ describe('a shape in sizes or colours', () => {
     assert.deepEqual(await page.evaluate(() => window.pinList.list.snapshot().map(({ submode }) => submode)), ['square_M'])
   })
 
-  it('shows its size on the mode in use where the name has no room, and all its choices without a scroll', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'], { board: { size: 10, rows: 20 } })
+  it('shows its size on the mode in use where the name has no room, and all its choices without a scroll', async () => {
+    const page = await open(['Digits', 'Shade'], { board: { size: 10, rows: 20 } })
     await inEachLook(page, async (where) => {
       for (const [submode, name, heading, count] of [['square_M', 'Square M', 'Size', 5], ['battleship_B', 'Black ship', 'Colour', 6], ['arrow_B_B', 'Black fat arrow', 'Colour', 3], ['degital_B', 'Black segment digit', 'Colour', 4]]) {
         await useShape(page, submode)
@@ -373,8 +373,8 @@ describe('a shape in sizes or colours', () => {
     })
   })
 
-  it('names its size on its button where the name has no room, pinned or in use, and is one of the tools just used in any size', async (t) => {
-    const page = await open(t, ['Digits', 'Corner', 'Shade', 'Wall'], { board: { size: 10, rows: 20 } })
+  it('names its size on its button where the name has no room, pinned or in use, and is one of the tools just used in any size', async () => {
+    const page = await open(['Digits', 'Corner', 'Shade', 'Wall'], { board: { size: 10, rows: 20 } })
     const shown = (name) => mode(page, name).evaluate((node) => {
       const size = node.querySelector('.ph-mode-size')
       const box = size.getBoundingClientRect()
@@ -399,8 +399,8 @@ describe('a shape in sizes or colours', () => {
 })
 
 describe('a second tap on the mode in use', () => {
-  it('is shown and spoken on a mode with choices only', async (t) => {
-    const page = await open(t, ['Digits', 'Number', 'Shade', 'Line ×', 'Star'])
+  it('is shown and spoken on a mode with choices only', async () => {
+    const page = await open(['Digits', 'Number', 'Shade', 'Line ×', 'Star'])
     const strips = () => modes(page).locator('.ph-strip').count()
     const WORDS = { Digits: ', tap for colour', Number: ', tap for style and orientation', Shade: '', 'Line ×': '', Star: ', tap for style' }
     for (const [name, words] of Object.entries(WORDS)) {
@@ -411,8 +411,8 @@ describe('a second tap on the mode in use', () => {
     assert.equal(await spoken(page, 'Digits'), 'Digits', 'a mode not in use names itself alone')
   })
 
-  it('opens the colours of Digits, and choosing one brings the keys back with a mark of that colour', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'])
+  it('opens the colours of Digits, and choosing one brings the keys back with a mark of that colour', async () => {
+    const page = await open(['Digits', 'Shade'])
     await pick(page, 'Digits')
     const strip = () => mode(page, 'Digits').locator('.ph-strip').evaluate((node) => [getComputedStyle(node.querySelector('.ph-colour')).backgroundColor, node.classList.contains('is-open')])
     await mode(page, 'Digits').tap()
@@ -432,8 +432,8 @@ describe('a second tap on the mode in use', () => {
     await settleTo(() => keyNames(page), DIGIT_KEYS)
   })
 
-  it('leaves the choices of Number open, which has two kinds, and another mode\'s tap closes them', async (t) => {
-    const page = await open(t, ['Number', 'Digits'])
+  it('leaves the choices of Number open, which has two kinds, and another mode\'s tap closes them', async () => {
+    const page = await open(['Number', 'Digits'])
     await pick(page, 'Number')
     await mode(page, 'Number').tap()
     await key(page, 'red').tap()
@@ -447,8 +447,8 @@ describe('a second tap on the mode in use', () => {
 
 describe('the keys and modes', () => {
   for (const [name, board] of BOARDS) {
-    it(`are squares of ${LEAST_KEY_PX} px or more on ${name}, four modes in one column and more in two, in both themes`, async (t) => {
-      const page = await open(t, Object.keys(MODES).slice(0, 8), { board })
+    it(`are squares of ${LEAST_KEY_PX} px or more on ${name}, four modes in one column and more in two, in both themes`, async () => {
+      const page = await open(Object.keys(MODES).slice(0, 8), { board })
       await pick(page, 'Digits')
       await addContrastHelpers(page)
       for (const [count, columns] of [[8, 2], [5, 2], [4, 1]]) {
@@ -474,8 +474,8 @@ describe('the keys and modes', () => {
     })
   }
 
-  it('leave the letters the whole width, in squares as large', async (t) => {
-    const page = await open(t, Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
+  it('leave the letters the whole width, in squares as large', async () => {
+    const page = await open(Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
     await key(page, 'abc, letters').tap()
     const { modes: hidden, ...layout } = await page.evaluate(layoutInPage)
@@ -486,8 +486,8 @@ describe('the keys and modes', () => {
 })
 
 describe('a held mode', () => {
-  it('shows its name, Penpa+\'s and Unpin, and stays unpicked', async (t) => {
-    const page = await open(t, ['Digits', 'Corner'])
+  it('shows its name, Penpa+\'s and Unpin, and stays unpicked', async () => {
+    const page = await open(['Digits', 'Corner'])
     await pick(page, 'Digits')
     await hold(page, 'Corner')
     await sheet(page, 'Corner: Sudoku Corner').getByRole('button', { name: 'Unpin' }).waitFor()
@@ -497,14 +497,14 @@ describe('a held mode', () => {
     assert.deepEqual(await modeNames(page), ['Digits', 'Corner'])
   })
 
-  it('shows one name for a symbol, whose label on the desktop pages is another tool\'s name here', async (t) => {
-    const page = await open(t, ['Digits', 'Star'])
+  it('shows one name for a symbol, whose label on the desktop pages is another tool\'s name here', async () => {
+    const page = await open(['Digits', 'Star'])
     await hold(page, 'Star')
     await page.getByRole('dialog', { name: 'Star', exact: true }).getByRole('button', { name: 'Unpin' }).waitFor()
   })
 
-  it('is no hold once the pointer has moved away', async (t) => {
-    const page = await open(t, ['Digits', 'Corner'])
+  it('is no hold once the pointer has moved away', async () => {
+    const page = await open(['Digits', 'Corner'])
     const { x, y } = await mode(page, 'Digits').boundingBox()
     // A mouse: Chromium itself cancels a finger's press once it moves, which other browsers may not.
     await page.mouse.move(x + 10, y + 10)
@@ -515,9 +515,9 @@ describe('a held mode', () => {
     assert.equal(await sheetCount(page), 0)
   })
 
-  it('unpins, with an Undo in its own place that covers no key and moves none, and the desktop page has the same pins', async (t) => {
+  it('unpins, with an Undo in its own place that covers no key and moves none, and the desktop page has the same pins', async () => {
     const names = ['Digits', 'Corner', 'Shade', 'Wall', 'Star']
-    const page = await open(t, names, { board: { size: 10, rows: 20 } })
+    const page = await open(names, { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
     const before = await page.evaluate(layoutInPage)
     await unpin(page, 'Corner')
@@ -547,9 +547,9 @@ describe('a held mode', () => {
     assert.equal(await desktop.evaluate(() => window.pinList.list.at(2).style), 5, 'with the colour chosen on the phone')
   })
 
-  it('takes a ninth pin into the eighth place once its Undo is gone', async (t) => {
+  it('takes a ninth pin into the eighth place once its Undo is gone', async () => {
     const names = Object.keys(MODES)
-    const page = await open(t, names)
+    const page = await open(names)
     await pick(page, 'Corner')
     await page.clock.install()
     await unpin(page, 'Digits')
@@ -567,8 +567,8 @@ const boxesOf = async (page) => {
 }
 
 describe('the tools used that are not pinned', () => {
-  it('stay after the pins once another is picked, unpinned, and picking one moves nothing', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'])
+  it('stay after the pins once another is picked, unpinned, and picking one moves nothing', async () => {
+    const page = await open(['Digits', 'Shade'])
     await useTool(page, 'Number')
     await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Number'])
     assert.equal(await spoken(page, 'Number'), 'Number, tap for style and orientation')
@@ -597,8 +597,8 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Surface'])
   })
 
-  it('keep a colour each, also two of one mode', async (t) => {
-    const page = await open(t, ['Shade'])
+  it('keep a colour each, also two of one mode', async () => {
+    const page = await open(['Shade'])
     const styleNow = () => page.evaluate(() => engine.getTool().style)
     await useTool(page, 'Corner')
     await settleTo(() => modeNames(page), ['Shade', 'Corner'])
@@ -618,8 +618,8 @@ describe('the tools used that are not pinned', () => {
     }
   })
 
-  it('keep a colour chosen just before another tool is picked', async (t) => {
-    const page = await open(t, ['Shade'])
+  it('keep a colour chosen just before another tool is picked', async () => {
+    const page = await open(['Shade'])
     const styleNow = () => page.evaluate(() => engine.getTool().style)
     await useTool(page, 'Stars')
     await settleTo(() => modeNames(page), ['Shade', 'Stars'])
@@ -639,8 +639,8 @@ describe('the tools used that are not pinned', () => {
     await settleTo(styleNow, red)
   })
 
-  it('go, the one used longest ago first, when a pin takes the place of one', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('go, the one used longest ago first, when a pin takes the place of one', async () => {
+    const page = await open(['Digits'])
     for (const name of ['Number', 'Wall', 'Star']) {
       await useTool(page, name)
       await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
@@ -649,9 +649,9 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => modeNames(page), ['Digits', 'Thermo', 'Wall', 'Star'])
   })
 
-  it('leave the Undo of the fourth pin its place', async (t) => {
+  it('leave the Undo of the fourth pin its place', async () => {
     const names = Object.keys(MODES).slice(0, 4)
-    const page = await open(t, names)
+    const page = await open(names)
     await unpin(page, names[3])
     const undo = modes(page).getByRole('button', { name: `Undo unpin of ${names[3]}` })
     await undo.waitFor()
@@ -661,8 +661,8 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => pinned(page), names.map((name) => MODES[name]))
   })
 
-  it('give their places to newer ones, the one used longest ago first, and the others stay where they are', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'])
+  it('give their places to newer ones, the one used longest ago first, and the others stay where they are', async () => {
+    const page = await open(['Digits', 'Shade'])
     await useTool(page, 'Number')
     await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Number'])
     await useTool(page, 'Wall')
@@ -674,8 +674,8 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Thermo', 'Star'])
   })
 
-  it('are pinned from a hold, and one unpinned while it is not in use goes', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('are pinned from a hold, and one unpinned while it is not in use goes', async () => {
+    const page = await open(['Digits'])
     await useTool(page, 'Number')
     await settleTo(() => modeNames(page), ['Digits', 'Number'])
     await pick(page, 'Digits')
@@ -691,8 +691,8 @@ describe('the tools used that are not pinned', () => {
     assert.deepEqual(await modeNames(page), ['Digits'])
   })
 
-  it('leave an Undo its place and themselves theirs, and the tool unpinned while in use stays', async (t) => {
-    const page = await open(t, ['Digits', 'Shade'])
+  it('leave an Undo its place and themselves theirs, and the tool unpinned while in use stays', async () => {
+    const page = await open(['Digits', 'Shade'])
     await useTool(page, 'Number')
     await settleTo(() => modeNames(page), ['Digits', 'Shade', 'Number'])
     await useTool(page, 'Wall')
@@ -707,8 +707,8 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => modeNames(page), ['Digits', 'Number', 'Wall', 'Shade'])
   })
 
-  it('do not count a tool a held Shift lends', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('do not count a tool a held Shift lends', async () => {
+    const page = await open(['Digits'])
     await page.keyboard.down('Shift')
     await settleTo(() => page.evaluate(() => engine.getTool().submode), '2')
     await afterChange(page)
@@ -719,8 +719,8 @@ describe('the tools used that are not pinned', () => {
   })
 
   for (const names of [['Digits', 'Shade', 'Number', 'Wall'], ['Digits', 'Shade', 'Number', 'Wall', 'Star']]) {
-    it(`and the pins stay as they are under a held Shift, with ${names.length} pins`, async (t) => {
-      const page = await open(t, names)
+    it(`and the pins stay as they are under a held Shift, with ${names.length} pins`, async () => {
+      const page = await open(names)
       await settleTo(() => modeNames(page), names)
       const before = await boxesOf(page)
       await page.keyboard.down('Shift')
@@ -732,8 +732,8 @@ describe('the tools used that are not pinned', () => {
     })
   }
 
-  it('are all in their places again when the one pin, unpinned while in use, is brought back', async (t) => {
-    const page = await open(t, ['Digits'])
+  it('are all in their places again when the one pin, unpinned while in use, is brought back', async () => {
+    const page = await open(['Digits'])
     const all = ['Digits', 'Wall', 'Star', 'Number']
     for (const name of all.slice(1)) {
       await useTool(page, name)
@@ -748,9 +748,9 @@ describe('the tools used that are not pinned', () => {
     await settleTo(() => modeNames(page), all)
   })
 
-  it('never change the size or the place of the keys: with four pins the one in use has the fourth place', async (t) => {
+  it('never change the size or the place of the keys: with four pins the one in use has the fourth place', async () => {
     const names = Object.keys(MODES).slice(0, 4)
-    const page = await open(t, names, { board: { size: 10, rows: 20 } })
+    const page = await open(names, { board: { size: 10, rows: 20 } })
     await eachScreen(page, async (where) => {
       await pick(page, names[0])
       const before = await boxesOf(page)
@@ -762,9 +762,9 @@ describe('the tools used that are not pinned', () => {
     })
   })
 
-  it('leave eight pins in place, the last but for the tool in use, and holding that offers to pin it', async (t) => {
+  it('leave eight pins in place, the last but for the tool in use, and holding that offers to pin it', async () => {
     const names = Object.keys(MODES)
-    const page = await open(t, names)
+    const page = await open(names)
     await useTool(page, names[8])
     await settleTo(() => modeNames(page), [...names.slice(0, 7), names[8]])
     await page.evaluate((pins) => window.pinList.list.replace(pins), names.slice(0, 2).map(toolOf))
@@ -781,8 +781,8 @@ describe('Add tools', () => {
   const add = (page) => modes(page).getByRole('button', { name: 'Add tools', exact: true })
   const presets = (page) => sheet(page, 'Presets')
 
-  it('stands in the first free place with no pins, as large as a mode, and the tools used never take its place', async (t) => {
-    const page = await openPinned(t, [])
+  it('stands in the first free place with no pins, as large as a mode, and the tools used never take its place', async () => {
+    const page = await openPinned([])
     await addContrastHelpers(page)
     const names = ['Thermo', 'Wall', 'Star', 'Number']
     for (const [i, name] of names.entries()) {
@@ -801,8 +801,8 @@ describe('Add tools', () => {
     })
   })
 
-  it('opens the presets on the Tools page, each closed by a Back of its own, and goes once a preset is loaded', async (t) => {
-    const page = await openPinned(t, [])
+  it('opens the presets on the Tools page, each closed by a Back of its own, and goes once a preset is loaded', async () => {
+    const page = await openPinned([])
     const tools = page.getByRole('region', { name: 'Tools', exact: true })
     await add(page).tap()
     await presets(page).waitFor()
@@ -828,8 +828,8 @@ describe('a puzzle opened', () => {
 
   for (const contextOptions of SCREENS) {
     const screen = `${contextOptions.colorScheme}, 412x${contextOptions.viewport.height}`
-    it(`starts on its first pin, and again on the tool in use once it has been opened before (${screen})`, async (t) => {
-      const page = await openPinned(t, ['Wall', 'Digits', 'Shade'], { contextOptions })
+    it(`starts on its first pin, and again on the tool in use once it has been opened before (${screen})`, async () => {
+      const page = await openPinned(['Wall', 'Digits', 'Shade'], { contextOptions })
       assert.equal(await inUse(page), MODES.Wall)
       assert.equal(await mode(page, 'Wall').getAttribute('aria-pressed'), 'true')
       await pick(page, 'Digits')
@@ -840,15 +840,15 @@ describe('a puzzle opened', () => {
       }
     })
 
-    it(`starts on the edge tool its answer check has pinned in front (${screen})`, async (t) => {
+    it(`starts on the edge tool its answer check has pinned in front (${screen})`, async () => {
       const link = await phoneLink(browser(), { checks: ['sol_loopedge_exact'], rules: '' })
-      const page = await openPhone(t, browser(), link, { setup: withLastPins(['Shade', 'Digits']), contextOptions })
+      const page = await openPhone(browser(), link, { setup: withLastPins(['Shade', 'Digits']), contextOptions })
       assert.equal(await inUse(page), 'lineE/1')
     })
   }
 
-  it('keeps the tool of its link when nothing is pinned', async (t) => {
-    const page = await openPinned(t, [])
+  it('keeps the tool of its link when nothing is pinned', async () => {
+    const page = await openPinned([])
     assert.equal(await inUse(page), MODES.Shade)
     assert.equal(await mode(page, 'Shade').getAttribute('aria-pressed'), 'true')
     assert.deepEqual(await pinned(page), [])
@@ -856,9 +856,9 @@ describe('a puzzle opened', () => {
 })
 
 describe('a puzzle with an answer check', () => {
-  it('opens with an edge tool in front of the pins last used, which a tap picks, and which stays gone once unpinned', async (t) => {
+  it('opens with an edge tool in front of the pins last used, which a tap picks, and which stays gone once unpinned', async () => {
     const link = await phoneLink(browser(), { checks: ['sol_loopedge_exact'] })
-    const page = await openPhoneOnBoard(t, browser(), link, { setup: withLastPins(['Shade', 'Digits']) })
+    const page = await openPhoneOnBoard(browser(), link, { setup: withLastPins(['Shade', 'Digits']) })
     await pick(page, 'Shade')
     await settleTo(() => modeNames(page), ['Edges', 'Shade', 'Digits'])
     await pick(page, 'Edges')
@@ -872,8 +872,8 @@ describe('a puzzle with an answer check', () => {
 })
 
 describe('the pinned modes', () => {
-  it('keep a colour each: a mode picked again has the one last chosen for it', async (t) => {
-    const page = await open(t, ['Digits', 'Corner'])
+  it('keep a colour each: a mode picked again has the one last chosen for it', async () => {
+    const page = await open(['Digits', 'Corner'])
     await pick(page, 'Digits')
     await mode(page, 'Digits').tap()
     await key(page, 'red').tap()
@@ -889,8 +889,8 @@ describe('the pinned modes', () => {
     await settleTo(styleNow, 2)
   })
 
-  it('say when they cannot be saved, with the keys as large as they must be', async (t) => {
-    const page = await open(t, Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
+  it('say when they cannot be saved, with the keys as large as they must be', async () => {
+    const page = await open(Object.keys(MODES).slice(0, 8), { board: { size: 10, rows: 20 } })
     await pick(page, 'Digits')
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') } })
     await unpin(page, 'Star')

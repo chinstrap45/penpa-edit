@@ -1,6 +1,6 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { answerLeaving, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, shadeInPage, setPageHidden } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -94,7 +94,6 @@ describe('the Setter page\'s Saved puzzles', () => {
     await waitForDesk(page)
     base = page.url().split('#')[0]
   }
-  afterEach(async () => { await opened?.context.close() })
 
   for (const [deviceScaleFactor, stored] of [[1, 96], [3, 192]]) {
     it(`shows the kept board as a 48px thumbnail, ${stored}px stored at ${deviceScaleFactor} device px per px`, async () => {
@@ -578,9 +577,8 @@ describe('the Setter page\'s Saved puzzles', () => {
 })
 
 describe('the Setter page in two tabs', () => {
-  it('opens a copy of the puzzle the first tab has open, and says so', async (t) => {
+  it('opens a copy of the puzzle the first tab has open, and says so', async () => {
     const opened = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => opened.context.close())
     const first = opened.page
     await waitForDesk(first)
     await typeGivens(first, 1)
@@ -599,9 +597,8 @@ describe('the Setter page in two tabs', () => {
 })
 
 describe('the Setter page\'s thumbnail', () => {
-  async function openHeld (t) {
-    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  async function openHeld () {
+    const { page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     // The puzzle from the link is saved and has its thumbnail before the clock stops.
     await settleTo(async () => (await indexOf(page))?.length, 1)
@@ -613,8 +610,8 @@ describe('the Setter page\'s thumbnail', () => {
   }
   const undoSteps = async (page, id) => (await savedDataOf(page, id)).history.pu_q.command_undo.length
 
-  it('is made once for a run of edits, after they stop, while each edit is saved', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is made once for a run of edits, after they stop, while each edit is saved', async () => {
+    const { page, id } = await openHeld()
     for (const [edit, cell] of [12, 13, 14].entries()) {
       await page.evaluate(shadeInPage, cell)
       await page.clock.runFor(await pause(page) / 2)
@@ -634,28 +631,28 @@ describe('the Setter page\'s thumbnail', () => {
   }
 
   // The page's leave event, fired by hand: whether a write begun as a page really goes away lands is the browser's to say.
-  it('is current after leaving the page right after an edit', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is current after leaving the page right after an edit', async () => {
+    const { page, id } = await openHeld()
     const want = await shadeUnmade(page, id, 12)
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     await settleTo(() => savedThumbOf(page, id), want)
   })
 
-  it('is current after hiding the page right after an edit', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is current after hiding the page right after an edit', async () => {
+    const { page, id } = await openHeld()
     const want = await shadeUnmade(page, id, 12)
     await setPageHidden(page, true)
     await settleTo(() => savedThumbOf(page, id), want)
   })
 
-  it('is current when the list reads it right after an edit', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is current when the list reads it right after an edit', async () => {
+    const { page, id } = await openHeld()
     const want = await shadeUnmade(page, id, 12)
     assert.equal(await page.evaluate((puzzle) => engine.savedPuzzles.thumbnail(puzzle), id), want)
   })
 
-  it('is current when a delete is undone, and follows the next edit', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is current when a delete is undone, and follows the next edit', async () => {
+    const { page, id } = await openHeld()
     const want = await shadeUnmade(page, id, 12)
     await page.evaluate(async (puzzle) => { window.putBack = await engine.savedPuzzles.remove(puzzle) }, id)
     await page.evaluate(() => window.putBack())
@@ -665,8 +662,8 @@ describe('the Setter page\'s thumbnail', () => {
     await settleTo(() => savedThumbOf(page, id), next)
   })
 
-  it('is not stored for a puzzle removed in the meantime, and the puzzle open after gets its own', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is not stored for a puzzle removed in the meantime, and the puzzle open after gets its own', async () => {
+    const { page, id } = await openHeld()
     await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
     await page.evaluate(() => { window.removed = engine.savedPuzzles.remove(engine.savedPuzzles.currentId()) })
     // The list without the puzzle is still being written, so it is the open one, and it gets no thumbnail.
@@ -682,8 +679,8 @@ describe('the Setter page\'s thumbnail', () => {
     assert.equal(await savedThumbOf(page, id), null)
   })
 
-  it('is not stored for the puzzle open before, once another has taken its id', async (t) => {
-    const { page, id } = await openHeld(t)
+  it('is not stored for the puzzle open before, once another has taken its id', async () => {
+    const { page, id } = await openHeld()
     const before = await savedThumbOf(page, id)
     await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
     await page.evaluate(shadeInPage, 12)
@@ -697,10 +694,9 @@ describe('the Setter page\'s thumbnail', () => {
 })
 
 describe('the Setter page\'s save of a long history', () => {
-  async function openLong (t) {
+  async function openLong () {
     const link = await editLink()
-    const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+    const { page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await page.evaluate(shadeManyInPage, 600)
     await page.evaluate(() => engine.savedPuzzles.keep())
@@ -716,8 +712,8 @@ describe('the Setter page\'s save of a long history', () => {
     return JSON.parse(JSON.stringify(Object.values(history).map((layer) => [layer.command_undo, layer.command_redo])))
   }
 
-  it('writes only what changed since the save before', async (t) => {
-    const { page } = await openLong(t)
+  it('writes only what changed since the save before', async () => {
+    const { page } = await openLong()
     await page.evaluate(countWrittenEntriesInPage)
     await page.evaluate(shadeManyInPage, 1)
     await page.evaluate(() => engine.savedPuzzles.keep())
@@ -725,8 +721,8 @@ describe('the Setter page\'s save of a long history', () => {
     assert.equal(written > 0 && written <= await entriesPerEdit(page), true, `${written} entries written`)
   })
 
-  it('leaves no block of a deleted puzzle, and puts its history back with it', async (t) => {
-    const { page, id } = await openLong(t)
+  it('leaves no block of a deleted puzzle, and puts its history back with it', async () => {
+    const { page, id } = await openLong()
     const before = await stored(page, id)
     const prefix = await page.evaluate((puzzle) => `${HISTORY_CHUNK_PREFIX}${SAVED_PUZZLE_KEY(puzzle)}:`, id)
     const blocks = () => page.evaluate((start) => localforage.keys().then((keys) => keys.filter((key) => key.startsWith(start)).length), prefix)
@@ -737,8 +733,8 @@ describe('the Setter page\'s save of a long history', () => {
     assert.deepEqual(await stored(page, id), before)
   })
 
-  it('stores the entries a change of board size renumbers', async (t) => {
-    const { page, id } = await openLong(t)
+  it('stores the entries a change of board size renumbers', async () => {
+    const { page, id } = await openLong()
     await page.evaluate(widenBoardInPage)
     await page.evaluate(() => engine.savedPuzzles.keep())
     assert.deepEqual(await stored(page, id), await inPage(page))
@@ -749,9 +745,8 @@ describe('leaving a puzzle whose last change could not be saved', () => {
   const unsavedDialog = (page) => page.getByRole('dialog', { name: 'This puzzle has an unsaved change' })
   const currentId = (page) => page.evaluate(() => engine.savedPuzzles.currentId())
 
-  async function openWithAnotherSaved (t) {
-    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  async function openWithAnotherSaved () {
+    const { page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     const base = page.url().split('#')[0]
@@ -773,8 +768,8 @@ describe('leaving a puzzle whose last change could not be saved', () => {
   }
 
   for (const [name, leave, anyway] of [['opening another Saved puzzle', openOther, 'Open anyway'], ['New grid', startNewGrid, 'Make it anyway']]) {
-    it(`stops ${name}, says why, and goes ahead when asked to`, async (t) => {
-      const { page, id } = await openWithAnotherSaved(t)
+    it(`stops ${name}, says why, and goes ahead when asked to`, async () => {
+      const { page, id } = await openWithAnotherSaved()
       await leave(page)
       await unsavedDialog(page).waitFor()
       assert.equal(await page.getByText(/could not be saved.*the storage is full/).isVisible(), true)
@@ -787,16 +782,16 @@ describe('leaving a puzzle whose last change could not be saved', () => {
     })
   }
 
-  it('leaves on "Open anyway" with no second question from the browser', async (t) => {
-    const { page } = await openWithAnotherSaved(t)
+  it('leaves on "Open anyway" with no second question from the browser', async () => {
+    const { page } = await openWithAnotherSaved()
     const asked = answerLeaving(page, { leave: true })
     await openOther(page)
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Open anyway', exact: true }).click()])
     assert.deepEqual(asked, [])
   })
 
-  it('has the browser ask again after a setter who said "Open anyway" stays at its question', async (t) => {
-    const { page } = await openWithAnotherSaved(t)
+  it('has the browser ask again after a setter who said "Open anyway" stays at its question', async () => {
+    const { page } = await openWithAnotherSaved()
     const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     await openOther(page)
@@ -811,16 +806,15 @@ describe('leaving the Setter page while a change is not saved', () => {
   const whenWritten = (page) => page.evaluate(() => engine.savedPuzzles.whenWritten())
   const givens = async (page) => (await numbersOf(page)).problem
 
-  async function openSaved (t, link) {
-    const { context, page } = await openPenpa(browser(), link ?? await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  async function openSaved (link) {
+    const { page } = await openPenpa(browser(), link ?? await editLink(), { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await whenWritten(page)
     return page
   }
 
-  it('asks while the save is held back, and not once it has landed', async (t) => {
-    const page = await openSaved(t)
+  it('asks while the save is held back, and not once it has landed', async () => {
+    const page = await openSaved()
     await page.evaluate(holdWritesInPage)
     await typeGivens(page, 1)
     await reloadAndStay(page)
@@ -830,8 +824,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     assert.deepEqual(await givens(page), [[7, '1']])
   })
 
-  it('asks for a change made in the same task, before its save has begun', async (t) => {
-    const page = await openSaved(t)
+  it('asks for a change made in the same task, before its save has begun', async () => {
+    const page = await openSaved()
     await typeGivens(page, 1)
     await whenWritten(page)
     await reloadAndStay(page, shadeInPage, 12)
@@ -840,8 +834,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     assert.equal(await historyLength(page), 2)
   })
 
-  it('asks while a change waits behind a save that is being written, until both have landed', async (t) => {
-    const page = await openSaved(t)
+  it('asks while a change waits behind a save that is being written, until both have landed', async () => {
+    const page = await openSaved()
     // Each write to the list waits for a release of its own.
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
@@ -864,8 +858,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     assert.equal(await historyLength(page), 2)
   })
 
-  it('asks after a save that failed, until a later one lands', async (t) => {
-    const page = await openSaved(t)
+  it('asks after a save that failed, until a later one lands', async () => {
+    const page = await openSaved()
     await page.evaluate(refuseWritesInPage)
     await typeGivens(page, 1)
     await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
@@ -877,8 +871,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     assert.equal(await historyLength(page), 2)
   })
 
-  it('asks for the first change to a blank grid', async (t) => {
-    const page = await openSaved(t, '')
+  it('asks for the first change to a blank grid', async () => {
+    const page = await openSaved('')
     assert.deepEqual(await page.evaluate(() => engine.savedPuzzles.list()), [], 'the blank grid has no entry')
     await page.evaluate(holdWritesInPage)
     await typeGivens(page, 1)
@@ -889,8 +883,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     assert.deepEqual(await givens(page), [[7, '1']])
   })
 
-  it('asks nothing after the puzzle whose save failed is deleted', async (t) => {
-    const page = await openSaved(t)
+  it('asks nothing after the puzzle whose save failed is deleted', async () => {
+    const page = await openSaved()
     await page.evaluate(refuseWritesInPage)
     await typeGivens(page, 1)
     await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
@@ -901,8 +895,8 @@ describe('leaving the Setter page while a change is not saved', () => {
     await reloadUnasked(page)
   })
 
-  it('asks nothing as another Saved puzzle or a New grid opens after a change', async (t) => {
-    const page = await openSaved(t)
+  it('asks nothing as another Saved puzzle or a New grid opens after a change', async () => {
+    const page = await openSaved()
     await reopen(page, page.url().split('#')[0] + await editLink())
     await settleTo(async () => (await indexOf(page))?.length, 2)
     const asked = answerLeaving(page, { leave: false })
@@ -921,9 +915,8 @@ describe('leaving the Setter page while a change is not saved', () => {
 })
 
 describe('a change the storage takes on the next try', () => {
-  it('is saved as New grid is made, with nothing asked', async (t) => {
-    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  it('is saved as New grid is made, with nothing asked', async () => {
+    const { page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
@@ -940,9 +933,8 @@ describe('a change the storage takes on the next try', () => {
 })
 
 describe('a blank grid', () => {
-  it('is not listed until its first change, and a reload then brings it back', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  it('is not listed until its first change, and a reload then brings it back', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     assert.deepEqual(await page.evaluate(() => engine.savedPuzzles.list()), [])
@@ -957,9 +949,8 @@ describe('a blank grid', () => {
 })
 
 describe('staying at "Leave site?" after picking another Saved puzzle', () => {
-  it('forgets the pick, so a later reload opens the puzzle in view', async (t) => {
-    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  it('forgets the pick, so a later reload opens the puzzle in view', async () => {
+    const { page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(page)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     await reopen(page, page.url().split('#')[0] + await editLink())
@@ -978,9 +969,8 @@ describe('staying at "Leave site?" after picking another Saved puzzle', () => {
 })
 
 describe('two tabs writing the list at once', () => {
-  it('lists every puzzle', async (t) => {
+  it('lists every puzzle', async () => {
     const { context, page: first } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
     await waitForDesk(first)
     await settleTo(async () => (await indexOf(first))?.length, 1)
     const second = await context.newPage()

@@ -26,26 +26,23 @@ const pasteAndOpen = async ({ box, open }, link) => {
 }
 
 describe('solve.html with no puzzle data', () => {
-  it('opens through openPenpa without waiting for a welcome it never shows (#878)', async (t) => {
+  it('opens through openPenpa without waiting for a welcome it never shows (#878)', async () => {
     const started = Date.now()
-    const { context } = await openPenpa(browser(), '', { solve: true })
-    t.after(() => context.close())
+    await openPenpa(browser(), '', { solve: true })
     const took = Date.now() - started
     // The bound stays under the 10 s the open waited for that welcome.
     assert.ok(took < 8000, `took ${took} ms`)
   })
 
-  it('shows a paste box and no error', async (t) => {
+  it('shows a paste box and no error', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     assert.equal(await bare.error.isVisible(), false)
     assert.equal(await bare.page.getByRole('region', { name: 'Board' }).count(), 0, 'no desk is built')
     assert.equal(await bare.page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
   })
 
-  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { solve: true })
-    t.after(() => context.close())
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async () => {
+    const { page } = await openPenpa(browser(), '', { solve: true })
     const box = page.getByRole('textbox', { name: 'Puzzle link' })
     await box.waitFor()
     const asked = answerLeaving(page, { leave: false })
@@ -70,9 +67,8 @@ describe('solve.html with no puzzle data', () => {
     ['upstream host, a query whose parameter only ends in p=, and the puzzle in the #', `${UPSTREAM}?sp=1${AKARI_SOLVE}`, AKARI_SOLVE],
     ['upstream host, puzzle in both: the query wins', `${UPSTREAM}?${AKARI_SOLVE.slice(1)}#m=edit&p=other`, AKARI_SOLVE]
   ]) {
-    it(`opens a pasted link from the ${host}, with the board loaded and no error`, async (t) => {
+    it(`opens a pasted link from the ${host}, with the board loaded and no error`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await pasteAndOpen(bare, link)
       await bare.page.getByRole('region', { name: 'Board' }).waitFor()
       await bare.page.evaluate(() => engine.ready)
@@ -92,9 +88,8 @@ describe('solve.html with no puzzle data', () => {
     ['a link that is not a Penpa+ link', `https://example.com/page${AKARI_SOLVE}`],
     ['text that is not a link', 'hello']
   ]) {
-    it(`shows an error and opens nothing for ${why}`, async (t) => {
+    it(`shows an error and opens nothing for ${why}`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await pasteAndOpen(bare, link)
       assert.equal(await bare.error.isVisible(), true)
       assert.equal(await bare.page.evaluate(() => location.hash), '')
@@ -124,9 +119,8 @@ describe('the paste page\'s look (#193)', () => {
     }
   }
 
-  it('uses the desk\'s Web Awesome input and button, named, with one line of help and an example link in the box', async (t) => {
+  it('uses the desk\'s Web Awesome input and button, named, with one line of help and an example link in the box', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     const look = await bare.page.evaluate(lookInPage)
     assert.equal(look.inputTag, 'WA-INPUT')
     assert.equal(look.buttonTag, 'WA-BUTTON')
@@ -135,9 +129,8 @@ describe('the paste page\'s look (#193)', () => {
     assert.match(await bare.page.locator('#paste-link-input').getAttribute('placeholder'), /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
   })
 
-  it('puts the focus in the box on load, and Enter in it opens the link', async (t) => {
+  it('puts the focus in the box on load, and Enter in it opens the link', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     assert.equal(await bare.page.evaluate(() => document.activeElement.id), 'paste-link-input')
     await bare.page.keyboard.type(`${UPSTREAM}${AKARI_SOLVE}`)
     await bare.page.keyboard.press('Enter')
@@ -155,9 +148,8 @@ describe('the paste page\'s look (#193)', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`shows the error below the box, in the ${theme} theme's danger colours`, async (t) => {
+    it(`shows the error below the box, in the ${theme} theme's danger colours`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await saveSetting(bare.page, 'theme', theme)
       await bare.page.reload()
       await bare.box.fill('hello')
@@ -173,9 +165,8 @@ describe('the paste page\'s look (#193)', () => {
   }
 
   for (const [theme, dark] of [['light', false], ['dark', true]]) {
-    it(`follows the saved ${theme} theme: page, card and text`, async (t) => {
+    it(`follows the saved ${theme} theme: page, card and text`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await saveSetting(bare.page, 'theme', theme)
       await bare.page.reload()
       await bare.page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
@@ -199,9 +190,8 @@ describe('the Paste page\'s other ways in', () => {
   const SAMPLE_ANSWER = '135462264153621345543216316524452631'
   const SAMPLE_GIVENS = '035000064000601005503010300020002630'
 
-  it('opens the made-up sample puzzle on digits, whose answer check accepts its answer', async (t) => {
+  it('opens the made-up sample puzzle on digits, whose answer check accepts its answer', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await saveSetting(bare.page, 'welcomeSeen', true)
     await bare.page.getByRole('button', { name: 'Try a sample puzzle' }).click()
     await bare.page.getByRole('region', { name: 'Board' }).waitFor()
@@ -218,18 +208,16 @@ describe('the Paste page\'s other ways in', () => {
     await settleTo(() => bare.page.evaluate(() => engine.getState().solved), true, 'the answer check accepts the answer')
   })
 
-  it('opens the Setter page by Set a puzzle', async (t) => {
+  it('opens the Setter page by Set a puzzle', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await bare.page.getByRole('button', { name: 'Set a puzzle' }).click()
     await bare.page.waitForURL(/\/edit\.html/)
     await bare.page.getByRole('region', { name: 'Board' }).waitFor()
     assert.equal(await bare.page.evaluate(() => engine.isSetterPage), true)
   })
 
-  it('offers neither on the page of a link that did not open', async (t) => {
-    const { context, page } = await openPenpa(browser(), '#m=solve&p=!!!notbase64', { solve: true })
-    t.after(() => context.close())
+  it('offers neither on the page of a link that did not open', async () => {
+    const { page } = await openPenpa(browser(), '#m=solve&p=!!!notbase64', { solve: true })
     await page.getByRole('heading', { name: "This link didn't open" }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Try a sample puzzle' }).count(), 0)
     assert.equal(await page.getByRole('button', { name: 'Set a puzzle' }).count(), 0)
@@ -240,9 +228,8 @@ describe('the Paste page\'s other ways in', () => {
     ['a cut-off Penpa+ link', `${UPSTREAM}${AKARI_SOLVE.slice(0, -200)}`],
     ['a Penpa+ link whose data is garbage', `${UPSTREAM}#m=solve&p=!!!notbase64`]
   ]) {
-    it(`keeps ${why} in the box with a message, and opens a good one after`, async (t) => {
+    it(`keeps ${why} in the box with a message, and opens a good one after`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await pasteAndOpen(bare, link)
       await bare.error.waitFor()
       assert.match(await bare.error.textContent(), /missing or damaged/)
@@ -255,9 +242,8 @@ describe('the Paste page\'s other ways in', () => {
 })
 
 describe('solve.html with a puzzle in its link', () => {
-  it('shows no paste box', async (t) => {
-    const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
-    t.after(() => context.close())
+  it('shows no paste box', async () => {
+    const { page } = await openSolvePage(browser(), AKARI_SOLVE)
     assert.equal(await page.getByRole('textbox', { name: 'Puzzle link' }).count(), 0)
   })
 })
@@ -288,9 +274,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
   }
 
   for (const [host, link] of [['puzz.link', NURIKABE], ['pzv.jp', PZV], ['pzprxs', PZPRXS]]) {
-    it(`opens a ${host} link as a Penpa+ solve link titled by genre and size, with the link as Source`, async (t) => {
+    it(`opens a ${host} link as a Penpa+ solve link titled by genre and size, with the link as Source`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await pasteLink(bare, link)
       assert.match(await solveLinkOf(bare.page), /^#m=solve&p=/)
       assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 5×5')
@@ -299,18 +284,16 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     })
   }
 
-  it('opens with no answer check: not solved, and the clock runs', async (t) => {
+  it('opens with no answer check: not solved, and the clock runs', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteLink(bare, NURIKABE)
     assert.equal(await bare.page.evaluate(() => location.hash.includes('&a=')), false, 'the link carries no answer')
     assert.equal(await bare.page.evaluate(() => engine.getState().solved), false)
     await settleTo(() => bare.page.evaluate(() => engine.getTimer().seconds > 0 && !engine.getTimer().paused), true, 'the clock runs')
   })
 
-  it('gives the same Penpa+ link when pasted again, and the progress made on the first comes back', async (t) => {
+  it('gives the same Penpa+ link when pasted again, and the progress made on the first comes back', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteLink(bare, NURIKABE)
     const first = await solveLinkOf(bare.page)
     await typeSevenAndSave(bare.page)
@@ -324,9 +307,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     await settleTo(async () => (await typedDigits(bare.page)).includes('7'), true, 'the progress came back')
   })
 
-  it('lists the imported puzzle in Unsolved puzzles once it is changed', async (t) => {
+  it('lists the imported puzzle in Unsolved puzzles once it is changed', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteLink(bare, NURIKABE)
     await typeSevenAndSave(bare.page)
     await bare.page.goto(bare.page.url().split('#')[0])
@@ -335,34 +317,29 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     assert.deepEqual(await unsolvedRows(bare.page).locator('.ui-puzzle-title').allTextContents(), ['Nurikabe 5×5'])
   })
 
-  it('titles a link by its own genre name and its columns × rows', async (t) => {
+  it('titles a link by its own genre name and its columns × rows', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteLink(bare, 'https://puzz.link/p?nurikabe/6/4/1g2g3')
     assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 6×4')
   })
 
-  it('titles a sudoku link with its genre name, not Penpa+\'s tag for it', async (t) => {
+  it('titles a sudoku link with its genre name, not Penpa+\'s tag for it', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteLink(bare, 'https://puzz.link/p?sudoku/9/9/')
     assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Sudoku 9×9')
   })
 
-  it('gives the same Penpa+ link whatever display size the page had', async (t) => {
+  it('gives the same Penpa+ link whatever display size the page had', async () => {
     const first = await openBare()
-    t.after(() => first.context.close())
     await pasteLink(first, NURIKABE)
     const second = await openBare()
-    t.after(() => second.context.close())
     await second.page.evaluate(() => { UserSettings._displaysize = 52 })
     await pasteLink(second, NURIKABE)
     assert.equal(await solveLinkOf(second.page), await solveLinkOf(first.page))
   })
 
-  it('clears the reason and the link of a failed import when the next text is no link', async (t) => {
+  it('clears the reason and the link of a failed import when the next text is no link', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteAndOpen(bare, 'https://puzz.link/p?nosuchgenre/5/5/x')
     await bare.error.getByRole('link').waitFor()
     await pasteAndOpen(bare, 'hello')
@@ -370,9 +347,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     assert.match(await bare.error.textContent(), /^That is not a puzzle link/)
   })
 
-  it('leaves the focus in the box a solver goes back to after a refused link', async (t) => {
+  it('leaves the focus in the box a solver goes back to after a refused link', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteAndOpen(bare, 'https://puzz.link/p?nurikabe')
     await bare.error.waitFor()
     await bare.box.focus()
@@ -381,9 +357,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     assert.equal(await bare.box.evaluate((node) => node.getRootNode().activeElement === node), true)
   })
 
-  it('offers no link to open when the pasted address is not http or https', async (t) => {
+  it('offers no link to open when the pasted address is not http or https', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await pasteAndOpen(bare, 'javascript://puzz.link/p?nosuchgenre/5/5/x')
     await bare.error.waitFor()
     assert.match(await bare.error.textContent(), /nosuchgenre/)
@@ -397,9 +372,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     ['a link cut off before its size', 'https://puzz.link/p?nurikabe', /could not be imported/],
     ['a link in angle brackets', '<https://puzz.link/p?nosuchgenre/5/5/x>', /nosuchgenre/]
   ]) {
-    it(`keeps the box and shows the reason and the original link for ${why}`, async (t) => {
+    it(`keeps the box and shows the reason and the original link for ${why}`, async () => {
       const bare = await openBare()
-      t.after(() => bare.context.close())
       await pasteAndOpen(bare, link)
       await bare.error.waitFor()
       assert.match(await bare.error.textContent(), reason)
@@ -419,9 +393,8 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
 })
 
 describe('the Paste page\'s Open, keys and wording', () => {
-  it('leaves Open and Enter doing nothing while the box is empty, and enables Open on typing', async (t) => {
+  it('leaves Open and Enter doing nothing while the box is empty, and enables Open on typing', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     assert.equal(await bare.open.isDisabled(), true)
     await bare.page.keyboard.press('Enter')
     await bare.box.fill('   ')
@@ -432,18 +405,16 @@ describe('the Paste page\'s Open, keys and wording', () => {
     await settleTo(() => bare.open.isDisabled(), false)
   })
 
-  it('names the sites once in the intro, the box Puzzle link, and asks for the whole link', async (t) => {
+  it('names the sites once in the intro, the box Puzzle link, and asks for the whole link', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     assert.equal(await bare.page.locator('.ui-paste-note').textContent(), 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.')
     assert.equal(await bare.page.getByRole('textbox', { name: 'Puzzle link', exact: true }).count(), 1)
     await pasteAndOpen(bare, 'hello')
     assert.equal(await bare.error.textContent(), 'That is not a puzzle link. Paste the whole link, from https:// to the end.')
   })
 
-  it('shows a failed puzz.link import without the exception, which goes to the console', async (t) => {
+  it('shows a failed puzz.link import without the exception, which goes to the console', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     const warnings = []
     bare.page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
     await pasteAndOpen(bare, 'https://puzz.link/p?starbattle/10/10/')
@@ -452,9 +423,8 @@ describe('the Paste page\'s Open, keys and wording', () => {
     await settleTo(() => warnings.some((text) => text.includes('TypeError')), true, 'the console has the error')
   })
 
-  it('moves the focus by Tab and Shift+Tab through the box, Open, the other ways and each row with its Delete, and Enter and Space press them', async (t) => {
+  it('moves the focus by Tab and Shift+Tab through the box, Open, the other ways and each row with its Delete, and Enter and Space press them', async () => {
     const bare = await openBare()
-    t.after(() => bare.context.close())
     await saveSetting(bare.page, 'welcomeSeen', true)
     for (const link of ['https://puzz.link/p?nurikabe/5/5/1g2g3', 'https://puzz.link/p?nurikabe/6/4/1g2g3']) {
       await pasteAndOpen(bare, link)

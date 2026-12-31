@@ -84,7 +84,6 @@ describe('the Settings file (#845)', () => {
       }), [3, true, false], 'Penpa+\'s settings arrive')
       assert.deepEqual(await storedSettings(second.page), sent, 'every setting arrives as it was')
       assert.deepEqual(second.errors, [])
-      await second.context.close()
     })
   }
 
@@ -93,7 +92,7 @@ describe('the Settings file (#845)', () => {
     const bare = JSON.parse((await exportFile(empty.page)).text)
     const text = JSON.stringify(bare)
     await empty.context.close()
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(() => {
       window.boardView.setWanted('coordinates', true)
       engine.setTheme('dark')
@@ -105,29 +104,26 @@ describe('the Settings file (#845)', () => {
     assert.equal(await isWanted(page, 'coordinates'), false)
     assert.equal(await isDark(page), false)
     assert.equal(await outline(page), true)
-    await context.close()
   })
 
   it('takes the outline setting of a file saved before it was in the store', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: {}, outlineText: false }), { reloads: true })
     assert.equal(await outline(page), false)
-    await context.close()
   })
 
   it('leaves the data keys as they are', async () => {
     const DATA = { 'chinstrap-solve-progress-v1:other': 'progress', 'chinstrap-edit-saved-v1:other': 'draft', 'chinstrap.pins:other': '{"nextId":1,"pins":[]}' }
-    const { context, page } = await open(DATA)
+    const { page } = await open(DATA)
     const file = await exportFile(page)
     for (const value of Object.values(DATA)) assert.ok(!file.text.includes(value), 'no data in the file')
     await importFile(page, file.text, { reloads: true })
     const saved = await entries(page)
     for (const [key, value] of Object.entries(DATA)) assert.equal(saved[key], value, key)
-    await context.close()
   })
 
   it('exports on the Setter page and imports on the Solve page', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.goto(`${PENPA_ORIGIN}/edit.html`)
     await waitForDesk(page)
     await page.evaluate(() => engine.setTheme('dark'))
@@ -137,7 +133,6 @@ describe('the Settings file (#845)', () => {
     await page.evaluate(() => engine.setTheme('light'))
     await importFile(page, file.text, { reloads: true })
     assert.equal(await isDark(page), true)
-    await context.close()
   })
 
   const REFUSED = [
@@ -150,7 +145,7 @@ describe('the Settings file (#845)', () => {
   ]
   for (const [what, text, message] of REFUSED) {
     it(`refuses a file ${what} with a message and changes nothing`, async () => {
-      const { context, page, errors } = await open({ [SETTINGS_KEY]: JSON.stringify({ version: 1, settings: { theme: 'dark', welcomeSeen: true } }) })
+      const { page, errors } = await open({ [SETTINGS_KEY]: JSON.stringify({ version: 1, settings: { theme: 'dark', welcomeSeen: true } }) })
       const before = await entries(page)
       const cookies = await page.evaluate(() => document.cookie)
       await importFile(page, text, { reloads: false })
@@ -159,13 +154,12 @@ describe('the Settings file (#845)', () => {
       assert.equal(await page.evaluate(() => document.cookie), cookies)
       assert.equal(await isDark(page), true)
       assert.deepEqual(errors, [])
-      await context.close()
     })
   }
 
   it('refuses an export and an import over settings saved by a newer version, and leaves them (#1004)', async () => {
     const newer = '{"version":2,"settings":{"theme":"dark"}}'
-    const { context, page, errors } = await open({ [SETTINGS_KEY]: newer })
+    const { page, errors } = await open({ [SETTINGS_KEY]: newer })
     let downloads = 0
     page.on('download', () => downloads++)
     await openSettings(page)
@@ -177,21 +171,19 @@ describe('the Settings file (#845)', () => {
     assert.equal(downloads, 0)
     assert.equal((await entries(page))[SETTINGS_KEY], newer)
     assert.deepEqual(errors, [])
-    await context.close()
   })
 
   it('says why, and does not reload, when the storage refuses an Import', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await page.evaluate(refuseStorageInPage, { prefix: SETTINGS_KEY })
     await page.evaluate(() => { window.notReloaded = true })
     await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: { theme: 'dark' } }), { reloads: false })
     await problemLine(page, 'the storage is full').waitFor()
     assert.equal(await page.evaluate(() => window.notReloaded), true)
-    await context.close()
   })
 
   it('drops a refused file\'s message when Settings is opened again', async () => {
-    const { context, page } = await open()
+    const { page } = await open()
     await importFile(page, '{', { reloads: false })
     const problem = problemLine(page, 'not JSON')
     await problem.waitFor()
@@ -199,6 +191,5 @@ describe('the Settings file (#845)', () => {
     await openSettings(page)
     await showSection(page, 'Page')
     assert.equal(await problem.isVisible(), false)
-    await context.close()
   })
 })

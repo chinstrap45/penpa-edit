@@ -278,13 +278,12 @@ describe('the quiet look in either theme', () => {
 
   it('draws the title large and bold beside a plain author', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, author: 'Ada' })
-    const { page, context } = await openSolvePage(browser(), link)
+    const { page } = await openSolvePage(browser(), link)
     const read = await page.evaluate(() => ['.ui-title', '.ui-author'].map((selector) => {
       const s = getComputedStyle(document.querySelector(selector))
       return [s.fontSize, s.fontWeight]
     }))
     assert.deepEqual(read, [['24px', '700'], ['14px', '400']])
-    await context.close()
   })
 
   it('changes the frame and the header tool name over 120ms, and at once under reduced motion', async () => {

@@ -26,15 +26,14 @@ const SCENARIOS = {
   }
 }
 
-async function run (t, name) {
-  const { context, page } = await openPenpa(browser(), await newBoardSolveLink(browser()), { served: true, solve: true })
-  t.after(() => context.close())
+async function run (name) {
+  const { page } = await openPenpa(browser(), await newBoardSolveLink(browser()), { served: true, solve: true })
   await page.evaluate(() => engine.ready)
   await SCENARIOS[name](page)
 }
 
 describe('setTool and colourSelection reach every tool', () => {
   for (const name of Object.keys(SCENARIOS)) {
-    it(name, (t) => run(t, name))
+    it(name, () => run(name))
   }
 })
