@@ -1,7 +1,7 @@
 // What the tests of the pens do on the engine's board, and what they expect there.
 import { inEngine, loadEngine } from './engine-node.mjs'
 
-/* global pu:writable, make_class, Puzzle, tinycolor */
+/* global pu:writable, make_class, Puzzle, tinycolor, UserSettings */
 
 // Runs in the engine: with `submode` on `layer`, does `steps` in order. A step is `left` or `right`, the places the mouse passes
 // through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
@@ -9,7 +9,8 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
 // `custom`, Custom Colors on, with a colour picked when it names one; `kind`, what a finger's drag draws; or `hide`, the cells the page hides. A `drag` `takenBack` is taken
 // back in place of its release, and `undoAt` is the place it has reached when Undo is pressed; `watch` returns the kinds on the board after
-// each of its places instead, and one that `leaves` ends as the finger goes off the board. `redo`; `fresh`, a new board; `entry`, a number put in a cell with no press; and `size`, the cells' size in pixels, for one drag at the end.
+// each of its places instead, and one that `leaves` ends as the finger goes off the board. `redo`; `fresh`, a new board,
+// its cells so many pixels wide; and `entry`, a number put in a cell with no press.
 // Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
 // `given`, the features of the given layer that hold something. After `history`, returns how many entries Undo, Redo and the replay have.
 function useMouse ({ submode, style, layer, steps }) {
@@ -18,7 +19,7 @@ function useMouse ({ submode, style, layer, steps }) {
   pu.subcombimode(submode, true)
   if (style !== undefined) pu.stylemode_check('line', style)
   pu.ondown_key = 'mousedown'
-  const origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
+  let origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
   const pixels = ([across, down]) => [origin.x + across * pu.size, origin.y + down * pu.size]
   const nearest = ([x, y]) => pu.nearest_on_grid(x, y, pu.type, true)
   const numAt = (place) => nearest(pixels(place))
@@ -30,7 +31,7 @@ function useMouse ({ submode, style, layer, steps }) {
     pu.mouse_click = click
     pu.mouseevent(...at, nearest(at))
   }
-  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, watch, history, hide, redo, fresh, entry, leaves, size }) => {
+  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, watch, history, hide, redo, fresh, entry, leaves }) => {
     if (left || right) {
       const path = left ?? right
       const click = right ? 2 : 0
@@ -73,14 +74,15 @@ function useMouse ({ submode, style, layer, steps }) {
     } else if (choose) pu.choose_finger_mark(submode, choose)
     else if (undo) pu.undo()
     else if (redo) pu.redo()
-    else if (size) pu.size = size
     else if (entry) pu.set_value('number', numAt(entry), [' ', 1, '1'])
     else if (fresh) {
+      UserSettings.displaysize = fresh
       pu = make_class('square', { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
       pu.reset_frame()
       pu.mode.qa = layer
       pu.mode_set('combi')
       pu.subcombimode(submode, true)
+      origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
     } else {
       const [on, feature, places, value] = put
       pu[on][feature][keyOf(places)] = value

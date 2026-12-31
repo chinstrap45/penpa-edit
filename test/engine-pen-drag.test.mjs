@@ -201,24 +201,25 @@ describe('the kind a finger\'s drag draws, judged by its whole way', () => {
 
   it('does not flicker while the finger is held or trembles, wherever that is, in large cells and small', () => {
     const wrong = []
-    for (const tremble of [0.07, 0.15]) { // 3 px in a cell of 43 and in one of 20
-      for (const off of [0.15, 0.2, 0.22, 0.24, 0.25, 0.26, 0.28, 0.3]) {
-        for (const far of [0.65, 0.7, 0.8, 1, 1.25, 1.5, 1.75, 2, 2.3]) {
-          const drag = wayThrough([[1, 1], [1 + far, 1]], [off, off])
-          const [x, y] = drag.at(-1)
-          const trembles = Array.from({ length: 40 }, (_, i) => [x + tremble * Math.cos(i * 2.4), y + tremble * Math.sin(i * 2.4)])
-          const [kinds] = run([{ size: tremble === 0.07 ? 43 : 20 }, { drag: [...drag, ...trembles], watch: true }]).slice(-1)
-          const flips = flipsIn(kinds.slice(drag.length - 2).filter(Boolean))
-          if (flips > 1) wrong.push([tremble, off, far, flips])
-        }
-      }
+    const offs = Array.from({ length: 11 }, (_, i) => 0.14 + i * 0.02)
+    for (const [cell, tremble] of [[43, 0.07], [20, 0.15]]) { // 3 px in each
+      const ways = offs.flatMap((off) => [-0.05, 0, 0.05].flatMap((more) =>
+        [0.65, 0.7, 0.8, 1, 1.5, 2, 2.5].map((far) => wayThrough([[1, 1], [1 + far, 1]], [off, off + more]))))
+      const drags = ways.map((way) => {
+        const [x, y] = way.at(-1)
+        return [...way, ...Array.from({ length: 40 }, (_, i) => [x + tremble * Math.cos(i * 2.4), y + tremble * Math.sin(i * 2.4)])]
+      })
+      run(drags.flatMap((drag) => [{ fresh: cell }, { drag, watch: true }])).filter((_, i) => i % 2).forEach((kinds, i) => {
+        const flips = flipsIn(kinds.slice(ways[i].length - 1).filter(Boolean))
+        if (flips > 1) wrong.push([cell, ...ways[i][0], ways[i].length, flips])
+      })
     }
     assert.deepEqual(wrong, [])
   })
 
   it('turns at most five times in eight cells of a close call that never clears', () => {
     const drags = Array.from({ length: 26 }, (_, i) => wayThrough([[0, 1], [8.5, 1]], [0.2 + i * 0.004, 0.25]))
-    const turns = run(drags.flatMap((drag) => [{ fresh: true }, { drag, watch: true }])).filter((_, i) => i % 2).map(flipsIn)
+    const turns = run(drags.flatMap((drag) => [{ fresh: 38 }, { drag, watch: true }])).filter((_, i) => i % 2).map(flipsIn)
     assert.deepEqual(turns.filter((count) => count > 5), [])
     assert.ok(Math.max(...turns) > 1, 'some do turn back')
   })
@@ -304,8 +305,8 @@ describe('the kind a finger\'s next drag leans to', () => {
 
   it('is none on a board no finger has drawn on, a newly opened one too', () => {
     assert.deepEqual([kindAfter([NOTHING], NEAR_LINE), kindAfter([NOTHING], NEAR_EDGE)], ['line', 'lineE'])
-    assert.equal(kindAfter([edgeDrag, { fresh: true }, NOTHING], NEAR_LINE), 'line')
-    assert.equal(kindAfter([lineDrag, { fresh: true }, NOTHING], NEAR_EDGE), 'lineE')
+    assert.equal(kindAfter([edgeDrag, { fresh: 38 }, NOTHING], NEAR_LINE), 'line')
+    assert.equal(kindAfter([lineDrag, { fresh: 38 }, NOTHING], NEAR_EDGE), 'lineE')
   })
 
   it('is the kind drawn last, with either tool and whatever the Drag key said, and loses to a clear drag', () => {

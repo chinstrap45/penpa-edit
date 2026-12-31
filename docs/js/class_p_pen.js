@@ -47,13 +47,13 @@ const TRAIL_STEP = 0.4
 // How a finger's drag is told a line from an edge (`pen_misfit`), in square cells but for the weights. They are chosen with
 // test/finger-guess-rates.mjs, whose finger's error is assumed, and are to be set again from a real finger's drags.
 // What the start counts, beside how far the finger is now to the side of the path.
-const START_WEIGHT = 1.25
+const START_WEIGHT = 1.1
 
 // What the place along the path where the finger is now counts: less, as a finger on its way is half the time nearer the other kind's point.
 const ALONG_WEIGHT = 0.3
 
 // What each place of the finger's trail counts, times how many there are, so that a long way outweighs where it started.
-const TRAIL_WEIGHT = 0.02
+const TRAIL_WEIGHT = 0.025
 
 // How much worse the kind drawn last may fit and still be the one drawn.
 const LEAN = 0.27
@@ -62,7 +62,7 @@ const LEAN = 0.27
 const FLIP_MARGIN = 0.03
 
 // After so many turns the margin is a little more than the finger's place along the path can make up, a quarter of its weight, so that a
-// steady drag in a close call keeps its kind.
+// steady drag in a close call keeps its kind. It grows with each turn after that.
 const EASY_TURNS = 3
 const SETTLED_MARGIN = 0.3 * ALONG_WEIGHT
 
@@ -330,7 +330,8 @@ addToPuzzle(class {
       .map((track) => ({ track, misfit: this.pen_misfit(track, x, y) - (track.kind === this.finger_lean ? LEAN : 0) }))
       .sort((a, b) => a.misfit - b.misfit)
     if (!current || !other || best.track === current) return best?.track
-    if (best.misfit + (drag.turns < EASY_TURNS ? FLIP_MARGIN : SETTLED_MARGIN) > other.misfit) return current
+    const margin = drag.turns < EASY_TURNS ? FLIP_MARGIN : SETTLED_MARGIN * (drag.turns + 1 - EASY_TURNS)
+    if (best.misfit + margin > other.misfit) return current
     Object.assign(drag, { turned_at: { x, y }, turns: drag.turns + 1 })
     return best.track
   }
