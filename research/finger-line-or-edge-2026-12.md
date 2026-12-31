@@ -94,3 +94,26 @@ were right in both apps at every size. With 300 drags a rate is good to about 5 
 
 SudokuPad takes no touch within 500 ms of a mouse's event (`checkInput` in its `script.js`), so a test that clicks its pen button with a mouse
 waits that long before the first touch.
+
+## One real finger
+
+Measured 2026-12-30 with `finger-test.html`: 20 drags by one person on one phone, page 443 px wide, ten targets on cells of 71 px (6 wide) and ten on
+42 px (10 wide), some bent. mm at 160 px an inch. The raw drags are not in the repo.
+
+- Start: 1.3 mm spread sideways and 1.1 mm up and down, against the 1.5 mm assumed. It lands 1.1 mm (6.8 px) low, against 0.5 mm assumed; the
+  standard error of that is 1.6 px.
+- The way is no straight line between two ends: it strays 1.7 to 6.7 mm off the target at its worst place. The end is 1.7 mm past the target on
+  average, spread 3.4 mm.
+
+Each drag was replayed through the engine of three commits, with `board-touch.js`'s steps. Wrong kind, of ten at each size:
+
+| Rule | 6 wide | 10 wide |
+|---|---|---|
+| By the start alone (c51aef34) | 1 | 3 |
+| Both ends, SudokuPad's (02563fc8) | 0 | 3 |
+| Whole drag (87e26c5c), no lean | 0 | 2 |
+| Whole drag, after the same kind | 0 | 1 |
+| Whole drag, after the other kind | 0 | 3 |
+
+Taking 5 to 7 px off for the low landing left one wrong of ten with no lean, none after the same kind and one or two after the other, and no new miss at 6 wide. At 8 px one
+appeared there. The shift was tried on the drags it was measured from, and ten a size is few: a drag either way is 10 points.
