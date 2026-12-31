@@ -6,6 +6,7 @@ import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset, toolKeyOf } from './pin-card.mjs'
+import { LAST_PINS_KEY } from './phone-page.mjs'
 import { linkFromNewBoard, newBoardSolveLink, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
@@ -24,14 +25,14 @@ const styleButton = (page, name) => page.getByRole('region', { name: 'Mode' }).g
 const frameColour = (page) => page.getByRole('region', { name: 'Board' }).evaluate((card) => getComputedStyle(card).outlineColor)
 
 // Saved with Surface in use, its answer check comparing the digits.
-const checkedSudokuLink = () => withPage(browser(), '', (page) => page.evaluate(puzzleSolveLinkInPage, { size: 9, title: '', author: '', tabs: ['Surface', 'Line Normal'], rules: '', checks: ['sol_number'] }))
+const checkedSudokuLink = (tabs = ['Surface', 'Line Normal']) => withPage(browser(), '', (page) => page.evaluate(puzzleSolveLinkInPage, { size: 9, title: '', author: '', tabs, rules: '', checks: ['sol_number'] }))
 
 const stored = (entries) => ({ cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value: JSON.stringify(value) })) }] })
 
 describe('the tool a puzzle opens on', () => {
   const inUse = (page) => page.evaluate(() => window.toolGuide.toolKey(engine.getTool()))
 
-  it('is the first pin, so a sudoku takes a digit at once, and a reload keeps the tool picked since', async () => {
+  it('is the answer\'s tool put in front of the pins, so a sudoku takes a digit at once, and a reload keeps the tool picked since', async () => {
     const { page } = await openSolvePage(browser(), await checkedSudokuLink(), { served: true })
     assert.equal(await inUse(page), 'sudoku/1')
     await clickCell(page, CELL)
@@ -43,8 +44,22 @@ describe('the tool a puzzle opens on', () => {
     assert.equal(await inUse(page), 'line/1')
   })
 
+  for (const { from, storage, pinned } of [
+    { from: 'the Tab set', pinned: ['surface/', 'sudoku/1'] },
+    { from: 'the last pins', storage: { [LAST_PINS_KEY]: JSON.stringify({ pins: [{ mode: 'line', submode: '1' }, { mode: 'sudoku', submode: '1' }] }) }, pinned: ['line/1', 'sudoku/1'] }
+  ]) {
+    it(`is the pin that enters the answer, though ${from} put another before it`, async () => {
+      const { page } = await openSolvePage(browser(), await checkedSudokuLink(['Surface', 'Sudoku Normal']), { served: true, storage })
+      assert.equal(await inUse(page), 'sudoku/1')
+      assert.deepEqual(await page.evaluate(() => window.pinList.list.snapshot().map(window.toolGuide.toolKey)), pinned)
+      await clickCell(page, CELL)
+      await page.keyboard.press('2')
+      await settleTo(() => typedDigits(page), ['2'])
+    })
+  }
+
   it('is the link\'s own with nothing pinned', async () => {
-    const storage = { 'chinstrap.pins-last': JSON.stringify({ pins: [] }) }
+    const storage = { [LAST_PINS_KEY]: JSON.stringify({ pins: [] }) }
     const { page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface', 'Line Normal']), { served: true, storage })
     assert.deepEqual(await page.evaluate(() => window.pinList.list.snapshot()), [])
     assert.equal(await inUse(page), 'surface/')
@@ -194,7 +209,7 @@ describe('a saved value the Pinned card did not write', () => {
       await settleTo(() => chipNames(page), seeded)
       const key = await savedPinKey(page)
       // The last pins hold the same pins, so they go too: the Tab set is what seeds.
-      await page.evaluate(([k, saved]) => { localStorage.removeItem('chinstrap.pins-last'); localStorage.setItem(k, JSON.stringify(saved)) }, [key, value])
+      await page.evaluate(([k, saved, lastKey]) => { localStorage.removeItem(lastKey); localStorage.setItem(k, JSON.stringify(saved)) }, [key, value, LAST_PINS_KEY])
       const warnings = []
       const onConsole = (m) => { if (m.type() === 'warning') warnings.push(m.text()) }
       page.on('console', onConsole)

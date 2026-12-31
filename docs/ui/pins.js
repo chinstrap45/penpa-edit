@@ -3,7 +3,7 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { openPins, startOnFirstPin, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { openPins, startOnPin, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
   const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp, PIN_PATH, UNPIN_PATH } = window.uiKit
 
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
@@ -54,7 +54,7 @@
     const list = openPins({ onSaveFailed: sayNotSaved })
     // Before the strip is drawn, so the tool its link was saved with is no tool the solver used. The Setter page keeps its link's.
     if (!engine.isSetterPage) {
-      startOnFirstPin(list)
+      startOnPin(list)
     }
     let offerUndo = null
 

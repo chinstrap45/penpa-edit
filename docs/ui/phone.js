@@ -148,7 +148,7 @@
     phoneNotes.watchRoom(() => window.updateNow(trial))
     phoneSolved.mount(place('try'))
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
-    window.pinList.startOnFirstPin(pins)
+    window.pinList.startOnPin(pins)
     phoneScreens.mountPause(part('bar'))
     const { toggle, openPresets } = mountTools(tools, pins)
     bar = phoneBar.mount(part('bar'), isBoardHidden, {

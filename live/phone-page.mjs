@@ -139,7 +139,7 @@ export const toolOf = (name) => {
   return { mode, submode: submode || null, style: null }
 }
 export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))
-const LAST_PINS_KEY = 'chinstrap.pins-last'
+export const LAST_PINS_KEY = 'chinstrap.pins-last'
 
 // A browser context whose last puzzle left these pins.
 export const withLastPinTools = (pins) => (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) },

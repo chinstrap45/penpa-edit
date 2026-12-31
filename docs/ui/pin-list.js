@@ -389,12 +389,14 @@
     }
   }
 
-  // The first time a puzzle opens, the page is on its first pin; with progress kept for it, it is on the tool that was in use.
-  function startOnFirstPin (pins) {
+  // On a tool that draws no checked layer, a digit typed into a sudoku just opened would do nothing (Chris, 2026-12-31).
+  function startOnPin (pins) {
     if (!engine.openedOnProgress && pins.length > 0) {
-      engine.setTool(toolCall(pins.at(0)))
+      const answerKeys = engine.getCheckedLayers().flatMap((layer) => ANSWER_TOOLS[layer])
+      const answerPin = pins.snapshot().find((pin) => answerKeys.includes(toolKey(pin)))
+      engine.setTool(toolCall(answerPin ?? pins.at(0)))
     }
   }
 
-  window.pinList = { openPins, startOnFirstPin, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  window.pinList = { openPins, startOnPin, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

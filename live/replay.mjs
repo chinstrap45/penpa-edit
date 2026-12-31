@@ -904,13 +904,13 @@ export async function settleExpected (browser, id, recording, { dropStale = fals
   return { checkpoints, report }
 }
 
-// A recording's steps begin on its link's tool, where the engine driver's page stands; the solve page would move to its first pin.
+// A recording's steps begin on its link's tool, where the engine driver's page stands; the solve page would move to a pin.
 export function keepLinkToolInPage () {
   Object.defineProperty(window, 'pinList', {
     configurable: true,
     get: () => undefined,
     set (pinList) {
-      Object.defineProperty(window, 'pinList', { value: { ...pinList, startOnFirstPin: () => {} }, writable: true, configurable: true })
+      Object.defineProperty(window, 'pinList', { value: { ...pinList, startOnPin: () => {} }, writable: true, configurable: true })
     }
   })
 }

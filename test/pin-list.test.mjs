@@ -190,6 +190,42 @@ describe('stepping', () => {
   })
 })
 
+describe('the tool a puzzle opens on', () => {
+  function openedOn (pinned, { checked = [], openedOnProgress = false } = {}) {
+    let inUse = null
+    const engine = {
+      openedOnProgress,
+      getCheckedLayers: () => checked,
+      setTool: ({ mode, submode }) => { inUse = `${mode}/${submode ?? ''}` }
+    }
+    const { pinList } = loadScripts(['ui/tool-guide.js', 'ui/pin-list.js'], { engine }).sandbox
+    const list = pinList.createPinList({ tools: TOOLS, saved: { pins: pinned, colours: {} }, seed: () => [] })
+    pinList.startOnPin(list)
+    assert.deepEqual(keys(list), pinned.map((p) => `${p.mode}/${p.submode ?? ''}`), 'the pins keep their order')
+    return inUse
+  }
+
+  it('is the first pin that draws a checked layer, though another is pinned before it', () => {
+    assert.equal(openedOn([D, C], { checked: ['number'] }), 'sudoku/1')
+    assert.equal(openedOn([A, D, C], { checked: ['number'] }), 'sudoku/1')
+  })
+
+  it('is the earlier of two pins that draw checked layers, whatever order the layers come in', () => {
+    assert.equal(openedOn([A, C, D], { checked: ['surface', 'number'] }), 'sudoku/1')
+    assert.equal(openedOn([A, D, C], { checked: ['number', 'surface'] }), 'surface/')
+  })
+
+  it('is the first pin with no answer check, or with no pin that draws a checked layer', () => {
+    assert.equal(openedOn([D, C]), 'surface/')
+    assert.equal(openedOn([D, A], { checked: ['number'] }), 'surface/')
+  })
+
+  it('is left alone with progress kept, or with nothing pinned', () => {
+    assert.equal(openedOn([D, C], { checked: ['number'], openedOnProgress: true }), null)
+    assert.equal(openedOn([], { checked: ['number'] }), null)
+  })
+})
+
 describe('style', () => {
   it('remembers a tool\'s last style without calling the listeners', () => {
     const list = newList([A])

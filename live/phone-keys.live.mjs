@@ -847,6 +847,25 @@ describe('a puzzle opened', () => {
     })
   }
 
+  for (const { from, setup, pinned } of [
+    { from: 'the Tab set', pinned: ['Shade', 'Digits'] },
+    { from: 'the last pins', setup: withLastPins(['Wall', 'Digits']), pinned: ['Wall', 'Digits'] }
+  ]) {
+    it(`starts on the pin that enters its answer, though ${from} put another before it, and a reload keeps the tool picked since`, async () => {
+      const link = await phoneLink(browser(), { size: 9, tabs: ['Surface', 'Sudoku Normal'], checks: ['sol_number'], rules: '' })
+      const page = await openPhone(browser(), link, { setup })
+      assert.equal(await inUse(page), MODES.Digits)
+      await settleTo(() => modeNames(page), pinned)
+      await tapCell(page, 2, 3)
+      await key(page, '2').tap()
+      await settleTo(() => numbers(page), ['2'])
+      await pick(page, pinned[0])
+      await page.reload()
+      await page.evaluate(() => window.phoneReady)
+      assert.equal(await inUse(page), MODES[pinned[0]])
+    })
+  }
+
   it('keeps the tool of its link when nothing is pinned', async () => {
     const page = await openPinned([])
     assert.equal(await inUse(page), MODES.Shade)
