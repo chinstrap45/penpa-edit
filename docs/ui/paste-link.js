@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, el, noticeStack, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
+  const { DIALOG, el, noticeStack, openAfterReload, puzzleRow, SAMPLE_PUZZLE, setDark, undoBar } = window.uiKit
 
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
@@ -67,8 +67,6 @@
 
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
   const EXAMPLE_EDIT_LINK = 'https://chinstrap45.github.io/penpa-edit/edit.html?m=edit&p=…'
-  // A made-up 6x6 sudoku with an answer check.
-  const SAMPLE_PUZZLE = '#m=solve&p=tVRtb+I4EP7Or4gs3ae1bvNCAkTaD0DblaotBwe9XhuhyoRQ0jpxNy+UC2p/+844yRID3dNVOkWxnpmJx/NM/EyaL8VTTh14rC7VqQGP6TjyNdpt+erVMwszHrjalEXPPNCqnf08W4vE1Sgdc+YHmqFlQnM0EQMOYy3YBMk/WiJefjOHmi94HsUai5eayDMexsFSW4jt7/SPiwu6YjwN6OXt4+Dsqf9y3v/7s31nWdej1afHs8n14/LmL2Oih58TfcS78dX4bMA/fS3urtb9TXAeOONU+GsesCUr7m4utzy+6D6sV8bwcj3srlisp9+7s95mMPnypeVVfOYtjxiEEhNeg8zfSMmIvEl3b97aFX+6u+Le9eavtLjew+4eTt0drCN3R0yLuJ4F3cNckLQNpv3TtDAKHa1NjEJzK7NtKtE2RvFHVGZHSWXjxw0TP96fazvKXgc/3kcdjJo/zQ7ubZi2UkYHP673AktDcr2V6wzo08KS65lcdbnacv0mvzmHrhgGsMRemJDFBIzMEVvyapUYrxnSQGwDdirsAMYS5ffAyQIyEkPJ2FCJocBmTgs4SAwdsoCAxMDJgibK/JAHOygx5LGrPDbkadZgV3lsyIM9lRjy2JgHyN1IikO5tuXqSOodvBetlmdiW+sH/9YHMV7SaZ6sQFpwTafyhmojkUSME7ihJBX8Pi3j98GW+RlxSyE1I4ovzqNFkBA3S/LKw4V4RjGeSFCHFGf4EIskOBlCZ7B8eC8Vhk6kWohkiSU1Ai+Mc5XK95wl6mY/THyuurIkVGyWwOhRPBHL1opjwTIYa+k6fFYzBfFBLzOmlsie2MFp0b4dry2yJfIFCZnUxmnSc4s+Lb66ytihxQTGyZVbTx+cKR4h8OcpiXKehTA0BRxc+UBbcrsJ8HwPb2Qc0bB0GjrgUYUB3gIs+3X/rfSMXa+YUYIVDORuhCQSG6BQVoi2L6IFkPRIo03UgkBVbn0CCKD/ER6QquaBsOSB6AQPpPf/8ujNX8sfp/+n4f+x4fivU2Rb6Vskv5D4PnjoroWuen8h9kb0lP8dXTeih/4jEWOxxzoG7wkpg/dQzeA6FjQ4jzQNvndkjVkPlY1VHYobjzrSNx7VlDhcRc7SNPTJvPUD&a=Rc7BCUAxCAPQXXrO5avRYUr3X6M1Hj4UHmqU7n3wv2WGb2EZEU0im4I93AYq4gk2BX+EaxacKrVOH6gZS8fStZ4xFXUlS8mywdWsesn+17k='
   function show (linkFailed) {
     // Only a broken link brings the Setter page here: with no link it opens a board.
     const setter = engine.isSetterPage

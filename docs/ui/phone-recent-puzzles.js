@@ -1,14 +1,22 @@
-// The phone page's Recent puzzles: the puzzles this browser holds progress for, solved ones too, to open again.
+// The phone page's Recent puzzles: the puzzles this browser holds progress for, solved ones too, to open again or delete.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { clockText, el, puzzleRow, solvedText } = window.uiKit
+  const { clockText, el, icon16, puzzleRow, solvedText, TRASH_PATH, undoBar } = window.uiKit
   const { phoneLink, phoneSheet } = window
   const { iconNode } = window.phoneRows
   const { LitElement, html, nothing, repeat } = window.lit
 
   const TITLE = 'Recent puzzles'
+  const DELETE_ICON = icon16(TRASH_PATH)
+
+  function deleteButton (label) {
+    const button = el('button', { type: 'button', class: 'ph-icon' })
+    button.innerHTML = DELETE_ICON
+    button.append(label)
+    return button
+  }
 
   const sizeText = ({ columns, rows, grid, side }) => grid ? `${grid}, side ${side}` : `${columns} × ${rows}`
   // An entry kept by an older version of the page has no size and no time.
@@ -33,6 +41,7 @@
       this.whenEmpty = nothing
       this.rows = null
       this.problem = ''
+      this.offer = undoBar(() => this.requestUpdate())
     }
 
     createRenderRoot () { return this }
@@ -48,12 +57,36 @@
         details: detailsOf(puzzle, isOpen),
         mark: puzzle.solved ? iconNode('solved') : null,
         thumbnail: () => engine.unsolvedPuzzles.thumbnail(puzzle.hash),
-        onOpen: () => isOpen ? phoneSheet.closeAll() : this.leave(puzzle.data)
+        onOpen: () => isOpen ? phoneSheet.closeAll() : this.leave(puzzle.data),
+        // The open puzzle would be saved again at its next change.
+        onDelete: isOpen ? undefined : (name) => this.remove(puzzle.hash, name),
+        deleteButton
       })
       if (isOpen) {
         made.querySelector('button').setAttribute('aria-current', 'true')
       }
       return made
+    }
+
+    async remove (hash, name) {
+      try {
+        const putBack = await engine.unsolvedPuzzles.remove(hash)
+        this.offer.show(`Deleted “${name}”.`, `Undo delete of ${name}`, async () => {
+          try {
+            await putBack()
+            await this.read()
+          } catch (error) {
+            console.warn('the puzzle could not be put back:', error)
+            this.problem = `Could not put “${name}” back.`
+          }
+        })
+        await this.read()
+        return true
+      } catch (error) {
+        console.warn('the puzzle could not be deleted:', error)
+        this.problem = `Could not delete “${name}”.`
+        return false
+      }
     }
 
     // puzzleRow makes a node, so an entry that reads as before keeps the one it has.
@@ -84,7 +117,7 @@
     }
 
     render () {
-      return [html`<p class="ph-link-problem" role="alert">${this.problem || nothing}</p>`, this.listed()]
+      return [html`<p class="ph-link-problem" role="alert">${this.problem || nothing}</p>`, this.listed(), html`<div class="ph-offer">${this.offer.node}</div>`]
     }
   }
   customElements.define('ph-recent', PhoneRecentList)
@@ -100,5 +133,5 @@
   // For the page with no puzzle, where phone.css hides it while it has nothing to say.
   const section = () => html`<section class="ph-recent-section" aria-label=${TITLE}><h2 class="ph-sheet-heading">${TITLE}</h2>${createList(phoneLink.goTo)}</section>`
 
-  window.phoneRecent = { TITLE, open, section }
+  window.phoneRecentPuzzles = { TITLE, open, section }
 })()

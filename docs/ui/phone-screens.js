@@ -3,8 +3,8 @@
 (function () {
   'use strict'
 
-  const { el } = window.uiKit
-  const { hasRules, show: showRules } = window.rulesCard
+  const { el, SAMPLE_PUZZLE } = window.uiKit
+  const { answerCheckText, hasRules, show: showRules } = window.rulesCard
   const { boardView, phoneLink } = window
   const { LitElement, html, nothing } = window.lit
 
@@ -19,7 +19,7 @@
       } else {
         text.append('This puzzle came with no rules.')
       }
-      return [author ? html`<p class="ph-author">by ${author}</p>` : nothing, text]
+      return [author ? html`<p class="ph-author">by ${author}</p>` : nothing, text, html`<p class="ph-answer-check">${answerCheckText(engine.hasAnswerCheck())}</p>`]
     }
   }
   customElements.define('ph-rules', PhoneRules)
@@ -28,7 +28,8 @@
 
   // What takes the board's place with no puzzle on it, with the box for a link.
   class PhoneMessage extends LitElement {
-    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean }, offersPenpa: { type: Boolean } }
+    // `isFront` is the page with no link: it offers a sample puzzle and Penpa+'s site.
+    static properties = { heading: {}, text: {}, recent: { attribute: false }, offersLast: { type: Boolean }, isFront: { type: Boolean } }
 
     constructor () {
       super()
@@ -42,13 +43,16 @@
       const last = this.offersLast
         ? html`<button type="button" class="ph-text" @click=${() => location.assign(location.pathname)}>Open your last puzzle</button>`
         : nothing
+      const sample = this.isFront
+        ? html`<button type="button" class="ph-text" @click=${() => window.penpaLink.openHere(SAMPLE_PUZZLE)}>Try a sample puzzle</button>`
+        : nothing
       // Upstream's address itself: index.html would send a phone back here.
-      const penpa = this.offersPenpa
+      const penpa = this.isFront
         ? html`<a class="ph-text ph-penpa" href=${window.penpaLink.upstreamAddress('')}>Open Penpa+</a>`
         : nothing
       return [
         html`<div class="ph-message" role="alert"><h1>${this.heading}</h1><p>${this.text}</p></div>`,
-        html`<div class="ph-message-link">${this.form}${last}${penpa}</div>`,
+        html`<div class="ph-message-link">${this.form}${last}${sample}${penpa}</div>`,
         this.recent
       ]
     }

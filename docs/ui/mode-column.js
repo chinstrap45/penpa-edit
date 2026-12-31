@@ -225,7 +225,8 @@
       // By the pins alone: a second column for a tool in use would change the size of the keys.
       const columns = places.length > PLACES_IN_ONE_COLUMN ? 2 : 1
       const shown = [...places.slice(0, PLACES), ...this.recent.map(({ tool }) => tool)]
-      if (room === 0 && findTool(this.tools, current) && !isAmong(shown, current)) {
+      // A tool a held Shift or Ctrl lends never takes a place.
+      if (room === 0 && !engine.getState().held && findTool(this.tools, current) && !isAmong(shown, current)) {
         const last = Math.min(shown.length, columns * PLACES_IN_ONE_COLUMN - 1)
         // An Undo there keeps its place.
         shown[this.removed && this.removed.at === last ? last - 1 : last] = toolRef(current)
