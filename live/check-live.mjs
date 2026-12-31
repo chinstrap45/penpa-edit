@@ -173,7 +173,7 @@ const named = (what, promise) => promise.catch((error) => { throw new Error(`${w
 
 async function typeAndReload (page, openSeconds) {
   const axes = await page.evaluate(() => window.engine.getGridAxes({ framedOnly: true }))
-  // The page opens on its first pin, which may not write digits.
+  // The page opens on a pin, which may not write digits.
   await page.evaluate(() => window.engine.setTool({ mode: 'sudoku', submode: '1' }))
   // The first cell of the top row with no given takes the digit.
   const open = await page.evaluate(() => [...Array(pu.nx).keys()].find((x) => !pu.pu_q.number[pu.conflicts.xy_to_index(x, 0)]))
