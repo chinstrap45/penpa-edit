@@ -560,12 +560,16 @@ describe('a finger\'s drag with Draw', () => {
     const held = [line([1, 1], [2, 1], 3), line([1, 1], [1, 2], 12)]
     const drag = [[1, 1], [1.8, 1], [1, 1], [1, 1.8]]
     assert.deepEqual(last([...held, { drag }]).line, { '1,1 2,1': 3, '1,1 1,2': 3 })
+    const back = last([{ left: ROW }, { left: [[3, 1], [4, 1]] }, { drag: row(1, 2, 3, 4, 3) }])
+    assert.deepEqual(back.line, { '3,1 4,1': 3 }, 'and goes on erasing')
   })
 
   it('draws nothing along the frame when it goes out across it, and no segment out of it', () => {
     assert.deepEqual(last([{ drag: [[0, 2], [-0.4, 2], [-0.8, 2.05], [-1.2, 2.05]] }]), EMPTY)
     assert.deepEqual(last([{ drag: [[1, 2], [0.2, 2], [-0.4, 2], [-0.8, 2], [-1.3, 2]] }]), segment('line', '0,2', '1,2'))
     assert.deepEqual(last([{ drag: [[0.5, 0.5], [0.5, -0.3], [0.5, -0.8], [0.5, -1.3]] }]), segment('lineE', '0.5,-0.5', '0.5,0.5'))
+    const besideTheFrame = [[0.5, -0.5], [1.5, -0.5], [1.5, -1.3], [2.3, -1.3]]
+    assert.deepEqual(last([{ drag: besideTheFrame }]), edges({ '0.5,-0.5 1.5,-0.5': 3, '1.5,-0.5 2.5,-0.5': 3 }), 'and goes on along the frame')
   })
 
   it('leaves a given line and a given edge alone', () => {
@@ -589,6 +593,8 @@ describe('a finger\'s drag with Draw', () => {
   it('marks as a tap when it never left its start, and marks nothing when it came back', () => {
     assert.deepEqual(last([{ drag: row(1, 1.3, 1) }]).symbol, { '1,1': symbol(1, 'ox_E') })
     assert.deepEqual(last([{ drag: row(1, 1.8, 1) }]), EMPTY)
+    const given = line([1, 1], [2, 1], 8, 'pu_q')
+    assert.deepEqual(last([given, { drag: row(1, 1.8, 1) }]).symbol, {}, 'over a given line, where it drew nothing')
   })
 })
 

@@ -309,7 +309,6 @@ addToPuzzle(class {
   // Draws the drag anew along `path` alone, so a segment taken back leaves what an earlier one drew there, and no undo step.
   pen_retrace (path) {
     if (!this.rewind_finger()) return
-    this.press.entries = []
     this.pen_drag.path.length = 0
     this.drawing_mode = UNDRAWN
     if (path.length) {
