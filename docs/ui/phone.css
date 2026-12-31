@@ -1,4 +1,4 @@
-/* The phone page (docs/phone.html). It loads no other sheet of ours, so its colours are its own; `.boot-dark` is set in the
+/* The phone page (docs/phone.html), and the finger test page's colours. The phone page loads no other sheet of ours, so its colours are its own; `.boot-dark` is set in the
    page's head before the first frame. */
 :root {
     --ph-font: system-ui, -apple-system, "Segoe UI", sans-serif;

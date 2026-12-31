@@ -65,15 +65,26 @@
   const orientationPicture = (direction) => svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
     `font-family="system-ui,sans-serif" fill="currentColor" transform="rotate(${ORIENTATION_TURN[direction]} 10 10)">A</text>`)
 
-  // The marks that lie on a cell's edge or corner, each on the grid lines it lies on. The green is Penpa+'s.
+  // Penpa+'s green.
+  const MARK_GREEN = '#208020'
+
+  // The marks that lie on a cell's edge or corner, each on the grid lines it lies on.
   const GRID_EDGE = '<path d="M10 0v20" stroke="oklch(0.62 0 0)"/>'
   const EDGE_MARKS = {
-    'edge-cross': `${GRID_EDGE}<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="#208020" stroke-width="1.8" stroke-linecap="round"/>`,
+    'edge-cross': `${GRID_EDGE}<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="${MARK_GREEN}" stroke-width="1.8" stroke-linecap="round"/>`,
     arrowhead: `${GRID_EDGE}<path d="M7 4.5l7 5.5-7 5.5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
-    dot: `${GRID_EDGE}<path d="M0 10h20" stroke="oklch(0.62 0 0)"/><circle cx="10" cy="10" r="3" fill="#208020"/>`
+    dot: `${GRID_EDGE}<path d="M0 10h20" stroke="oklch(0.62 0 0)"/><circle cx="10" cy="10" r="3" fill="${MARK_GREEN}"/>`
   }
+
+  // Two cells side by side, with what a drag draws on them.
+  const CELL_PAIR = '<path d="M1 4.5h18v11H1zM10 4.5v11" fill="none" stroke="oklch(0.62 0 0)"/>'
+  const drawnStroke = (path) => `<path d="${path}" stroke="${MARK_GREEN}" stroke-width="2.4" stroke-linecap="round"/>`
+  const [DRAWN_LINE, DRAWN_EDGE] = ['M5.5 10h9', 'M1.5 15.5h17'].map(drawnStroke)
+  const DRAG_KIND_PICTURES = { both: DRAWN_LINE + DRAWN_EDGE, lines: DRAWN_LINE, edges: DRAWN_EDGE }
+
+  const dragKindPicture = (kind) => svg(CELL_PAIR + DRAG_KIND_PICTURES[kind])
 
   const edgeMarkPicture = (mark) => svg(EDGE_MARKS[mark])
 
-  window.stylePictures = { inkOn, styleSample, mouseMark, orientationPicture, edgeMarkPicture }
+  window.stylePictures = { inkOn, styleSample, mouseMark, orientationPicture, edgeMarkPicture, dragKindPicture }
 })()

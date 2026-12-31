@@ -9,6 +9,7 @@ const mark_key = (key) => (key.includes(',') ? key : Number(key))
 
 addToPuzzle(class {
   undo (replay = false) {
+    this.pen_heed_undo()
     this.stepHistory('undo', replay)
   }
 
@@ -198,13 +199,20 @@ addToPuzzle(class {
     press.entries.push(stacks.map((stack) => ({ stack, entry: stack.__a.at(-1) })))
     if (press.entries.length === 1) return
     press.group ??= ++this.undoredo_counter // here, not at a hover: replay entries carry the counter's ids
-    for (const held of press.entries.flat()) {
+    // The second entry joins the first with it; after that the older ones are in the group.
+    for (const held of press.entries.length === 2 ? press.entries.flat() : press.entries.at(-1)) {
       if (held.entry[4] === press.group) continue
       // caneff: a new entry, never a change in place, since a save tells a changed entry by identity (#978)
       const at = held.stack.__a.lastIndexOf(held.entry)
       held.entry = Object.assign([...held.entry], { 4: press.group })
       if (at !== -1) held.stack.__a[at] = held.entry
     }
+  }
+
+  // Whether the next Undo in the layer in use takes back the last press.
+  press_is_newest_step () {
+    const newest = this.press?.entries.at(-1)?.[0].entry
+    return newest !== undefined && newest === this.layer.command_undo.__a.at(-1)
   }
 
   record_replay (arr, num, groupcounter = 0) {

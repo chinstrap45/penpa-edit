@@ -2,80 +2,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine, openLink } from './engine-node.mjs'
+import { ARROW_ROW, arrows, edge, EDGE_PENS, EDGE_ROW, edgeLines, edges, EMPTY, head, last, line, RIGHT, RING, ROW, rowLines, run, symbol } from './pen-steps.mjs'
 
 /* global pu, penpa_modes, Zlib, COMPRESS_SUB */
 
-// Runs in the engine: with `submode` on `layer`, does `steps` in order. A step is `left` or `right`, the places the mouse passes
-// through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
-// the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
-// `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
-// `custom`, Custom Colors on.
-// Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
-// `given`, the features of the given layer that hold something.
-function useMouse ({ submode, style, layer, steps }) {
-  pu.mode.qa = layer
-  pu.mode_set('combi')
-  pu.subcombimode(submode, true)
-  if (style !== undefined) pu.stylemode_check('line', style)
-  pu.ondown_key = 'mousedown'
-  const origin = pu.point[pu.conflicts.xy_to_index(0, 0)]
-  const pixels = ([across, down]) => [origin.x + across * pu.size, origin.y + down * pu.size]
-  const nearest = ([x, y]) => pu.nearest_on_grid(x, y, pu.type, true)
-  const numAt = (place) => nearest(pixels(place))
-  const nameOf = (num) => [pu.point[num].x - origin.x, pu.point[num].y - origin.y].map((px) => Math.round(px / pu.size * 2) / 2).join()
-  const keyOf = (places) => places.map(numAt).sort((a, b) => a - b).join()
-  const send = (mode, click, place) => {
-    const at = pixels(place)
-    pu.mouse_mode = mode
-    pu.mouse_click = click
-    pu.mouseevent(...at, nearest(at))
-  }
-  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom }) => {
-    if (left || right) {
-      const path = left ?? right
-      const click = right ? 2 : 0
-      pu.mouse_click_last = right ? 2 : 1
-      send(right ? 'down_right' : 'down_left', click, path[0])
-      path.slice(1).forEach((place) => send('move', click, place))
-      send('up', 0, path.at(-1))
-    } else if (tap) {
-      const [x, y] = pixels(tap)
-      pu.finger_tap(x, y, pu.tap_point(x, y))
-    } else if (drag) {
-      const act = (mode, place) => {
-        const [x, y] = pixels(place)
-        pu.fingerevent(mode, x, y, pu.finger_point(mode, x, y, nearest([x, y])))
-      }
-      pu.start_finger()
-      act('down_left', drag[0])
-      drag.slice(1).forEach((place) => act('move', place))
-      act('up', drag.at(-1))
-    } else if (press) {
-      pu.mouse_click_last = 2
-      send('down_right', 2, press)
-    } else if (hover) send('move', 0, hover)
-    else if (pick) pu.subcombimode(pick, true)
-    else if (custom) pu.custom_colors_on = true
-    else if (choose) pu.choose_finger_mark(submode, choose)
-    else if (undo) pu.undo()
-    else {
-      const [on, feature, places, value] = put
-      pu[on][feature][keyOf(places)] = value
-    }
-    const read = (on, always) => Object.fromEntries(['line', 'symbol', 'lineE'].map((feature) => [feature, Object.fromEntries(Object.entries(pu[on][feature])
-      .map(([key, value]) => [key.split(',').map(nameOf).join(' '), value]))])
-      .filter(([feature, held]) => always.includes(feature) || Object.keys(held).length))
-    const given = layer === 'pu_a' ? read('pu_q', []) : {}
-    return { ...read(layer, ['line', 'symbol']), ...Object.keys(given).length && { given } }
-  })
-}
-
-const run = (steps, { submode = 'pen', style, layer = 'pu_a' } = {}) =>
-  inEngine(loadEngine(), useMouse, { submode, style, layer, steps })
-const last = (steps, options) => run(steps, options).at(-1)
-const EMPTY = { line: {}, symbol: {} }
-const ROW = [[1, 1], [2, 1], [3, 1]]
-const rowLines = (style) => ({ '1,1 2,1': style, '2,1 3,1': style })
 const PENS = [['pen', 3, 12], ['pendash', 12, 3]]
 
 describe('a pen\'s drag', () => {
@@ -117,8 +47,6 @@ describe('a pen\'s drag', () => {
   })
 })
 
-const symbol = (version, name) => [version, name, 2]
-const RING = symbol(1, 'circle_SS')
 const CORNER_CROSS = symbol(4, 'ox_E')
 const CYCLES = [
   ['cell centre', [2, 2], '2,2', [['symbol', symbol(1, 'ox_E')], ['symbol', symbol(4, 'ox_E')], ['symbol', symbol(12, 'circle_SS')]]],
@@ -160,7 +88,6 @@ describe('a pen\'s clicks on a place something else holds', () => {
   })
 })
 
-const line = (from, to, style, layer = 'pu_a') => ({ put: [layer, 'line', [from, to], style] })
 // A green bend, a red and a dashed piece joined to it, and a line apart from them.
 const BEND = [line([1, 1], [2, 1], 3), line([2, 1], [2, 2], 3), line([2, 1], [3, 1], 8), line([2, 2], [3, 2], 12), line([5, 5], [6, 5], 3)]
 
@@ -201,15 +128,10 @@ describe('a pen\'s right button', () => {
   })
 })
 
-// Draw arrows (#1278). An arrowhead's version is the way it points: 5 left, 6 up, 7 right, 8 down.
-const head = (version) => symbol(version, 'inequality')
-const RIGHT = 7
 const LEFT = 5
 const DOWN = 8
-const arrows = (submode = 'penarrow') => ({ submode })
 const BENT = [[1, 1], [2, 1], [2, 2]]
 const BENT_DRAWN = { line: { '1,1 2,1': 3, '2,1 2,2': 3 }, symbol: { '1.5,1': head(RIGHT), '2,1.5': head(DOWN) } }
-const ARROW_ROW = { line: rowLines(3), symbol: { '1.5,1': head(RIGHT), '2.5,1': head(RIGHT) } }
 
 describe('Draw arrows\' drag', () => {
   it('draws a line with an arrowhead pointing each segment\'s way, in one undo step', () => {
@@ -331,30 +253,44 @@ describe('a finger with Draw arrows', () => {
   })
 })
 
-// Places along grid lines: corners lie half way between the cells' centres.
-const EDGE_ROW = [[1.5, 1.5], [2.5, 1.5], [3.5, 1.5]]
-const edgeLines = (style) => ({ '1.5,1.5 2.5,1.5': style, '2.5,1.5 3.5,1.5': style })
-const edges = (lineE) => ({ ...EMPTY, lineE })
-const edge = (from, to, style, layer = 'pu_a') => ({ put: [layer, 'lineE', [from, to], style] })
-
 describe('a pen\'s drag from a corner', () => {
-  for (const [submode, own, other] of PENS) {
-    it(`${submode}: draws edges of its own style along the grid lines, in one undo step`, () => {
+  for (const [submode, own, alike, other] of EDGE_PENS) {
+    it(`${submode}: draws edges in style ${own} along the grid lines, in one undo step`, () => {
       const [drawn, undone] = run([{ left: [...EDGE_ROW, [3.5, 2.5]] }, { undo: true }], { submode })
       assert.deepEqual(drawn, edges({ ...edgeLines(own), '3.5,1.5 3.5,2.5': own }))
       assert.deepEqual(undone, EMPTY)
     })
 
-    it(`${submode}: erases its own kind in any colour, and replaces the other, each in one undo step`, () => {
+    it(`${submode}: erases its own kind in another style too, and replaces the other, each in one undo step`, () => {
       const [, erased, undone] = run([{ left: EDGE_ROW }, { left: EDGE_ROW }, { undo: true }], { submode })
       assert.deepEqual([erased, undone], [EMPTY, edges(edgeLines(own))])
-      const coloured = own === 3 ? 8 : 13
-      assert.deepEqual(last([edge([1.5, 1.5], [2.5, 1.5], coloured), edge([2.5, 1.5], [3.5, 1.5], other), { left: EDGE_ROW }], { submode }), edges({ '2.5,1.5 3.5,1.5': other }))
-      const [, , replaced, back] = run([edge([1.5, 1.5], [2.5, 1.5], other), edge([2.5, 1.5], [3.5, 1.5], coloured), { left: EDGE_ROW }, { undo: true }], { submode })
-      assert.deepEqual(replaced, edges({ '1.5,1.5 2.5,1.5': own, '2.5,1.5 3.5,1.5': coloured }))
-      assert.deepEqual(back, edges({ '1.5,1.5 2.5,1.5': other, '2.5,1.5 3.5,1.5': coloured }))
+      assert.deepEqual(last([edge([1.5, 1.5], [2.5, 1.5], alike), edge([2.5, 1.5], [3.5, 1.5], other), { left: EDGE_ROW }], { submode }), edges({ '2.5,1.5 3.5,1.5': other }))
+      const [, , replaced, back] = run([edge([1.5, 1.5], [2.5, 1.5], other), edge([2.5, 1.5], [3.5, 1.5], alike), { left: EDGE_ROW }, { undo: true }], { submode })
+      assert.deepEqual(replaced, edges({ '1.5,1.5 2.5,1.5': own, '2.5,1.5 3.5,1.5': alike }))
+      assert.deepEqual(back, edges({ '1.5,1.5 2.5,1.5': other, '2.5,1.5 3.5,1.5': alike }))
     })
   }
+
+  it('draws bold edges with Draw dashed in either style, and its lines through centres in the style chosen', () => {
+    for (const style of [12, 13]) {
+      assert.deepEqual(last([{ left: EDGE_ROW }, { left: ROW }], { submode: 'pendash', style }), { ...edges(edgeLines(13)), line: rowLines(style) })
+    }
+  })
+
+  it('gives Draw dashed\'s edges the custom colour picked: the right button takes them with a red one they join, and leaves a black one', () => {
+    const red = [edge([0.5, 1.5], [1.5, 1.5], 13), { put: ['pu_a_col', 'lineE', [[0.5, 1.5], [1.5, 1.5]], 'rgba(255,0,0,1)'] }]
+    const steps = [{ custom: '#ff0000' }, ...red, edge([3.5, 1.5], [4.5, 1.5], 13), { left: EDGE_ROW }, { right: [[2, 1.5]] }]
+    assert.deepEqual(last(steps, { submode: 'pendash' }), edges({ '3.5,1.5 4.5,1.5': 13 }))
+  })
+
+  it('gives Draw dashed\'s edges no custom colour while the picker shows the thin dash\'s own', () => {
+    const steps = [{ custom: '#444444' }, edge([3.5, 1.5], [4.5, 1.5], 12), { left: EDGE_ROW }, { right: [[2, 1.5]] }]
+    assert.deepEqual(last(steps, { submode: 'pendash', style: 12 }), EMPTY)
+  })
+
+  it('draws edges with Draw in the style chosen', () => {
+    assert.deepEqual(last([{ left: EDGE_ROW }], { style: 8 }), edges(edgeLines(8)))
+  })
 
   it('starts within 0.2 of a cell of the corner, on the frame too, and draws a line through centres from anywhere else', () => {
     const between = (from, to) => last([{ left: [from, to] }])
@@ -413,6 +349,11 @@ describe('edge lines under a pen\'s right button', () => {
     assert.deepEqual(got.at(-1), got.at(-3))
   })
 
+  it('go thin and bold dashed alike, where they join', () => {
+    const held = [edge([1.5, 1.5], [2.5, 1.5], 12), edge([2.5, 1.5], [3.5, 1.5], 13)]
+    assert.deepEqual(last([...held, { right: [[2, 1.5]] }], { submode: 'pendash' }), EMPTY)
+  })
+
   it('go apart from a line that crosses them: a click takes the nearer', () => {
     const crossed = [line([1, 1], [1, 2], 3), edge([0.5, 1.5], [1.5, 1.5], 3)]
     assert.deepEqual(last([...crossed, { right: [[1.15, 1.52]] }]), { line: { '1,1 1,2': 3 }, symbol: {} })
@@ -441,33 +382,6 @@ describe('edge lines under a pen\'s right button', () => {
     const held = edge([1.5, 1.5], [2.5, 1.5], 3)
     assert.deepEqual(last([held, { right: [[2, 1.5]] }], arrows()), edges({ '1.5,1.5 2.5,1.5': 3 }))
     assert.deepEqual(last([held, { right: [[2, 1], [2, 2]] }], arrows()), edges({ '1.5,1.5 2.5,1.5': 3 }))
-  })
-})
-
-describe('a finger\'s drag from a corner', () => {
-  for (const [submode, own] of PENS) {
-    it(`${submode}: draws edges, and erases them again`, () => {
-      const got = run([{ drag: EDGE_ROW }, { drag: EDGE_ROW }], { submode })
-      assert.deepEqual(got, [edges(edgeLines(own)), EMPTY])
-    })
-  }
-
-  it('starts where a tap would mark the corner, and draws a line through centres from anywhere else', () => {
-    const across = ([x, y]) => last([{ drag: [[x, y], [x + 0.5, y], [x + 1, y]] }])
-    assert.deepEqual(across([1.27, 1.27]), edges({ '1.5,1.5 2.5,1.5': 3 }))
-    assert.deepEqual(across([1.45, 1.2]), { line: { '1,1 2,1': 3 }, symbol: {} })
-    assert.deepEqual(across([1.2, 1.45]), { line: { '1,1 2,1': 3 }, symbol: {} })
-  })
-
-  it('runs along the grid lines when it slants', () => {
-    // About 40 degrees, in small moves.
-    const slant = Array.from({ length: 71 }, (_, i) => [1.5 + i * 0.04, 1.5 + i * 0.0336])
-    const steps = { '1.5,1.5 2.5,1.5': 3, '2.5,1.5 2.5,2.5': 3, '2.5,2.5 3.5,2.5': 3, '3.5,2.5 3.5,3.5': 3, '3.5,3.5 4.5,3.5': 3 }
-    assert.deepEqual(last([{ drag: slant }]), edges(steps))
-  })
-
-  it('draws a line with arrowheads with Draw arrows', () => {
-    assert.deepEqual(last([{ drag: [[1.4, 1.4], [2.4, 1.4], [3.4, 1.4]] }], arrows()), ARROW_ROW)
   })
 })
 

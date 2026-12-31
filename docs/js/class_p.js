@@ -68,6 +68,9 @@ const HELPER_CROSS = 98
 const GREEN_DOT = { mark: 'dot', at: 'corner or edge', feature: 'symbol', value: [12, 'circle_SS', 2] }
 // caneff: `drawing_mode` of a press that may yet be a tap or a click
 const UNDRAWN = 100
+
+// Both: the drag says whether it is a line through cells or an edge line.
+const DRAG_KINDS = { both: 'both', lines: 'lines', edges: 'edges' }
 // caneff: the pen tools (#1277). A mark is one of Penpa+'s symbols or its × on the line layer, and clicks on a place step through
 // its kind's list, in order, then to empty. Only Draw arrows (#1278) steps onto an edge's arrowheads; the others step on from one.
 const PEN_STYLES = Object.fromEntries(TOOL_TABLE.composites.filter((tool) => tool.penStyles).map((tool) => [tool.submode, tool.penStyles]))
@@ -167,6 +170,7 @@ class Puzzle {
     this.mouse_click_last = 0 // 0 for left, 2 for right
     this.selection = []
     this.cageselection = []
+    this.finger_lean = null // the kind of DRAG_KINDS a finger's next drag leans to
     this.last = -1
     this.lastx = -1
     this.lasty = -1
@@ -552,6 +556,7 @@ class Puzzle {
       start_point: {},
       freelinecircle_g: [-1, -1],
       pen_sweep: null,
+      leaning_press: null,
       cageselection: [],
       special_edit: null,
       rect_select_base: null,
@@ -581,6 +586,9 @@ class Puzzle {
 
   // Sub-mode -> the mark chosen in it. On the class, so it outlives a new board.
   static fingerMarks = new Map()
+
+  // What a finger's drag draws with Draw and Draw dashed, one of DRAG_KINDS.
+  static dragKind = DRAG_KINDS.both
 
   /// ///////////////////////
   // symbol
