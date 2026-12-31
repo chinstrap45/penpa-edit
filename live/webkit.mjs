@@ -1,5 +1,6 @@
 // The nightly's WebKit run (`PENPA_BROWSER=webkit`): the phone page's live files, in the engine Safari uses, and the
 // tests of them that are left out or fail there. A new phone file runs in it too.
+// It runs them as an iPhone, and their touches are events made in the page (`touchOf`, `live/phone-page.mjs`).
 import { inFirefoxRun } from './firefox.mjs'
 
 export function inWebKitRun (name = process.env.PENPA_BROWSER) {
