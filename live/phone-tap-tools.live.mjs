@@ -2,7 +2,7 @@
 // page. A sweep: a case of each kind is in test/engine-finger.test.mjs, and a real tap and drag in live/phone-touch.live.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from '../test/tap-rule.mjs'
+import { LINE_TOOLS, PLACES, SAMPLES, dragPlaces, dragSamples, isClearedByASecondDrag, lineDrawn, tapLanding } from '../test/tap-rule.mjs'
 import { useBrowser } from './page.mjs'
 import { boardLink, openPhone } from './phone-page.mjs'
 
@@ -147,6 +147,7 @@ function dragWithEveryToolInPage (paths) {
     return (names.length ? names : [null]).map((mark) => {
       if (mark) engine.pickMark(mark)
       return [name, mark, paths[name].map((places) => {
+        pu.finger_lean = null
         const both = [drag(places), drag(places)]
         takeBack()
         return both
@@ -161,13 +162,14 @@ describe('a drag on the phone page', () => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }))
     const RIGHT = [1, 0]
     const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
-    const paths = Object.fromEntries(tools.map((tool) => [tool, SAMPLES.map((from) => dragPlaces(tool, from, RIGHT))]))
+    const paths = Object.fromEntries(tools.map((tool) => [tool, dragSamples(tool, RIGHT).map((from) => dragPlaces(tool, from, RIGHT))]))
     const { drags, others } = await page.evaluate(dragWithEveryToolInPage, paths)
     assert.deepEqual([...new Set(drags.map(([tool]) => tool))].sort(), tools.sort(), 'the tools dragged with')
     assert.deepEqual(others, ['wall/', 'combi/edgesub'], 'the tools whose line starts at the nearest place they have')
     const wrong = drags.flatMap(([tool, mark, both]) => {
-      const missed = SAMPLES.filter((from, i) => both[i][0].join() !== lineDrawn(tool, from, RIGHT).join() || (isClearedByASecondDrag(tool) && both[i][1].length)).length
-      return missed ? [`${tool} ${mark}: ${missed} of ${SAMPLES.length}, ${both.slice(0, 3).map(([drawn]) => drawn.join(' + ')).join(' | ')}`] : []
+      const samples = dragSamples(tool, RIGHT)
+      const missed = samples.filter((from, i) => both[i][0].join() !== lineDrawn(tool, from, RIGHT).join() || (isClearedByASecondDrag(tool) && both[i][1].length)).length
+      return missed ? [`${tool} ${mark}: ${missed} of ${samples.length}, ${both.slice(0, 3).map(([drawn]) => drawn.join(' + ')).join(' | ')}`] : []
     })
     assert.deepEqual(wrong, [])
   })

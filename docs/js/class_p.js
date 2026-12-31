@@ -170,6 +170,7 @@ class Puzzle {
     this.mouse_click_last = 0 // 0 for left, 2 for right
     this.selection = []
     this.cageselection = []
+    this.finger_lean = null // the kind of DRAG_KINDS a finger's next drag leans to
     this.last = -1
     this.lastx = -1
     this.lasty = -1
@@ -555,6 +556,7 @@ class Puzzle {
       start_point: {},
       freelinecircle_g: [-1, -1],
       pen_sweep: null,
+      leaning_press: null,
       cageselection: [],
       special_edit: null,
       rect_select_base: null,

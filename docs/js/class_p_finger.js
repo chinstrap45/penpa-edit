@@ -341,10 +341,11 @@ addToPuzzle(class {
     }
     const place = this.tap_point(x, y)
     if (this.mouse_mode === 'down_left') {
-      if (or_edges) this.pen_drag = { pressed: num, path: [], places: [{ x, y }], trail: [{ x, y, length: 0 }], slides_back: false }
+      if (or_edges) this.pen_start_drag(x, y, num)
       Object.assign(this, { first: place, last: num, drawing_mode: UNDRAWN })
       return true
     }
+    if (or_edges) this.pen_end_drag()
     const is_tap = this.drawing_mode === UNDRAWN && this.first === place
     Object.assign(this, { first: -1, last: -1, drawing_mode: -1, linedrawing: false, loop_counter: false })
     if (is_tap) {

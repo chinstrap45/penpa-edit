@@ -230,6 +230,42 @@ describe('the pen tools', () => {
     assert.equal(await place(page, 'Undo').isDisabled(), true)
   })
 
+  // The places between two touch events, and the Undo button, are the page's.
+  it('turn an edge into a line on the phone page as the finger goes on through cells, and draw a close call the other way after an Undo', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+    await setTool(page, { mode: 'combi', submode: 'pen' })
+    const [touch, size, { x, y }] = [await touchOf(page), await cellSize(page), await centreOfCell(page, 1, 1)]
+    const at = (across, down) => ({ x: x + across * size, y: y + down * size })
+    const kinds = async () => [(await marks(page)).line.length > 0, (await edgeLines(page)).length > 0]
+    await touch('touchStart', at(0.45, 0.45))
+    await touch('touchMove', at(1, 1))
+    await touch('touchMove', at(1.5, 1))
+    await settleTo(kinds, [false, true])
+    await touch('touchMove', at(6, 1))
+    await settleTo(kinds, [true, false])
+    await touch('touchEnd')
+    await place(page, 'Undo').tap()
+    await settleTo(kinds, [false, false])
+    await settleTo(() => place(page, 'Undo').isDisabled(), true)
+
+    // The first is no close call, so the Undo's lean to an edge does not turn it.
+    const drag = async (off) => {
+      await touch('touchStart', at(off, off))
+      await touch('touchMove', at(off + 3, off))
+      await touch('touchEnd')
+    }
+    await drag(0)
+    await settleTo(kinds, [true, false])
+    await drag(0)
+    await settleTo(kinds, [false, false])
+    await drag(0.22)
+    await settleTo(kinds, [true, false])
+    await place(page, 'Undo').tap()
+    await settleTo(kinds, [false, false])
+    await drag(0.22)
+    await settleTo(kinds, [false, true])
+  })
+
   it('draw edges on the phone page with a finger from a corner, and are found by "pen"', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     const touch = await touchOf(page)
@@ -247,8 +283,9 @@ describe('the pen tools', () => {
       assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, from a corner`)
       await drag({ x: x + 0.45 * size, y: y + 0.45 * size })
       await settleTo(() => edgeLines(page), [], `${name}, from a corner again`)
-      await drag({ x: x + 0.3 * size, y: y + 0.15 * size })
-      await settleTo(async () => (await marks(page)).line, [style, style], `${name}, from beside an edge`)
+      // Clearly a line, or it would lean to the edges just drawn.
+      await drag({ x: x + 0.2 * size, y: y + 0.1 * size })
+      await settleTo(async () => (await marks(page)).line, [style, style], `${name}, from off a centre`)
       await drag({ x, y })
       await settleTo(async () => (await marks(page)).line, [], `${name}, from a centre again`)
     }
