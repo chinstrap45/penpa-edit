@@ -394,7 +394,7 @@ fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 
 
 /* ui-kit.js makes these. */
 .ui-puzzle-list { margin: 0; padding: 0; list-style: none; }
-.ui-puzzle-row { display: flex; align-items: center; gap: 4px; }
+.ui-puzzle-row { display: flex; align-items: center; }
 .ui-puzzle-row > .ph-icon { color: var(--ph-trial-red); border-top: 1px solid var(--ph-line); border-radius: 0; align-self: stretch; height: auto; }
 .ui-puzzle-open {
     display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; box-sizing: border-box; padding: 8px 0; border: 0; border-top: 1px solid var(--ph-line);
