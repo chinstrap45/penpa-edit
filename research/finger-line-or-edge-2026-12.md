@@ -47,6 +47,36 @@ is the same script on commit c51aef34.
 | 10 wide | 8.6%, 24.3% | 49.6%, 24.7% |
 
 Lines are taken for edges more often than before: the rule favours neither kind. With the Drag key on Lines or Edges nothing is guessed.
+This rule was replaced by the next section's.
+
+## The whole drag, and the kind drawn last (#1362)
+
+At each move the finger's whole way so far is compared with the path through cells and with the one along grid lines, each built by the rule
+above, and the drag is drawn anew when the other kind fits better by a margin (`pen_misfit`, `pen_judge` in `docs/js/class_p_pen.js`, whose
+constants are the strengths). The engine driven by the same script with the same assumed error, 20,000 drags of 3 cells of each kind, no drag
+taken back. "Before" is #1358's rule, which had no lean, so its rate is the same after any drag. "After an Undo" is after an Undo of a drag of the
+other kind, as when a wrong guess is drawn again.
+
+| Grid | Before | No drag before | After the same kind | After the other kind | After an Undo |
+|---|---|---|---|---|---|
+| 6 wide, line drawn as edge | 4.7% | 1.1% | 0.2% | 6.3% | 0.2% |
+| 6 wide, edge drawn as line | 4.7% | 1.1% | 0.1% | 6.1% | 0.1% |
+| 9 wide, line drawn as edge | 19.2% | 12.4% | 3.6% | 30.8% | 3.6% |
+| 9 wide, edge drawn as line | 19.4% | 12.6% | 3.7% | 30.9% | 3.7% |
+| 10 wide, line drawn as edge | 24.3% | 18.0% | 6.1% | 39.2% | 6.1% |
+| 10 wide, edge drawn as line | 24.7% | 18.2% | 6.2% | 39.3% | 6.2% |
+
+What the choice of the strengths showed, at 9 wide with 4,000 of the same drags of each kind (good to about half a point):
+
+- **Where the finger is along its path** is the one part that swings as it moves: half way between two cells it is at a corner's place. Counted
+  as much as the rest it gives 11.9% wrong, and 27% of the drags turn twice or more on the way. Counted 0.4 as much, 12.8% and 10%. Not counted,
+  13.7% and 1%. It counts 0.4.
+- **A margin wide enough that a steady drag never turns twice** (0.1 with that weight) gives 13.8% wrong, so the margin is 0.03 up to three
+  cells and grows with the square of the way after that. A close call can still turn more than once in its first cells.
+- **The way between the ends** adds nothing on these drags, which are straight, and is there for the ones that bend or begin wrong. Its
+  weight grows with the way: a drag that begins at a corner and goes on through the middles of cells is a line after about 3 cells,
+  and after 4 to 5 when the lean is to edges.
+- **The lean** of 0.27 takes 9 points off the wrong guesses after the same kind and puts 18 on those after the other kind.
 
 ## The two apps side by side
 

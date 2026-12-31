@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
-import { CELL_OR_CORNER_TOOLS, LINE_TOOLS, PLACES, SAMPLES, dragPlaces, isClearedByASecondDrag, lineDrawn, tapLanding } from './tap-rule.mjs'
+import { CELL_OR_CORNER_TOOLS, LINE_TOOLS, PLACES, SAMPLES, dragPlaces, dragSamples, isClearedByASecondDrag, lineDrawn, tapLanding } from './tap-rule.mjs'
 
 /* global UserSettings, make_class, newgrid_form, penpa_modes, pu:writable */
 
@@ -427,6 +427,7 @@ function dragAlongPaths ({ tool, mark, paths }) {
     send('up', places.at(-1))
   }
   return paths.map((places) => {
+    pu.finger_lean = null
     drag(places)
     const drawn = board()
     drag(places)
@@ -533,14 +534,15 @@ describe('a finger\'s drag that draws a line', () => {
   const drags = (tool, paths, mark) => inEngine(loadEngine(), dragAlongPaths, { tool, paths, mark })
   const DIRECTIONS = [[1, 0], [0, -1]]
   const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
-  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'cell or corner the first segment fits, under' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
+  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'cell or corner its way is nearest to, under' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
 
   for (const tool of tools) {
     it(`${tool}: starts at the ${startsAt(tool)} the finger, wherever in the cell that is, with every mark, slow and fast`, () => {
       for (const direction of DIRECTIONS) {
         for (const step of [0.25, 0.04]) {
-          const wanted = SAMPLES.map((from) => lineDrawn(tool, from, direction, step))
-          const paths = SAMPLES.map((from) => dragPlaces(tool, from, direction, step))
+          const samples = dragSamples(tool, direction)
+          const wanted = samples.map((from) => lineDrawn(tool, from, direction))
+          const paths = samples.map((from) => dragPlaces(tool, from, direction, step))
           for (const mark of step === 0.25 ? marksOf(tool) : marksOf(tool).slice(-1)) {
             const got = drags(tool, paths, mark)
             assert.deepEqual(got.map(({ drawn }) => drawn), wanted, `${mark} ${direction}, ${step} of a cell at a time`)
