@@ -10,7 +10,7 @@ import { cellPixel } from './replay.mjs'
 import { pinChipTexts } from './pin-card.mjs'
 import { insetFrameBoardInPage, linkFromNewBoard, newBoardSolveLink } from './boards.mjs'
 
-/* global engine, pu */
+/* global engine */
 
 const browser = useBrowser()
 const PENS = [['pen', 'Draw', 3], ['pendash', 'Draw dashed', 12], ['penarrow', 'Draw arrows', 3]]
@@ -196,11 +196,7 @@ describe('the pen tools', () => {
     const page = await openPhone(t, browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 8, rows: 8, ring: { top: 1, left: 1, bottom: 1, right: 1 }, clues: [] }))
     await setTool(page, { mode: 'combi', submode: 'pen' })
     const [touch, size] = [await touchOf(page), await cellSize(page)]
-    const { x, y } = await page.evaluate(() => {
-      const { left, top } = engine.getCanvasBox()
-      const cell = pu.point[pu.conflicts.xy_to_index(1, 2)]
-      return { x: left + cell.x, y: top + cell.y }
-    })
+    const { x, y } = await centreOfCell(page, 1, 0) // counted from the first cell shown
     const drag = async (from, across, down) => {
       await touch('touchStart', from)
       for (const part of [0.4, 0.75]) await touch('touchMove', { x: from.x + part * across * size, y: from.y + part * down * size })
