@@ -677,6 +677,7 @@ describe('a phone page with no puzzle to show', () => {
     await Promise.all([page.waitForEvent('load'), sample.tap()])
     await page.evaluate(() => window.phoneReady)
     assert.equal(await page.evaluate(() => engine.hasPuzzle && engine.hasAnswerCheck()), true)
+    assert.equal(await page.evaluate(() => window.toolGuide.toolKey(engine.getTool())), 'sudoku/1', 'a sudoku opens ready for digits')
     assert.equal(await page.locator('.ph-bar').isVisible(), true)
   })
 

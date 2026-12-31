@@ -199,7 +199,7 @@ describe('the Paste page\'s other ways in', () => {
   const SAMPLE_ANSWER = '135462264153621345543216316524452631'
   const SAMPLE_GIVENS = '035000064000601005503010300020002630'
 
-  it('opens the made-up sample puzzle, whose answer check accepts its answer', async (t) => {
+  it('opens the made-up sample puzzle on digits, whose answer check accepts its answer', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     await saveSetting(bare.page, 'welcomeSeen', true)
@@ -208,7 +208,7 @@ describe('the Paste page\'s other ways in', () => {
     await bare.page.evaluate(() => engine.ready)
     assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Sample sudoku')
     assert.equal(await bare.page.evaluate(() => engine.getState().solved), false)
-    await setTool(bare.page, { mode: 'sudoku', submode: '1' })
+    await settleTo(() => bare.page.evaluate(() => window.toolGuide.toolKey(engine.getTool())), 'sudoku/1', 'a sudoku opens ready for digits')
     for (const [index, digit] of [...SAMPLE_ANSWER].entries()) {
       if (SAMPLE_GIVENS[index] === '0') {
         await clickCell(bare.page, index)
