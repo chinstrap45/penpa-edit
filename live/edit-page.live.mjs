@@ -146,7 +146,7 @@ describe('the Setter page\'s welcome and settings', () => {
     t.after(() => context.close())
     const dialog = page.locator('wa-dialog.ui-welcome')
     await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
-    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Make it yours'])
+    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Find a tool'])
     assert.equal(await dialog.getByRole('button', { name: 'Start setting', exact: true }).count(), 1)
   })
 

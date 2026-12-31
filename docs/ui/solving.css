@@ -26,6 +26,8 @@
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
 /* A Pinned name is never cut (Chris, 2026-12-04): it wraps between words, then at pins.js's soft hyphens, inside a word only as a
    last resort (Chris, 2026-12-06). Every chip and slot keeps room for two lines, so a row's height does not follow its pins. */
+.ui-slot.is-empty { grid-column: 1 / -1; }
+.ui-slot-icon svg { vertical-align: -2px; }
 .ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale)); }
 .ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
 .ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }

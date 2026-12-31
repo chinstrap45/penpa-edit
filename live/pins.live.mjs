@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf, pressInView, refuseStorageInPage } from './page.mjs'
+import { openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, withPage, PENPA_ORIGIN, recentCard, setShortcuts, showSection, labelOf, pressInView, refuseStorageInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset, toolKeyOf } from './pin-card.mjs'
-import { linkFromNewBoard, newBoardSolveLink, newBoardSolveLinkInPage } from './boards.mjs'
+import { linkFromNewBoard, newBoardSolveLink, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
@@ -22,6 +22,45 @@ const chipNames = async (page) => (await pinnedChips(page).allInnerTexts()).map(
 const styleButton = (page, name) => page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' }).getByRole('button', { name })
 
 const frameColour = (page) => page.getByRole('region', { name: 'Board' }).evaluate((card) => getComputedStyle(card).outlineColor)
+
+// Saved with Surface in use, its answer check comparing the digits.
+const checkedSudokuLink = () => withPage(browser(), '', (page) => page.evaluate(puzzleSolveLinkInPage, { size: 9, title: '', author: '', tabs: ['Surface', 'Line Normal'], rules: '', checks: ['sol_number'] }))
+
+const stored = (entries) => ({ cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value: JSON.stringify(value) })) }] })
+
+describe('the tool a puzzle opens on', () => {
+  const inUse = (page) => page.evaluate(() => window.toolGuide.toolKey(engine.getTool()))
+
+  it('is the first pin, so a sudoku takes a digit at once, and a reload keeps the tool picked since', async (t) => {
+    const { context, page } = await openSolvePage(browser(), await checkedSudokuLink(), { served: true })
+    t.after(() => context.close())
+    assert.equal(await inUse(page), 'sudoku/1')
+    await clickCell(page, CELL)
+    await page.keyboard.press('2')
+    await settleTo(() => typedDigits(page), ['2'])
+    await useTool(page, { mode: 'line', submode: '1' })
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await inUse(page), 'line/1')
+  })
+
+  it('is the link\'s own with nothing pinned', async (t) => {
+    const storage = { 'chinstrap.pins-last': JSON.stringify({ pins: [] }) }
+    const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface', 'Line Normal']), { served: true, storage })
+    t.after(() => context.close())
+    assert.deepEqual(await page.evaluate(() => window.pinList.list.snapshot()), [])
+    assert.equal(await inUse(page), 'surface/')
+  })
+
+  it('is the link\'s own on the Setter page, whatever is pinned', async (t) => {
+    const storageState = stored({ 'chinstrap.pins:setter': { pins: [{ mode: 'wall', submode: null }] } })
+    const { context, page } = await openPenpa(browser(), '', { edit: true, served: true, contextOptions: { ...DESK_SIZE, storageState } })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await settleTo(() => chipNames(page), ['Wall'])
+    assert.notEqual(await inUse(page), 'wall/')
+  })
+})
 
 describe('engine.tabSet', () => {
   let opened
@@ -97,7 +136,7 @@ describe('the pins', () => {
   it('seeds from the link\'s Tab set and survives a reload', async () => {
     const { page } = opened
     await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
-    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
     await settleTo(() => chipNames(page), ['Sudoku Corner'])
     await page.reload()
     await waitForDesk(page)
@@ -661,14 +700,14 @@ describe('the pins across puzzles', () => {
     try {
       const { page } = first
       await settleTo(() => chipNames(page), firstTabSet)
-      await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
       await settleTo(() => chipNames(page), ['Sudoku Corner'])
       const solveAddress = page.url().split(/[?#]/)[0]
       // A board of another size is another puzzle id; the Tab set is not part of an id.
       const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface', 'Special'], size: 5 })
       await reopen(page, solveAddress + other)
       await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
-      await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
+      await pinnedCard(page).getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
       await settleTo(() => chipNames(page), [])
       await reopen(page, solveAddress + await newBoardSolveLink(browser(), firstTabSet))
       await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the puzzle\'s own pins, not the last used')
@@ -681,7 +720,7 @@ describe('the pins across puzzles', () => {
     const first = await openSolve(['Line Normal', 'Sudoku Corner'])
     try {
       const { page } = first
-      await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
       await settleTo(() => chipNames(page), ['Sudoku Corner'])
       const editAddress = page.url().split(/[?#]/)[0].replace('solve.html', 'edit.html')
       await reopen(page, editAddress + await editLinkOfNewBoard(browser(), { columns: 4 }))

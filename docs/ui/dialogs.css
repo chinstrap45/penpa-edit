@@ -122,8 +122,9 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-dark .ui-size-board { border-color: oklch(0.7554 0.0208 263.3); background: oklch(0.268 0.0147 264.3); color: oklch(0.9301 0.0057 264.5); }
 .ui-dark .ui-size-note { color: oklch(0.7554 0.0208 263.3); }
 .ui-help-sheet { --width: 44rem; }
-.ui-help-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
-.ui-help-tips { flex: 1; display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }
+.ui-help-tips { display: grid; gap: 8px; margin: 12px 0; padding-left: 1.2em; }
+.ui-help-welcome { padding: 2px 0; border: 0; background: none; color: var(--ui-accent-deep); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-dark .ui-help-welcome { color: var(--ui-accent-pale); }
 .ui-shortcuts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 13rem 1fr; gap: 6px 16px; }
 .ui-shortcut { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
 .ui-shortcut-keys { display: flex; flex-wrap: wrap; gap: 4px; }

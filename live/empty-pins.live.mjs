@@ -8,7 +8,7 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
-const HINT = 'Click the pin button beside a tool in Mode to pin it'
+const HINT = 'Pin a tool with the pin button in Mode'
 const SLOT_COLOURS = {
   light: { border: 'oklch(0.82 0.018 90)', tab: 'oklch(0.93 0.01 90)' },
   dark: { border: 'oklch(0.42 0.022 264)', tab: 'oklch(0.29 0.015 264)' }
@@ -16,7 +16,6 @@ const SLOT_COLOURS = {
 
 const slots = (page) => pinnedCard(page).locator('.ui-slot')
 const slotTabs = (page) => slots(page).locator('.ui-chip-num').allInnerTexts().then((texts) => texts.map((t) => t.trim()))
-const hint = (page) => pinnedCard(page).getByTitle(HINT, { exact: true })
 const unpinAll = (page) => pinnedCard(page).getByRole('button', { name: 'Unpin all', exact: true })
 const empty = async (page) => {
   await page.evaluate(() => window.pinList.list.replace([]))
@@ -26,48 +25,31 @@ const pinFirst = (page, count) => page.evaluate((n) => window.pinList.list.repla
 const rounded = (box) => Object.fromEntries(Object.entries(box).map(([edge, value]) => [edge, Math.round(value)]))
 
 describe('the Pinned card with nothing pinned', () => {
-  it('draws one slot lettered Z that says "Next pin goes here", which nothing can click and assistive tech does not read', inPinnedPage(async (page) => {
+  it('draws one slot lettered Z that says how to pin, which nothing can click and assistive tech reads', inPinnedPage(async (page) => {
     await empty(page)
     assert.deepEqual(await slotTabs(page), ['Z'])
-    assert.equal((await slots(page).innerText()).replace(/\s+/g, ' '), 'Z Next pin goes here')
+    assert.equal((await slots(page).innerText()).replace(/\s+/g, ' '), `Z ${HINT}`)
     assert.equal(await slots(page).locator('button, a, input, [tabindex]').count(), 0)
-    assert.equal(await slots(page).getAttribute('aria-hidden'), 'true')
-    assert.doesNotMatch(await pinnedCard(page).locator('.ui-body').innerText(), /Nothing pinned/)
+    assert.equal(await slots(page).getAttribute('aria-hidden'), null)
+    assert.match((await pinnedCard(page).ariaSnapshot()).replace(/\s+/g, ' '), /Pin a tool with the pin button in Mode/)
+    assert.doesNotMatch(await pinnedCard(page).locator('.ui-head').innerText(), /Mode|to pin/, 'the title bar has no sentence')
   }))
 
-  it('says in the header how to pin, with the Mode card\'s pin icon at 12px, which assistive tech reads as "the pin button"', inPinnedPage(async (page) => {
+  it('spans the card, with the Mode card\'s pin icon at 12px in its text', inPinnedPage(async (page) => {
     await empty(page)
-    const line = hint(page)
-    const drawn = await line.evaluate((node) => {
-      const style = getComputedStyle(node)
-      const head = getComputedStyle(node.closest('.ui-head'))
+    const drawn = await slots(page).evaluate((node) => {
       const icon = node.querySelector('svg')
       const modeIcon = document.querySelector('.ui-picker-row > .ui-pin-toggle svg')
       return {
-        size: style.fontSize,
-        weight: style.fontWeight,
-        transform: style.textTransform,
-        isHeadColour: style.color === head.color,
+        spans: Math.round(node.getBoundingClientRect().width) === Math.round(node.parentElement.getBoundingClientRect().width),
         icon: [icon.getBoundingClientRect().width, icon.getBoundingClientRect().height],
-        isModeIcon: icon.innerHTML === modeIcon.innerHTML && icon.getAttribute('fill') === modeIcon.getAttribute('fill'),
-        read: [...node.childNodes].filter((n) => !n.querySelector?.('svg')).map((n) => n.textContent).join('')
+        isModeIcon: icon.innerHTML === modeIcon.innerHTML && icon.getAttribute('fill') === modeIcon.getAttribute('fill')
       }
     })
-    assert.deepEqual(drawn, { size: '11px', weight: '400', transform: 'none', isHeadColour: true, icon: [12, 12], isModeIcon: true, read: HINT })
-    const snapshot = await pinnedCard(page).ariaSnapshot()
-    assert.match(snapshot, /Click the pin button beside a tool in Mode to pin it/)
+    assert.deepEqual(drawn, { spans: true, icon: [12, 12], isModeIcon: true })
   }))
 
-  it('cuts the line with an ellipsis in a narrow card, its tooltip the full text', inPinnedPage(async (page) => {
-    await empty(page)
-    await page.getByRole('region', { name: 'Pinned' }).evaluate((card) => { card.style.width = '220px' })
-    const cut = await hint(page).evaluate((node) => ({ overflows: node.scrollWidth > node.clientWidth, ellipsis: getComputedStyle(node).textOverflow, lines: Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)) }))
-    assert.deepEqual(cut, { overflows: true, ellipsis: 'ellipsis', lines: 1 })
-    const [card, close] = await Promise.all([pinnedCard(page).boundingBox(), pinnedCard(page).getByRole('button', { name: /close/i }).boundingBox()])
-    assert.ok(close.x + close.width <= card.x + card.width, 'the close button stays inside the card')
-  }))
-
-  it('hides Unpin all, and the first pin brings it back and removes the line, and takes the slot\'s place', inPinnedPage(async (page) => {
+  it('hides Unpin all, and the first pin brings it back and removes the slot\'s words', inPinnedPage(async (page) => {
     await unpinAll(page).click()
     await settleTo(() => pinChips(page).count(), 0)
     assert.equal(await unpinAll(page).count(), 0, 'no Unpin all with nothing pinned')
@@ -75,7 +57,7 @@ describe('the Pinned card with nothing pinned', () => {
     await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Wall' }).click()
     await settleTo(() => pinChips(page).count(), 1)
     assert.equal(await unpinAll(page).isVisible(), true)
-    assert.equal(await hint(page).isVisible(), false)
+    assert.equal(await pinnedCard(page).getByText('Pin a tool with').count(), 0)
   }))
 
   const chipTabs = (page) => pinChips(page).locator('.ui-chip-num').allInnerTexts().then((texts) => texts.map((t) => t.trim()))
@@ -142,10 +124,14 @@ describe('the Pinned card with nothing pinned', () => {
   for (const [from, pin] of Object.entries(PIN_FROM)) {
     it(`puts a real pin in the slot's place from ${from}`, inPinnedPage(async (page) => {
       await empty(page)
-      const slot = rounded(await slots(page).first().boundingBox())
+      const placeOf = async (node) => {
+        const { x, y, height } = rounded(await node.boundingBox())
+        return { x, y, height }
+      }
+      const slot = await placeOf(slots(page).first())
       await pin(page)
       await settleTo(() => pinChips(page).count(), 1)
-      assert.deepEqual(rounded(await pinChips(page).first().boundingBox()), slot)
+      assert.deepEqual(await placeOf(pinChips(page).first()), slot)
     }))
   }
 
@@ -163,12 +149,12 @@ describe('the Pinned card with nothing pinned', () => {
       await addContrastHelpers(page)
       const ratios = await page.evaluate(() => {
         const { parse, over, ratio } = window.__helpers()
-        return [...document.querySelectorAll('.ui-slot .ui-chip-num, .ui-slot-text, .ui-pins-hint')].map((node) => {
+        return [...document.querySelectorAll('.ui-slot .ui-chip-num, .ui-slot-text')].map((node) => {
           const ground = window.__groundOf(node, parse, over)
           return ratio(over(parse(getComputedStyle(node).color), ground), ground)
         })
       })
-      assert.equal(ratios.length, 3)
+      assert.equal(ratios.length, 2)
       assert.deepEqual(ratios.filter((r) => r < WCAG_AA_TEXT), [])
     }))
   }

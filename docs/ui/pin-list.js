@@ -389,5 +389,12 @@
     }
   }
 
-  window.pinList = { openPins, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  // The first time a puzzle opens, the page is on its first pin; with progress kept for it, it is on the tool that was in use.
+  function startOnFirstPin (pins) {
+    if (!engine.openedOnProgress && pins.length > 0) {
+      engine.setTool(toolCall(pins.at(0)))
+    }
+  }
+
+  window.pinList = { openPins, startOnFirstPin, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

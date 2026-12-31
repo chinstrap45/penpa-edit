@@ -47,10 +47,17 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     await help.click()
     await sheetOf(page).waitFor({ state: 'attached' })
     assert.deepEqual(await sheetOf(page).locator('.ui-help-tips li').allTextContents(), [
-      'Recent keeps your last tools.',
-      'Mode lists every tool this grid has.',
-      'Penpa+ opens this puzzle in Penpa+, which keeps its own progress.'
+      'Cards move by their titles and fold by their arrows; all but Rules close with ×, and the Cards menu brings them back.',
+      'A puzzle opened in Penpa+ keeps its own progress there.'
     ])
+    // The shortcuts open the sheet; the tips and the welcome's text link are at its foot.
+    const parts = await sheetOf(page).evaluate((sheet) => [...sheet.children].map((child) => child.tagName === 'FIELDSET' ? child.querySelector('legend').textContent : child.className))
+    assert.deepEqual(parts, [...GROUPS, 'ui-help-tips', 'ui-help-welcome'])
+    const link = await sheetOf(page).getByRole('button', { name: 'Show the welcome' }).evaluate((node) => {
+      const { textDecorationLine, backgroundColor, borderTopWidth } = getComputedStyle(node)
+      return { textDecorationLine, backgroundColor, borderTopWidth }
+    })
+    assert.deepEqual(link, { textDecorationLine: 'underline', backgroundColor: 'rgba(0, 0, 0, 0)', borderTopWidth: '0px' })
     await sheetOf(page).getByRole('button', { name: 'Show the welcome' }).click()
     await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
     await sheetOf(page).waitFor({ state: 'detached' })
@@ -180,8 +187,8 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     t.after(() => context.close())
     await openWithQuestionMark(page)
     const texts = await rowsOfGroup(page, 'Tools').allInnerTexts()
-    assert.equal(texts.some((text) => /^Shift \(hold\)\s+In Sudoku, Sudoku Corner while held/.test(text)), true, texts.join(' | '))
-    assert.equal(texts.some((text) => /^Ctrl \(hold\)\s+In Sudoku, Sudoku Centre while held/.test(text)), true, texts.join(' | '))
+    assert.equal(texts.some((text) => /^Shift \(hold\)\s+Corner marks while held, in Sudoku/.test(text)), true, texts.join(' | '))
+    assert.equal(texts.some((text) => /^Ctrl \(hold\)\s+Centre marks while held, in Sudoku/.test(text)), true, texts.join(' | '))
   })
 
   describe('every group\'s keys do what the sheet says', () => {

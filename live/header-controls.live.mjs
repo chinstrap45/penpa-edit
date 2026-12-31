@@ -18,7 +18,7 @@ const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, t
 const DIALOG_NAME = 'Add or remove rows and columns'
 const VIEW_CONTROLS = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
 const SETTER_VIEW_CONTROLS = [...VIEW_CONTROLS, 'Show Solution']
-const ACTIONS = ['Restart', 'Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
+const ACTIONS = ['Restart', 'Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Open in Penpa+']
 const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
 
@@ -91,7 +91,7 @@ describe('the page\'s controls', () => {
     // At its text scale of 1.5 the least column holds one action.
     const page = await openSolve({ viewport: { width: 2560, height: 1440 } })
     // The first two go together: "⋯" is as wide as an icon, so with one action in it nothing is gained.
-    const steps = [[], ['Set a puzzle', 'Penpa+'], ['Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+']]
+    const steps = [[], ['Set a puzzle', 'Open in Penpa+'], ['Set a puzzle', DIALOG_NAME, 'Open in Penpa+'], ['Save image', 'Set a puzzle', DIALOG_NAME, 'Open in Penpa+'], ['Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Open in Penpa+']]
     // Less than an icon's 51px there, so no step is passed over.
     const DRAG_PX = 45
     async function outAfterEachDrag (dx, last) {
@@ -122,7 +122,7 @@ describe('the page\'s controls', () => {
     const page = await openSolve()
     await controlButton(page, 'Restart').focus()
     await dragColumnBar(page, 'right', (await steady(page, readDeskInPage, [])).corner.w - RIGHT_COLUMN_MIN_PX)
-    await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', DIALOG_NAME, 'Penpa+'])
+    await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', DIALOG_NAME, 'Open in Penpa+'])
     assert.equal(await focusedName(page), 'Restart', 'its icon stayed')
     await dragColumnBar(page, 'right', -FAR_PX)
     await settleTo(() => page.evaluate(overflowInPage), [])
@@ -130,7 +130,7 @@ describe('the page\'s controls', () => {
     await dragColumnBar(page, 'right', FAR_PX)
     await settleTo(() => focusedName(page), 'More', 'its icon went into "⋯"')
     await dragColumnBar(page, 'right', -FAR_PX)
-    await settleTo(() => focusedName(page), 'Penpa+', '"⋯" went, and the last action to leave it has the focus')
+    await settleTo(() => focusedName(page), 'Open in Penpa+', '"⋯" went, and the last action to leave it has the focus')
     await setActionsOut(page, true)
     await settleTo(() => focusedName(page), 'More')
     await page.keyboard.press('Enter')
@@ -148,7 +148,7 @@ describe('the page\'s controls', () => {
     'Save image': (page) => page.getByRole('dialog', { name: 'Save image' }).waitFor(),
     'Set a puzzle': (page) => settleTo(() => page.context().pages().map((p) => new URL(p.url()).pathname).filter((path) => path === '/edit.html').length, 1),
     [DIALOG_NAME]: (page) => page.getByRole('dialog', { name: DIALOG_NAME }).waitFor(),
-    'Penpa+': (page) => page.waitForURL(UPSTREAM_PAGE)
+    'Open in Penpa+': (page) => page.waitForURL(UPSTREAM_PAGE)
   }
 
   for (const place of ['its icon', '"⋯"']) {

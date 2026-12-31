@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { toolKey, chipLabel } = window.toolGuide
+  const { toolKey, nameParts } = window.toolGuide
 
   // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
   const BROWSER_KEYS = ['F1', 'F2', 'F3', 'F5', 'F11', 'F12', 'PageDown', 'Home', 'Alt']
@@ -117,12 +117,20 @@
   window.uiKeys.describe('Board', [
     { keys: 'Digits, letters', text: 'Enter a digit or letter in the selected cells with the current tool' },
     { keys: 'Arrow keys', text: 'Move the selection' },
+    { keys: 'Ctrl+Arrow keys, Shift+Arrow keys', text: 'Add the next cell to the selection' },
+    { keys: 'Ctrl+A', text: 'Select every cell' },
+    { keys: 'Ctrl+C, Ctrl+X, Ctrl+V', text: 'Copy, cut or paste the selected cells' },
+    { keys: 'Space', text: 'Clear what the current tool wrote in the selected cells' },
     { keys: 'Delete', text: 'Clear the selected cells' },
     { keys: 'Backspace', text: 'Clear the selected cells in Sudoku, elsewhere delete the last character' },
+    { keys: 'Ctrl+Space', text: 'In Number and Shape, clear the cell at the cursor' },
+    { keys: 'Shift+Delete', text: 'In Sudoku, clear the corner marks' },
+    { keys: 'Ctrl+Delete', text: 'In Sudoku, clear the centre marks' },
+    { keys: 'Alt+0, Alt+1, Alt+2', text: 'In Multicolour, add or remove a colour of the second row' },
     { keys: 'Escape', text: 'Close the open menu or dialog, else clear the selection' }
   ])
   window.uiKeys.describe('Tools', () => engine.holdTools().map(({ key, tool }) => ({
-    keys: `${key} (hold)`, text: `In Sudoku, ${chipLabel(tool)} while held`
+    keys: `${key} (hold)`, text: `${nameParts(tool).name} marks while held, in Sudoku`
   })))
 
   function answerOfHandlers (e) {
