@@ -169,4 +169,3 @@ test/engine-key-number.test.mjs merge=ours
 test/make-solution.expected.json merge=ours
 test/translate-messages.test.mjs merge=ours
 test/progress-probe.test.mjs merge=ours
-test/spec-1302.test.mjs merge=ours
