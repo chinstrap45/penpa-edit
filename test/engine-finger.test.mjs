@@ -534,10 +534,10 @@ describe('a finger\'s drag that draws a line', () => {
   const drags = (tool, paths, mark) => inEngine(loadEngine(), dragAlongPaths, { tool, paths, mark })
   const DIRECTIONS = [[1, 0], [0, -1]]
   const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
-  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'cell or corner its way is nearest to, under' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
+  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'cell or corner its way is clearly nearest to' : `${LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'} the finger, wherever in the cell that is`
 
   for (const tool of tools) {
-    it(`${tool}: starts at the ${startsAt(tool)} the finger, wherever in the cell that is, with every mark, slow and fast`, () => {
+    it(`${tool}: starts at the ${startsAt(tool)}, with every mark, slow and fast`, () => {
       for (const direction of DIRECTIONS) {
         for (const step of [0.25, 0.04]) {
           const samples = dragSamples(tool, direction)

@@ -354,7 +354,7 @@
       if (!engine.listDragKinds().includes(kind)) {
         throw new RangeError(`engine.setDragKind: no kind ${JSON.stringify(kind)}`)
       }
-      Puzzle.dragKind = kind
+      pu.choose_drag_kind(kind)
     },
 
     toolTakesText: ({ mode }) => TEXT_MODES.includes(mode),

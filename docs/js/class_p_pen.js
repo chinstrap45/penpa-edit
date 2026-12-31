@@ -47,13 +47,13 @@ const TRAIL_STEP = 0.4
 // How a finger's drag is told a line from an edge (`pen_misfit`), in square cells but for the weights. They are chosen with
 // test/finger-guess-rates.mjs, whose finger's error is assumed, and are to be set again from a real finger's drags.
 // What the start counts, beside how far the finger is now to the side of the path.
-const START_WEIGHT = 1.1
+const START_WEIGHT = 1.25
 
 // What the place along the path where the finger is now counts: less, as a finger on its way is half the time nearer the other kind's point.
-const ALONG_WEIGHT = 0.4
+const ALONG_WEIGHT = 0.3
 
 // What each place of the finger's trail counts, times how many there are, so that a long way outweighs where it started.
-const TRAIL_WEIGHT = 0.025
+const TRAIL_WEIGHT = 0.02
 
 // How much worse the kind drawn last may fit and still be the one drawn.
 const LEAN = 0.27
@@ -61,11 +61,15 @@ const LEAN = 0.27
 // How much better the other kind must fit for a drag to turn into it.
 const FLIP_MARGIN = 0.03
 
-// In places of the trail, about three cells: the margin grows with the square of a longer one, so that a close call settles.
-const LONG_TRAIL = 7
+// After so many turns the margin is a little more than the finger's place along the path can make up, a quarter of its weight, so that a
+// steady drag in a close call keeps its kind.
+const EASY_TURNS = 3
+const SETTLED_MARGIN = 0.3 * ALONG_WEIGHT
 
-// In cells: how far the finger goes from where the drag last turned before it can turn again, so that one held there does not flicker.
+// How far the finger goes from where the drag last turned before it can turn again, in cells and at least in pixels, so that one that is
+// held or trembles there does not flicker.
 const FLIP_STEP = 0.2
+const FLIP_STEP_PX = 8
 
 addToPuzzle(class {
   // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached or the corner an edge line has
@@ -256,36 +260,47 @@ addToPuzzle(class {
   }
 
   // A finger's drag with Draw or Draw dashed: the Drag rule (GLOSSARY.md). A track is the way it would draw as one kind: the cells or
-  // corners of its `path`, for each the place the finger had when it was reached, the first being where it landed, and the finger's own
-  // `trail`. `drawn` is the track on the board, as far as its first `length` points.
+  // corners of its `path`, for each the place the finger had when it was reached, the first being where it landed. `trail` is the finger's
+  // own way, each place with the `lengths` the tracks' paths had there. `drawn` is the track on the board, as far as its first `length` points.
   pen_start_drag (x, y, pressed) {
     const [cells, corners] = this.types
     const tracks = [{ kind: DRAG_KINDS.lines, types: cells }, { kind: DRAG_KINDS.edges, types: corners }]
       .filter(({ kind }) => [kind, DRAG_KINDS.both].includes(Puzzle.dragKind))
-      .map((track) => ({ ...track, path: [], places: [{ x, y }], trail: [{ x, y, length: 0 }], slides_back: false }))
-    this.pen_drag = { pressed, press: this.press, tracks, drawn: null, length: 0, flipped_at: null }
+      .map((track, index) => ({ ...track, index, path: [], places: [{ x, y }] }))
+    const trail = [{ x, y, lengths: tracks.map(() => 0) }]
+    this.pen_drag = { pressed, press: this.press, tracks, trail, slides_back: false, drawn: null, length: 0, kind: null, turns: 0, turned_at: null }
   }
 
   pen_drag_to (x, y) {
     if (this.drawing_mode === -1) return // ended under the finger, as by an Undo
-    const drag = this.pen_drag
-    drag.tracks.forEach((track) => this.pen_follow(track, x, y))
-    if (drag.drawn?.path.length === 0) {
-      drag.tracks.forEach((track) => this.pen_cut(track, 0))
-      this.pen_draw_track(drag.drawn)
-      Object.assign(drag, { drawn: null, flipped_at: null })
-      return
+    const { tracks, trail: [start] } = this.pen_drag
+    this.pen_follow_finger(x, y)
+    const has_left = Math.hypot(x - start.x, y - start.y) >= FINGER_REACH * this.size
+    const is_back = ({ path }) => !has_left && path.length > 0 && path.length <= 2
+    // The kind drawn may still have a segment more than the other when the finger is back; one with more has come round a loop.
+    if (tracks.some(is_back) && this.pen_drag.drawn.path.length <= 3) this.pen_begin_again(x, y)
+    tracks.filter(is_back).forEach((track) => this.pen_cut(track, 0))
+    for (const track of tracks) {
+      if (track.path.length) this.pen_go_on(track, x, y)
+      else if (has_left) this.pen_start_path(track, x, y)
     }
     const track = this.pen_judge(x, y)
     if (track) this.pen_draw_track(track)
   }
 
-  // Leaves what the drag drew to the next one: the kind it leans to, and the press whose Undo would turn that round.
+  pen_begin_again (x, y) {
+    const drag = this.pen_drag
+    drag.tracks.forEach((track) => this.pen_cut(track, 0))
+    this.pen_draw_track(drag.drawn)
+    Object.assign(drag, { drawn: null, turned_at: { x, y } })
+  }
+
   pen_end_drag () {
     const drag = this.pen_drag
     this.pen_drag = null
+    // A drag taken back is still here at the next press's end.
     if (drag?.drawn && drag.press === this.press && this.press_is_newest_step()) {
-      Object.assign(this, { finger_lean: drag.drawn.kind, leaning_press: this.press })
+      Object.assign(this, { finger_lean: drag.kind, leaning_press: this.press })
     }
   }
 
@@ -296,33 +311,44 @@ addToPuzzle(class {
     }
   }
 
-  // The track the drag draws now; undefined before either has begun.
+  choose_drag_kind (kind) {
+    Puzzle.dragKind = kind
+    this.leaning_press = null
+  }
+
+  // Undefined before either kind has a path.
   pen_judge (x, y) {
     const drag = this.pen_drag
-    const [best, other] = drag.tracks.filter(({ path }) => path.length)
+    const begun = drag.tracks.filter(({ path }) => path.length)
+    const { turned_at } = drag
+    const step = Math.max(FLIP_STEP * this.size, FLIP_STEP_PX)
+    const has_just_turned = turned_at !== null && Math.hypot(x - turned_at.x, y - turned_at.y) < step
+    // A drag that begins again where it was taken back keeps its kind there too.
+    const current = drag.drawn ?? (has_just_turned ? begun.find(({ kind }) => kind === drag.kind) : undefined)
+    if (has_just_turned && current) return current
+    const [best, other] = begun
       .map((track) => ({ track, misfit: this.pen_misfit(track, x, y) - (track.kind === this.finger_lean ? LEAN : 0) }))
       .sort((a, b) => a.misfit - b.misfit)
-    if (!drag.drawn || !other || best.track === drag.drawn) return best?.track
-    const has_just_flipped = drag.flipped_at && Math.hypot(x - drag.flipped_at.x, y - drag.flipped_at.y) < FLIP_STEP * this.size
-    const margin = FLIP_MARGIN * Math.max(1, best.track.trail.length / LONG_TRAIL) ** 2
-    if (has_just_flipped || best.misfit + margin > other.misfit) return drag.drawn
-    drag.flipped_at = { x, y }
+    if (!current || !other || best.track === current) return best?.track
+    if (best.misfit + (drag.turns < EASY_TURNS ? FLIP_MARGIN : SETTLED_MARGIN) > other.misfit) return current
+    Object.assign(drag, { turned_at: { x, y }, turns: drag.turns + 1 })
     return best.track
   }
 
   // How far the finger's whole way is from the track's path. Its end is measured from the nearest point the path has reached or could go
   // on to.
-  pen_misfit ({ path, places: [start], trail }, x, y) {
+  pen_misfit ({ index, path, places: [start] }, x, y) {
+    const { trail } = this.pen_drag
     const squared_far = (num, at) => (this.point[num].x - at.x) ** 2 + (this.point[num].y - at.y) ** 2
     const [before, last] = path.slice(-2)
-    const nearest = [last, ...this.pen_neighbours(last)].reduce((a, b) => squared_far(b, { x, y }) < squared_far(a, { x, y }) ? b : a)
+    const nearest = this.pen_nearest_from(last, x, y)
     const [across, down] = ['x', 'y'].map((axis) => this.point[last][axis] - this.point[before][axis])
     const along = ((x - this.point[nearest].x) * across + (y - this.point[nearest].y) * down) ** 2 / (across ** 2 + down ** 2)
     const beside = squared_far(nearest, { x, y }) - along
     let off_path = 0
     for (const at of trail) {
-      // The path had reached `at.length` points there, so the segments round that one are the near ones.
-      const from = Math.min(Math.max(at.length - 2, 0), path.length - 2)
+      // The segments round the point the path had reached there are the near ones.
+      const from = Math.min(Math.max(at.lengths[index] - 2, 0), path.length - 2)
       const off = this.pen_squared_off(path[from], path[from + 1], at.x, at.y)
       const off_next = from + 2 < path.length ? this.pen_squared_off(path[from + 1], path[from + 2], at.x, at.y) : off
       off_path += off_next < off ? off_next : off
@@ -339,18 +365,9 @@ addToPuzzle(class {
     return (a.x + along * across - x) ** 2 + (a.y + along * down - y) ** 2
   }
 
-  pen_follow (track, x, y) {
+  pen_go_on (track, x, y) {
     const { path, places } = track
-    const [start] = places
-    const slides_back = this.pen_slides_back(track, x, y)
-    if (path.length <= 2) {
-      const has_left = Math.hypot(x - start.x, y - start.y) >= FINGER_REACH * this.size
-      if (!has_left) this.pen_cut(track, 0)
-      if (!path.length) {
-        if (has_left) this.pen_start_path(track, x, y)
-        return
-      }
-    }
+    const { slides_back } = this.pen_drag
     const next = this.pen_next_point(track, x, y)
     const left = slides_back ? this.pen_length_left(track, x, y) : path.length
     const length = left === path.length && left > 2 && next === path.at(-2) ? left - 1 : left
@@ -367,26 +384,26 @@ addToPuzzle(class {
     places.length = Math.max(1, length)
   }
 
-  // Whether the finger goes back the way it came. The path alone cannot tell: on a slant the way back is nearer other cells.
-  pen_slides_back (track, x, y) {
-    const { trail } = track
+  // Keeps the finger's trail, and whether it goes back the way it came. The path alone cannot tell: on a slant the way back is nearer other cells.
+  pen_follow_finger (x, y) {
+    const drag = this.pen_drag
+    const { trail, tracks } = drag
     const far = (place) => Math.hypot(x - place.x, y - place.y)
     while (trail.length > 1 && far(trail.at(-2)) < far(trail.at(-1))) {
       trail.pop()
-      track.slides_back = true
+      drag.slides_back = true
     }
     if (far(trail.at(-1)) >= TRAIL_STEP * this.size) {
-      trail.push({ x, y, length: track.path.length })
-      track.slides_back = false
+      trail.push({ x, y, lengths: tracks.map(({ path }) => path.length) })
+      drag.slides_back = false
     }
-    return track.slides_back
   }
 
   // How much of the path a finger that slides back leaves: up to the nearest place where it reached a point, of those since the end of its
   // trail, so that a path that crosses itself keeps its loop.
-  pen_length_left ({ places, trail }, x, y) {
+  pen_length_left ({ index, places }, x, y) {
     const far = ({ x: at_x, y: at_y }) => Math.hypot(x - at_x, y - at_y)
-    let nearest = Math.max(1, trail.at(-1).length - 1)
+    let nearest = Math.max(1, this.pen_drag.trail.at(-1).lengths[index] - 1)
     for (let i = nearest + 1; i < places.length; i++) {
       if (far(places[i]) <= far(places[nearest])) nearest = i
     }
@@ -421,9 +438,14 @@ addToPuzzle(class {
   pen_next_point ({ kind, path }, x, y) {
     const last = path.at(-1)
     if (!this.pen_has_reached(this.point[last], x, y, kind === DRAG_KINDS.lines)) return null
-    const far = (num) => Math.hypot(this.point[num].x - x, this.point[num].y - y)
-    const nearest = [last, ...this.pen_neighbours(last)].reduce((a, b) => far(b) < far(a) ? b : a)
+    const nearest = this.pen_nearest_from(last, x, y)
     return nearest === last ? null : nearest
+  }
+
+  // The nearest to x, y of the place and where a segment from it can go.
+  pen_nearest_from (place, x, y) {
+    const far = (num) => Math.hypot(this.point[num].x - x, this.point[num].y - y)
+    return [place, ...this.pen_neighbours(place)].reduce((a, b) => far(b) < far(a) ? b : a)
   }
 
   // Where a segment from the place can go: a cell's eight neighbours in the frame that the page shows, or the corners along its grid lines.
@@ -453,7 +475,7 @@ addToPuzzle(class {
       this.pen_segment(next)
       this.last = next
     }
-    Object.assign(drag, { drawn: track, length: path.length })
+    Object.assign(drag, { drawn: track, length: path.length, kind: track.kind })
     this.redraw()
   }
 
