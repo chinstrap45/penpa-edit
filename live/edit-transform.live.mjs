@@ -147,6 +147,21 @@ describe('the Setter page\'s Transform dialog', () => {
     })
   }
 
+  it('turns Reset on for a board of another size, and asking leaves the engine\'s own fields', async () => {
+    const fields = () => page.evaluate(() => [pu.center_n, pu.width, pu.height])
+    const before = await fields()
+    assert.equal(await page.evaluate(() => engine.canTransform('reset')), false)
+    assert.equal(await page.evaluate(() => engine.canTransform('center')), false)
+    assert.deepEqual(await fields(), before)
+    // Another width, the board still in the middle of its canvas.
+    assert.equal(await page.evaluate(() => {
+      pu.width_c += 2
+      pu.canvasxy_update()
+      pu.point_move(pu.canvasx * 0.5 - pu.point[pu.center_n].x + 0.5, 0, 0)
+      return engine.canTransform('reset')
+    }), true)
+  })
+
   it('says there is nothing to undo, and leaves the puzzle, when nothing was turned', async () => {
     const start = await page.evaluate(orientationInPage)
     await press(page, 'Undo')

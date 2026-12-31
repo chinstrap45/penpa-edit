@@ -8,6 +8,7 @@
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
+  const REDO_ALT_KEY = 'Ctrl+Shift+Z'
 
   const EYE = '<path d="M1.5 8S3.9 3.8 8 3.8 14.5 8 14.5 8 12.1 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'
 
@@ -104,7 +105,7 @@
   function fillSetterPage ({ root, corners, boardHead, view }, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: `${REDO_KEY}, Ctrl+Shift+Z`, text: 'Redo' },
+      { keys: `${REDO_KEY}, ${REDO_ALT_KEY}`, text: 'Redo' },
       { keys: 'F2 / F3', text: 'Draw the Problem / the Solution' }
     ])
     const choices = LAYERS.map(([layer, label]) => {
@@ -116,10 +117,9 @@
     const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, nodes)
     group.addEventListener('keydown', (event) => {
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
-      stepFocus(event, nodes, step)
-      const next = step && choices.find((c) => c.node === document.activeElement)
-      if (next) {
-        engine.setLayer(next.layer)
+      const node = stepFocus(event, nodes, step)
+      if (node) {
+        engine.setLayer(choices[nodes.indexOf(node)].layer)
       }
     })
     const render = () => {
@@ -281,7 +281,7 @@
 
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: `${REDO_KEY}, Ctrl+Shift+Z`, text: 'Redo' },
+      { keys: `${REDO_KEY}, ${REDO_ALT_KEY}`, text: 'Redo' },
       { keys: PAUSE_KEY, text: 'Pause or resume the clock' }
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)

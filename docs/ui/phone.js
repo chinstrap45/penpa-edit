@@ -166,7 +166,10 @@
       tell(text)
       tell(window.puzzleActions.KEEP_OPEN)
     })
-    settingsStore.onRefused(() => tell(window.puzzleActions.SETTINGS_NOT_SAVED))
+    settingsStore.onRefused(() => {
+      tell(window.puzzleActions.SETTINGS_NOT_SAVED)
+      phoneSheet.keepSaying(window.puzzleActions.SETTINGS_NOT_SAVED)
+    })
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
     engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e)
       ? 'browser'

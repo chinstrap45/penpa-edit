@@ -77,6 +77,20 @@ describe('the cookies Penpa+ kept its settings in', () => {
     assert.deepEqual(expired, [])
   })
 
+  it('stay when the browser refuses the store', () => {
+    const expired = []
+    const storage = memoryStorage()
+    storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError') }
+    const document = {
+      get cookie () { return 'secondcolor=3' },
+      set cookie (text) { expired.push(text.split('=')[0]) }
+    }
+    const { sandbox } = loadScripts(['js/settings_store.js'], { localStorage: storage, document, DOMException })
+    assert.equal(sandbox.settingsStore.get('secondcolor'), 3, 'held for this page')
+    assert.deepEqual(storage.keys(), [], 'nothing was stored')
+    assert.deepEqual(expired, [])
+  })
+
   it('are moved in when the larger move of the old keys is refused', () => {
     let writes = 0
     // The first write is the move of the old keys.
@@ -208,6 +222,22 @@ describe('a write the browser refuses', () => {
     storage.setItem = setItem
     store.set('boardBrightness', 80)
     assert.deepEqual(JSON.parse(storage.getItem(KEY)).settings, { theme: 'dark', boardBrightness: 80 })
+  })
+
+  it('leaves what another tab saved since, when a later write is taken', () => {
+    const storage = memoryStorage()
+    const setItem = storage.setItem
+    const first = load(storage).store
+    const second = load(storage).store
+    first.set('boardBrightness', 80)
+    storage.setItem = full
+    first.set('boardBrightness', undefined)
+    first.set('welcomeSeen', true)
+    storage.setItem = setItem
+    second.set('theme', 'dark')
+    assert.equal(first.get('theme'), 'dark', 'read over what is stored')
+    first.set('crop', false)
+    assert.deepEqual(JSON.parse(storage.getItem(KEY)).settings, { theme: 'dark', welcomeSeen: true, crop: false })
   })
 
   it('keeps the old keys and reads them for this page', () => {

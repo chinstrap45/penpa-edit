@@ -308,11 +308,11 @@ describe('Recent puzzles with no puzzle open', () => {
     }
     const last = rowOf(page, 'First')
     // With no puzzle there is no bar: the list runs to the screen's end.
-    const bar = page.viewportSize().height
+    const foot = page.viewportSize().height
     const end = async () => { const { y, height } = await last.boundingBox(); return y + height }
     const listEnd = await end()
-    assert.ok(listEnd > bar, `the list is longer than the page: it ends at ${listEnd}, the bar is at ${bar}`)
-    await scrollDown(page, { x: 200, y: bar - 40 }, { x: 200, y: 60 }, async () => await end() <= bar)
+    assert.ok(listEnd > foot, `the list is longer than the page: it ends at ${listEnd}, the screen at ${foot}`)
+    await scrollDown(page, { x: 200, y: foot - 40 }, { x: 200, y: 60 }, async () => await end() <= foot)
     await tapAndLoad(page, last)
     assert.deepEqual([await titleNow(page), await shadedCellIndices(page)], ['First', [8]])
   })

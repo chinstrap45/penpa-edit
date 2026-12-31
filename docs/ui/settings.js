@@ -39,9 +39,9 @@
     tabs.forEach((tab, i) => tab.addEventListener('click', () => choose(i)))
     rail.addEventListener('keydown', (e) => {
       const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]
-      stepFocus(e, tabs, step)
-      if (step && tabs.includes(document.activeElement)) {
-        choose(tabs.indexOf(document.activeElement))
+      const tab = stepFocus(e, tabs, step)
+      if (tab) {
+        choose(tabs.indexOf(tab))
       }
     })
     return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(indexOfSection(title)) }

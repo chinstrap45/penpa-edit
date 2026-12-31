@@ -658,6 +658,8 @@
   }
 
   // The marks `engine.listMarks` lists.
+  // The phone page's keypad shows these, and a phone has no right click: its `second-colour` is not named after one, as the
+  // desk's right-click colour is.
   const MARK_NAMES = {
     star: 'Star',
     cross: '×',

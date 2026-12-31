@@ -506,7 +506,18 @@ describe('Presets', () => {
     await inSheet(page, 'Delete preset Mine').tap()
     assert.equal(await inSheet(page, 'Undo delete of Mine').count(), 1)
     assert.equal(await stored(), before, 'storage is unchanged')
-    assert.equal(await page.locator('.ph-note').getByText('Your settings are not being saved in this browser.').count(), 1)
+    const said = 'Your settings are not being saved in this browser.'
+    assert.equal(await page.locator('.ph-note').getByText(said).count(), 1)
+    // The sheet hides the page's note, so it says so itself, in view.
+    const line = sheet(page, 'Presets').getByRole('alert').getByText(said)
+    assert.equal(await line.count(), 1)
+    assert.equal(await line.evaluate((node) => {
+      const { left, top, width, height } = node.getBoundingClientRect()
+      return node.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+    }), true, 'nothing covers the line')
+    await sheet(page, 'Presets').getByRole('button', { name: 'Close' }).tap()
+    await button(page, 'Presets').tap()
+    assert.equal(await line.count(), 1, 'a sheet opened later says it too')
   })
 
   it('undoes a save over one of the same name', async (t) => {

@@ -38,7 +38,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 ## The solve page and the Setter page
 
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same **Desk** as the solve page. A Problem / Solution switch picks the **layer** drawings land in: Problem is what the solver is given, Solution is the answer.
-- **Paste page**: what `solve.html` shows with no puzzle in its link: a box for a link, and the **Unsolved puzzles** under it.
+- **Paste page**: what `solve.html` shows with no puzzle in its link: a box for a link, a sample puzzle and the way to set one, and the **Unsolved puzzles** under it.
 - **Imported puzzle**: a puzzle the **Paste page** made from a puzz.link, pzv.jp or pzprxs link. It has no answer check, so it is never marked solved.
 - **Review page**: `docs/gallery.html`: a list of representative puzzles, each opened in a frame at a size the reviewer picks, for going through the solve page and the Setter page by hand.
 - **Desk**: the work area of the solve page and the Setter page, the whole window, holding the **Cards** in a side column, the Board and another side column.
@@ -65,7 +65,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Pin**: a **Mode** and one of its **Sub-modes** the solver keeps at hand; its **Style** is the last one used on it.
 - **Tab cycle**: Tab or Enter, Shift for backwards, or the wheel stepping through two or more **Pins**. Not the **Tab set**.
 - **Keycap tab**: the strip in a **Pin's** colour at the start of its chip, holding the key that jumps to it. Not the Tab key.
-- **Next pin slot**: the dashed outline after the **Pins** while a jump key is free. Only a picture: not a pin, and not clickable.
+- **Next pin slot**: the dashed outline after the **Pins** while a jump key is free: not a pin, and not clickable. With nothing pinned it spans the card and says how to pin.
 - **Tool cue**: the short-lived box above the grid that names a pinned **Tool** on a change to it.
 - **Keycap**: a key's name drawn as a key (`<kbd>`). Not the **Keycap tab**.
 - **Mode family**: one of six groups of **Modes** by what they place and how (Value, Paint, Path, Stamp, Genre tool, Move), from `research/penpa-mode-key-map.md`.

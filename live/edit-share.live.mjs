@@ -275,6 +275,12 @@ describe('the Setter page\'s Share dialog', () => {
       assert.equal(await solve.page.locator('.ui-try').evaluate((node) => node.hasAttribute('disabled')), true, 'Try is off')
       await solve.page.keyboard.press('Control+z')
       assert.equal(await solve.page.evaluate(() => engine.undo()), false)
+      // With something to redo, which no undo here can make: the link alone keeps Redo off.
+      assert.equal(await solve.page.evaluate(() => {
+        const { command_undo: done, command_redo: undone } = pu[pu.mode.qa]
+        undone.push(done.__a.at(-1))
+        return engine.getState().canRedo || engine.redo()
+      }), false)
       assert.equal(await typed(), 1)
       assert.equal(await solve.page.evaluate(() => engine.listTools().some(({ mode }) => mode === 'move')), false)
     } finally {

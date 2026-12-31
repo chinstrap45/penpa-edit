@@ -124,6 +124,7 @@
     { keys: 'Delete', text: 'Clear the selected cells' },
     { keys: 'Backspace', text: 'Clear the selected cells in Sudoku, elsewhere delete the last character' },
     { keys: 'Ctrl+Space', text: 'In Number and Shape, clear the cell at the cursor' },
+    { keys: 'Shift+Space', text: 'In Number, write a blank character' },
     { keys: 'Shift+Delete', text: 'In Sudoku, clear the corner marks' },
     { keys: 'Ctrl+Delete', text: 'In Sudoku, clear the centre marks' },
     { keys: 'Alt+0, Alt+1, Alt+2', text: 'In Multicolour, add or remove a colour of the second row' },

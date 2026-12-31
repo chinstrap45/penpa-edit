@@ -151,7 +151,8 @@
     return { node, items }
   }
 
-  // Moves the focus `step` controls on from the one the key was pressed on, round the ends. Does nothing for a key with no step.
+  // Moves the focus `step` controls on from the one the key was pressed on, round the ends, and returns the one it moved to.
+  // Does nothing, and returns undefined, for a key with no step.
   function stepFocus (e, controls, step) {
     const from = controls.indexOf(e.composedPath().find((node) => controls.includes(node)))
     if (from === -1 || step === undefined) {
@@ -159,7 +160,9 @@
     }
     e.preventDefault()
     e.stopPropagation()
-    controls[(from + step + controls.length) % controls.length].focus()
+    const next = controls[(from + step + controls.length) % controls.length]
+    next.focus()
+    return next
   }
 
   // What a Web Awesome popover leaves to its page. `holder` contains it and its `trigger`; `first` takes the focus as it opens. `onClosed`
@@ -498,12 +501,13 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
+  // A made-up 6x6 sudoku with an answer check.
+  const SAMPLE_PUZZLE = '#m=solve&p=tVRtT9swEP7eXxFZ2ies0cRx2kbiQ1teJASMrjAGVVW5bUoDTszyAl0q+O07O+6L28I0pCmKdfdc/Pju4ufSfCwec+zBQ+q4im14HM9Tr+266q3q5yrMeOBbXRY98cBKy53NPJuKxLcwvuRsFFi2lQnLs0QMdhhbwXOQ/LYS8fLFaVsjwfMotlg8tkSe8TAOxtZQzL7ib8fHeMJ4GuDT24fW4WPz5aj5c5/eEXJ9Mdl7OOxcP4xvftidarifVC94PT6/PGzxvZPi7nzafA6OAu8yFaMpD9iYFXc3pzMeH9fvpxO7fTpt1ycsrqa/6leN51bn4KDS0/X0Kz1kI4wceG3Uf0NlRehNwY1+ZV589+fFwO/1X3FxvTLrK7Prz2G98OfIIcjvEeie5AJSF1y6dImMeitXRt2l6zpG1JVRe+XWDCrqmK5rnEs9Y6/nGFFPRp2lW3NNlxpp1Ly1vVClrWq9VesVlI8LotZDtVbVStV6pr45gq7YNlQpe+EAiwM20TZRV6u05TWj2qZge9r2wK4tvoeaiKNtSFk2VNnE5CRU29Ah4mkbaiI1zQ88VPNQ4KGahxIzB6p5KPBQzUOBh0oeKO5GldhWq6tWT5Vek/eiUuk5jpJS+dDP2/KSdtW9tC5EEjEOl7WbJxOQGoIbilLBB2npD4IZG2XIL4W0HjGwOI+GQYL8LMk1woV4kmLcQbAIGWB4H4sk2BmSYDC+f49KhnZQDUUylimtBV4Y52Ypv3KWmJtHYTLiJpQloeGzBEaPgUQsmxrAkGUw1tJp+GQyBfFGLzNmpsge2cZp0aodrxU0Q+oFCTmYymnS8IsmLk58Y+zgogPj5NxfTB85U3oIwZ/HKMp5FsLQFHCwxkBbarvTlwJbmjcqLq12CdrVvpxLpd2Xsu2hsl+DsxK59HvFFUYyg5baLU0UiecA6QylPxLRMJTAWpswgYBOd3ECCKD5mTrIqg6yrIPsrsP573U0+q/lj6v+0/D/3HD86xSZaX2L5AOJr4Kb8ELoJvqB2Neiu/B3dL0W3cS3RCyT3dYxoDukDOimmgHaFjSAW5oG7B1ZS9ZNZcusNsUtj9rStzxqXeJwFTlL03AEo/gP&a=Rc7BCUAxCAPQXXrO5avRYUr3X6M1Hj4UHmqU7n3wv2WGb2EZEU0im4I93AYq4gk2BX+EaxacKrVOH6gZS8fStZ4xFXUlS8mywdWsesn+17k='
+
   // Drawn in a 16 x 16 box.
   const PIN_PATH = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
   // A circled minus, not a ×: a tool's name can hold one ("○ △ □ ×, black").
   const UNPIN_PATH = '<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>'
-  // A made-up 6x6 sudoku with an answer check.
-  const SAMPLE_PUZZLE = '#m=solve&p=tVRtT9swEP7eXxFZ2ies0cRx2kbiQ1teJASMrjAGVVW5bUoDTszyAl0q+O07O+6L28I0pCmKdfdc/Pju4ufSfCwec+zBQ+q4im14HM9Tr+266q3q5yrMeOBbXRY98cBKy53NPJuKxLcwvuRsFFi2lQnLs0QMdhhbwXOQ/LYS8fLFaVsjwfMotlg8tkSe8TAOxtZQzL7ib8fHeMJ4GuDT24fW4WPz5aj5c5/eEXJ9Mdl7OOxcP4xvftidarifVC94PT6/PGzxvZPi7nzafA6OAu8yFaMpD9iYFXc3pzMeH9fvpxO7fTpt1ycsrqa/6leN51bn4KDS0/X0Kz1kI4wceG3Uf0NlRehNwY1+ZV589+fFwO/1X3FxvTLrK7Prz2G98OfIIcjvEeie5AJSF1y6dImMeitXRt2l6zpG1JVRe+XWDCrqmK5rnEs9Y6/nGFFPRp2lW3NNlxpp1Ly1vVClrWq9VesVlI8LotZDtVbVStV6pr45gq7YNlQpe+EAiwM20TZRV6u05TWj2qZge9r2wK4tvoeaiKNtSFk2VNnE5CRU29Ah4mkbaiI1zQ88VPNQ4KGahxIzB6p5KPBQzUOBh0oeKO5GldhWq6tWT5Vek/eiUuk5jpJS+dDP2/KSdtW9tC5EEjEOl7WbJxOQGoIbilLBB2npD4IZG2XIL4W0HjGwOI+GQYL8LMk1woV4kmLcQbAIGWB4H4sk2BmSYDC+f49KhnZQDUUylimtBV4Y52Ypv3KWmJtHYTLiJpQloeGzBEaPgUQsmxrAkGUw1tJp+GQyBfFGLzNmpsge2cZp0aodrxU0Q+oFCTmYymnS8IsmLk58Y+zgogPj5NxfTB85U3oIwZ/HKMp5FsLQFHCwxkBbarvTlwJbmjcqLq12CdrVvpxLpd2Xsu2hsl+DsxK59HvFFUYyg5baLU0UiecA6QylPxLRMJTAWpswgYBOd3ECCKD5mTrIqg6yrIPsrsP573U0+q/lj6v+0/D/3HD86xSZaX2L5AOJr4Kb8ELoJvqB2Neiu/B3dL0W3cS3RCyT3dYxoDukDOimmgHaFjSAW5oG7B1ZS9ZNZcusNsUtj9rStzxqXeJwFTlL03AEo/gP&a=Rc7BCUAxCAPQXXrO5avRYUr3X6M1Hj4UHmqU7n3wv2WGb2EZEU0im4I93AYq4gk2BX+EaxacKrVOH6gZS8fStZ4xFXUlS8mywdWsesn+17k='
   const STAR_PATH = '<path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/>'
   const TRASH_PATH = '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/>'
   const CROSS_PATH = '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'

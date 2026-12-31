@@ -327,7 +327,7 @@ describe('every key the Help sheet lists for the board', () => {
   it('is listed', async (t) => {
     const page = await opened(t, SUDOKU)
     const listed = await page.evaluate(() => window.uiKeys.groups.flatMap((group) => window.uiKeys.rowsOf(group)).flatMap(({ keys }) => keys.split(', ')))
-    for (const key of ['Ctrl+Arrow keys', 'Shift+Arrow keys', 'Ctrl+A', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Space', 'Ctrl+Space', 'Shift+Delete', 'Ctrl+Delete', 'Alt+0', 'Alt+1', 'Alt+2', 'Ctrl+Y', 'Ctrl+Shift+Z']) {
+    for (const key of ['Ctrl+Arrow keys', 'Shift+Arrow keys', 'Ctrl+A', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Space', 'Ctrl+Space', 'Shift+Space', 'Shift+Delete', 'Ctrl+Delete', 'Alt+0', 'Alt+1', 'Alt+2', 'Ctrl+Y', 'Ctrl+Shift+Z']) {
       assert.equal(listed.includes(key), true, key)
     }
   })
