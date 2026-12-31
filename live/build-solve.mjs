@@ -101,8 +101,8 @@ export const EDIT_EDITS = [
   },
   {
     name: 'a Setter page that cannot finish loading says open, not solve',
-    find: 'or solve this puzzle on the Penpa+ page.',
-    replace: 'or open this puzzle on the Penpa+ page.'
+    find: 'or solve this puzzle on the Penpa+ page',
+    replace: 'or open this puzzle on the Penpa+ page'
   }
 ]
 

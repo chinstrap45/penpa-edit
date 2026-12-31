@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { answerLeaving, AKARI_SOLVE, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
+import { answerLeaving, AKARI_SOLVE, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, takePageErrors, saveSetting, sourceInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { DIGIT_CELL } from './boards.mjs'
@@ -190,6 +190,66 @@ describe('the paste page\'s look (#193)', () => {
           lightText: mean(look.cardText) > 150
         }
       }, { htmlDark: dark, darkCard: dark, darkPage: dark, lightText: dark }, () => `the page read ${JSON.stringify(look)}`, { patient: true })
+    })
+  }
+})
+
+describe('the Paste page\'s other ways in', () => {
+  // The sample's answer, row by row, and the cells it gives.
+  const SAMPLE_ANSWER = '135462264153621345543216316524452631'
+  const SAMPLE_GIVENS = '035000064000601005503010300020002630'
+
+  it('opens the made-up sample puzzle, whose answer check accepts its answer', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await saveSetting(bare.page, 'welcomeSeen', true)
+    await bare.page.getByRole('button', { name: 'Try a sample puzzle' }).click()
+    await bare.page.getByRole('region', { name: 'Board' }).waitFor()
+    await bare.page.evaluate(() => engine.ready)
+    assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Sample sudoku')
+    assert.equal(await bare.page.evaluate(() => engine.getState().solved), false)
+    await setTool(bare.page, { mode: 'sudoku', submode: '1' })
+    for (const [index, digit] of [...SAMPLE_ANSWER].entries()) {
+      if (SAMPLE_GIVENS[index] === '0') {
+        await clickCell(bare.page, index)
+        await bare.page.keyboard.press(digit)
+      }
+    }
+    await settleTo(() => bare.page.evaluate(() => engine.getState().solved), true, 'the answer check accepts the answer')
+  })
+
+  it('opens the Setter page by Set a puzzle', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await bare.page.getByRole('button', { name: 'Set a puzzle' }).click()
+    await bare.page.waitForURL(/\/edit\.html/)
+    await bare.page.getByRole('region', { name: 'Board' }).waitFor()
+    assert.equal(await bare.page.evaluate(() => engine.isSetterPage), true)
+  })
+
+  it('offers neither on the page of a link that did not open', async (t) => {
+    const { context, page } = await openPenpa(browser(), '#m=solve&p=!!!notbase64', { solve: true })
+    t.after(() => context.close())
+    await page.getByRole('heading', { name: "This link didn't open" }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Try a sample puzzle' }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Set a puzzle' }).count(), 0)
+    takePageErrors()
+  })
+
+  for (const [why, link] of [
+    ['a cut-off Penpa+ link', `${UPSTREAM}${AKARI_SOLVE.slice(0, -200)}`],
+    ['a Penpa+ link whose data is garbage', `${UPSTREAM}#m=solve&p=!!!notbase64`]
+  ]) {
+    it(`keeps ${why} in the box with a message, and opens a good one after`, async (t) => {
+      const bare = await openBare()
+      t.after(() => bare.context.close())
+      await pasteAndOpen(bare, link)
+      await bare.error.waitFor()
+      assert.match(await bare.error.textContent(), /missing or damaged/)
+      assert.equal(await bare.page.evaluate(() => location.hash), '', 'the page was not left')
+      assert.equal(await bare.box.inputValue(), link)
+      await pasteAndOpen(bare, `${UPSTREAM}${AKARI_SOLVE}`)
+      await bare.page.getByRole('region', { name: 'Board' }).waitFor()
     })
   }
 })
@@ -392,7 +452,7 @@ describe('the Paste page\'s Open, keys and wording', () => {
     await settleTo(() => warnings.some((text) => text.includes('TypeError')), true, 'the console has the error')
   })
 
-  it('moves the focus by Tab and Shift+Tab through the box, Open and each row with its Delete, and Enter and Space press them', async (t) => {
+  it('moves the focus by Tab and Shift+Tab through the box, Open, the other ways and each row with its Delete, and Enter and Space press them', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     await saveSetting(bare.page, 'welcomeSeen', true)
@@ -417,11 +477,11 @@ describe('the Paste page\'s Open, keys and wording', () => {
     })
     await bare.box.focus()
     const seen = [await focused()]
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       await bare.page.keyboard.press('Tab')
       seen.push(await focused())
     }
-    assert.deepEqual(seen, ['paste-link-input', 'Open', 'Nurikabe 6×4', 'Delete Nurikabe 6×4', 'Nurikabe 5×5', 'Delete Nurikabe 5×5'])
+    assert.deepEqual(seen, ['paste-link-input', 'Open', 'Try a sample puzzle', 'Set a puzzle', 'Nurikabe 6×4', 'Delete Nurikabe 6×4', 'Nurikabe 5×5', 'Delete Nurikabe 5×5'])
     await bare.page.keyboard.press('Shift+Tab')
     assert.equal(await focused(), 'Nurikabe 5×5')
     assert.equal(await bare.page.getByRole('button', { name: 'Delete Nurikabe 6×4', exact: true }).count(), 1, 'the name says which puzzle')
