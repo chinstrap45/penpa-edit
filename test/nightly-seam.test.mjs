@@ -38,6 +38,7 @@ describe('the nightly seam issue', () => {
     assert.deepEqual(args.slice(0, 8), ['issue', 'create', '--repo', 'owner/repo', '--label', 'bug,needs-info', '--title', 'Nightly seam failed'])
     assert.match(body, /- `live\/fuzz\.live\.mjs:12:3` akari seed 3 keeps the invariants\n/)
     assert.match(body, new RegExp(`Run: ${RUN_URL}`))
+    assert.equal(body.match(/^## Blocked by$/gm)?.length, 1)
   })
 
   it('names each failing test of a real node --test run by file, line and title, and not a todo test', () => {

@@ -80,13 +80,31 @@ describe('chooseLiveFiles', () => {
   // Off the skip list but no input of the engine side: the UI driver's replays still run.
   for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/gallery.js',
     'userscript/penpa-redirect.user.js',
-    '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
+    '.github/scripts/fetch-upstream.sh']) {
     it(`runs every live file but the engine side's for a change to ${path}, and says why`, () => {
       const { files, reason } = choose([path])
       assert.deepEqual(files, BUT_ENGINE)
       assert.match(reason, /no changed file is an input of the engine side/)
     })
   }
+
+  // No live test reads these, so a change made only of them runs none (#1320).
+  const READ_BY_NONE = ['.gitattributes', '.claude/settings.json', '.claude/hooks/deny-recording-writes.mjs',
+    '.github/scripts/file-issue-once.sh', '.github/scripts/soak-issue.sh', '.github/workflows/nightly.yml',
+    '.github/workflows/soak-nightly.yml', '.github/workflows/ui-fuzz-nightly.yml']
+  for (const path of READ_BY_NONE) {
+    it(`runs no live file for a change to ${path}, and says why`, () => {
+      const { files, reason } = choose([path])
+      assert.deepEqual(files, [])
+      assert.match(reason, /no live test reads any changed file/)
+    })
+  }
+
+  it('chooses by the other files when a change holds a file no live test reads', () => {
+    assert.deepEqual(choose(['.gitattributes', 'docs/js/engine_bridge.js']).files, BUT_ENGINE)
+    assert.deepEqual(choose(['.claude/settings.json', 'live/shared.mjs']).files, [A, B].sort())
+    assert.deepEqual(choose(['.github/workflows/nightly.yml', 'AGENTS.md']).files, [...SOLVE_UI_FILES].sort())
+  })
 
   // The script the fuzz plants in is named a second time in `run-live.mjs`; this ties the two together.
   it('counts every docs/ file the fuzz itself names among its inputs', () => {

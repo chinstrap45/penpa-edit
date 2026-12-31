@@ -97,20 +97,20 @@ describe('the soak verdict', () => {
   })
 })
 
-it('the nightly runs the soak under a step limit, and files its issue when that step fails', () => {
+it('the nightly runs the soak under a step limit, and reports the job result either way', () => {
   const workflow = readFileSync(new URL('../.github/workflows/soak-nightly.yml', import.meta.url), 'utf8')
   assert.match(workflow, /run: npm run soak .*\n(\s+#.*\n)*\s+timeout-minutes: \d+\n/)
-  assert.match(workflow, /if: failure\(\)\n\s+run: bash \.github\/scripts\/soak-issue\.sh /)
+  assert.match(workflow, /if: success\(\) \|\| failure\(\)\n\s+run: bash \.github\/scripts\/soak-issue\.sh .* "\$\{\{ job\.status \}\}"\n/)
 })
 
 describe('the soak issue', () => {
   const SCRIPT = fileURLToPath(new URL('../.github/scripts/soak-issue.sh', import.meta.url))
   const RUN_URL = 'https://github.com/owner/repo/actions/runs/7'
-  const report = (log, open = {}) => {
+  const report = (log, open = {}, result = 'failure') => {
     const { dir, env, calls } = stubGh(open)
     const file = join(dir, 'soak.log')
     if (log !== undefined) writeFileSync(file, log)
-    const { status, stderr } = spawnSync('bash', [SCRIPT, file, RUN_URL], { env, encoding: 'utf8' })
+    const { status, stderr } = spawnSync('bash', [SCRIPT, file, RUN_URL, result], { env, encoding: 'utf8' })
     return { status, stderr, writes: calls().filter(([, verb]) => verb !== 'list') }
   }
 
@@ -121,12 +121,25 @@ describe('the soak issue', () => {
     assert.deepEqual(writes[0].slice(0, 8), ['issue', 'create', '--repo', 'owner/repo', '--label', 'bug,needs-info', '--title', 'Nightly soak failed'])
     assert.match(writes[0].at(-1), /crossed solve keyMs: 8 -> 30/)
     assert.ok(writes[0].at(-1).includes(RUN_URL))
+    assert.equal(writes[0].at(-1).match(/^## Blocked by$/gm)?.length, 1)
   })
 
   it('comments on the open issue', () => {
     const { status, stderr, writes } = report('crossed\n', { listOutput: '12\tNightly soak failed\n' })
     assert.equal(status, 0, stderr)
     assert.deepEqual(writes.map((args) => args.slice(0, 3)), [['issue', 'comment', '12']])
+  })
+
+  it('comments on the open issue that the soak is green again', () => {
+    const { status, stderr, writes } = report('soak: passed\n', { listOutput: '12\tNightly soak failed\n' }, 'success')
+    assert.equal(status, 0, stderr)
+    assert.deepEqual(writes, [['issue', 'comment', '12', '--repo', 'owner/repo', '--body', `The nightly soak is green again.\n\nRun: ${RUN_URL}`]])
+  })
+
+  it('files nothing for a green soak with no open issue', () => {
+    const { status, stderr, writes } = report('soak: passed\n', {}, 'success')
+    assert.equal(status, 0, stderr)
+    assert.deepEqual(writes, [])
   })
 
   it('files when the soak left no log', () => {

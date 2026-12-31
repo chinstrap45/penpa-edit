@@ -1,6 +1,7 @@
 name: Nightly seam
 
-# A PR runs only the live files its change needs, so this full nightly run is where a skip-list mistake shows.
+# A PR runs only the live files its change needs, and a push to `dev` runs them all, so a skip-list mistake shows there. This nightly
+# adds the full replays, Firefox and WebKit.
 on:
   schedule:
     - cron: '37 4 * * *'
