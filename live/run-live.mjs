@@ -65,7 +65,8 @@ export const NIGHTLY_FILES = [UI_FUZZ_FILE]
 
 // The page scripts the fuzz reads itself: the engine's files, which it plants its bugs in, and `solve_forward.js`, which
 // `live/penpa-link.mjs` runs for `live/page.mjs`.
-const FUZZ_SCRIPTS = [...['', '_geometry', '_links', '_check', '_history', '_keys', '_finger', '_mouse', '_composite', '_pen', '_draw']
+const FUZZ_SCRIPTS = [...['', '_geometry', '_links', '_check', '_history', '_keys', '_clipboard', '_finger', '_mouse', '_line', '_cage', '_composite',
+  '_linedir', '_marks', '_pen', '_draw']
   .map((topic) => `docs/js/class_p${topic}.js`), 'docs/js/solve_forward.js']
 
 // What runs the engine side besides its page and its tests: the dependencies, the CI job and action that run the live

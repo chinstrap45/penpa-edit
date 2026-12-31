@@ -30,7 +30,7 @@ export const editLinkOfGrid = (browser, gridtype, form) => linkFromNewBoard(brow
 
 export const hashOf = (link) => link.slice(link.indexOf('#'))
 
-// A link in Penpa+'s first format, which has no `m` and opens in Edit mode (loadver1 in general.js): a 5 by 5 Square board with its first
+// A link in Penpa+'s first format, which has no `m` and opens in Edit mode (loadver1 in load_first_format.js): a 5 by 5 Square board with its first
 // cell shaded on the Problem layer. Made with general.js's `encrypt_data` from that format's text.
 export const NO_M_LINK = '#p=tcwxCoBQDAPQ/R+jc4ZWKYhXKUUUQQRRkDqJd/8UvMIngWR6CkU/gP+cy7Td+yp5jjm63OsJKfYS0ygfzFvUi7WB064='
 

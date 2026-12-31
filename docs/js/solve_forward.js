@@ -39,7 +39,7 @@ window.penpaLink = (() => {
   }
 
   const isMarked = (data) => param(data, MARK_KEY) === MARK_VALUE
-  // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js). A solve's Clone says m=edit, but Penpa+ opens it as a
+  // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in load_first_format.js). A solve's Clone says m=edit, but Penpa+ opens it as a
   // solve (`l=solvedup`, load() in general.js).
   const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 

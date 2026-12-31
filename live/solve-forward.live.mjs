@@ -163,7 +163,7 @@ describe('an edit link opened on index.html', () => {
     await settleTo(() => withoutData(page), UPSTREAM, 'the marked edit link')
   })
 
-  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), so it is an edit link.
+  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in load_first_format.js), so it is an edit link.
   it('lands on edit.html from index.html and from solve.html when it has no m', async () => {
     const fromIndex = await openIndex(NO_M_LINK)
     await settleTo(() => pathOf(fromIndex.page), '/edit.html', 'from index.html')

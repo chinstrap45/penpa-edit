@@ -166,7 +166,7 @@
           }
 
           const isMarked = (data) => param(data, MARK_KEY) === MARK_VALUE
-          // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js). A solve's Clone says m=edit, but Penpa+ opens it as a
+          // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in load_first_format.js). A solve's Clone says m=edit, but Penpa+ opens it as a
           // solve (`l=solvedup`, load() in general.js).
           const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
@@ -749,9 +749,14 @@
             "./js/class_p_check.js",
             "./js/class_p_history.js",
             "./js/class_p_keys.js",
+            "./js/class_p_clipboard.js",
             "./js/class_p_finger.js",
             "./js/class_p_mouse.js",
+            "./js/class_p_line.js",
+            "./js/class_p_cage.js",
             "./js/class_p_composite.js",
+            "./js/class_p_linedir.js",
+            "./js/class_p_marks.js",
             "./js/class_p_pen.js",
             "./js/class_p_draw.js",
             "./js/class_square.js",
@@ -762,6 +767,7 @@
             "./js/style.js",
             "./js/io.js",
             "./js/new_board.js",
+            "./js/load_first_format.js",
             "./js/general.js",
             "./js/tool_calls.js", // caneff: the one list of the Puzzle calls that change the tool (#422)
             "./js/engine_calls.js",
