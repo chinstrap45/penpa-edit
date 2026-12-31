@@ -257,7 +257,7 @@ describe('an address with no puzzle opened on an Android phone', () => {
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     await page.goto(`${PENPA_ORIGIN}/`)
     await linkBox(page).waitFor()
-    await page.getByRole('region', { name: 'Recent puzzles' }).getByText('Made up').waitFor()
+    await page.getByRole('region', { name: 'Recent puzzles' }).locator('.ui-puzzle-title', { hasText: 'Made up' }).waitFor()
     await page.goto(`${PENPA_ORIGIN}/phone.html`)
     await waitForPhonePage(page)
     assert.equal(await page.evaluate(() => engine.getInfo().title), 'Made up')
