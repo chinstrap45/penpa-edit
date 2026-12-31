@@ -163,10 +163,21 @@ addToPuzzle(class {
 
   // caneff: the point a finger at x, y acts on: `num`, the nearest the tool in use takes, unless its line or its chosen mark goes elsewhere
   finger_point (mouse_mode, x, y, num) {
+    if (this.line_tool()?.or_edges) {
+      return this.path_point(mouse_mode, x, y)
+    }
     if (this.line_tool()) {
       return this.line_point(mouse_mode, x, y, num)
     }
     return this.finger_mark() ? this.mark_point(x, y) : num
+  }
+
+  // The page refuses a finger whose point it hides. A drag along the frame may go over the hidden cells beside it, and start there.
+  path_point (mouse_mode, x, y) {
+    if (mouse_mode !== 'down_left' && this.last !== -1) return this.last
+    const [cells, corners, edges] = this.types
+    const cell = this.nearest_on_grid(x, y, cells)
+    return Puzzle.host.hidesPoint(cell) ? this.nearest_on_grid(x, y, [...cells, ...corners, ...edges]) : cell
   }
 
   mark_point (x, y) {
@@ -321,8 +332,8 @@ addToPuzzle(class {
     return true
   }
 
-  // A finger's drag in a tool that draws a line. Its moves are the mouse's, but with Draw and Draw dashed. One that draws nothing and ends
-  // at the place it began is a tap that shook.
+  // A finger's drag in a tool that draws a line. Its moves are the mouse's, but with Draw and Draw dashed. One that has drawn nothing and
+  // ends at the place it began is a tap that shook, unless Draw's or Draw dashed's has gone far enough to draw.
   finger_line (x, y, num) {
     const { or_edges } = this.line_tool()
     if (this.mouse_mode === 'move') {
@@ -331,7 +342,7 @@ addToPuzzle(class {
     }
     const place = this.tap_point(x, y)
     if (this.mouse_mode === 'down_left') {
-      if (or_edges) this.pen_drag = { start: { x, y }, path: [] }
+      if (or_edges) this.pen_drag = { pressed: num, path: [], places: [{ x, y }], trail: [{ x, y, length: 0 }], slides_back: false }
       Object.assign(this, { first: place, last: num, drawing_mode: UNDRAWN })
       return true
     }

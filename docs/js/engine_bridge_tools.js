@@ -343,12 +343,15 @@
       queueChange()
     },
 
-    // What a finger's drag draws with Draw and Draw dashed, `both`, `lines` or `edges`, while one of them is in use; null with any other tool.
+    // The first is the one in use until another is set.
+    listDragKinds: () => Object.values(DRAG_KINDS),
+
+    // Null with a tool other than Draw and Draw dashed.
     getDragKind: () => pu.line_tool()?.or_edges ? Puzzle.dragKind : null,
 
-    // For both tools, whichever is in use, and kept while the page is open.
+    // For both tools, whichever is in use.
     setDragKind (kind) {
-      if (!Object.values(DRAG_KINDS).includes(kind)) {
+      if (!engine.listDragKinds().includes(kind)) {
         throw new RangeError(`engine.setDragKind: no kind ${JSON.stringify(kind)}`)
       }
       Puzzle.dragKind = kind

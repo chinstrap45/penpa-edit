@@ -19,11 +19,12 @@
   // Past four, Darts draws the lines out to that ring and not the rings, and 0 is the cross inside the innermost.
   const VERSION_NAMES = { darts: { 5: 'ring 5', 6: 'ring 6', 7: 'ring 7', 8: 'ring 8', 9: 'ring 9', 0: 'centre' } }
 
-  // What a finger's drag draws with Draw and Draw dashed, in the order the key steps through.
-  const DRAG_KINDS = [['both', 'Both'], ['lines', 'Lines'], ['edges', 'Edges']]
-  const [[ANY_DRAG_KIND]] = DRAG_KINDS
+  const DRAG_KIND_NAMES = { both: 'Both', lines: 'Lines', edges: 'Edges' }
   const DRAG_KIND_SETTING = 'dragKind'
-  const keptDragKind = () => readSetting(DRAG_KIND_SETTING, (value) => DRAG_KINDS.some(([kind]) => kind === value), ANY_DRAG_KIND, 'what a drag draws')
+  function keptDragKind () {
+    const kinds = engine.listDragKinds()
+    return readSetting(DRAG_KIND_SETTING, (value) => kinds.includes(value), kinds[0], 'what a drag draws')
+  }
 
   // The desktop pages' words, said of a finger.
   const ofAFinger = (text) => text.replaceAll('Click', 'Tap').replaceAll('click', 'tap')
@@ -218,15 +219,16 @@
     }
 
     dragKindKeys () {
-      const at = DRAG_KINDS.findIndex(([kind]) => kind === engine.getDragKind())
-      if (at === -1) {
+      const kind = engine.getDragKind()
+      if (kind === null) {
         return []
       }
-      const [kind, name] = DRAG_KINDS[at]
-      const [next] = DRAG_KINDS[(at + 1) % DRAG_KINDS.length]
+      const kinds = engine.listDragKinds()
+      const next = kinds[(kinds.indexOf(kind) + 1) % kinds.length]
+      const name = DRAG_KIND_NAMES[kind]
       const picture = html`<span class="ph-mark" .innerHTML=${dragKindPicture(kind)}></span>`
       return [squareKey('drag-kind', namedFace(picture, name), () => {
-        settingsStore.set(DRAG_KIND_SETTING, next === ANY_DRAG_KIND ? undefined : next)
+        settingsStore.set(DRAG_KIND_SETTING, next === kinds[0] ? undefined : next)
         engine.setDragKind(next)
         this.requestUpdate()
       }, { label: `Drag draws: ${name}`, look: `${NAMED} is-drag-kind` })]

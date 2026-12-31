@@ -26,6 +26,7 @@ function setUpHost () {
       this.handSettings(puzzle)
     },
     newCanvas: canvas,
+    hidesPoint: () => false,
     pickColour: () => {},
     pickedColour: () => null
   }

@@ -8,9 +8,9 @@ import { centreOfCell, key, openPhone, place, tapCell, touchOf, withLastPinTools
 import { settleTo } from './settle.mjs'
 import { cellPixel } from './replay.mjs'
 import { pinChipTexts } from './pin-card.mjs'
-import { newBoardSolveLink } from './boards.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard, newBoardSolveLink } from './boards.mjs'
 
-/* global engine */
+/* global engine, pu */
 
 const browser = useBrowser()
 const PENS = [['pen', 'Draw', 3], ['pendash', 'Draw dashed', 12], ['penarrow', 'Draw arrows', 3]]
@@ -187,8 +187,36 @@ describe('the pen tools', () => {
     assert.deepEqual([after[0] - before[0], after[1] - before[1]], [0, 2], 'Edges')
     await dragKey.tap()
     await settleTo(said, says('Both', 3))
+    assert.match(await page.evaluate(() => { try { engine.setDragKind('line') } catch (e) { return e.message } }), /no kind "line"/)
+    await settleTo(said, says('Both', 3), 'after a kind there is none of')
   })
 
+  // The crop is the page's, so Node has none.
+  it('draw into no hidden cell of a cropped ring with a finger, and along the frame from over it', async (t) => {
+    const page = await openPhone(t, browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 8, rows: 8, ring: { top: 1, left: 1, bottom: 1, right: 1 }, clues: [] }))
+    await setTool(page, { mode: 'combi', submode: 'pen' })
+    const [touch, size] = [await touchOf(page), await cellSize(page)]
+    const { x, y } = await page.evaluate(() => {
+      const { left, top } = engine.getCanvasBox()
+      const cell = pu.point[pu.conflicts.xy_to_index(1, 2)]
+      return { x: left + cell.x, y: top + cell.y }
+    })
+    const drag = async (from, across, down) => {
+      await touch('touchStart', from)
+      for (const part of [0.4, 0.75]) await touch('touchMove', { x: from.x + part * across * size, y: from.y + part * down * size })
+      await touch('touchEnd')
+    }
+    await drag({ x: x + 0.32 * size, y }, -1, 0)
+    assert.deepEqual([await marks(page), await cellSize(page)], [{ line: [], symbol: [] }, size])
+    // The grid line beside that way is one it can draw.
+    await place(page, 'Undo').tap()
+    await settleTo(() => edgeLines(page), [])
+    await drag({ x: x - 0.55 * size, y: y - 0.45 * size }, 0, 1)
+    await settleTo(() => edgeLines(page), [3])
+    assert.deepEqual([await marks(page), await cellSize(page)], [{ line: [], symbol: [] }, size])
+  })
+
+  // The Undo button, and the board drawn once for all the places between two touch events, are the page's.
   it('take a segment back on the phone page as the finger slides back, and leave no undo step', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     await setTool(page, { mode: 'combi', submode: 'pen' })

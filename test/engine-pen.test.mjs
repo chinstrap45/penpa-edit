@@ -9,7 +9,7 @@ import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 // through while the button is down, [x, y] in cells from the centre of the top left cell (one place is a click); `tap` or `drag`,
 // the same for a finger; `choose`, a finger's mark; `undo`; `put`, [layer, feature, key, value] written by hand, a `key` as places;
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
-// `custom`, Custom Colors on, with a colour picked when it names one; or `kind`, what a finger's drag draws. A `drag` `takenBack` is taken
+// `custom`, Custom Colors on, with a colour picked when it names one; `kind`, what a finger's drag draws; or `hide`, the cells the page hides. A `drag` `takenBack` is taken
 // back in place of its release, and `undoAt` is the place it has reached when Undo is pressed.
 // Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
 // `given`, the features of the given layer that hold something. After `history`, returns how many entries Undo, Redo and the replay have.
@@ -31,7 +31,7 @@ function useMouse ({ submode, style, layer, steps }) {
     pu.mouse_click = click
     pu.mouseevent(...at, nearest(at))
   }
-  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, history }) => {
+  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, history, hide }) => {
     if (left || right) {
       const path = left ?? right
       const click = right ? 2 : 0
@@ -56,6 +56,7 @@ function useMouse ({ submode, style, layer, steps }) {
       if (takenBack) pu.take_back_finger()
       else act('up', drag.at(-1))
     } else if (kind) Puzzle.dragKind = kind
+    else if (hide) Puzzle.host.hidesPoint = (num) => hide.map(numAt).includes(num)
     else if (history) {
       return ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].size())
     } else if (press) {
@@ -566,10 +567,36 @@ describe('a finger\'s drag with Draw', () => {
 
   it('draws nothing along the frame when it goes out across it, and no segment out of it', () => {
     assert.deepEqual(last([{ drag: [[0, 2], [-0.4, 2], [-0.8, 2.05], [-1.2, 2.05]] }]), EMPTY)
-    assert.deepEqual(last([{ drag: [[1, 2], [0.2, 2], [-0.4, 2], [-0.8, 2], [-1.3, 2]] }]), segment('line', '0,2', '1,2'))
+    assert.deepEqual(last([{ drag: [[1, 2], [0.2, 2], [-0.4, 2], [-0.8, 2]] }]), segment('line', '0,2', '1,2'))
     assert.deepEqual(last([{ drag: [[0.5, 0.5], [0.5, -0.3], [0.5, -0.8], [0.5, -1.3]] }]), segment('lineE', '0.5,-0.5', '0.5,0.5'))
     const besideTheFrame = [[0.5, -0.5], [1.5, -0.5], [1.5, -1.3], [2.3, -1.3]]
     assert.deepEqual(last([{ drag: besideTheFrame }]), edges({ '0.5,-0.5 1.5,-0.5': 3, '1.5,-0.5 2.5,-0.5': 3 }), 'and goes on along the frame')
+  })
+
+  it('leaves nothing when it goes out and back beside its own way, at any slant', () => {
+    const drags = Array.from({ length: 72 }, (_, i) => i * 5).flatMap((degrees) => [[5, 5], [5.3, 4.8], [4.75, 5.4], [5.45, 5.45]].map(([x, y]) => {
+      const [across, down] = [Math.cos, Math.sin].map((of) => of(degrees * Math.PI / 180))
+      const out = Array.from({ length: 15 }, (_, i) => [x + i * 0.25 * across, y + i * 0.25 * down])
+      return [...out, ...out.toReversed().map(([a, b], i) => i === 14 ? [a, b] : [a - 0.15 * down, b + 0.15 * across])]
+    }))
+    const got = run(drags.flatMap((drag) => [{ drag }, HISTORY, { undo: true }]))
+    const left = drags.filter((_, i) => got[3 * i + 1][0] !== 0 || Object.keys(got[3 * i].line).length || got[3 * i].lineE)
+    assert.deepEqual(left.map((drag) => [drag[0], drag[1]]), [])
+  })
+
+  it('closes a triangle, and a square of four cells', () => {
+    const along = (...corners) => corners.slice(1).flatMap((to, i) => Array.from({ length: 8 }, (_, step) => corners[i].map((at, axis) => at + (to[axis] - at) * step / 8))).concat([corners.at(-1)])
+    assert.deepEqual(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 1]) }]).line).sort(), ['1,1 2,1', '1,1 2,2', '2,1 2,2'])
+    assert.equal(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1]) }]).line).length, 4)
+  })
+
+  it('draws into no cell the page hides, and along the frame beside them, from over them too', () => {
+    const hide = [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]
+    for (const kind of ['both', 'lines']) {
+      assert.deepEqual(last([{ hide }, { kind }, { drag: [[1.32, 2], [0.95, 2], [0.57, 2]] }]).line, {}, kind)
+    }
+    const drawn = edges({ '0.5,0.5 0.5,1.5': 3, '0.5,1.5 0.5,2.5': 3 })
+    assert.deepEqual(last([{ hide }, { drag: [[0.45, 0.5], [0.4, 0.9], [0.4, 1.3], [0.4, 1.8], [0.4, 2.3]] }]), drawn)
   })
 
   it('leaves a given line and a given edge alone', () => {
@@ -613,6 +640,12 @@ describe('what a finger\'s drag draws, chosen', () => {
       }
     })
   }
+
+  it('waits no longer on a slant with Edges, which has no diagonals', () => {
+    const slant = [[1.5, 1.5], [1.8, 1.71], [1.5 + 0.71 * Math.cos(0.6), 1.5 + 0.71 * Math.sin(0.6)]]
+    assert.deepEqual(last([{ kind: 'edges' }, { drag: slant }]), edges({ '1.5,1.5 2.5,1.5': 3 }))
+    assert.deepEqual(last([{ drag: slant }]), EMPTY)
+  })
 
   it('leaves a tap by the Tap rule, the mouse\'s drag and Draw arrows as they are', () => {
     for (const kind of ['lines', 'edges']) {

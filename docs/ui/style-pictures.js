@@ -76,7 +76,7 @@
     dot: `${GRID_EDGE}<path d="M0 10h20" stroke="oklch(0.62 0 0)"/><circle cx="10" cy="10" r="3" fill="${MARK_GREEN}"/>`
   }
 
-  // What a finger's drag draws with Draw and Draw dashed, on two cells: a line through their centres, along the grid lines, or either.
+  // Two cells side by side, with what a drag draws on them.
   const CELL_PAIR = '<path d="M1 4.5h18v11H1zM10 4.5v11" fill="none" stroke="oklch(0.62 0 0)"/>'
   const drawnStroke = (path) => `<path d="${path}" stroke="${MARK_GREEN}" stroke-width="2.4" stroke-linecap="round"/>`
   const [DRAWN_LINE, DRAWN_EDGE] = ['M5.5 10h9', 'M1.5 15.5h17'].map(drawnStroke)
