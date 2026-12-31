@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText, stepFocus } = window.uiKit
   const { createTrialRun } = window.trial
   const { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, onSaveFailed, restart: restartPuzzle, copyReplayLink, openInPenpa } = window.puzzleActions
 
@@ -112,15 +112,14 @@
       node.addEventListener('click', () => engine.setLayer(layer))
       return { layer, node }
     })
-    const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, choices.map((c) => c.node))
+    const nodes = choices.map((c) => c.node)
+    const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, nodes)
     group.addEventListener('keydown', (event) => {
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
-      if (step) {
-        const at = choices.findIndex((c) => c.layer === engine.getLayer())
-        const next = choices[(at + step + choices.length) % choices.length]
+      stepFocus(event, nodes, step)
+      const next = step && choices.find((c) => c.node === document.activeElement)
+      if (next) {
         engine.setLayer(next.layer)
-        next.node.focus()
-        event.preventDefault()
       }
     })
     const render = () => {
@@ -407,7 +406,7 @@
     }
 
     function renderHistory () {
-      const { canUndo, canRedo } = engine.getState()
+      const { canUndo, canRedo, undoOff } = engine.getState()
       const { covered } = engine.getTimer()
       undo.node.toggleAttribute('disabled', !canUndo || covered)
       redo.node.toggleAttribute('disabled', !canRedo || covered)
@@ -417,7 +416,8 @@
       if (trialDepth.textContent !== depthText) {
         trialDepth.textContent = depthText
       }
-      trialButtons.forEach((node) => node.toggleAttribute('disabled', covered))
+      // A trial's Discard is an undo.
+      trialButtons.forEach((node) => node.toggleAttribute('disabled', covered || undoOff))
       // A focused trial button that has just been hidden would leave the focus on the page.
       if (trialBox.contains(document.activeElement) && document.activeElement.closest('[hidden]')) {
         tryButton.node.focus()

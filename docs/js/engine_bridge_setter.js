@@ -64,6 +64,23 @@
     center: { label: 'Move board to the middle', run: () => pu.rotate_center() },
     reset: { label: 'Reset the board\'s place and size', run: () => pu.rotate_reset() }
   }
+  // How far the point rows and columns would have to move to put `center` in the canvas's middle, in pixels.
+  const isOffMiddle = (center, width, height) =>
+    Math.abs(pu.point[center].x - (width * 0.5 + 0.5)) > 0.01 || Math.abs(pu.point[center].y - (height * 0.5 + 0.5)) > 0.01
+  // Whether each placing transform would change anything, asked as Penpa+'s `rotate_center` and `rotate_reset` decide it.
+  const WOULD_MOVE = {
+    center () {
+      const { center_n: kept, width, height } = pu
+      pu.search_center_pixel()
+      const moves = isOffMiddle(pu.center_n, pu.canvasx, pu.canvasy)
+      Object.assign(pu, { center_n: kept, width, height })
+      return moves
+    },
+    reset: () => pu.width_c !== pu.width0 || pu.height_c !== pu.height0 || pu.center_n !== pu.center_n0 ||
+      pu.canvasx !== pu.width0 * pu.displaysize || pu.canvasy !== pu.height0 * pu.displaysize ||
+      isOffMiddle(pu.center_n0, pu.canvasx, pu.canvasy)
+  }
+
   // The turns and flips made on this page and not yet undone, newest last. They are not in Penpa+'s undo, which never records them.
   const transformsDone = []
 
@@ -126,6 +143,13 @@
     // The Setter page's Transform actions, each `{ action, label, turns }` in Penpa+'s order; `turns` is whether it turns or flips the grid.
     listTransforms () {
       return Object.entries(TRANSFORMS).map(([action, { label, inverse }]) => ({ action, label, turns: inverse !== undefined }))
+    },
+
+    // Whether `transform(action)` would change anything: always for a turn or a flip.
+    canTransform (action) {
+      requireSetterPage('canTransform')
+      boardCanvas()
+      return WOULD_MOVE[action]?.() ?? true
     },
 
     // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.

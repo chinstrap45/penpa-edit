@@ -7,12 +7,15 @@
   const LINKS = [
     ['solve', 'For solvers. Has the answer check when one is set.'],
     ['edit', 'Opens the puzzle for editing, to keep working on it.'],
-    ['clone', 'Opens a copy to edit.'],
-    ['contest', 'Penpa+\'s contest solve link.'],
-    ['replay', 'Penpa+\'s replay link, with the Solution layer as the replay.']
+    ['clone', 'For another setter. Opens a copy to edit.'],
+    ['contest', 'For contests: solvers get no undo and no Move tool.'],
+    ['replay', 'For showing a solve. Plays the Solution layer back on Penpa+.']
   ]
 
   const linkOf = (name) => window.boardView.withOrigin(engine.getLinks()[name])
+
+  // The links kept in view, the first of `LINKS`; the rest fold under "Other links".
+  const SHOWN_LINKS = 2
 
   // Discord's message limit without Nitro.
   const DISCORD_LIMIT = 2000
@@ -27,9 +30,12 @@
     return `[${by ? `${name} by ${by}` : name}](<${linkOf('solve')}>)`
   }
 
-  onDeskReady(({ root, corners }) => {
+  onDeskReady(({ root, corners, cards, showRules }) => {
     const wired = (field, key) => {
-      field.addEventListener('change', () => engine.setShareInfo({ [key]: field.value }))
+      field.addEventListener('change', () => {
+        engine.setShareInfo({ [key]: field.value })
+        showRules()
+      })
       return field
     }
     const title = wired(el('wa-input', { label: 'Title', autocomplete: 'off', spellcheck: 'false' }), 'title')
@@ -44,7 +50,7 @@
     const rules = textArea('Rules', 'rules', 6)
     const message = textArea('Message when solved', 'message', 2, 'Shown to a solver who finishes, when the solve link has an answer check.')
 
-    const genre = el('wa-select', { label: 'Genre', multiple: '', clearable: '', 'max-options-visible': '4' },
+    const genre = el('wa-select', { label: 'Genre', placeholder: 'None', hint: 'A sudoku genre marks clashing digits for the solver.', multiple: '', clearable: '', 'max-options-visible': '4' },
       engine.listGenres().flatMap(({ group, tags }) => [
         el('small', {}, [group]),
         ...tags.map((tag) => el('wa-option', { value: tag }, [tag]))
@@ -111,14 +117,17 @@
       el('div', { class: 'ui-share-pair' }, [title, author]),
       source, rules.node, genre, message.node
     ])
+    const otherLinks = el('details', { class: 'ui-share-other' }, [el('summary', {}, ['Other links']), el('ul', { class: 'ui-share-links' }, rows.slice(SHOWN_LINKS))])
     const dialog = closeDialog({
       label: 'Share',
       className: 'ui-share',
-      children: [el('ul', { class: 'ui-share-links' }, rows), status, problem, details],
+      children: [el('ul', { class: 'ui-share-links' }, rows.slice(0, SHOWN_LINKS)), otherLinks, status, problem, details],
       buttons: [dialogTestSolve]
     })
 
-    function openShare () {
+    let isAtDetails = false
+
+    function openShare (atDetails = false) {
       const info = engine.getShareInfo()
       title.value = info.title
       author.value = info.author
@@ -127,14 +136,41 @@
       message.field.value = info.message
       genre.value = info.genres
       tell('', false)
+      otherLinks.open = false
+      isAtDetails = atDetails
       // wa-dialog focuses this as it opens, which scrolls a dialog left scrolled down back to the links. Not set as the page is
       // built: the browser acts on the attribute at load too, and logs an error in a cross-origin frame.
-      rows[0].querySelector('wa-button').setAttribute('autofocus', '')
+      const solveButton = rows[0].querySelector('wa-button')
+      const first = atDetails ? title : solveButton
+      ;[title, solveButton].forEach((node) => node.toggleAttribute('autofocus', node === first))
       dialog.open = true
+    }
+    // The dialog keeps its scroll while closed, so each opening sets it: to the details, or back to the links.
+    dialog.addEventListener('wa-after-show', (e) => {
+      if (e.target === dialog) {
+        const [to, block] = isAtDetails ? [details, 'start'] : [dialog.querySelector('.ui-share-links'), 'end']
+        to.scrollIntoView({ block })
+      }
+    })
+
+    // The Setter page's Rules card is a way in to the fields it shows. A link in the rules, or a selection being made, is left alone.
+    if (engine.isSetterPage) {
+      cards.rules.body.addEventListener('click', (e) => {
+        if (!e.target.closest('a') && window.getSelection().isCollapsed) {
+          openShare(true)
+        }
+      })
+      cards.rules.body.addEventListener('keydown', (e) => {
+        if (e.target.classList.contains('ui-rules-edit') && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          e.stopPropagation()
+          openShare(true)
+        }
+      })
     }
     const action = (label, tooltip, run) => ({ label, run, node: textButton(label, tooltip, run).node })
     const test = action('Test solve', 'Open the solve link on the solve page', testSolve)
-    const share = action('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
+    const share = action('Share', 'Name the puzzle and copy links to share it or keep working on it', () => openShare())
     share.node.setAttribute('variant', 'brand')
     window.cornerActions(corners.right, [test, share], [test, share], { isKept: true })
     root.append(dialog)

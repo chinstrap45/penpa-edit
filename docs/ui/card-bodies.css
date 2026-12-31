@@ -1,6 +1,8 @@
 /* What the side cards hold: the rules text, the tool's name, mouse help, tool lists and styles; and the tool cue. Loads in the order of the pages' links (solve.template.html). */
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
+.ui-rules-add { font: inherit; padding: 0; border: 0; background: none; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; }
+.ui-rules-edit { cursor: pointer; }
 .ui-rules-line { min-height: 1.4em; }
 .ui-rules-item { display: flex; }
 .ui-rules-marker { flex: none; white-space: pre; }

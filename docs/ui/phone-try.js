@@ -74,7 +74,8 @@
       const isOn = this.run.depth > 0
       this.page.classList.toggle('has-trial-strip', this.isStrip)
       this.page.classList.toggle('is-trial-in-bar', isOn && !this.isStrip)
-      this.button.disabled = this.isBoardHidden()
+      // A trial's Discard is an undo.
+      this.button.disabled = this.isBoardHidden() || engine.getState().undoOff
       if (this.isInBar()) {
         this.button.setAttribute('aria-haspopup', 'dialog')
         this.button.setAttribute('aria-description', `${this.title()} is on`)

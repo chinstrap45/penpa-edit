@@ -8,7 +8,7 @@
 .ui-solution-layer .ui-dark .ui-head, .ui-solution-layer .ui-dark .ui-preset-save::part(base) { color: var(--ui-head-ink); }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
 .ui-dark .ui-answer-check { color: oklch(0.74 0.015 264); }
-.ui-dark .ui-rules-line a { color: #8fb4ff; }
+.ui-dark .ui-rules-line a, .ui-dark .ui-rules-add { color: #8fb4ff; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
 .ui-dark .ui-paused-hint { color: #a9b0bd; }
 .ui-dark .ui-headline { color: oklch(0.93 0.008 264); }
