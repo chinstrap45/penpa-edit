@@ -556,12 +556,12 @@
         made.oldNames = tool.isOurs ? [] : names
         // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...names]
-        made.text = fields.join(' ').toLowerCase()
-        made.looseText = looseText(fields)
-        // The same but for the group's title, the last of the ancestors.
+        // `text` and `looseText` leave out the group's title, the last of the ancestors, which `title` and `looseTitle` hold.
         const untitled = [...ancestors.slice(0, -1), ...fields.slice(ancestors.length)]
-        made.untitledText = untitled.join(' ').toLowerCase()
-        made.untitledLooseText = looseText(untitled)
+        made.text = untitled.join(' ').toLowerCase()
+        made.looseText = looseText(untitled)
+        made.title = ancestors.at(-1).toLowerCase()
+        made.looseTitle = looseText([ancestors.at(-1)])
         made.shownNames = [label, place.plainName]
         // The mode's name is left out: every sub-mode shares it.
         made.hiddenNames = names.filter((name) => name !== tool.modeName && name !== tool.mode)
@@ -607,8 +607,6 @@
       oldNames: [penpaName, ...leaf.oldNames].filter(Boolean),
       text: `${leaf.text} ${added.join(' ').toLowerCase()}`,
       looseText: `${leaf.looseText} ${looseText(added)}`,
-      untitledText: `${leaf.untitledText} ${added.join(' ').toLowerCase()}`,
-      untitledLooseText: `${leaf.untitledLooseText} ${looseText(added)}`,
       shownNames: [leaf.label, name],
       hiddenNames: [...leaf.shownNames, ...leaf.hiddenNames, ...crossNames]
     }
@@ -645,10 +643,12 @@
       return tier < 0 ? tiers.length : tier
     }
     const oldNameOf = ({ label, oldNames }) => (holds([label]) ? null : oldNames.find((name) => holds([name])) ?? null)
-    const matching = leaves.filter((leaf) => matchesSearch(isLoose ? leaf.looseText : leaf.text, words))
+    const textOf = (leaf) => (isLoose ? leaf.looseText : leaf.text)
+    const titledTextOf = (leaf) => `${isLoose ? leaf.looseTitle : leaf.title} ${textOf(leaf)}`
+    const matching = leaves.filter((leaf) => matchesSearch(titledTextOf(leaf), words))
     // A group's title brings in its other tools only while no tool's own name matches.
     const isNamed = matching.some((leaf) => holds([...leaf.shownNames, ...leaf.hiddenNames]))
-    const found = isNamed ? matching.filter((leaf) => matchesSearch(isLoose ? leaf.untitledLooseText : leaf.untitledText, words)) : matching
+    const found = isNamed ? matching.filter((leaf) => matchesSearch(textOf(leaf), words)) : matching
     return new Map(found
       .map((leaf) => [leaf, { score: scoreOf(leaf), oldName: oldNameOf(leaf) }]))
   }
