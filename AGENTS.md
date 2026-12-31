@@ -2,22 +2,15 @@
 
 Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
 The fork has split from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI is ours and reaches the engine only through the Bridge (one `engine` object, built by `docs/js/engine_bridge.js` and its topic files `engine_bridge_*.js`); `docs/js/class_p.js` and its topic files (`class_p_*.js`) are ours and hold the engine alone (`adr/0002-upstream-engine-own-ui.md`).
-The plan is the `/wayfinder` maps on the tracker; the split's is #9. A Tampermonkey script, Penpa+ Redirect, whose home is `chinstrap45/sudokupad-scripts` (`penpa-redirect.user.js`), sends every
+A Tampermonkey script, Penpa+ Redirect (`penpa-redirect.user.js` in `chinstrap45/sudokupad-scripts`), sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here, except one marked `ui=penpa`, which the Penpa+ button sent to upstream's site (#906) (Chris,
-2026-11-09). A change to how the fork's links work (a new page, the `ui=penpa` mark) needs its change in the script there. `userscript/penpa-redirect.user.js` here is a frozen handover that moves installed copies to it (Chris, 2026-12-24). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
-(Chris, 2026-12-07; the one exception is the footer at the bottom left, "chinstrap45 Penpa · built on Penpa+ © 2020-2026", Chris, 2026-12-26, #1148), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the handover userscript's `@name` (an
-installed copy is known by it) keep it (Chris, 2026-12-03). The label under the phone app's icon is `Penpa` (`Penpa dev` for the dev site), since a phone cuts a long one; the app's full name is the page's (Chris, 2026-12-27). The page's identity only stops naming Swaroop or upstream as its owner,
-with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
+2026-11-09). A change to how the fork's links work: `CODING_STANDARDS.md` rule 13.
+The page names itself `Penpa (chinstrap45 fork)`, never ChinStrap; the rest of the naming rules are `CODING_STANDARDS.md` rule 23.
 
-- **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
-  guessing, document new code). Rules 1-3 hold here; rule 4: `CODING_STANDARDS.md` rule 6. A worker meets rule 3's "ask" by stopping and reporting to its controller (Chris, 2026-11-24).
-- **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Nothing merges it on a schedule (Chris,
-  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `dev`, never a rebase, run as
-  `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
-  where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
-  file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
-  § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. The driver shows no conflict where it drops upstream's change to an owned file, so read those diffs by hand. The PR lands with a merge commit, never a squash, which would bring every change up again at the next merge (#1209). Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
-  stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
+- **Upstream's agent rules** (`docs/agents.md`, not required reading): change only what the task needs and reformat nothing else, keep code simple to read, and never guess: ask when in doubt, which for a worker
+  is stopping and reporting to its controller (Chris, 2026-11-24). The architecture is in `adr/0002-upstream-engine-own-ui.md` and `GLOSSARY.md`.
+- **Upstream**: nothing goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the `upstream` remote's push URL stays disabled. Never write the
+  merge driver to a config. Before a merge from upstream, read `.agents/upstream-merge.md`.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p_links.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
@@ -71,7 +64,7 @@ The six default roles, each label string equal to its role: `needs-triage`, `nee
 
 ### Domain docs
 
-Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a root `adr/` (outside `docs/`, so Pages does not serve it). See `.agents/domain.md`.
+Single-context: a root `GLOSSARY.md` and a root `adr/` (outside `docs/`, so Pages does not serve it). See `.agents/domain.md`.
 
 ## Include closure
 
@@ -96,15 +89,9 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
-  The nightly tier, `NIGHTLY_FILES` there, is the UI fuzz's own test, `live/ui-fuzz.live.mjs`, alone (#1283): it is in no selected set, only in the full one (`npm run test:live`). An edit to it runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
-  `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, `webkit` as below, any other value an error), and `live/run-live.mjs` then
-  leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`).
-  `PENPA_BROWSER=webkit` runs the phone page's files (`live/phone*.live.mjs`) in WebKit, Safari's engine, as an iPhone:
-  `live/webkit.mjs` lists what it cannot run (`inWebKit`), and its touches are events made in the page (`touchOf`).
-  `live/run-live.mjs` holds the live files' flags (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh
-  `live/file-seconds.json` from a full run after a change that moves a live file's time a lot, and add an entry for a new live file.
-  `test/live-budget.test.mjs` (#974) holds the per-PR time budget; raising it takes Chris's ruling. A run that replays every
-  recording on the UI driver (`REPLAY_UI_CORPUS=all`, the nightly) gives each test 180 s.
+  A new live file needs an entry in `live/file-seconds.json` (refresh it from a full run after a change that moves a file's time a lot), raising the per-PR time budget takes Chris's ruling, and an edit to
+  `live/ui-fuzz.live.mjs`, alone in the nightly tier, runs it neither locally nor on the PR: run it by hand (`node --test <file>`). The other browsers (`PENPA_BROWSER`), the flags and the timings are in the headers of
+  `live/run-live.mjs`, `live/firefox.mjs`, `live/webkit.mjs` and `test/live-budget.test.mjs`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
@@ -113,25 +100,10 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   - The post-deploy step after every merge drain or `/implement` makes (`live/check-live.mjs`, #810, #893; its header has the usage
     and what it checks).
 - **CI**: runs the seam on PRs into spec-<p>
-- **Workflows**:
-  - `.github/workflows/pages.yml` deploys both sites on every push to `main` or `dev` and by hand (#893).
-  - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`; a push runs the full set, a PR what its change needs), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night (#268, #926) and adds to the push's full set the full replays, the UI driver's of every recording (#1080), the live files again in Firefox (#1060), and the phone page's in WebKit (#1142).
-  - `.github/workflows/ios-simulator.yml`, by hand, screenshots the phone page in Safari on a simulated iPhone (`live/ios-simulator.mjs`).
-  - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
-  - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979), and comments on it when the soak is green again.
-  - `.github/scripts/require-checks.sh` makes `test` and `expected-files` required on `dev`, not strict (#970; its header says why).
-- **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
-  fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
-  controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update
-  all"), which prints each file's change in plain words before it writes; every other change goes to Chris. CI's `expected-files` job fails a PR that changes an expected file no ticket it
-  closes listed before the fix started (the earliest author date of the PR's commits), passes a new recording, and posts
-  each change in plain words as a PR comment. For a PR into another branch than `dev` (a slice), "closes" is a closing line in the PR body; on a
-  spec's integration PR each slice's squash commit is judged by that slice's own PR, its tickets and its start (#1109). A ticket edit starts no run: re-run the job after one. A new recording is written by
-  `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. The first names a recording whose steps it would change and leaves it,
-  unless given `--overwrite`. Workers in
-  `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
-  (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
+- **Workflows**: in `.github/workflows/`, each saying what it does in its header. A PR needs the checks `test` and `expected-files` (`.github/scripts/require-checks.sh`); the nightly runs the full set.
+- **Expected-file changes** (#33): a fix that changes a recording's expected file lists it under `## Expected changes` before the fix starts, and only the controller approves. Before such a ticket, or before writing a
+  recording, read `.agents/expected-files.md`.
+- **`npm ci`** is denied to a worker where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
 - **Blind to**: tablets, a real phone, a phone's screen on any page but the phone page's, and anything `TESTING.md`'s links exercise that no test opens. `npm run soak` (`live/soak.mjs`, #979: slowdown and save growth over a long session) runs only nightly or by hand. Not part of the seam, run by
   hand: `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`); `npm run measure` (`live/measure.mjs`,
   #32), which replays the whole corpus with JS coverage on and hunts every plant (nothing

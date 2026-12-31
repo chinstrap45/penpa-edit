@@ -1,6 +1,7 @@
 name: Soak nightly
 
 # A long scripted session that fails when the page slows or its save keeps growing (#979, `live/soak.mjs`). No PR runs it.
+# A failure files or comments on the issue `Nightly soak failed`; a green run comments on it.
 on:
   schedule:
     - cron: '17 7 * * *'

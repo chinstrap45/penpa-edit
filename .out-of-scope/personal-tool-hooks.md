@@ -1,6 +1,6 @@
 # Hooks to Chris's own tools in the page
 
-The pages penpa-edit ships (`solve.html`, `edit.html`, `index.html`) call no tool that runs only on Chris's machines:
+The pages penpa-edit ships (`solve.html`, `edit.html`, `phone.html`) call no tool that runs only on Chris's machines:
 no `localhost` solver or uniqueness checker, no stream-rig signal.
 
 ## Why this is out of scope
