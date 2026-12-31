@@ -163,11 +163,11 @@ const WALL_PATH = [{ cell: A, dx: -0.5, dy: 0 }, { cell: C, dx: 0.5, dy: 0 }]
 
 const PEN_RING = [1, 'circle_SS', 2]
 // `heads` are the arrowheads a drag along A, B, C lays, and `edgeHeads` those a click on an edge steps to.
-const penTool = (style, { heads = [], edgeHeads = [] } = {}) => {
+const penTool = (style, { heads = [], edgeStyle = style, edgeHeads = [] } = {}) => {
   const drawn = [...times(2, `line@cell-cell=${style}`), ...heads]
   const drawsEdges = heads.length === 0
   const CORNERS = [cornerOf(A), cornerOf(B), cornerOf(C)]
-  const drawnEdges = times(2, `lineE@corner-corner=${style}`)
+  const drawnEdges = times(2, `lineE@corner-corner=${edgeStyle}`)
   const edgeSteps = [[EDGE_CROSS], [sym(PEN_RING, 'edge')], ...edgeHeads.map((head) => [head])]
   return {
     'Left click': [
@@ -248,7 +248,7 @@ const CASES = {
     ]
   },
   'combi/pen': penTool(LINE),
-  'combi/pendash': penTool(12),
+  'combi/pendash': penTool(12, { edgeStyle: 13 }),
   'combi/penarrow': penTool(LINE, { heads: times(2, ARROW_RIGHT), edgeHeads: [ARROW_LEFT, ARROW_RIGHT] }),
   'combi/lineox': {
     'Left click': [['○, ×, then clears', [], cycle(click(at(A)), [GREEN_O], [GREEN_X], [])]],

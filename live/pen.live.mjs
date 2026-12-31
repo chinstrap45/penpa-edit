@@ -14,6 +14,7 @@ import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
 const PENS = [['pen', 'Draw', 3], ['pendash', 'Draw dashed', 12], ['penarrow', 'Draw arrows', 3]]
+const EDGE_STYLES = { pen: 3, pendash: 13 }
 const ARROWHEADS = { penarrow: [[7, 'inequality', 2], [8, 'inequality', 2]] }
 
 const listedInPage = () => engine.listTools().filter(({ submode }) => ['pen', 'pendash', 'penarrow'].includes(submode))
@@ -62,7 +63,7 @@ async function drawsAndErases (page) {
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, after the right button`)
     // Along the top of the frame, the mouse passing outside it.
     const alongFrame = [corner, { x: first.x, y: corner.y - 0.7 * half }, { x: corner.x + 4 * half, y: corner.y }]
-    const drawn = submode === 'penarrow' ? [] : [style, style]
+    const drawn = submode === 'penarrow' ? [] : [EDGE_STYLES[submode], EDGE_STYLES[submode]]
     await mouse(page, alongFrame)
     assert.deepEqual(await edgeLines(page), drawn, `${name}, dragged from a corner`)
     assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, dragged from a corner`)
@@ -152,7 +153,7 @@ describe('the pen tools', () => {
     for (const [submode, name, style] of PENS.slice(0, 2)) {
       await setTool(page, { mode: 'combi', submode })
       await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
-      await settleTo(() => edgeLines(page), [style, style], `${name}, from a corner`)
+      await settleTo(() => edgeLines(page), [EDGE_STYLES[submode], EDGE_STYLES[submode]], `${name}, from a corner`)
       assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, from a corner`)
       await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
       await settleTo(() => edgeLines(page), [], `${name}, from a corner again`)
