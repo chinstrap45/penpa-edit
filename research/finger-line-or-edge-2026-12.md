@@ -47,3 +47,19 @@ is the same script on commit c51aef34.
 | 10 wide | 8.6%, 24.3% | 49.6%, 24.7% |
 
 Lines are taken for edges more often than before: the rule favours neither kind. With the Drag key on Lines or Edges nothing is guessed.
+
+## The two apps side by side
+
+Measured 2026-12-30 in headless Chromium at 412x768 with touch events: SudokuPad 0.621.1 itself (`tool-pen.js?v=0.621.1`, from the
+`sudokupad-scripts` recording) on Center & Edge, and our Phone page at 02563fc8 on Both. Blank grids, the same seeded drags of 3 cells for both
+apps, 300 aimed at each kind per grid, 12 moves a drag, the error assumed above at 160 dp an inch. No drag was taken back. With no error, 24 of 24 of each kind
+were right in both apps at every size. With 300 drags a rate is good to about 5 points either way.
+
+| Grid | Cell: SudokuPad, ours | Line drawn as edge: SudokuPad, ours | Edge drawn as line: SudokuPad, ours |
+|---|---|---|---|
+| 6 wide | 9.9 mm, 10.5 mm | 7%, 7% | 5%, 5% |
+| 9 wide | 6.8 mm, 7.0 mm | 22%, 21% | 26%, 24% |
+| 10 wide | 6.2 mm, 6.2 mm | 27%, 28% | 28%, 30% |
+
+SudokuPad takes no touch within 500 ms of a mouse's event (`checkInput` in its `script.js`), so a test that clicks its pen button with a mouse
+waits that long before the first touch.
