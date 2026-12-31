@@ -3,10 +3,10 @@
   'use strict'
 
   const { el } = window.uiKit
-  const { searchText, searchWords, matchesSearch } = window.toolGuide
+  const { searchWords, matchesSearch } = window.toolGuide
 
   // `groups()` gives `{ title, entries }` in display order; an entry is `{ key, haystack, attrs? }`, its `key` stable between calls and
-  // its `haystack` any case. `rowButtons(entry)` gives the buttons beside an option. `onKey(e, entry)` returns true when it answered
+  // its `haystack` what `toolGuide`'s `searchText` returns. `rowButtons(entry)` gives the buttons beside an option. `onKey(e, entry)` returns true when it answered
   // the key (`entry` is undefined when none is highlighted). The list is as wide as the element `listSpan()` returns, the field when absent.
   function createCombobox ({ idPrefix, label, listLabel, placeholder, noMatch, groups, renderEntry, rowButtons, onPick, onKey, onClose, listSpan }) {
     const listId = `${idPrefix}-listbox`
@@ -67,7 +67,7 @@
       list.replaceChildren()
       shown = []
       groups().forEach(({ title, entries }) => {
-        const matching = entries.filter((e) => matchesSearch(searchText(e.haystack), words))
+        const matching = entries.filter((e) => matchesSearch(e.haystack, words))
         if (!matching.length) {
           return
         }
