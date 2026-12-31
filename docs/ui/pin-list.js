@@ -389,8 +389,7 @@
     }
   }
 
-  // The first time a puzzle opens, the page is on the first pin that draws a layer its answer check compares, else on the first pin;
-  // with progress kept for it, it is on the tool that was in use.
+  // On a tool that draws no checked layer, a digit typed into a sudoku just opened would do nothing (Chris, 2026-12-31).
   function startOnPin (pins) {
     if (!engine.openedOnProgress && pins.length > 0) {
       const answerKeys = engine.getCheckedLayers().flatMap((layer) => ANSWER_TOOLS[layer])

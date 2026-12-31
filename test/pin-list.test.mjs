@@ -191,7 +191,6 @@ describe('stepping', () => {
 })
 
 describe('the tool a puzzle opens on', () => {
-  // What `startOnPin` leaves in use, as `mode/submode`, or null when it picks nothing.
   function openedOn (pinned, { checked = [], openedOnProgress = false } = {}) {
     let inUse = null
     const engine = {
