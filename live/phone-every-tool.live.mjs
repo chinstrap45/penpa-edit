@@ -25,6 +25,9 @@ describe('the marks of every combined tool', () => {
           await page.evaluate((next) => engine.setTool(next), tool)
           await afterChange(page)
           const { names, labels, wrong } = await page.evaluate(namedKeysInPage)
+          // The key after the marks of Draw and Draw dashed says what it is for too.
+          const [last] = ['pen', 'pendash'].includes(tool.submode) ? [names.pop(), labels.pop()] : []
+          assert.equal(last, ['pen', 'pendash'].includes(tool.submode) ? 'Both' : undefined, `${where}, ${tool.submode}`)
           assert.deepEqual(names, labels, `${where}, ${tool.submode}`)
           assert.equal(names.at(-1), 'All in turn')
           assert.deepEqual(wrong, [], `${where}, ${tool.submode}`)

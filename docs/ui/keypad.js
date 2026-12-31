@@ -1,14 +1,14 @@
 // The keypad: twelve squares, three across. A tool that types has the digits or the letters in them, a Shape its versions and a tool with
-// more than one mark its marks, with the tool's colours, sizes and styles behind `toggleChoices`; any other tool has its colours and styles
-// there at once, and one with none of them says how it is used.
+// more than one mark its marks, after which Draw and Draw dashed have a key for what a drag draws. The tool's colours, sizes and styles are
+// then behind `toggleChoices`; any other tool has its colours and styles there at once, and one with none of them says how it is used.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { el } = window.uiKit
+  const { el, readSetting } = window.uiKit
   const { findTool, optionGroups, placeTool, mouseRows, MARK_NAMES, NOTHING, AS_A_CLICK } = window.toolGuide
   const { pictureKeeper, toolName, wrapping, shapeSetsOf } = window.toolPictures
-  const { styleSample, orientationPicture, edgeMarkPicture } = window.stylePictures
+  const { styleSample, orientationPicture, edgeMarkPicture, dragKindPicture } = window.stylePictures
   const { LitElement, html, nothing, repeat } = window.lit
 
   const PHONE_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
@@ -18,6 +18,12 @@
 
   // Past four, Darts draws the lines out to that ring and not the rings, and 0 is the cross inside the innermost.
   const VERSION_NAMES = { darts: { 5: 'ring 5', 6: 'ring 6', 7: 'ring 7', 8: 'ring 8', 9: 'ring 9', 0: 'centre' } }
+
+  // What a finger's drag draws with Draw and Draw dashed, in the order the key steps through.
+  const DRAG_KINDS = [['both', 'Both'], ['lines', 'Lines'], ['edges', 'Edges']]
+  const [[ANY_DRAG_KIND]] = DRAG_KINDS
+  const DRAG_KIND_SETTING = 'dragKind'
+  const keptDragKind = () => readSetting(DRAG_KIND_SETTING, (value) => DRAG_KINDS.some(([kind]) => kind === value), ANY_DRAG_KIND, 'what a drag draws')
 
   // The desktop pages' words, said of a finger.
   const ofAFinger = (text) => text.replaceAll('Click', 'Tap').replaceAll('click', 'tap')
@@ -56,7 +62,9 @@
   const isColours = ({ kind, entries }) => kind === 'colour' || (kind === 'styles' && entries.every(({ swatch }) => swatch))
   const wordOf = (group) => (isColours(group) ? 'colour' : group.heading.toLowerCase())
 
-  const nameOfKey = (node) => node.matches('.is-swap') ? 'swap' : node.getAttribute('aria-label') ?? node.textContent
+  // These say something else at each press.
+  const STEPPING_KEYS = ['swap', 'drag-kind']
+  const nameOfKey = (node) => STEPPING_KEYS.find((name) => node.matches(`.is-${name}`)) ?? node.getAttribute('aria-label') ?? node.textContent
 
   class PhoneKeypad extends LitElement {
     static properties = { letters: { state: true }, choosing: { state: true } }
@@ -209,6 +217,21 @@
       })
     }
 
+    dragKindKeys () {
+      const at = DRAG_KINDS.findIndex(([kind]) => kind === engine.getDragKind())
+      if (at === -1) {
+        return []
+      }
+      const [kind, name] = DRAG_KINDS[at]
+      const [next] = DRAG_KINDS[(at + 1) % DRAG_KINDS.length]
+      const picture = html`<span class="ph-mark" .innerHTML=${dragKindPicture(kind)}></span>`
+      return [squareKey('drag-kind', namedFace(picture, name), () => {
+        settingsStore.set(DRAG_KIND_SETTING, next === ANY_DRAG_KIND ? undefined : next)
+        engine.setDragKind(next)
+        this.requestUpdate()
+      }, { label: `Drag draws: ${name}`, look: `${NAMED} is-drag-kind` })]
+    }
+
     choiceKeys ({ kind, entries }, kinds) {
       const { mode, submode, style: styleNow } = engine.getTool()
       switch (kind) {
@@ -274,7 +297,7 @@
       const versions = this.versionsOf(groups)
       let body
       if (isAtKeys) {
-        body = keyList(engine.toolTakesText(tool) ? this.textKeys() : versions ? this.versionKeys(versions) : this.markKeys(this.marksOf()))
+        body = keyList(engine.toolTakesText(tool) ? this.textKeys() : versions ? this.versionKeys(versions) : [...this.markKeys(this.marksOf()), ...this.dragKindKeys()])
       } else {
         body = tool && choices.length === 0 ? howToUse(tool) : this.choiceGroups(choices)
       }
@@ -287,6 +310,7 @@
   // `onTurn` is called when the choices open or close, and `onText` with what a key has entered.
   function createKeypad (tools, onTurn, onText) {
     const keypad = el('ph-keypad')
+    engine.setDragKind(keptDragKind())
     Object.assign(keypad, { tools, onTurn, onText, setOf: shapeSetsOf(tools).setOf })
     return keypad
   }

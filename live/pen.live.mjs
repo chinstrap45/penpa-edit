@@ -140,6 +140,72 @@ describe('the pen tools', () => {
     }
   })
 
+  it('have a key on the phone page for what a finger draws, one for Draw and Draw dashed, kept over a reload', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+    const dragKey = page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: /^Drag draws: / })
+    const said = async () => [await dragKey.getAttribute('aria-label'), await dragKey.innerText(), await dragKey.locator('path').count()]
+    const says = (word, paths) => [`Drag draws: ${word}`, word, paths]
+    const size = await cellSize(page)
+    // From a cell's centre and, two rows below, from a corner.
+    const drags = async (touch) => {
+      for (const [row, off] of [[1, 0], [3, 0.5]]) {
+        const { x, y } = await centreOfCell(page, row, 1)
+        const from = { x: x + off * size, y: y + off * size }
+        await touch('touchStart', from)
+        for (const part of [0.5, 0.9]) await touch('touchMove', { x: from.x + part * size, y: from.y })
+        await touch('touchEnd')
+      }
+    }
+    const drawn = async () => [(await marks(page)).line.length, (await edgeLines(page)).length]
+
+    await setTool(page, { mode: 'combi', submode: 'pen' })
+    await settleTo(said, says('Both', 3))
+    await dragKey.focus()
+    await dragKey.tap()
+    await settleTo(said, says('Lines', 2))
+    assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /^Drag draws: /, 'the focus stays on it')
+    const touch = await touchOf(page)
+    await drags(touch)
+    assert.deepEqual(await drawn(), [2, 0], 'Lines')
+    await place(page, 'Undo').tap()
+    await place(page, 'Undo').tap()
+    await settleTo(drawn, [0, 0])
+
+    await dragKey.tap()
+    await settleTo(said, says('Edges', 2))
+    await setTool(page, { mode: 'combi', submode: 'pendash' })
+    await settleTo(said, says('Edges', 2), 'Draw dashed too')
+    await setTool(page, { mode: 'combi', submode: 'penarrow' })
+    await settleTo(() => dragKey.count(), 0, 'none with Draw arrows')
+    await page.reload()
+    await page.evaluate(() => window.phoneReady)
+    await setTool(page, { mode: 'combi', submode: 'pendash' })
+    await settleTo(said, says('Edges', 2), 'after a reload')
+    const before = await drawn()
+    await drags(await touchOf(page))
+    const after = await drawn()
+    assert.deepEqual([after[0] - before[0], after[1] - before[1]], [0, 2], 'Edges')
+    await dragKey.tap()
+    await settleTo(said, says('Both', 3))
+  })
+
+  it('take a segment back on the phone page as the finger slides back, and leave no undo step', async (t) => {
+    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+    await setTool(page, { mode: 'combi', submode: 'pen' })
+    const [touch, size, { x, y }] = [await touchOf(page), await cellSize(page), await centreOfCell(page, 1, 1)]
+    const lines = async () => (await marks(page)).line.length
+    await touch('touchStart', { x, y })
+    await touch('touchMove', { x: x + 2 * size, y })
+    await settleTo(lines, 2)
+    await touch('touchMove', { x: x + size, y })
+    await settleTo(lines, 1)
+    await touch('touchMove', { x, y })
+    await settleTo(lines, 0)
+    await touch('touchEnd')
+    assert.deepEqual(await marks(page), { line: [], symbol: [] })
+    assert.equal(await place(page, 'Undo').isDisabled(), true)
+  })
+
   it('draw edges on the phone page with a finger from a corner, and are found by "pen"', async (t) => {
     const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
     const touch = await touchOf(page)
@@ -152,12 +218,12 @@ describe('the pen tools', () => {
     }
     for (const [submode, name, style] of PENS.slice(0, 2)) {
       await setTool(page, { mode: 'combi', submode })
-      await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
+      await drag({ x: x + 0.45 * size, y: y + 0.45 * size })
       await settleTo(() => edgeLines(page), [EDGE_STYLES[submode], EDGE_STYLES[submode]], `${name}, from a corner`)
       assert.deepEqual(await marks(page), { line: [], symbol: [] }, `${name}, from a corner`)
-      await drag({ x: x + 0.3 * size, y: y + 0.3 * size })
+      await drag({ x: x + 0.45 * size, y: y + 0.45 * size })
       await settleTo(() => edgeLines(page), [], `${name}, from a corner again`)
-      await drag({ x: x + 0.4 * size, y: y + 0.15 * size })
+      await drag({ x: x + 0.3 * size, y: y + 0.15 * size })
       await settleTo(async () => (await marks(page)).line, [style, style], `${name}, from beside an edge`)
       await drag({ x, y })
       await settleTo(async () => (await marks(page)).line, [], `${name}, from a centre again`)

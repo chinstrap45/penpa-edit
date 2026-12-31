@@ -34,3 +34,16 @@ deviation on each axis at both ends, correlated 0.4, and 0.5 mm low; cells on a 
 
 No rule tried (nearer point at the start, sideways place alone, the whole drag judged at its end) got under 16% each way at 10 wide, so a guess
 needs a preview, a way to take it back and a way to fix the kind.
+
+## The rule as built (#1358)
+
+The engine itself, driven by `test/finger-guess-rates.mjs` with the same assumed error, 20,000 drags of each kind, a guess left as it is. "Before"
+is the same script on commit c51aef34.
+
+| Grid | Line drawn as edge: before, built | Edge drawn as line: before, built |
+|---|---|---|
+| 6 wide | 0.6%, 4.7% | 15.0%, 4.7% |
+| 9 wide | 5.8%, 19.2% | 42.4%, 19.4% |
+| 10 wide | 8.6%, 24.3% | 49.6%, 24.7% |
+
+Lines are taken for edges more often than before: the rule favours neither kind. With the Drag key on Lines or Edges nothing is guessed.

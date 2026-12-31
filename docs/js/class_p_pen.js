@@ -1,6 +1,6 @@
 // The engine's pen tools, Draw, Draw dashed and Draw arrows: methods of Puzzle, added by `addToPuzzle` (class_p.js).
 /* eslint-disable camelcase */
-/* global addToPuzzle, HELPER_CROSS, PEN_ARROWS, PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT, PEN_STYLES, penSymbol, UNDRAWN */
+/* global addToPuzzle, DRAG_KINDS, HELPER_CROSS, PEN_ARROWS, PEN_CELL_CIRCLE, PEN_CELL_CROSS, PEN_DOT, PEN_STYLES, penSymbol, UNDRAWN */
 const DASHED_LINE_STYLES = PEN_STYLES.pendash
 
 // The bold dash: the thin one can hardly be seen on a black grid line.
@@ -29,6 +29,17 @@ const PEN_LINE_REACH = 0.2
 
 // In cells: how far a right drag goes between two places it erases at.
 const PEN_SWEEP_STEP = 0.1
+
+// In cells: how far a finger goes from where it landed, and then from the last point of its path, before a segment is drawn: √2 as far
+// for a diagonal.
+const FINGER_REACH = 0.7
+
+// The slope a finger's way counts as a diagonal from, half way between a straight way and a diagonal.
+const DIAGONAL_SLOPE = Math.SQRT2 - 1
+
+// The cosine of how far a drag's first segment may turn from the way the finger went, so that one going out of the frame draws nothing
+// along it.
+const FIRST_SEGMENT_AHEAD = 0.5
 
 addToPuzzle(class {
   // caneff: the pen tools (#1277). `first` is the place pressed, `last` the cell a line has reached or the corner an edge line has
@@ -104,7 +115,7 @@ addToPuzzle(class {
     return corners.includes(type) && adjacent.some((next) => this.pen_is_grid_line(this.line_key(place, next)))
   }
 
-  // Whether the drag under way began at a corner, so that it draws edge lines.
+  // Whether the drag under way draws edge lines: its path has reached a corner, and not a cell.
   pen_draws_edges () {
     const [, corners] = this.types
     return corners.includes(this.point[this.last]?.type)
@@ -215,6 +226,98 @@ addToPuzzle(class {
         this.pen_take_arrowhead(edge)
       }
     }
+  }
+
+  // A finger's move with Draw or Draw dashed: the Drag rule (GLOSSARY.md). `pen_drag` holds where the finger landed and the cells or
+  // corners of the path so far.
+  pen_drag_to (x, y) {
+    if (this.drawing_mode === -1) return // ended under the finger, as by an Undo
+    const { start, path } = this.pen_drag
+    if (path.length <= 2) {
+      const has_left = Math.hypot(x - start.x, y - start.y) >= FINGER_REACH * this.size
+      if (path.length && !has_left) this.pen_retrace([])
+      if (!path.length) {
+        if (has_left) this.pen_start_path(x, y)
+        return
+      }
+    }
+    const next = this.pen_next_point(x, y)
+    if (next === null) return
+    if (next !== path.at(-2)) {
+      this.pen_extend(next)
+      this.redraw()
+    } else if (path.length > 2) {
+      this.pen_retrace(path.slice(0, -1))
+    }
+  }
+
+  pen_start_path (x, y) {
+    this.first = -1 // a finger that comes back from here is no tap
+    const { start, path } = this.pen_drag
+    if (!this.pen_has_reached(start, x, y, Puzzle.dragKind !== DRAG_KINDS.edges)) return
+    const [cells, corners] = this.types
+    const squared = (num, at) => (this.point[num].x - at.x) ** 2 + (this.point[num].y - at.y) ** 2
+    const readings = [[DRAG_KINDS.lines, cells], [DRAG_KINDS.edges, corners]]
+      .filter(([kind]) => [kind, DRAG_KINDS.both].includes(Puzzle.dragKind))
+      .flatMap(([, types]) => {
+        const from = this.nearest_on_grid(start.x, start.y, types)
+        return this.pen_neighbours(from).filter((to) => this.pen_is_ahead(from, to, x - start.x, y - start.y))
+          .map((to) => ({ from, to, score: squared(from, start) + squared(to, { x, y }) }))
+      })
+    if (!readings.length) return
+    const { from, to } = readings.reduce((best, reading) => reading.score < best.score ? reading : best)
+    path.push(from)
+    this.last = from
+    this.pen_extend(to)
+    this.redraw()
+  }
+
+  pen_is_ahead (from, to, across, down) {
+    const [x, y] = ['x', 'y'].map((axis) => this.point[to][axis] - this.point[from][axis])
+    return x * across + y * down >= FIRST_SEGMENT_AHEAD * Math.hypot(x, y) * Math.hypot(across, down)
+  }
+
+  pen_has_reached (from, x, y, has_diagonals) {
+    const [across, down] = [Math.abs(x - from.x), Math.abs(y - from.y)]
+    const is_diagonal = has_diagonals && Math.min(across, down) > DIAGONAL_SLOPE * Math.max(across, down)
+    return Math.hypot(across, down) >= FINGER_REACH * this.size * (is_diagonal ? Math.SQRT2 : 1)
+  }
+
+  // Null while the last point of the path is still the nearest, as when the finger leaves the frame.
+  pen_next_point (x, y) {
+    if (!this.pen_has_reached(this.point[this.last], x, y, !this.pen_draws_edges())) return null
+    const far = (num) => Math.hypot(this.point[num].x - x, this.point[num].y - y)
+    const nearest = [this.last, ...this.pen_neighbours(this.last)].reduce((a, b) => far(b) < far(a) ? b : a)
+    return nearest === this.last ? null : nearest
+  }
+
+  // Where a segment from the place can go: a cell's eight neighbours in the frame, or the corners along its grid lines.
+  pen_neighbours (place) {
+    const [cells] = this.types
+    const { type, adjacent, adjacent_dia } = this.point[place]
+    return cells.includes(type)
+      ? [...adjacent, ...adjacent_dia].filter((next) => !this.cellsoutsideFrame.includes(next))
+      : adjacent.filter((next) => this.pen_is_grid_line(this.line_key(place, next)))
+  }
+
+  pen_extend (next) {
+    this.pen_segment(next)
+    this.pen_drag.path.push(next)
+    this.last = next
+  }
+
+  // Draws the drag anew along `path` alone, so a segment taken back leaves what an earlier one drew there, and no undo step.
+  pen_retrace (path) {
+    if (!this.rewind_finger()) return
+    this.press.entries = []
+    this.pen_drag.path.length = 0
+    this.drawing_mode = UNDRAWN
+    if (path.length) {
+      this.pen_drag.path.push(path[0])
+      this.last = path[0]
+      path.slice(1).forEach((next) => this.pen_extend(next))
+    }
+    this.redraw()
   }
 
   // The arrowhead on the edge between the cell the line has reached and `num`, pointing at `num`.

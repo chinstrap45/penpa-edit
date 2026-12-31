@@ -60,8 +60,8 @@ const THROUGH_CORNERS = { through: 'corner' }
 
 const SLANTED_PATH = { ...THROUGH_CELLS, slanted: true }
 
-// A drag of these that starts at a corner runs from corner to corner.
-const PEN_PATH = { ...SLANTED_PATH, from_corner: THROUGH_CORNERS }
+// These tell from the drag itself whether it runs through cells or along grid lines (class_p_pen.js).
+const PEN_PATH = { ...THROUGH_CELLS, or_edges: true }
 
 const LINE_TOOLS = {
   combi: {
@@ -182,9 +182,7 @@ addToPuzzle(class {
 
   // The point a finger's line goes to: the Drag rule (GLOSSARY.md). `this.taken` is where the finger's direction is read from.
   line_point (mouse_mode, x, y, num) {
-    const { from_corner } = this.line_tool()
-    const is_from_corner = from_corner && (mouse_mode === 'down_left' ? this.is_nearest_a_corner(x, y) : this.pen_draws_edges())
-    const { through, slanted, halved } = is_from_corner ? from_corner : this.line_tool()
+    const { through, slanted, halved } = this.line_tool()
     const [cells, corners] = this.types
     const nearest = this.nearest_on_grid(x, y, through === 'cell' ? cells : corners)
     if (mouse_mode === 'move' && this.last !== -1) {
@@ -197,12 +195,6 @@ addToPuzzle(class {
     }
     this.taken = { x, y }
     return nearest
-  }
-
-  // Whether a tap here would mark a corner, of a tool that marks cells and edges too.
-  is_nearest_a_corner (x, y) {
-    const [cells, corners, edges] = this.types
-    return this.pen_is_grid_corner(this.nearest_on_grid(x, y, [...cells, ...corners, ...edges]))
   }
 
   // Whether the finger moves along the grid, and not to the cell across a corner.
@@ -329,14 +321,17 @@ addToPuzzle(class {
     return true
   }
 
-  // A finger's drag in a tool that draws a line, whose moves are the mouse's. One that draws nothing and ends at the place it began is a tap
-  // that shook.
+  // A finger's drag in a tool that draws a line. Its moves are the mouse's, but with Draw and Draw dashed. One that draws nothing and ends
+  // at the place it began is a tap that shook.
   finger_line (x, y, num) {
+    const { or_edges } = this.line_tool()
     if (this.mouse_mode === 'move') {
-      return false
+      if (or_edges) this.pen_drag_to(x, y)
+      return Boolean(or_edges)
     }
     const place = this.tap_point(x, y)
     if (this.mouse_mode === 'down_left') {
+      if (or_edges) this.pen_drag = { start: { x, y }, path: [] }
       Object.assign(this, { first: place, last: num, drawing_mode: UNDRAWN })
       return true
     }
@@ -410,6 +405,24 @@ addToPuzzle(class {
     }
   }
 
+  // caneff: takes what the finger has drawn off the board and out of the history. False when Undo was pressed in the middle of the
+  // drag, which leaves a shorter history: that one stands.
+  rewind_finger () {
+    const { stacks } = this.before_finger
+    const { layer, undo } = stacks[0]
+    while (this[layer].command_undo.size() > undo) {
+      this.undo()
+    }
+    if (this[layer].command_undo.size() < undo) {
+      return false
+    }
+    for (const { layer, redo, replay } of stacks) {
+      this[layer].command_redo = redo
+      this[layer].command_replay.__a.length = replay
+    }
+    return true
+  }
+
   // caneff: leaves the board, the history and the selection as if the finger had never landed.
   take_back_finger () {
     const { stacks, polygon, trails, fields, at } = this.before_finger
@@ -417,18 +430,8 @@ addToPuzzle(class {
       return
     }
     this.end_gesture() // no release: a drag cut off is no tap, and places nothing
-    const { layer, undo } = stacks[0]
-    while (this[layer].command_undo.size() > undo) {
-      this.undo()
-    }
-    // Shorter when Undo was pressed in the middle of the drag: that history stands.
-    const history_stands = this[layer].command_undo.size() < undo
-    if (!history_stands) {
-      for (const { layer, redo, replay } of stacks) {
-        this[layer].command_redo = redo
-        this[layer].command_replay.__a.length = replay
-      }
-    }
+    const [{ layer }] = stacks
+    const history_stands = !this.rewind_finger()
     Object.assign(this, fields)
     if (history_stands) {
       this.end_gesture() // caneff: the Undo's history stands, so what it left in hand ends too (#1216)
