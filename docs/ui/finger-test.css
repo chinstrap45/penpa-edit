@@ -11,7 +11,7 @@
 /* As far as a finger may miss the grid and still start a trace. */
 .ft-stage { padding: 16px 0; display: grid; justify-content: center; background: var(--ph-board-ground); margin-top: 8px; }
 /* The phone page fits a board's cells to a whole px, with 8px left each side. The rest is for the words, on their most lines, and the keys. */
-.ft-board { --ft-wide: calc(round(down, min(100vw - 16px, 100dvh - 270px) / var(--ft-cells), 1px) * var(--ft-cells)); display: block; width: var(--ft-wide); height: var(--ft-wide); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ft-board { --ft-wide: calc(round(down, min(100vw - 16px, 100dvh - 276px) / var(--ft-cells), 1px) * var(--ft-cells)); display: block; width: var(--ft-wide); height: var(--ft-wide); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ft-board > * { vector-effect: non-scaling-stroke; }
 .ft-grid { stroke: var(--ph-ink); stroke-width: 1px; }
 .ft-frame { stroke: var(--ph-ink); stroke-width: 4px; }
@@ -31,8 +31,8 @@
     background: var(--ph-board-ground); color: var(--ph-ink); font: 13px/1.3 ui-monospace, monospace; word-break: break-all;
 }
 
-.ft-said { box-sizing: border-box; min-height: 38px; padding: 8px 16px; font-weight: 600; }
-.ft-keys { display: flex; gap: 8px; padding: 0 16px 12px; }
+.ft-said { flex: none; box-sizing: border-box; min-height: 38px; padding: 8px 16px; font-weight: 600; }
+.ft-keys { flex: none; display: flex; gap: 8px; padding: 0 16px 12px; }
 .ft-keys button { flex: 1; height: 48px; border: 1px solid var(--ph-field-line); border-radius: 10px; background: transparent; color: var(--ph-ink); font: 600 16px/1 var(--ph-font); touch-action: manipulation; }
 .ft-keys .ft-copy { flex: 2; border-color: transparent; background: var(--ph-accent); color: var(--ph-on-accent); }
 .ft-keys button:disabled { opacity: .4; }

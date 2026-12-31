@@ -207,6 +207,7 @@ describe('the finger test page', () => {
   it('asks again after a second finger on the grid or a key, a touchcancel, a tap, a drag of under half a cell, and one that is not from the dot to the end', async () => {
     const { page, touch } = await open()
     const { at: [start, next] } = await target(page)
+    const notFromDot = /did not go from the dot/
     const towards = (part) => ({ x: start.x + (next.x - start.x) * part, y: start.y + (next.y - start.y) * part })
     const cut = /cut off/
     const short = /too short/
@@ -254,7 +255,7 @@ describe('the finger test page', () => {
       await touch('touchStart', from)
       await touch('touchMove', to)
       await touch('touchEnd')
-      await isAsked(/did not go from the dot/)
+      await isAsked(notFromDot)
     }
 
     // This target's first segment is three cells long.
@@ -266,7 +267,20 @@ describe('the finger test page', () => {
     await touch('touchStart', start)
     await touch('touchMove', towards(0.6 / 3))
     await touch('touchEnd')
-    await isAsked(/did not go from the dot/)
+    await isAsked(notFromDot)
+
+    // The seventh target is one cell of the finer grid, 6 mm, so neither end of a drag back along it is far off.
+    for (let i = 0; i < 6; i++) {
+      await isAt(page, i + 1)
+      await trace(page, touch)
+    }
+    await isAt(page, 7)
+    const { at: [from, to] } = await target(page)
+    await touch('touchStart', to)
+    await touch('touchMove', from)
+    await touch('touchEnd')
+    await settleTo(async () => notFromDot.test(await said(page)), true)
+    assert.equal(await count(page), `7 of ${TARGETS}`)
   })
 
   it('draws the finger\'s own way and nothing else while it traces', async () => {
