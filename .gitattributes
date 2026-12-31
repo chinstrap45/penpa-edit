@@ -65,6 +65,7 @@ docs/phone.html merge=ours
 docs/phone-manifest.json merge=ours
 docs/phone-icons/** merge=ours
 docs/gallery.html merge=ours
+docs/finger-test.html merge=ours
 docs/gallery.js merge=ours
 docs/gallery-puzzles.js merge=ours
 # The solve UI, with Web Awesome's bundle vendored in it.

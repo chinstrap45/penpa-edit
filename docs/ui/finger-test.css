@@ -1,0 +1,39 @@
+/* The finger test (docs/finger-test.html). Its colours are phone.css's. */
+.ft-page {
+    position: fixed; inset: var(--ph-safe-top) var(--ph-safe-right) var(--ph-safe-bottom) var(--ph-safe-left); display: flex; flex-direction: column;
+    background: var(--ph-ground); font-size: 15px; -webkit-tap-highlight-color: transparent;
+}
+.ft-page [hidden] { display: none; }
+.ft-page p { margin: 0; }
+.ft-trace { flex: 1; display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ft-how { padding: 12px 16px 0; }
+.ft-count { padding: 8px 16px 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* As far as a finger may miss the grid and still start a trace. */
+.ft-stage { padding: 16px 0; display: grid; justify-content: center; background: var(--ph-board-ground); margin-top: 8px; }
+/* The phone page fits a board's cells to a whole px, with 8px left each side. The rest is for the words, on their most lines, and the keys. */
+.ft-board { --ft-wide: calc(round(down, min(100vw - 16px, 100dvh - 276px) / var(--ft-cells), 1px) * var(--ft-cells)); display: block; width: var(--ft-wide); height: var(--ft-wide); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ft-board > * { vector-effect: non-scaling-stroke; }
+.ft-grid { stroke: var(--ph-ink); stroke-width: 1px; }
+.ft-frame { stroke: var(--ph-ink); stroke-width: 4px; }
+.ft-target { stroke: var(--ph-accent); stroke-width: 7px; opacity: .4; }
+.ft-start { fill: var(--ph-accent); }
+.ft-trail { stroke: var(--ph-ink); stroke-width: 3px; }
+
+.ft-results { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 0; overflow-y: auto; }
+.ft-results h1 { margin: 0; font-size: 20px; line-height: 1.25; }
+.ft-results table { border-collapse: collapse; line-height: 1.3; }
+.ft-results :is(th, td) { padding: 6px 4px; border-bottom: 1px solid var(--ph-line); text-align: left; vertical-align: top; }
+.ft-results tbody th { padding-left: 0; font-weight: 400; }
+.ft-results td { font-variant-numeric: tabular-nums; }
+.ft-results small { display: block; color: var(--ph-quiet); font-size: 14px; }
+.ft-results textarea {
+    flex: 1; min-height: 80px; box-sizing: border-box; padding: 8px; border: 1px solid var(--ph-field-line); border-radius: 10px; resize: none;
+    background: var(--ph-board-ground); color: var(--ph-ink); font: 13px/1.3 ui-monospace, monospace; word-break: break-all;
+}
+
+.ft-said { flex: none; box-sizing: border-box; min-height: 38px; padding: 8px 16px; font-weight: 600; }
+.ft-keys { flex: none; display: flex; gap: 8px; padding: 0 16px 12px; }
+.ft-keys button { flex: 1; height: 48px; border: 1px solid var(--ph-field-line); border-radius: 10px; background: transparent; color: var(--ph-ink); font: 600 16px/1 var(--ph-font); touch-action: manipulation; }
+.ft-keys .ft-copy { flex: 2; border-color: transparent; background: var(--ph-accent); color: var(--ph-on-accent); }
+.ft-keys button:disabled { opacity: .4; }
+.ft-page :is(button, textarea):focus-visible { outline: 3px solid var(--ph-accent); outline-offset: 2px; }
