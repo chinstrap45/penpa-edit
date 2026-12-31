@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url'
 
 const JS_EXTENSIONS = ['.js', '.mjs']
 const SHELL_EXTENSIONS = ['.sh']
-// docs/js/general.js, new_board.js, main.js and main_*.js keep upstream's style: reformatting one would bury each change to it.
-export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/general.js', 'docs/js/new_board.js', 'docs/js/main.js', 'docs/js/main_keys.js', 'docs/js/main_pointer.js']
+// docs/js/general.js, load_first_format.js, new_board.js, main.js and main_*.js keep upstream's style: reformatting one would bury each change to it.
+export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/general.js', 'docs/js/load_first_format.js', 'docs/js/new_board.js', 'docs/js/main.js', 'docs/js/main_keys.js', 'docs/js/main_pointer.js']
 
 // The engine takes what a page supplies through Puzzle.host, so no line of it names the page's (#924).
 const ENGINE_ONLY = /^docs\/js\/class_p(_\w+)?\.js$/

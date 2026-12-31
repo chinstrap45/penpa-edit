@@ -60,7 +60,7 @@ describe('the repo', () => {
     assert.ok(scope.js.includes('docs/ui/desk.js'))
     assert.ok(scope.shell.includes('.github/scripts/require-checks.sh'))
     assert.ok(![...scope.js, ...scope.shell].some((file) => /^docs\/js\/class_(?!p[._])|^docs\/js\/main\.js$/.test(file)), 'an upstream file is linted')
-    assert.equal(ENGINE.length, 11)
+    assert.equal(ENGINE.length, 16)
     for (const file of ENGINE) assert.ok(scope.js.includes(file), `the engine file ${file} is not linted`)
   })
 

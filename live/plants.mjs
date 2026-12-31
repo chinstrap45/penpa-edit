@@ -28,7 +28,7 @@ export const PLANTS = [
   {
     id: 'line-drag-draws-nothing',
     bug: 'Line ignores the mouse, so a drag draws nothing',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_line',
     find: 'this.dragLine(\'line\', num)',
     replace: ''
@@ -36,7 +36,7 @@ export const PLANTS = [
   {
     id: 'line-free-release-draws-nothing',
     bug: 'Line Free ignores the mouse, so a drag draws nothing',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_linefree',
     find: 'this.dragLineFree(\'line\', num)',
     replace: ''
@@ -44,7 +44,7 @@ export const PLANTS = [
   {
     id: 'line-helper-on-right-click',
     bug: 'Line Helper (x) marks on a right click instead of a left one',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_lineX',
     find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
@@ -52,7 +52,7 @@ export const PLANTS = [
   {
     id: 'edge-drag-draws-nothing',
     bug: 'Edge ignores the mouse, so a drag draws nothing',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_lineE',
     find: 'this.dragLine(\'lineE\', num)',
     replace: ''
@@ -60,7 +60,7 @@ export const PLANTS = [
   {
     id: 'edge-free-release-draws-nothing',
     bug: 'Edge Free ignores the mouse, so a drag draws nothing',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_lineEfree',
     find: 'this.dragLineFree(\'lineE\', num)',
     replace: ''
@@ -68,7 +68,7 @@ export const PLANTS = [
   {
     id: 'edge-helper-on-right-click',
     bug: 'Edge Helper (x) marks on a right click instead of a left one',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_lineEX',
     find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
@@ -76,7 +76,7 @@ export const PLANTS = [
   {
     id: 'wall-drag-draws-nothing',
     bug: 'a drag in Wall draws no wall',
-    file: 'class_p_mouse.js',
+    file: 'class_p_line.js',
     handler: 'mouse_wall',
     find: 'this.re_wallmove(num)',
     replace: ''
@@ -116,7 +116,7 @@ export const PLANTS = [
   {
     id: 'cage-click-adds-no-cell',
     bug: 'a click in Cage Killer adds no cell to the cage',
-    file: 'class_p_mouse.js',
+    file: 'class_p_cage.js',
     handler: 'mouse_cage',
     find: 'if (num_index === -1) {\n          this.cageselection.push(num)',
     replace: 'if (num_index !== -1) {\n                    this.cageselection.push(num);'

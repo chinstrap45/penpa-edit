@@ -64,7 +64,7 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(page.url(), address)
   })
 
-  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), but its Load URL cannot read one, so the board is checked against the link's.
+  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in load_first_format.js), but its Load URL cannot read one, so the board is checked against the link's.
   it('opens a Penpa+ link with no m as a new entry, in Edit mode', async () => {
     await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${NO_M_LINK}`)
     await page.waitForEvent('load')
