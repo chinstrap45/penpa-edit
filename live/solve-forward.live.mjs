@@ -257,13 +257,13 @@ describe('an address with no puzzle opened on an Android phone', () => {
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     await page.goto(`${PENPA_ORIGIN}/`)
     await linkBox(page).waitFor()
-    await page.getByRole('region', { name: 'Recent puzzles' }).getByText('Made up').waitFor()
+    await page.getByRole('region', { name: 'Recent puzzles' }).locator('.ui-puzzle-title', { hasText: 'Made up' }).waitFor()
     await page.goto(`${PENPA_ORIGIN}/phone.html`)
     await waitForPhonePage(page)
     assert.equal(await page.evaluate(() => engine.getInfo().title), 'Made up')
   })
 
-  it('reaches upstream\'s front page by Open in Penpa+ when the phone page does not finish loading', async (t) => {
+  it('offers Reload alone, with no Penpa+ link, when the phone front page does not finish loading', async (t) => {
     const { context, page } = await openPenpa(browser(), '', {
       served: true,
       forward: true,
@@ -273,8 +273,8 @@ describe('an address with no puzzle opened on an Android phone', () => {
     })
     t.after(() => context.close())
     await page.goto(`${PENPA_ORIGIN}/`)
-    await page.getByRole('link', { name: 'Open in Penpa+' }).tap()
-    await settleTo(() => page.url(), UPSTREAM)
+    await page.getByRole('button', { name: 'Reload' }).waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Open in Penpa+' }).count(), 0)
     // The browser logs the script it could not load.
     takePageErrors()
   })

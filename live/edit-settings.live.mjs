@@ -139,7 +139,10 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.deepEqual(await boxState(familyBox(page, 'Lines')), { checked: false, indeterminate: true })
     assert.equal(await familyBadge(page, 'Lines').textContent(), '1')
     assert.equal(await familyBadge(page, 'Lines').getAttribute('title'), '1 of 5 on')
-    await tabDialog(page).getByRole('button', { name: 'Untick all' }).click()
+    const untickAll = tabDialog(page).locator('wa-button', { hasText: 'Untick all' })
+    assert.equal(await untickAll.evaluate((node) => node.disabled), false)
+    await untickAll.click()
+    assert.equal(await untickAll.evaluate((node) => node.disabled), true, 'nothing left to untick')
     assert.deepEqual(await tabSetting(page), [])
     assert.deepEqual(await boxState(familyBox(page, 'Lines')), { checked: false, indeterminate: false })
     assert.equal(await familyBadge(page, 'Lines').isVisible(), false)
@@ -252,8 +255,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     const sheet = page.locator('wa-dialog[label="Help"][open]')
     await sheet.waitFor({ state: 'attached' })
     assert.deepEqual(await sheet.locator('.ui-help-tips li').allTextContents(), [
-      'Recent keeps your last tools.',
-      'Mode lists every tool this grid has.',
+      'Cards move by their titles and fold by their arrows; all but Rules close with ×, and the Cards menu brings them back.',
       'Show Solution lays the answer over the puzzle.',
       'Share also names the puzzle; Test solve opens it on the solve page.',
       'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'

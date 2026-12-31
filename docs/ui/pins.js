@@ -3,19 +3,17 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { openPins, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp } = window.uiKit
+  const { openPins, startOnFirstPin, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp, PIN_PATH, UNPIN_PATH } = window.uiKit
 
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
   const NUMBER_MODE = 'number'
   const NEUTRAL_COLOUR = 'var(--ui-neutral-colour)'
-  const PIN_SHAPE = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
-  const UNPIN_ALL_ICON = `${PIN_SHAPE}<path d="M2 2l12 12"/>`
-  // A circled minus, not a ×: a tool's name can hold one ("○ △ □ ×, black").
+  const UNPIN_ALL_ICON = `${PIN_PATH}<path d="M2 2l12 12"/>`
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
-        'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
+        `stroke-linecap="round">${UNPIN_PATH}</svg>`
 
   // The tool cue (#957): its full height and the least share of it, its clearance from the grid's ink and its whole life.
   const CUE_PX = 34
@@ -25,7 +23,7 @@
 
   // The style scales the icon with the text; the attributes are what shows before the stylesheet applies.
   const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
-        `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
+        `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_PATH}</svg>`
 
   // Where a long word of a pinned name may break (Chris, 2026-12-06): a soft hyphen, put only in a chip's label, never in the tool
   // catalog's names. A CamelCase word breaks at each case change; any other too-wide word needs an entry in BREAK_POINTS.
@@ -54,6 +52,10 @@
     }
 
     const list = openPins({ onSaveFailed: sayNotSaved })
+    // Before the strip is drawn, so the tool its link was saved with is no tool the solver used. The Setter page keeps its link's.
+    if (!engine.isSetterPage) {
+      startOnFirstPin(list)
+    }
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
@@ -222,16 +224,18 @@
       list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo, { untilPinned: true }))
     })
     unpinAll.node.classList.add('ui-unpin-all')
-    const PIN_BUTTON_WORDS = 'the pin button'
-    const hintAround = (pinWords) => ['Click ', ...pinWords, ' beside a tool in Mode to pin it']
-    const hintIcon = el('span', { class: 'ui-pins-hint-icon' })
-    hintIcon.innerHTML = pinIcon(false, 12)
-    const hint = el('p', { class: 'ui-pins-hint', title: hintAround([PIN_BUTTON_WORDS]).join('') },
-      hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
-    cards.pins.head.append(hint, unpinAll.node)
+    cards.pins.head.append(unpinAll.node)
 
-    const nextSlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' },
-      [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, ['Next pin goes here'])])
+    const slotNode = (slot, attrs, words) => el('div', { class: 'ui-slot', ...attrs },
+      [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, words)])
+    const nextSlot = (slot) => slotNode(slot, { 'aria-hidden': 'true' }, ['Next pin goes here'])
+
+    // With nothing pinned the slot says how to pin, across the card.
+    const emptySlot = () => {
+      const icon = el('span', { class: 'ui-slot-icon' })
+      icon.innerHTML = pinIcon(false, 12)
+      return slotNode(0, { class: 'ui-slot is-empty' }, ['Pin a tool with ', icon, el('span', { class: 'ui-sr-only' }, ['the pin button']), ' in Mode'])
+    }
 
     let dragged = null
 
@@ -452,9 +456,9 @@
       }
       drawn = signature
       unpinAll.node.hidden = !list.length
-      hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      strip.replaceChildren(...chips, ...(chips.length < SHORTCUT_LABELS.length ? [nextSlot(chips.length)] : []))
+      const room = chips.length < SHORTCUT_LABELS.length ? [chips.length ? nextSlot(chips.length) : emptySlot()] : []
+      strip.replaceChildren(...chips, ...room)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

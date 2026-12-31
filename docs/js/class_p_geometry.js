@@ -407,9 +407,12 @@ addToPuzzle(class {
     this.point_usecheck()
   }
 
+  // caneff: the move that puts point `n` in the canvas's middle, as [x, y] (#1301).
+  middle_shift (n) { return [this.canvasx * 0.5 - this.point[n].x + 0.5, this.canvasy * 0.5 - this.point[n].y + 0.5] }
+
   rotate_center () {
     this.search_center_pixel() // Calculate center coordinates from pixel data
-    this.point_move((this.canvasx * 0.5 - this.point[this.center_n].x + 0.5), (this.canvasy * 0.5 - this.point[this.center_n].y + 0.5), 0)
+    this.point_move(...this.middle_shift(this.center_n), 0)
     this.point_usecheck()
     this.redraw()
   }
@@ -423,7 +426,7 @@ addToPuzzle(class {
       this.height_c = this.height
       this.canvasxy_update()
       this.canvas_size_setting()
-      this.point_move((this.canvasx * 0.5 - this.point[this.center_n].x + 0.5), (this.canvasy * 0.5 - this.point[this.center_n].y + 0.5), 0)
+      this.point_move(...this.middle_shift(this.center_n), 0)
       this.point_usecheck()
       this.redraw()
       i++
@@ -643,7 +646,7 @@ addToPuzzle(class {
     this.center_n0 = this.center_n
     this.canvasxy_update()
     this.canvas_size_setting()
-    this.point_move((this.canvasx * 0.5 - this.point[this.center_n].x + 0.5), (this.canvasy * 0.5 - this.point[this.center_n].y + 0.5), this.theta)
+    this.point_move(...this.middle_shift(this.center_n), this.theta)
     if (this.reflect[0] === -1) {
       this.point_reflect_LR()
     }
@@ -871,7 +874,7 @@ addToPuzzle(class {
     this.center_n = this.center_n0 // reset for maketext
     this.canvasxy_update()
     this.canvas_size_setting()
-    this.point_move((this.canvasx * 0.5 - this.point[this.center_n].x + 0.5), (this.canvasy * 0.5 - this.point[this.center_n].y + 0.5), 0)
+    this.point_move(...this.middle_shift(this.center_n), 0)
     this.redraw()
   }
 

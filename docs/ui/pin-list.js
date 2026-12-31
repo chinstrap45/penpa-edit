@@ -310,7 +310,7 @@
   // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, in
   // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
   // the next one more. One that a preset brings is the solver's own from then on. With no answer check there is no `added`, so the same
-  // puzzle sent again with one is given its tools. `onSaveFailed` is called the first time a save is refused.
+  // puzzle sent again with one is given its tools. `onSaveFailed(error)` is called the first time a save is refused.
   function openPins ({ onSaveFailed = () => {} } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
@@ -338,7 +338,7 @@
         unsaved = true
         if (!failureTold) {
           failureTold = true
-          onSaveFailed()
+          onSaveFailed(err)
         }
       }
     }
@@ -389,5 +389,12 @@
     }
   }
 
-  window.pinList = { openPins, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  // The first time a puzzle opens, the page is on its first pin; with progress kept for it, it is on the tool that was in use.
+  function startOnFirstPin (pins) {
+    if (!engine.openedOnProgress && pins.length > 0) {
+      engine.setTool(toolCall(pins.at(0)))
+    }
+  }
+
+  window.pinList = { openPins, startOnFirstPin, createFollower, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

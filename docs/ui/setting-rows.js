@@ -5,7 +5,7 @@
 (function () {
   'use strict'
 
-  const { el } = window.uiKit
+  const { downloadFile, el } = window.uiKit
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -14,7 +14,7 @@
   const PER_PUZZLE_TAG = 'This puzzle only'
 
   const HELP = {
-    secondcolor: 'The colour Surface uses for its second shading style.',
+    secondcolor: 'The colour a right click paints with Surface.',
     custom_colors_on: 'Adds a colour picker to shapes, thermometers, arrows and cages.',
     mousemiddle_button: 'A middle click on the page goes from the Problem layer to the Solution layer and back.',
     ignore_line_style: 'A line of any colour counts as the answer\'s green line when the puzzle is checked.',
@@ -27,7 +27,7 @@
     ['sudoku_centre_size', 'Sudoku centre marks', [[1, 'Dynamic'], [2, 'Large'], [3, 'Small']]],
     ['sudoku_normal_size', 'Sudoku digits', [[1, 'Centred'], [2, 'Bottom']]],
     ['outline_text', 'Outline on text'],
-    ['secondcolor', 'Surface second colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
+    ['secondcolor', 'Surface right-click colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
     ['custom_colors_on', 'Custom colours']
   ]
   const CHECKING_ROWS = [
@@ -164,9 +164,7 @@
       }
       const { version, settings } = settingsStore.read()
       const body = JSON.stringify({ file: FILE_TAG, version, settings }, null, 2)
-      const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json` })
-      link.click()
-      URL.revokeObjectURL(link.href)
+      downloadFile(new Blob([body], { type: 'application/json' }), `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json`)
       note.textContent = 'Settings exported.'
     })
     const picker = el('input', { type: 'file', accept: '.json,application/json', hidden: '', 'aria-label': 'Settings file' })
@@ -182,7 +180,7 @@
         if (settingsStore.hasNewerStore()) {
           throw new Error(`${NEWER_STORE} They were not replaced: reload to update the page, then import again.`)
         }
-        settingsStore.write(imported)
+        settingsStore.replace(imported)
       } catch (e) {
         showProblem(e.message)
         return

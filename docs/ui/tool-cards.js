@@ -126,18 +126,19 @@
     })
   }
 
-  // What the Mode card's erase button says goes; no entry for a tool with no marks of its own.
-  const ERASED_BY_MODE = {
-    surface: () => 'shading',
-    multicolor: () => 'shading',
-    line: (submode) => (submode === '4' ? 'helper lines' : 'lines'),
-    lineE: (submode) => ({ 4: 'helper edges', 5: 'erased edges' })[submode] ?? 'edge lines',
-    wall: () => 'walls',
-    number: (submode) => (submode === '3' || submode === '9' ? 'corner and side numbers' : 'numbers'),
-    sudoku: (submode) => ({ 2: 'corner marks', 3: 'centre marks' })[submode] ?? 'numbers and centre marks',
-    symbol: () => 'shapes',
-    cage: () => 'cages',
-    special: (submode) => ({ thermo: 'thermos', nobulbthermo: 'thermos without bulbs', arrows: 'sudoku arrows', direction: 'arrows', squareframe: 'rectangle frames', polygon: 'polygons' })[submode]
+  // The Mode card's erase button, by tool; no entry for a tool with no marks of its own.
+  const ERASE_LABEL_BY_MODE = {
+    surface: () => 'Erase all shading',
+    multicolor: () => 'Erase all shading',
+    line: (submode) => (submode === '4' ? 'Erase all helper lines' : 'Erase all lines'),
+    // Clear grid lines has no marks to erase: this puts the lines back.
+    lineE: (submode) => ({ 4: 'Erase all helper edges', 5: 'Restore all grid lines' })[submode] ?? 'Erase all edge lines',
+    wall: () => 'Erase all walls',
+    number: (submode) => (submode === '3' || submode === '9' ? 'Erase all corner and side numbers' : 'Erase all numbers'),
+    sudoku: (submode) => ({ 2: 'Erase all corner marks', 3: 'Erase all centre marks' })[submode] ?? 'Erase all numbers and centre marks',
+    symbol: () => 'Erase all shapes',
+    cage: () => 'Erase all cages',
+    special: (submode) => ({ thermo: 'Erase all thermos', nobulbthermo: 'Erase all thermos without bulbs', arrows: 'Erase all sudoku arrows', direction: 'Erase all arrows', squareframe: 'Erase all rectangle frames', polygon: 'Erase all polygons' })[submode]
   }
 
   // The Setter page erases a whole layer from its Grid menu.
@@ -157,10 +158,10 @@
     return {
       row,
       name (tool) {
-        const what = ERASED_BY_MODE[tool.mode]?.(tool.submode)
-        mode.hidden = !what
-        mode.textContent = what ? `Erase all ${what}` : ''
-        row.hidden = !what && !layer
+        const label = ERASE_LABEL_BY_MODE[tool.mode]?.(tool.submode)
+        mode.hidden = !label
+        mode.textContent = label ?? ''
+        row.hidden = !label && !layer
       },
       enable () {
         for (const [node, scope] of buttons) {

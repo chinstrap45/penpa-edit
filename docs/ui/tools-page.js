@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { el, undoBar, icon16, CROSS_PATH } = window.uiKit
+  const { el, undoBar, icon16, CROSS_PATH, PIN_PATH, UNPIN_PATH } = window.uiKit
   const { templates } = window.phoneRows
   const { toolKey, findTool, leavesOf, leafNamed, placeTool, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
@@ -24,7 +24,7 @@
   const CLEAR_ICON = icon16(CROSS_PATH)
   const UP_ICON = svg('<path d="M3.5 10L8 5.5l4.5 4.5"/>')
   const DOWN_ICON = svg('<path d="M3.5 6L8 10.5 12.5 6"/>')
-  const UNPIN_ICON = svg('<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>')
+  const UNPIN_ICON = svg(UNPIN_PATH)
 
   const isInUse = (tool) => toolKey(tool) === toolKey(engine.getTool())
   const textKey = (text, onPress) => html`<button type="button" class="ph-text" @click=${onPress}>${text}</button>`
@@ -103,7 +103,7 @@
     // `alike` are the tools any of which, in use, presses the button.
     toolButton (tool, children, spoken, alike = [tool]) {
       const isPressed = this.isEditing ? this.pins.has(tool) : alike.some(isInUse)
-      return html`<button type="button" class="ph-tool" aria-pressed=${String(isPressed)} aria-label=${this.isEditing ? `Pin ${toolName(tool)}` : spoken} @click=${() => this.press(tool)}>${children}<svg viewBox="0 0 16 16" aria-hidden="true" class="ph-tool-pin"><path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/></svg></button>`
+      return html`<button type="button" class="ph-tool" aria-pressed=${String(isPressed)} aria-label=${this.isEditing ? `Pin ${toolName(tool)}` : spoken} @click=${() => this.press(tool)}>${children}<svg viewBox="0 0 16 16" aria-hidden="true" class="ph-tool-pin" .innerHTML=${PIN_PATH}></svg></button>`
     }
 
     tile (tool, picture) {

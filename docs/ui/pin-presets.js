@@ -1,9 +1,9 @@
 (function () {
   'use strict'
 
-  const { el, floatingNotice, noticeStack, onDeskReady, undoBar, STAR_PATH, TRASH_PATH } = window.uiKit
+  const { el, onDeskReady, undoBar, STAR_PATH, TRASH_PATH } = window.uiKit
   const { toolKey } = window.toolGuide
-  const { presetGroups, presetText, loadPreset, savePreset, deletePreset, isStarred, toggleStar, onWrite } = window.presetList
+  const { presetGroups, presetText, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
 
   const SAVE_LABEL = 'Save pins…'
   const STAR_KEY = 'Enter'
@@ -25,22 +25,6 @@
   }
 
   onDeskReady(({ root, cards }) => {
-    // Said at each refused change, since each is one the solver asked for, until a later one is stored.
-    let failure = null
-    onWrite((isStored) => {
-      if (isStored) {
-        if (failure) {
-          failure.node.hidden = true
-        }
-        return
-      }
-      if (!failure) {
-        failure = floatingNotice()
-        noticeStack(root).append(failure.node)
-      }
-      failure.show('Your presets cannot be saved: this browser\'s storage is full or blocked.')
-    })
-
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
     const saveName = el('wa-button', { variant: 'brand', size: 's' }, ['Save'])
     const cancelName = el('wa-button', { appearance: 'plain', variant: 'neutral', size: 's' }, ['Cancel'])
@@ -87,10 +71,6 @@
         return
       }
       const saved = savePreset(name, window.pinList.list.snapshot())
-      // Refused: the form stays, with its name, to try again.
-      if (!saved) {
-        return
-      }
       // An undo for an earlier delete would put the older preset of that name over this one.
       undoRow.clear()
       if (saved.putBack) {
@@ -147,12 +127,10 @@
 
     function deleteSaved ({ name }) {
       const undoDelete = deletePreset(name)
-      if (undoDelete) {
-        showUndo(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
-          undoDelete()
-          picker.redraw()
-        }, { untilListCloses: true })
-      }
+      showUndo(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
+        undoDelete()
+        picker.redraw()
+      }, { untilListCloses: true })
       picker.redraw()
     }
 

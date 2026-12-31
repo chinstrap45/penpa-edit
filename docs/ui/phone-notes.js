@@ -4,7 +4,7 @@
 
   const { LitElement, html, repeat } = window.lit
 
-  const KEEP_OPEN = 'Keep the page open until you finish.'
+  const { KEEP_OPEN, notSavedText } = window.puzzleActions
   let onRoom = () => {}
 
   const part = (name) => document.querySelector(`.ph-${name}`)
@@ -56,8 +56,8 @@
     fitNote()
   }
 
-  function sayNotSaved (what) {
-    tell(`${what} being saved in this browser.`)
+  function sayNotSaved (subject, error) {
+    tell(notSavedText(subject, error))
     tell(KEEP_OPEN)
   }
 

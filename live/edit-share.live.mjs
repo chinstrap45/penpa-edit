@@ -47,6 +47,11 @@ const LINKS = ['edit', 'solve', 'clone', 'contest', 'replay']
 // The dialog's rows are the host's children, outside the inner dialog that holds the role.
 const shareDialog = (page) => page.locator('wa-dialog.ui-share')
 const copyButton = (page, name) => shareDialog(page).getByRole('button', { name: `Copy ${name} link` })
+const otherLinks = (page) => shareDialog(page).locator('details.ui-share-other')
+const rulesCard = (page) => page.locator('.ui-card-rules')
+const addRules = (page) => rulesCard(page).getByRole('button', { name: 'Add a title and rules' })
+// The three kinds folded under "Other links".
+const FOLDED = ['clone', 'contest', 'replay']
 
 async function fillShare (page) {
   const dialog = shareDialog(page)
@@ -56,6 +61,56 @@ async function fillShare (page) {
   await dialog.getByLabel('Rules', { exact: true }).fill(RULES)
   await dialog.getByLabel('Message when solved').fill(MESSAGE)
 }
+
+describe('the Setter page\'s Rules card', () => {
+  let opened
+  let page
+  beforeEach(async () => {
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
+    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    page = opened.page
+    await waitForDesk(page)
+  })
+  afterEach(async () => { await opened?.context.close() })
+
+  const isOnTitle = () => page.evaluate(() => document.activeElement.label)
+  const close = async () => {
+    await page.keyboard.press('Escape')
+    await shareDialog(page).getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+
+  it('with no rules offers to add them, and opens Share at its details with Title focused', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    assert.equal(await rulesCard(page).locator('.ui-fold').isVisible(), false)
+    await addRules(page).click()
+    await settleTo(isOnTitle, 'Title')
+    await settleTo(() => shareDialog(page).evaluate((node) => {
+      const body = node.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
+      return Math.abs(node.querySelector('.ui-share-details').getBoundingClientRect().top - body.top) < 30
+    }), true, 'the details are at the top of the dialog')
+  })
+
+  it('shows the rules and title as written, which open Share again by click and by Enter, but not by a link in them', async () => {
+    await addRules(page).click()
+    await waInput(shareDialog(page), 'Title').fill(TITLE)
+    await shareDialog(page).getByLabel('Rules', { exact: true }).fill('Place digits.\nSee https://example.test/how')
+    await waInput(shareDialog(page), 'Author').fill(AUTHOR)
+    await close()
+    await settleTo(() => rulesCard(page).locator('.ui-rules-line').allTextContents(), ['Place digits.', 'See https://example.test/how'])
+    assert.equal(await rulesCard(page).getByRole('heading', { level: 1 }).textContent(), TITLE)
+    assert.equal(await rulesCard(page).locator('.ui-fold').isVisible(), true)
+    await rulesCard(page).locator('.ui-rules-line', { hasText: 'Place digits.' }).click()
+    await settleTo(isOnTitle, 'Title')
+    await close()
+    await rulesCard(page).locator('.ui-rules-edit').press('Enter')
+    await settleTo(isOnTitle, 'Title')
+    await close()
+    const popup = page.waitForEvent('popup')
+    await rulesCard(page).getByRole('link').click()
+    await (await popup).close()
+    assert.equal(await shareDialog(page).getByRole('dialog').isVisible(), false)
+  })
+})
 
 describe('the Setter page\'s Share dialog', () => {
   let opened
@@ -74,6 +129,9 @@ describe('the Setter page\'s Share dialog', () => {
   afterEach(async () => { await opened?.context.close() })
 
   const copied = async (name, button = copyButton(page, name)) => {
+    if (FOLDED.includes(name) && !await otherLinks(page).evaluate((node) => node.open)) {
+      await otherLinks(page).locator('summary').click()
+    }
     await button.click()
     await settleTo(() => readClipboard(page).then((text) => text !== ''), true, `the ${name} link reached the clipboard`)
     const text = await readClipboard(page)
@@ -159,7 +217,7 @@ describe('the Setter page\'s Share dialog', () => {
     }
   })
 
-  it('opens on every copy button without scrolling on a 1366x768 window, the solve links first and filled, the first focused', async () => {
+  it('opens on the three main copy buttons without scrolling on a 1366x768 window, the solve links first and filled, the first focused', async () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const dialog = shareDialog(page)
     // `fillShare` left the dialog scrolled to its last field.
@@ -169,15 +227,65 @@ describe('the Setter page\'s Share dialog', () => {
     const buttons = dialog.locator('.ui-share-links wa-button')
     assert.deepEqual(await buttons.allTextContents(), ['Copy solve link', 'Copy for Discord', 'Copy edit link', 'Copy clone link', 'Copy contest link', 'Copy replay link'])
     assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.getAttribute('variant'))), ['brand', 'brand', 'neutral', 'neutral', 'neutral', 'neutral'])
+    assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.checkVisibility())), [true, true, true, false, false, false])
     await settleTo(() => dialog.evaluate((node) => {
       const scroller = node.shadowRoot.querySelector('[part~="body"]')
       const body = scroller.getBoundingClientRect()
-      const cut = [...node.querySelectorAll('.ui-share-links wa-button')].filter((button) => {
+      const cut = [...node.querySelectorAll('.ui-share-links wa-button')].filter((button) => button.checkVisibility()).filter((button) => {
         const box = button.getBoundingClientRect()
         return box.top < body.top || box.bottom > Math.min(body.bottom, window.innerHeight)
       }).map((button) => button.textContent)
       return { scrolled: scroller.scrollTop, cut, focused: document.activeElement.textContent }
     }), { scrolled: 0, cut: [], focused: 'Copy solve link' })
+  })
+
+  it('folds the other links under a closed "Other links", each saying who it is for, and closes it again on the next opening', async () => {
+    const dialog = shareDialog(page)
+    await dialog.locator('summary', { hasText: 'Other links' }).click()
+    assert.deepEqual(await otherLinks(page).locator('.ui-share-hint').allTextContents(), [
+      'For another setter. Opens a copy to edit.',
+      'For contests: solvers get no undo and no Move tool.',
+      'For showing a solve. Plays the Solution layer back on Penpa+.'
+    ])
+    await page.keyboard.press('Escape')
+    await dialog.getByRole('dialog').waitFor({ state: 'hidden' })
+    await controlButton(page, 'Share').click()
+    await waInput(dialog, 'Title').waitFor()
+    assert.equal(await otherLinks(page).evaluate((node) => node.open), false)
+  })
+
+  it('says what a sudoku genre does, with "None" in the empty Genre box', async () => {
+    const genre = shareDialog(page).locator('wa-select[label="Genre"]')
+    assert.deepEqual(await genre.evaluate((node) => [node.getAttribute('placeholder'), node.getAttribute('hint')]),
+      ['None', 'A sudoku genre marks clashing digits for the solver.'])
+  })
+
+  it('opens a contest link on a solve page with no undo, redo or Try, and no Move tool', async () => {
+    const link = await copied('contest')
+    const solve = await openSolvePage(browser(), hashOf(link))
+    try {
+      await setTool(solve.page, { mode: 'number', submode: '1' })
+      await clickCell(solve.page, ANSWER_CELL)
+      await solve.page.keyboard.press('2')
+      const typed = () => solve.page.evaluate(() => Object.keys(pu.pu_a.number).length)
+      await settleTo(typed, 1)
+      for (const name of ['Undo', 'Redo']) {
+        assert.equal(await controlButton(solve.page, name).evaluate((node) => node.hasAttribute('disabled')), true, `${name} is off`)
+      }
+      assert.equal(await solve.page.locator('.ui-try').evaluate((node) => node.hasAttribute('disabled')), true, 'Try is off')
+      await solve.page.keyboard.press('Control+z')
+      assert.equal(await solve.page.evaluate(() => engine.undo()), false)
+      // With something to redo, which no undo here can make: the link alone keeps Redo off.
+      assert.equal(await solve.page.evaluate(() => {
+        const { command_undo: done, command_redo: undone } = pu[pu.mode.qa]
+        undone.push(done.__a.at(-1))
+        return engine.getState().canRedo || engine.redo()
+      }), false)
+      assert.equal(await typed(), 1)
+      assert.equal(await solve.page.evaluate(() => engine.listTools().some(({ mode }) => mode === 'move')), false)
+    } finally {
+      await solve.context.close()
+    }
   })
 
   it('puts the details under their heading after the links, Title and Author side by side', async () => {

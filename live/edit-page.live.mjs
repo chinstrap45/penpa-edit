@@ -49,6 +49,18 @@ describe('the Setter page', () => {
     assert.deepEqual(await readCards(), fresh)
   })
 
+  it('switches layer on an arrow key on the switch without moving the board\'s selection', async () => {
+    await clickCell(page, 7)
+    const cursor = () => page.evaluate(() => [pu.cursol, [...pu.selection]])
+    const before = await cursor()
+    await page.getByRole('radio', { name: 'Problem', exact: true }).focus()
+    for (const [key, layer] of [['ArrowRight', 'pu_a'], ['ArrowRight', 'pu_q'], ['ArrowDown', 'pu_a'], ['ArrowUp', 'pu_q']]) {
+      await page.keyboard.press(key)
+      await settleTo(() => page.evaluate(() => pu.mode.qa), layer, key)
+      assert.deepEqual(await cursor(), before, key)
+    }
+  })
+
   it('keeps an edit link in Edit mode on the Problem layer, a given landing in pu_q', async () => {
     assert.deepEqual(await page.evaluate(() => ({ solved: pu.mmode === 'solve', qa: pu.mode.qa, path: location.pathname.split('/').pop() })),
       { solved: false, qa: 'pu_q', path: 'edit.html' })
@@ -146,7 +158,7 @@ describe('the Setter page\'s welcome and settings', () => {
     t.after(() => context.close())
     const dialog = page.locator('wa-dialog.ui-welcome')
     await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
-    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Make it yours'])
+    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Find a tool'])
     assert.equal(await dialog.getByRole('button', { name: 'Start setting', exact: true }).count(), 1)
   })
 

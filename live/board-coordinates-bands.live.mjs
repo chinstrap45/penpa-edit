@@ -3,12 +3,12 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { readRecording } from './recordings.mjs'
-import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, gutterPx, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE, labelsInPage } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, gutterPx, GUTTER_TINT, DARK_CARD, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE, labelsInPage } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
 
-const THEMES = [['light', GUTTER_TINT], ['dark', [0, 0, 0]]]
+const THEMES = [['light', GUTTER_TINT], ['dark', DARK_CARD]]
 const SPOTS = [['the middle', 0.5, 0.5], ['the top left', 0, 0], ['the top right', 1, 0], ['the bottom left', 0, 1], ['the bottom right', 1, 1]]
 const EDGE_OF = { 'column start': 'top', 'row start': 'left', 'column end': 'bottom', 'row end': 'right' }
 // Sudoku's Normal tool: it selects the cells it is pressed on.
@@ -61,7 +61,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     })
   }
 
-  // Outside the image the pixels read black, the dark theme's gutter, so a band read there would pass.
+  // Outside the image the pixels read black, which is no band's colour to rely on, so such a box is refused.
   it('refuses to read a box that leaves the screenshot', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     const { width } = page.viewportSize()

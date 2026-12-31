@@ -150,7 +150,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
 .ui-card.is-folded:not(.is-line-alone) .ui-body { display: none; }
 /* The title bar's buttons that act on the body go with it (Chris, 2026-12-05). */
-.ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all, .ui-pins-hint) { display: none; }
+.ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all) { display: none; }
 .ui-card.is-folded:not(.is-line-alone) .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
 .ui-column .ui-head { cursor: grab; touch-action: none; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }

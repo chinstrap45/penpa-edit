@@ -413,8 +413,10 @@
         // Penpa+'s popups are SweetAlert2's.
         penpaDialogOpen: Swal.isVisible(),
         held: engineParts.isHeld(),
-        canUndo: entries.command_undo.__a.length > 0,
-        canRedo: entries.command_redo.__a.length > 0,
+        // A contest link gives its solver no undo or redo: Penpa+ stops only its own keys and buttons.
+        undoOff: Boolean(pu.comp),
+        canUndo: !pu.comp && entries.command_undo.__a.length > 0,
+        canRedo: !pu.comp && entries.command_redo.__a.length > 0,
         historyLength: entries.command_undo.__a.length
       }
     },

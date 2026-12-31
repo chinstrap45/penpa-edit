@@ -6,11 +6,11 @@
   const { el } = window.uiKit
   const { hasRules } = window.rulesCard
   const { openPins } = window.pinList
-  const { toolTreeSudokuFirst, toolCall } = window.toolGuide
+  const { toolTreeSudokuFirst } = window.toolGuide
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecent, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecentPuzzles, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
   const { sayNotSaved, tell } = phoneNotes
 
   const { LAST_PUZZLE_KEY } = window.solvePage
@@ -111,12 +111,6 @@
   // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
   const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
-  function restart () {
-    // The history is empty then, so a Try begun with nothing entered would still be on.
-    trial.clear()
-    engine.restart()
-  }
-
   // Best effort: without it a page with no link opens the puzzle before this one.
   function rememberPuzzle () {
     try {
@@ -148,29 +142,34 @@
     boardView.watch(null, stage)
     mountTouch(board, numbers.shownCells)
     const tools = engine.listTools()
-    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned tools are not') })
+    const pins = openPins({ onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error) })
     trial = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     // The note takes room the strip of a Try may have.
     phoneNotes.watchRoom(() => window.updateNow(trial))
     phoneSolved.mount(place('try'))
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
-    if (!engine.openedOnProgress && pins.length > 0) {
-      engine.setTool(toolCall(pins.at(0)))
-    }
+    window.pinList.startOnFirstPin(pins)
     phoneScreens.mountPause(part('bar'))
     const { toggle, openPresets } = mountTools(tools, pins)
     bar = phoneBar.mount(part('bar'), isBoardHidden, {
       undo: () => engine.undo(),
       redo: () => engine.redo(),
       tools: toggle,
-      menu: phoneMenu.create({ openRules: phoneScreens.openRules, restart })
+      menu: phoneMenu.create({ openRules: phoneScreens.openRules, restart: () => window.puzzleActions.restart(trial) })
     })
     mountKeys(tools, pins, openPresets)
     vibration.watchTaps(board)
     if (engine.progressUnread) {
       tell(window.puzzleActions.PROGRESS_UNREAD)
     }
-    engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
+    window.puzzleActions.onSaveFailed((text) => {
+      tell(text)
+      tell(window.puzzleActions.KEEP_OPEN)
+    })
+    settingsStore.onRefused(() => {
+      tell(window.puzzleActions.SETTINGS_NOT_SAVED)
+      phoneSheet.keepSaying(window.puzzleActions.SETTINGS_NOT_SAVED)
+    })
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
     engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e)
       ? 'browser'
@@ -187,7 +186,7 @@
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', offersPenpa: true, recent: phoneRecent.section() })
+    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', isFront: true, recent: phoneRecentPuzzles.section() })
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)

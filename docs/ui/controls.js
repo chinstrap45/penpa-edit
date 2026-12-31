@@ -2,12 +2,13 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, clockText, confirmDialog, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed, solvedText, stepFocus } = window.uiKit
   const { createTrialRun } = window.trial
-  const { RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, copyReplayLink, openInPenpa } = window.puzzleActions
+  const { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, onSaveFailed, restart: restartPuzzle, copyReplayLink, openInPenpa } = window.puzzleActions
 
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
+  const REDO_ALT_KEY = 'Ctrl+Shift+Z'
 
   const EYE = '<path d="M1.5 8S3.9 3.8 8 3.8 14.5 8 14.5 8 12.1 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'
 
@@ -104,7 +105,7 @@
   function fillSetterPage ({ root, corners, boardHead, view }, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: REDO_KEY, text: 'Redo' },
+      { keys: `${REDO_KEY}, ${REDO_ALT_KEY}`, text: 'Redo' },
       { keys: 'F2 / F3', text: 'Draw the Problem / the Solution' }
     ])
     const choices = LAYERS.map(([layer, label]) => {
@@ -112,15 +113,13 @@
       node.addEventListener('click', () => engine.setLayer(layer))
       return { layer, node }
     })
-    const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, choices.map((c) => c.node))
+    const nodes = choices.map((c) => c.node)
+    const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, nodes)
     group.addEventListener('keydown', (event) => {
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
-      if (step) {
-        const at = choices.findIndex((c) => c.layer === engine.getLayer())
-        const next = choices[(at + step + choices.length) % choices.length]
-        engine.setLayer(next.layer)
-        next.node.focus()
-        event.preventDefault()
+      const node = stepFocus(event, nodes, step)
+      if (node) {
+        engine.setLayer(choices[nodes.indexOf(node)].layer)
       }
     })
     const render = () => {
@@ -229,6 +228,11 @@
       noticeStack(root).append(node)
       keepBoardClear(node, cards.board.node.querySelector(':scope > .ui-head'))
     })
+    settingsStore.onRefused(() => {
+      const notice = floatingNotice()
+      noticeStack(root).append(notice.node)
+      notice.show(SETTINGS_NOT_SAVED)
+    })
     if (engine.isSetterPage) {
       fillSetterPage(desk, undo, redo)
       return
@@ -277,7 +281,7 @@
 
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: REDO_KEY, text: 'Redo' },
+      { keys: `${REDO_KEY}, ${REDO_ALT_KEY}`, text: 'Redo' },
       { keys: PAUSE_KEY, text: 'Pause or resume the clock' }
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
@@ -313,10 +317,7 @@
 
     const restartDialog = confirmDialog({
       ...RESTART_QUESTION,
-      onConfirm: () => {
-        trial.clear()
-        engine.restart()
-      }
+      onConfirm: () => restartPuzzle(trial)
     })
 
     // The header's Resume is an icon, so the cover that names "Resume" has a button of its own.
@@ -373,30 +374,19 @@
     const copy = { label: 'Copy replay link', icon: ICONS.link, run: copyReplay }
     const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
     const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
-    const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
+    const penpa = { label: 'Open in Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
     const image = { label: SAVE_IMAGE_TITLE, icon: ICONS.image, run: () => window.saveImage.open() }
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
-    // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
     root.append(restartDialog, notSavedDialog, solvedDialog)
     noticeStack(root).append(saveNotice.node, copyNotice)
-    const toldSaveFailures = new Set()
     // Its own notice, so a failed save's does not take its place.
     if (engine.progressUnread) {
       const readNotice = floatingNotice()
       noticeStack(root).prepend(readNotice.node)
       readNotice.show(PROGRESS_UNREAD)
     }
-    engine.on('saveFailed', (error) => {
-      const kind = error?.name
-      if (toldSaveFailures.has(kind)) {
-        return
-      }
-      toldSaveFailures.add(kind)
-      saveNotice.show(kind === 'QuotaExceededError'
-        ? 'Your progress is not being saved: this browser\'s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.'
-        : 'Your progress is not being saved in this browser. Keep the page open until you finish.')
-    })
+    onSaveFailed((text) => saveNotice.show(`${text} ${KEEP_OPEN}`))
 
     function renderTimer () {
       // Only the solver's own pause covers the board: a solve stops the clock and leaves the board usable.
@@ -416,7 +406,7 @@
     }
 
     function renderHistory () {
-      const { canUndo, canRedo } = engine.getState()
+      const { canUndo, canRedo, undoOff } = engine.getState()
       const { covered } = engine.getTimer()
       undo.node.toggleAttribute('disabled', !canUndo || covered)
       redo.node.toggleAttribute('disabled', !canRedo || covered)
@@ -426,7 +416,8 @@
       if (trialDepth.textContent !== depthText) {
         trialDepth.textContent = depthText
       }
-      trialButtons.forEach((node) => node.toggleAttribute('disabled', covered))
+      // A trial's Discard is an undo.
+      trialButtons.forEach((node) => node.toggleAttribute('disabled', covered || undoOff))
       // A focused trial button that has just been hidden would leave the focus on the page.
       if (trialBox.contains(document.activeElement) && document.activeElement.closest('[hidden]')) {
         tryButton.node.focus()

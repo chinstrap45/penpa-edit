@@ -16,6 +16,7 @@
         engine.transform(action)
         fitBoard()
         status.textContent = ''
+        showUseless()
       })
       return button
     })
@@ -23,7 +24,10 @@
     undo.addEventListener('click', () => {
       status.textContent = engine.undoTransform() ? '' : NOTHING_TO_UNDO
       fitBoard()
+      showUseless()
     })
+    // Asked only as the dialog opens and after a press: asking redraws the board, and nothing else changes it under a modal dialog.
+    const showUseless = () => buttons.forEach((button, i) => { button.disabled = !engine.canTransform(transforms[i].action) })
     const group = (id, title, nodes) => el('div', { role: 'group', 'aria-labelledby': id }, [
       el('h3', { id, class: 'ui-sub' }, [title]), el('div', { class: 'ui-transform-actions' }, nodes)])
     const buttonsThat = (turns) => buttons.filter((button, i) => transforms[i].turns === turns)
@@ -38,6 +42,7 @@
 
     window.setterBar.onChoose('Transform', () => {
       status.textContent = ''
+      showUseless()
       dialog.open = true
     })
     root.append(dialog)

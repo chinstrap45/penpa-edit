@@ -48,6 +48,7 @@
         toggle.setAttribute('aria-expanded', String(expanded))
         group.hidden = !expanded
       })
+      none.disabled = tools().every((tool) => !tool.box.checked)
       empty.hidden = families.some(({ node }) => !node.hidden)
     }
 

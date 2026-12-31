@@ -879,8 +879,7 @@ describe('leaving the Setter page while a change is not saved', () => {
 
   it('asks for the first change to a blank grid', async (t) => {
     const page = await openSaved(t, '')
-    await page.evaluate(() => engine.savedPuzzles.remove(engine.savedPuzzles.currentId()))
-    assert.deepEqual(await indexOf(page), [], 'the blank grid has no entry')
+    assert.deepEqual(await page.evaluate(() => engine.savedPuzzles.list()), [], 'the blank grid has no entry')
     await page.evaluate(holdWritesInPage)
     await typeGivens(page, 1)
     await reloadAndStay(page)
@@ -937,6 +936,44 @@ describe('a change the storage takes on the next try', () => {
     await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Create', exact: true }).click()])
     await waitForDesk(page)
     assert.equal((await savedDataOf(page, id)).history.pu_q.command_undo.length, 1)
+  })
+})
+
+describe('a blank grid', () => {
+  it('is not listed until its first change, and a reload then brings it back', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    assert.deepEqual(await page.evaluate(() => engine.savedPuzzles.list()), [])
+    await reloadUnasked(page)
+    assert.deepEqual(await page.evaluate(() => engine.savedPuzzles.list()), [])
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await reloadUnasked(page)
+    assert.deepEqual((await numbersOf(page)).problem, [[7, '1']])
+  })
+})
+
+describe('staying at "Leave site?" after picking another Saved puzzle', () => {
+  it('forgets the pick, so a later reload opens the puzzle in view', async (t) => {
+    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await reopen(page, page.url().split('#')[0] + await editLink())
+    await settleTo(async () => (await indexOf(page))?.length, 2)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const inView = await page.evaluate(() => engine.savedPuzzles.currentId())
+    const asked = answerLeaving(page, { leave: false })
+    await page.evaluate(() => { UserSettings.reload_button = 1 })
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).nth(1).locator('.ui-puzzle-open').click()
+    await settleTo(() => asked, ['beforeunload'])
+    await page.evaluate(() => { UserSettings.reload_button = 2 })
+    await reloadUnasked(page)
+    assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), inView)
   })
 })
 

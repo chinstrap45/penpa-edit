@@ -307,6 +307,8 @@ describe('contrast', () => {
         .filter((t) => window.toolGuide.nameParts(t).mode && window.toolGuide.toolKey(t) !== window.toolGuide.toolKey(loose))
         .slice(0, n).map(({ mode, submode }) => ({ mode, submode })), [PIN_HUES, UNPINNED])
       assert.equal(tools.length, PIN_HUES)
+      // A tool that is not pinned, so Recent has a chip to hover.
+      await useTool(page, { mode: 'surface', submode: null })
       await pin(page, tools)
       const low = []
       const seen = { muted: 0, icons: 0, rings: 0 }

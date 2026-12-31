@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
-import { addContrastHelpers, afterChange, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits, refuseStorageInPage, serveDocs, shadedCellIndices, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { boardLink, BOARDS, centreOfCell, FINGER_PX, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, makeNumberSolveLink, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits, refuseStorageInPage, serveDocs, shadedCellIndices, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { assertReads, boardLink, BOARDS, centreOfCell, FINGER_PX, isPicking, layoutInPage, mode, modeNames, openModes, openPhone, openPhoneOnBoard, phoneLink, pickingCheck, place, RULES, shade, sheet, sheetCount, tapCell, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { refuseWritesInPage } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 import { borderClueLinkInPage, linkFromNewBoard, shadeFirstCellInPage } from './boards.mjs'
@@ -211,6 +211,23 @@ describe('the rules on the phone page', () => {
     })
   }
 
+  for (const [which, link, said] of [['with', () => makeNumberSolveLink(browser()), 'Answer check on'], ['without', madeUp, 'No answer check']]) {
+    it(`say "${said}" under them, on a puzzle ${which} an answer check, in both themes`, async (t) => {
+      const page = await open(t, await link())
+      await afterChange(page)
+      if (await sheetCount(page) === 0) {
+        await place(page, 'Menu').tap()
+        await sheet(page, 'Menu').getByRole('button', { name: 'Rules' }).tap()
+      }
+      const line = page.locator('.ph-answer-check')
+      await line.waitFor()
+      assert.equal(await line.innerText(), said)
+      const [rules, box] = [await page.locator('.ph-rules').boundingBox(), await line.boundingBox()]
+      assert.ok(box.y >= rules.y + rules.height, 'under the rules')
+      await assertReads(page, line)
+    })
+  }
+
   it('keep a typed key off the board under them', async (t) => {
     const page = await openOnBoard(t, await madeUp())
     await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
@@ -322,8 +339,9 @@ describe('progress on the phone page', () => {
 const SCREENS = [[PHONE_HEIGHTS[0], 'light'], [PHONE_HEIGHTS[1], 'dark']]
 
 describe('what the phone page says of its storage', () => {
-  const PINS = 'Your pinned tools are not being saved in this browser.'
-  const PROGRESS = 'Your progress is not being saved in this browser.'
+  const PINS = 'Your pinned tools are not being saved: this browser\'s storage for the page is full.'
+  // The writes `failProgress` refuses are a full storage's.
+  const PROGRESS = 'Your progress is not being saved: this browser\'s storage for the page is full.'
   const UNREAD = 'The progress saved for this puzzle could not be read, so it opened without it.'
   const KEEP_OPEN = 'Keep the page open until you finish.'
   const said = (page) => page.getByRole('alert').innerText().then((text) => text.trim())
@@ -387,7 +405,8 @@ describe('what the phone page says of its storage', () => {
           })
         }
       })
-      await settleTo(() => said(page), [UNREAD, PROGRESS, KEEP_OPEN].join(' '))
+      // A page allowed no storage at all is not told it is full.
+      await settleTo(() => said(page), [UNREAD, 'Your progress is not being saved in this browser.', KEEP_OPEN].join(' '))
     })
   }
 })
@@ -630,7 +649,8 @@ describe('a phone page with no puzzle to show', () => {
       await page.getByRole('alert').getByRole('heading', { name: "This link didn't open" }).waitFor()
       assert.equal(await page.getByText('Part of this link is missing or damaged. Copy the whole link again.').isVisible(), true)
       assert.equal(await failure(page).isVisible(), false)
-      assert.equal(await place(page, 'Menu').isDisabled(), true)
+      assert.equal(await page.locator('.ph-bar').isVisible(), false, 'no bar of greyed buttons')
+      assert.equal(await page.getByRole('button', { name: 'Try a sample puzzle' }).count(), 0)
       await settleTo(() => page.locator('.swal2-popup').count(), 0)
     })
   }
@@ -639,6 +659,26 @@ describe('a phone page with no puzzle to show', () => {
     const page = await openWithout(t, '')
     await page.getByRole('heading', { name: 'No puzzle here yet' }).waitFor()
     assert.equal(await failure(page).isVisible(), false)
+  })
+
+  it('has no bar, and offers a sample puzzle under the box, above the Penpa+ link, which opens it', async (t) => {
+    const page = await openWithout(t, '')
+    const sample = page.getByRole('button', { name: 'Try a sample puzzle' })
+    await sample.waitFor()
+    assert.equal(await page.locator('.ph-bar').isVisible(), false)
+    const tops = []
+    for (const node of [page.getByRole('textbox', { name: 'Puzzle link' }), sample, page.getByRole('link', { name: 'Open Penpa+' })]) {
+      const { y, height } = await node.boundingBox()
+      assert.ok(height >= FINGER_PX, `${height}`)
+      tops.push(y)
+    }
+    assert.deepEqual(tops, [...tops].sort((a, b) => a - b))
+    await assertReads(page, sample)
+    await Promise.all([page.waitForEvent('load'), sample.tap()])
+    await page.evaluate(() => window.phoneReady)
+    assert.equal(await page.evaluate(() => engine.hasPuzzle && engine.hasAnswerCheck()), true)
+    assert.equal(await page.evaluate(() => window.toolGuide.toolKey(engine.getTool())), 'sudoku/1', 'a sudoku opens ready for digits')
+    assert.equal(await page.locator('.ph-bar').isVisible(), true)
   })
 
   for (const [why, query] of [['a broken link', broken['a cut-off link']], ['no link', async () => '']]) {

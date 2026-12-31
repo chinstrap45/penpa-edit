@@ -403,13 +403,14 @@ const reload = (page) => page.getByRole('button', { name: 'Reload', exact: true 
 const toPenpa = (page) => page.getByRole('link', { name: 'Open in Penpa+', exact: true })
 
 // `framesWatched: false` for a page without our style sheet, which the loading screen is styled by.
-async function failureShown (page, { framesWatched = true } = {}) {
+async function failureShown (page, { framesWatched = true, puzzle = true } = {}) {
   await heading(page).waitFor()
   assert.equal(await page.getByRole('heading', { name: FAILED_HEADING }).count(), 1, 'a screen reader is given the message')
-  assert.equal(await page.getByText('Reload to try again, or solve this puzzle on the Penpa+ page.').isVisible(), true)
+  assert.equal(await page.getByText(puzzle ? 'Reload to try again, or solve this puzzle on the Penpa+ page.' : 'Reload to try again.').isVisible(), true)
   // A trial click fails when anything lies over the control, or a modal dialog has made it inert.
   await reload(page).click({ trial: true, timeout: 5000 })
-  await toPenpa(page).click({ trial: true, timeout: 5000 })
+  if (puzzle) await toPenpa(page).click({ trial: true, timeout: 5000 })
+  else assert.equal(await toPenpa(page).count(), 0)
   if (framesWatched) assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
 }
 
@@ -423,7 +424,7 @@ const failureGround = (page) => page.locator('.boot-failure').evaluate((n) => ge
 
 async function contrasts (page) {
   await addContrastHelpers(page)
-  const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), toPenpa(page)]
+  const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), ...await toPenpa(page).count() ? [toPenpa(page)] : []]
   return Promise.all(nodes.map(textRatio))
 }
 
@@ -450,6 +451,21 @@ describe('edit.html when the desk cannot be built', () => {
     await heading(page).waitFor()
     assert.equal(await page.getByText('Reload to try again, or open this puzzle on the Penpa+ page.').isVisible(), true)
   })
+})
+
+describe('the failure screen of an address with no puzzle', () => {
+  for (const [file, query] of [['solve.html', ''], ['solve.html', '?fbclid=x'], ['solve.html', '#m=solve'], ['edit.html', '']]) {
+    it(`shows Reload alone, with no words about Penpa+, on ${file}${query}`, async (t) => {
+      const context = await watchedContext(t, { saved: 'light' })
+      await block(file === 'edit.html' ? 'ui/desk.js' : 'ui/welcome.js')(context)
+      const { page } = await pageWithErrors(context)
+      await page.goto(`${PENPA_ORIGIN}/${file}${query}`)
+      await heading(page).waitFor()
+      assert.equal(await page.locator('.boot-failure p:not(.boot-failure-actions)').innerText(), 'Reload to try again.')
+      assert.equal(await page.locator('.boot-failure a:visible').count(), 0)
+      await reload(page).click({ trial: true, timeout: 5000 })
+    })
+  }
 })
 
 describe('solve.html when the desk cannot be built', () => {
@@ -489,7 +505,7 @@ describe('solve.html when the desk cannot be built', () => {
     for (const system of ['light', 'dark']) {
       it(`follows a change of the system's theme from ${system} while it shows ${why}`, async (t) => {
         const { page } = await openBroken(t, query, block(file), { theme: null, colorScheme: system })
-        await failureShown(page)
+        await failureShown(page, { puzzle: query !== '' })
         for (const theme of [system, otherTheme(system), system]) {
           await page.emulateMedia({ colorScheme: theme })
           await settleTo(() => failureGround(page), COLOURS[theme].ground)
@@ -584,7 +600,7 @@ describe('solve.html when the desk cannot be built', () => {
   ]) {
     it(`says so on ${on} when ${file} throws as it starts`, async (t) => {
       const { page, errors } = await openBroken(t, query, throwsAtLoad(file))
-      await failureShown(page)
+      await failureShown(page, { puzzle: query !== '' })
       assert.equal(errors.some((e) => e.includes('boom')), true, errors.join('\n'))
     })
   }

@@ -900,6 +900,17 @@ export async function settleExpected (browser, id, recording, { dropStale = fals
   return { checkpoints, report }
 }
 
+// A recording's steps begin on its link's tool, where the engine driver's page stands; the solve page would move to its first pin.
+export function keepLinkToolInPage () {
+  Object.defineProperty(window, 'pinList', {
+    configurable: true,
+    get: () => undefined,
+    set (pinList) {
+      Object.defineProperty(window, 'pinList', { value: { ...pinList, startOnFirstPin: () => {} }, writable: true, configurable: true })
+    }
+  })
+}
+
 // Replays `recording` through the engine driver on Penpa+'s page, then through the UI driver compared with it at each
 // checkpoint, and returns null when they agree, else the report of the first difference: a UI bug, whatever the expected
 // file says. With `solve` the UI driver is `cardUiDriver` on `solve.html`, and with `edit` on `edit.html`. `served` and
@@ -910,6 +921,10 @@ export async function compareDrivers (browser, recording, { id = 'recording', se
   const { steps } = recording
   const driver = solve || edit ? cardUiDriver : uiDriver
   const expected = engine.checkpoints.filter(({ step }) => step === 0 || isCheckpoint(driver, steps, step))
-  const ui = await replay(browser, recording, { id, served, setup, driver, solve, edit, expected, against: AGAINST_ENGINE })
+  const linkTool = async (context) => {
+    await context.addInitScript(keepLinkToolInPage)
+    await setup?.(context)
+  }
+  const ui = await replay(browser, recording, { id, served, setup: linkTool, driver, solve, edit, expected, against: AGAINST_ENGINE })
   return ui.report
 }

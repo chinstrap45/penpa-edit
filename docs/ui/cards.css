@@ -67,8 +67,6 @@
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
 .ui-card:not(.is-folded) .ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
-.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
-.ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
 .ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(18px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; }
 .ui-card-board .ui-head wa-button { --wa-form-control-height: calc(24px * var(--ui-text-scale)); }

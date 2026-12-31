@@ -11,6 +11,13 @@ const plain = (value) => JSON.parse(JSON.stringify(value))
 const parse = (rules) => plain(sandbox.window.rulesCard.parseRules(rules))
 const links = (rules) => parse(rules).flatMap((line) => line.parts).filter((part) => part.url !== undefined).map((part) => part.url)
 
+describe('the answer check line', () => {
+  it('says whether a right answer is announced', () => {
+    const { answerCheckText } = sandbox.window.rulesCard
+    assert.deepEqual([answerCheckText(true), answerCheckText(false)], ['Answer check on', 'No answer check'])
+  })
+})
+
 describe('links', () => {
   it('keeps a balanced parenthesis inside a link and drops the one around it', () => {
     assert.deepEqual(links('See https://en.wikipedia.org/wiki/Sudoku_(puzzle) now'), ['https://en.wikipedia.org/wiki/Sudoku_(puzzle)'])

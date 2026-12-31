@@ -21,7 +21,7 @@ const CONTROLS = [
   { name: 'sudoku_centre_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku centre marks', choose: 'Large', from: 1, to: 2 },
   { name: 'sudoku_normal_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku digits', choose: 'Bottom', from: 1, to: 2 },
   { name: 'outline_text', section: 'Board', toggle: 'Outline on text', from: true, to: false },
-  { name: 'secondcolor', section: 'Board', select: 'Surface second colour', choose: 'Blue', from: 2, to: 5 },
+  { name: 'secondcolor', section: 'Board', select: 'Surface right-click colour', choose: 'Blue', from: 2, to: 5 },
   { name: 'custom_colors_on', section: 'Board', toggle: 'Custom colours', from: false, to: true },
   { name: 'conflict_detection', section: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
   { name: 'check_pencil_marks', section: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
@@ -257,11 +257,11 @@ describe('the Settings dialog', () => {
     const boxes = await dialog.evaluate((host) => {
       const rect = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: Math.round(r.width) } }
       const row = (selector) => host.querySelector(selector).closest('.ui-setting')
-      const select = host.querySelector('wa-select[label="Surface second colour"]')
+      const select = host.querySelector('wa-select[label="Surface right-click colour"]')
       const toggle = [...host.querySelectorAll('wa-switch')].find((node) => node.textContent === 'Custom colours')
       const part = (node, name) => rect(node.shadowRoot.querySelector(`[part~="${name}"]`))
       return {
-        row: rect(row('wa-select[label="Surface second colour"]')),
+        row: rect(row('wa-select[label="Surface right-click colour"]')),
         selectLabel: part(select, 'form-control-label'),
         selectBox: part(select, 'combobox'),
         switchLabel: part(toggle, 'label'),
@@ -439,7 +439,7 @@ describe('the Settings dialog shows what the open puzzle uses', () => {
 
 describe('the Settings dialog is readable', () => {
   const HELP = {
-    'Surface second colour': ['combobox', 'The colour Surface uses for its second shading style.'],
+    'Surface right-click colour': ['combobox', 'The colour a right click paints with Surface.'],
     'Custom colours': ['switch', 'Adds a colour picker to shapes, thermometers, arrows and cages.'],
     'Any colour matches a green line': ['switch', 'A line of any colour counts as the answer\'s green line when the puzzle is checked.'],
     'Save a copy to the browser history on every save': ['switch', 'Keeps the puzzle in the browser\'s history list each time it is saved.']

@@ -550,11 +550,11 @@ describe('the Mouse card and the title bar', () => {
   // One tool of each mode family, with the rows its agreed wording gives (research/mouse-card-wording-2026-11.md).
   const WORDING = [
     [{ mode: 'surface', style: 2 }, 'Surface', [
-      ['Left click', 'colour in the cell → clear'], ['Right click', 'second colour in the cell → clear'],
+      ['Left click', 'colour in the cell → clear'], ['Right click', 'right-click colour in the cell → clear'],
       ['Drag', 'colour on many cells; starting on a coloured cell: clear many'], ['Digit', 'pick that colour (0–9)'],
-      ['Right drag', 'second colour on many cells; starting on one: clear many'],
+      ['Right drag', 'right-click colour on many cells; starting on one: clear many'],
       ['Alt+drag', 'colour in a rectangle; starting on the colour: clear it'],
-      ['Alt+right drag', 'second colour in a rectangle']]],
+      ['Alt+right drag', 'right-click colour in a rectangle']]],
     [{ mode: 'line', submode: '1' }, 'Line Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
     [{ mode: 'lineE', submode: '4' }, 'Edge Helper (x)', [['Left click', '× on the grid line → clear']]],
     [{ mode: 'wall' }, 'Wall', [['Drag', 'from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it']]],

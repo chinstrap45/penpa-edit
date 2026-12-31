@@ -148,12 +148,7 @@
       : newCard(id, id === 'rules' ? rulesCard.heading(info, Object.values(rulesText)) : undefined)]))
     sideIds().forEach((id) => addSideParts(cards[id], id))
     const closeButtons = Object.fromEntries(sideIds().filter(isCloseable).map((id) => [id, addCloseButton(cards[id], id)]))
-    cards.rules.isBare = !rulesCard.hasRules(info.rules)
-    if (cards.rules.isBare) {
-      cards.rules.fold.node.hidden = true
-    } else {
-      rulesCard.show(cards.rules.body, info.rules)
-    }
+    rulesCard.fill(cards.rules, rulesText, info.rules)
 
     // The page's own controls sit over the side columns. The solve page has none for the left, whose column starts at the window's top.
     const corners = { right: el('div', { class: 'ui-corner-controls', 'data-bar': 'top' }) }
@@ -278,7 +273,7 @@
     const holdsAny = (side) => order[side].some(holdsColumn)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
     // Rules with no rules has nothing to fold, whatever the saved fold, which is every puzzle's.
-    const isFolded = (id) => folded.has(id) || Boolean(cards[id].isBare)
+    const isFolded = (id) => (folded.has(id) && !cards[id].cannotFold) || Boolean(cards[id].isBare)
     const isSideShown = (side) => holdsAny(side) || Boolean(corners[side])
     const isNarrowSide = (side) => isSideShown(side) && !order[side].some((id) => holdsColumn(id) && !isFolded(id))
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, root.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
@@ -486,6 +481,10 @@
       const { node, head } = cards[id]
       if (isFolded(id)) {
         return node.offsetHeight
+      }
+      // The Setter page's card with no rules is as tall as its one line.
+      if (cards[id].cannotFold) {
+        return rulesCard.height(cards[id], node.offsetWidth)
       }
       if (id === 'rules') {
         return Math.max(CARDS.rules.minHeight, head.offsetHeight + CARD_BODY_MIN_PX)
@@ -701,7 +700,7 @@
 
     function watchSideCard (id) {
       cards[id].onFold = () => {
-        if (cards[id].isBare) {
+        if (cards[id].cannotFold) {
           return
         }
         const folding = !folded.has(id)
@@ -966,6 +965,10 @@
       addedCards.forEach((added) => listener(...added))
     }
     return {
+      showRules: () => {
+        rulesCard.redraw(desk.cards.rules, desk.rulesText, engine.getInfo())
+        deskLayout.relayout()
+      },
       root: desk.root,
       corners: desk.corners,
       boardHead: desk.boardHead,

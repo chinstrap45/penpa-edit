@@ -222,7 +222,7 @@
       card.body.replaceChildren(
         el('div', { class: 'ui-answer-switch', role: 'group', 'aria-label': 'How many answers' }, [switchButton('One answer', false), switchButton('Several answers', true)]),
         el('p', { class: 'ui-answer-hint' }, [several ? HINTS.several : HINTS.one]),
-        el('div', { class: 'ui-answer-status' }, [el('span', {}, [status]), ...(drawn.length ? [tick] : [])]),
+        el('div', { class: 'ui-answer-status' }, [el('span', {}, [status]), ...(LAYERS.some((layer) => drawn.includes(layer.key) && !isOn(layer, ticked, several)) ? [tick] : [])]),
         ...(unchecked ? [uncheckedLine(unchecked)] : []),
         list
       )

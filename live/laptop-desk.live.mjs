@@ -80,7 +80,7 @@ describe('the header and corner buttons on a laptop screen', () => {
       'Save image': 'Save image',
       'Set a puzzle': 'Set a puzzle',
       'Add or remove rows and columns': 'Add or remove rows and columns',
-      'Penpa+': 'Penpa+',
+      'Open in Penpa+': 'Open in Penpa+',
       Help: 'Help ?',
       Settings: 'Settings'
     }

@@ -52,6 +52,20 @@
   }
   customElements.define('ph-sheet', PhoneSheet)
 
+  // What every sheet says under its title, once `keepSaying` has given it: a sheet hides the page's own note.
+  let standing = null
+
+  function sayOn (sheet) {
+    const line = el('p', { class: 'ph-sheet-note', role: 'alert' }, [standing])
+    sheet.querySelector('.ph-sheet-head').after(line)
+  }
+
+  // For what is said once and stays so, on the open sheets and on each one opened later.
+  function keepSaying (text) {
+    standing = text
+    openSheets().forEach(sayOn)
+  }
+
   function open (title, children) {
     const sheet = el('ph-sheet')
     sheet.heading = title
@@ -61,6 +75,9 @@
     document.body.append(sheet)
     // Now, not in Lit's own turn: the dialog opens in this one, and the caller's content is on the page when this returns.
     sheet.performUpdate()
+    if (standing !== null) {
+      sayOn(sheet)
+    }
     const dialog = sheet.querySelector('dialog')
     dialog.showModal()
     // The browser focuses Close and draws its ring; the sheet itself takes the focus instead.
@@ -80,5 +97,5 @@
     ])
   }
 
-  window.phoneSheet = { open, close, closeAll, ask, isOpen: () => openSheets().length > 0 }
+  window.phoneSheet = { open, keepSaying, close, closeAll, ask, isOpen: () => openSheets().length > 0 }
 })()

@@ -424,6 +424,8 @@ const UnsolvedPuzzles = (function () {
 
     // Removes the puzzle's entry, thumbnail and solve progress (Penpa+'s own entry for it too), and resolves to the function that puts them back.
     async remove (hash) {
+      // The puzzle's entry in the solved list, which `list` does not hold.
+      let solved
       const { putBack } = await list.remove(hash, {
         hold: async () => ({
           thumbnail: await localforage.getItem(UNSOLVED_THUMB_KEY(hash)),
@@ -432,6 +434,10 @@ const UnsolvedPuzzles = (function () {
           legacy: localStorage.getItem(hash)
         }),
         erase: async () => {
+          solved = (await solvedList.read()).find((entry) => entry.hash === hash)
+          if (solved) {
+            await solvedList.drop(hash)
+          }
           await eraseThumbnail(hash)
           await SolveProgress.remove(hash)
           await PenpaProgress.clearPuzzle(hash)
@@ -446,6 +452,9 @@ const UnsolvedPuzzles = (function () {
           }
           if (held.legacy !== null) {
             localStorage.setItem(hash, held.legacy)
+          }
+          if (solved) {
+            await solvedList.put(solved)
           }
         }
       })

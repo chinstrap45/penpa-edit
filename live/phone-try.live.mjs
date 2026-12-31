@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, allowClipboard, makeNumberSolveLink, PHONE_HEIGHTS, readClipboard, setTool, shadedCellIndices, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { linkFromNewBoard } from './boards.mjs'
 import { boardLink, BOARDS, centreOfCell, checkLayout, isPicking, key, layoutInPage, openPhone, place, shade, sheet, sheetCount, tapCell, touchOf, waitForBar, waitForTheme } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
@@ -111,7 +112,7 @@ describe('a trial and the board\'s size', () => {
       }).observe(document.querySelector('.ph-keys'), { childList: true })
     })
     await tapCell(page, 0, 0)
-    await page.getByRole('alert').getByText('Your progress is not being saved in this browser.').waitFor()
+    await page.getByRole('alert').getByText('Your progress is not being saved: this browser\'s storage for the page is full.').waitFor()
     assert.equal(await page.evaluate(() => window.stripWithNote), false)
     assert.equal(await isInBar(page), true)
     assert.deepEqual(await boardNow(page), before)
@@ -273,6 +274,20 @@ describe('what a trial does', () => {
       }
     })
   }
+})
+
+describe('a contest link on the phone page', () => {
+  it('has Try off, as a trial\'s Discard is an undo', async (t) => {
+    const link = await linkFromNewBoard(browser(), () => {
+      create_newboard()
+      UserSettings.tab_settings = ['Surface']
+      const url = pu.maketext_compsolve()
+      return url.slice(url.indexOf('#'))
+    })
+    const page = await openPhone(t, browser(), link)
+    await settleTo(() => place(page, 'Menu').isEnabled(), true)
+    assert.equal(await place(page, 'Try').isEnabled(), false)
+  })
 })
 
 describe('the Try panel', () => {

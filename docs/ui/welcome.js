@@ -34,12 +34,13 @@
     `<rect x="98" y="56" width="64" height="24" rx="5" fill="${BLUE}"/>` +
     `<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="${WHITE}">Solution</text>`
 
-  const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
-    '<rect x="60" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
-    '<rect x="126" y="16" width="40" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
-    `<rect x="126" y="54" width="40" height="34" rx="5" fill="none" stroke="${LIGHT_BLUE}" stroke-width="2" stroke-dasharray="3 3"/>` +
-    '<path d="M154 59l6 6M160 59l-6 6" stroke="var(--ui-pic-ink)" stroke-width="1.5"/>' +
-    '<path d="M157 63l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
+  const row = (y, width, chosen) => `<rect x="34" y="${y}" width="${width}" height="6" rx="3" fill="var(--ui-pic-line)"/>` +
+    `<path d="M139 ${y - 2}h5l-.8 4 2.3 2.6h-8l2.3-2.6zM141.5 ${y + 4.6}v4.4" fill="${chosen ? BLUE : 'none'}" stroke="${chosen ? BLUE : 'var(--ui-pic-ink)'}" stroke-width="1.2" stroke-linejoin="round"/>`
+
+  const FINDING = '<rect x="20" y="10" width="140" height="84" rx="6" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    `<rect x="28" y="17" width="124" height="18" rx="4" fill="var(--ui-pic-paper)" stroke="${BLUE}" stroke-width="2"/>` +
+    '<text x="35" y="30" font-size="11" fill="var(--ui-pic-ink)">Search tools\u2026</text>' +
+    row(44, 52, true) + row(61, 74) + row(78, 40)
 
   const SOLVER = {
     second: [GUESSING, 'Try a guess', 'Press Try, then keep or discard everything you entered since.'],
@@ -54,7 +55,7 @@
   const COLUMNS = [
     [PINNING, 'Pin your tools', 'Press Z, X, C, V, B or N to pick one. Tab or the mouse wheel steps through them all.'],
     second,
-    [ARRANGING, 'Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close any but Rules with ×, and the Cards menu brings it back.']
+    [FINDING, 'Find a tool', 'Mode lists them all; pin the ones you use.']
   ]
 
   function column ([picture, heading, line]) {

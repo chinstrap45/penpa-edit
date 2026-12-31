@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { readEngineState } from './canonical-state.mjs'
 import { openPenpa, useBrowser } from './page.mjs'
 import { readRecording } from './recordings.mjs'
-import { compareDrivers, dragSteps, pauseClock, uiDriver } from './replay.mjs'
+import { compareDrivers, dragSteps, keepLinkToolInPage, pauseClock, uiDriver } from './replay.mjs'
 
 const browser = useBrowser()
 
@@ -41,7 +41,7 @@ describe('the UI driver on solve.html', () => {
     // pointer's pixel favours.
     it(`draws only the corners' edge dragging in Edge/X on ${id} at ${size} px a cell`, async () => {
       const recording = await readRecording(id)
-      const { context, page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: pauseClock })
+      const { context, page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: async (c) => { await pauseClock(c); await c.addInitScript(keepLinkToolInPage) } })
       try {
         await page.evaluate((px) => engine.setCellSize(px), size)
         const points = Object.fromEntries(drag.map(([num, x, y]) => [num, { x, y }]))

@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, el, noticeStack, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
+  const { DIALOG, el, noticeStack, openAfterReload, puzzleRow, SAMPLE_PUZZLE, setDark, undoBar } = window.uiKit
 
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
@@ -71,7 +71,7 @@
     // Only a broken link brings the Setter page here: with no link it opens a board.
     const setter = engine.isSetterPage
     const input = el('wa-input', { id: 'paste-link-input', label: setter ? 'Edit link' : 'Puzzle link', placeholder: setter ? EXAMPLE_EDIT_LINK : EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
-    const error = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' }, [engine.notALinkMessage])
+    const error = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
     function showUnreadable (message, link) {
       const line = (content) => el('span', { class: 'ui-paste-error-text' }, content)
       const parts = [line([message])]
@@ -91,19 +91,26 @@
     const typed = () => (input.value ?? '').trim()
     input.addEventListener('input', () => openButton.toggleAttribute('disabled', typed() === ''))
 
-    // A fresh Setter page reopens the newest saved puzzle, so New grid asks for its dialog over it.
-    function startOver (label, dialog) {
+    function otherWay (label, run) {
       const button = el('wa-button', { appearance: 'filled', variant: 'neutral' }, [label])
-      button.addEventListener('click', () => {
-        openAfterReload(dialog)
-        location.assign(location.pathname)
-      })
+      button.addEventListener('click', run)
       return button
     }
-    const otherWays = setter
-      ? [el('div', { class: 'ui-paste-others' }, [
-          el('span', { class: 'ui-paste-or' }, ['or']), startOver('New grid', DIALOG.newGrid), startOver('Saved puzzles', DIALOG.savedPuzzles)])]
-      : []
+    // A fresh Setter page reopens the newest saved puzzle, so New grid asks for its dialog over it.
+    const startOver = (label, dialog) => otherWay(label, () => {
+      openAfterReload(dialog)
+      location.assign(location.pathname)
+    })
+    let ways = []
+    if (setter) {
+      ways = [startOver('New grid', DIALOG.newGrid), startOver('Saved puzzles', DIALOG.savedPuzzles)]
+    } else if (!linkFailed) {
+      ways = [
+        otherWay('Try a sample puzzle', () => window.penpaLink.openHere(SAMPLE_PUZZLE)),
+        otherWay('Set a puzzle', () => location.assign('edit.html'))
+      ]
+    }
+    const otherWays = ways.length > 0 ? [el('div', { class: 'ui-paste-others' }, [el('span', { class: 'ui-paste-or' }, ['or']), ...ways])] : []
     const note = () => {
       if (!linkFailed) {
         return 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.'
@@ -155,21 +162,21 @@
         openAsEdit(text)
         return
       }
-      let data
-      if (engine.isPuzzlink(text)) {
-        const imported = engine.importPuzzlink(text)
-        data = imported.data
-        if (data === undefined) {
-          showUnreadable(imported.message, text)
-          return
-        }
-      } else {
-        data = window.penpaLink.puzzleDataOfLink(text)
+      error.hidden = true
+      let read
+      try {
+        read = engine.readLink(text)
+      } catch (err) {
+        console.warn('paste page: the link could not be read:', err)
+        showRefusal('This link could not be opened.')
+        return
       }
-      error.textContent = engine.notALinkMessage
-      error.hidden = data !== null
-      if (data !== null) {
-        window.penpaLink.openHere(data)
+      if (read.data !== undefined) {
+        window.penpaLink.openHere(read.data)
+      } else if (engine.isPuzzlink(text)) {
+        showUnreadable(read.message, text)
+      } else {
+        showRefusal(read.message)
       }
     })
     const column = el('div', { class: 'ui-paste-column' }, [form])

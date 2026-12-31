@@ -63,13 +63,36 @@
   const hasNewerStore = () => isNewer(stored().value)
 
   const emptyStore = () => ({ version: VERSION, settings: {} })
-  // Over a newer store, what this page holds in its place until it reloads: JSON, as storage would hold it.
+  // What this page holds in the store's place over a newer store, until it reloads: JSON, as storage would hold it.
   let held = JSON.stringify(emptyStore())
+  // The settings the refused writes changed, until a write is taken: each name's value, `undefined` for one put back to its
+  // default. `null` with no write refused since the last one taken.
+  let unstored = null
   let warnedNewer = false
   let warned = null
+  // Whether any write has been refused.
+  let wasRefused = false
+  let tellRefused = () => {}
 
-  // The store as it is now, another tab's writes included. An unreadable one reads as empty, and the next write replaces it.
+  // `listener()` once: at the first write the browser refuses, or at once after one.
+  function onRefused (listener) {
+    tellRefused = listener
+    if (wasRefused) {
+      listener()
+    }
+  }
+
+  // The store as it is now, another tab's writes included, with this page's refused changes over it. An unreadable one reads
+  // as empty, and the next write replaces it.
   function read () {
+    const store = readStored()
+    for (const [name, value] of Object.entries(unstored ?? {})) {
+      store.settings[name] = value
+    }
+    return store
+  }
+
+  function readStored () {
     const { raw, value, why = 'it is not a settings store this page reads' } = stored()
     if (raw === null) {
       return emptyStore()
@@ -92,11 +115,37 @@
     return emptyStore()
   }
 
+  // Throws when the browser refuses it, and holds nothing: for a whole store that is to be saved or not taken at all.
+  function replace (store) {
+    localStorage.setItem(KEY, JSON.stringify(store))
+    unstored = null
+  }
+
+  // The names whose values differ between two stores' settings, each with its value in `after`.
+  const changed = (before, after) => Object.fromEntries(Object.keys({ ...before, ...after })
+    .filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name]))
+    .map((name) => [name, after[name]]))
+
+  // False when the browser refused it: the page then holds the store, so the choice still applies.
   function write (store) {
     if (hasNewerStore()) {
       held = JSON.stringify(store)
-    } else {
-      localStorage.setItem(KEY, JSON.stringify(store))
+      return true
+    }
+    try {
+      replace(store)
+      return true
+    } catch (err) {
+      if (!(err instanceof DOMException)) {
+        throw err
+      }
+      console.warn(`${KEY} was not saved: ${err.message}`)
+      unstored = changed(readStored().settings, store.settings)
+      if (!wasRefused) {
+        wasRefused = true
+        tellRefused()
+      }
+      return false
     }
   }
 
@@ -252,11 +301,13 @@
         console.warn(`The ${cookie} cookie is unreadable (${e.message}): its setting starts at the default.`)
       }
     }
-    write(store)
+    if (!write(store)) {
+      return
+    }
     cookies.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
   }
 
-  window.settingsStore = { read, write, upgrade, get, set, isNewer, hasNewerStore, VERSION, LABEL_SIZE_RANGE, PAGE_TEXT_INK }
+  window.settingsStore = { read, write, replace, upgrade, get, set, onRefused, isNewer, hasNewerStore, VERSION, LABEL_SIZE_RANGE, PAGE_TEXT_INK }
 
   // For as long as an old key is left: a refused write keeps them all, and a later one can make the store without them.
   // A setting put back to its default since has no value in the store, so it takes the old one.
@@ -266,8 +317,9 @@
     }
     const store = read()
     store.settings = convertSize({ ...fromOldKeys(), ...store.settings })
-    write(store)
-    OLD_KEYS.forEach((key) => localStorage.removeItem(key))
+    if (write(store)) {
+      OLD_KEYS.forEach((key) => localStorage.removeItem(key))
+    }
   }
 
   // Written at once, so the size in px is converted one time.

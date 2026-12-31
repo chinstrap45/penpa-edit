@@ -64,6 +64,28 @@
     center: { label: 'Move board to the middle', run: () => pu.rotate_center() },
     reset: { label: 'Reset the board\'s place and size', run: () => pu.rotate_reset() }
   }
+  // Whether point `center` is not in the canvas's middle.
+  const isOffMiddle = (center) => pu.middle_shift(center).some((shift) => Math.abs(shift) > 0.01)
+  // Whether each placing transform would change anything: what `rotate_center` and `rotate_reset` set, compared with what is.
+  const WOULD_MOVE = {
+    center () {
+      const { center_n: kept, width, height } = pu
+      pu.search_center_pixel()
+      const moves = isOffMiddle(pu.center_n)
+      Object.assign(pu, { center_n: kept, width, height })
+      return moves
+    },
+    reset: () => pu.width_c !== pu.width0 || pu.height_c !== pu.height0 || pu.center_n !== pu.center_n0 ||
+      pu.canvasx !== pu.width0 * pu.displaysize || pu.canvasy !== pu.height0 * pu.displaysize ||
+      isOffMiddle(pu.center_n0)
+  }
+
+  function requireTransform (call, action) {
+    if (!Object.hasOwn(TRANSFORMS, action)) {
+      throw new RangeError(`engine.${call}: no action ${String(action)}; the actions are ${Object.keys(TRANSFORMS).join(', ')}`)
+    }
+  }
+
   // The turns and flips made on this page and not yet undone, newest last. They are not in Penpa+'s undo, which never records them.
   const transformsDone = []
 
@@ -128,13 +150,19 @@
       return Object.entries(TRANSFORMS).map(([action, { label, inverse }]) => ({ action, label, turns: inverse !== undefined }))
     },
 
+    // Whether `transform(action)` would change anything: always for a turn or a flip.
+    canTransform (action) {
+      requireSetterPage('canTransform')
+      requireTransform('canTransform', action)
+      boardCanvas()
+      return WOULD_MOVE[action]?.() ?? true
+    },
+
     // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.
     // Calls Penpa+'s `rotate_*` on `pu`, which turn the drawn points and the `theta` and `reflect` its links write.
     transform (action) {
       requireSetterPage('transform')
-      if (!Object.hasOwn(TRANSFORMS, action)) {
-        throw new RangeError(`engine.transform: no action ${String(action)}; the actions are ${Object.keys(TRANSFORMS).join(', ')}`)
-      }
+      requireTransform('transform', action)
       if (TRANSFORMS[action].inverse === undefined) {
         boardCanvas()
         TRANSFORMS[action].run()

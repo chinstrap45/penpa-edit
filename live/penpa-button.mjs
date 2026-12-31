@@ -6,7 +6,7 @@ export async function linkOfPenpaButton (browser, link, { digitCell, digit, shad
   try {
     await page.evaluate(typeDigitInPage, { index: digitCell, digit })
     await page.evaluate(shadeInPage, shadedCell)
-    await chooseAction(page, 'Penpa+')
+    await chooseAction(page, 'Open in Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     return new URL(page.url()).hash
   } finally {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { animationsDone, openSolvePage, useBrowser, setTheme } from './page.mjs'
+import { animationsDone, openSolvePage, useBrowser, setTheme, setTool } from './page.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
@@ -44,4 +44,29 @@ describe('the Mouse card looks like its neighbours', () => {
       }
     })
   }
+
+  it('at 1024x768 puts every gesture over its text, which takes the card\'s width', async () => {
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: { width: 1024, height: 768 } } })
+    const { page } = opened
+    await setTool(page, { mode: 'surface' })
+    const rows = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Mouse"] .ui-mrow')].map((row) => {
+      const [gesture, text] = [...row.children].map((part) => part.getBoundingClientRect())
+      const { paddingLeft, paddingRight } = getComputedStyle(row)
+      return { under: text.top >= gesture.bottom, short: row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - text.width }
+    }))
+    assert.notEqual(rows.length, 0, 'the card has rows')
+    for (const row of rows) {
+      assert.equal(row.under, true)
+      assert.ok(row.short < 1, `the text is ${row.short}px short of the card's width`)
+    }
+  })
+
+  it('rings the colour dot in the dark theme as the Board header\'s', async () => {
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
+    const { page } = opened
+    await setTheme(page, 'dark')
+    await setTool(page, { mode: 'surface' })
+    const ring = (within) => page.locator(`${within} .ui-dot`).first().evaluate((dot) => getComputedStyle(dot).borderTopColor)
+    assert.equal(await ring('section[aria-label="Mouse"] .ui-headline'), await ring('.ui-tool-name'))
+  })
 })

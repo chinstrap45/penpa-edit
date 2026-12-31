@@ -19,7 +19,8 @@ const RECENT = 'Recent puzzles'
 const LONG = 'A title a good deal longer than the row of a phone that it stands in'
 const recent = (page) => sheet(page, RECENT)
 const rows = (page) => page.locator('.ui-puzzle-open')
-const rowOf = (page, title) => page.getByRole('button', { name: new RegExp(title) })
+// Its opening button alone: the Delete one's name holds the title too.
+const rowOf = (page, title) => page.locator('button.ui-puzzle-open', { hasText: title })
 const titles = (page) => page.locator('.ui-puzzle-title').allInnerTexts()
 const titleNow = (page) => page.evaluate(() => engine.getInfo().title)
 const made = (fields) => phoneLink(browser(), { rules: '', ...fields })
@@ -215,6 +216,61 @@ async function scrollDown (page, from, to, isDone) {
   await settleTo(isDone, true, 'the last row is over the bar')
 }
 
+describe('deleting a recent puzzle', () => {
+  const remove = (page, title) => page.getByRole('button', { name: `Delete ${title}`, exact: true })
+  const undo = (page, title) => page.getByRole('button', { name: `Undo delete of ${title}` })
+  const listed = (page) => page.evaluate(async () => (await engine.unsolvedPuzzles.recent()).map(({ title }) => title))
+
+  it('takes it, and its progress, and puts both back with Undo, a solved one too; the open one has no Delete', async (t) => {
+    const page = await openThree(t)
+    await openRecent(page)
+    await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
+    assert.equal(await remove(page, 'Last').count(), 0)
+    for (const title of ['First', 'Solved one']) {
+      const { height, width } = await remove(page, title).boundingBox()
+      assert.ok(Math.min(height, width) >= FINGER_PX, `${width}x${height}`)
+      await remove(page, title).tap()
+      await settleTo(async () => (await titles(page)).includes(title), false)
+      await recent(page).getByText(`Deleted “${title}”.`).waitFor()
+      assert.equal((await listed(page)).includes(title), false)
+      await undo(page, title).tap()
+      await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
+    }
+    await tapAndLoad(page, rowOf(page, 'First'))
+    assert.deepEqual(await shadedCellIndices(page), [8])
+  })
+
+  it('leaves no entry of a solved puzzle behind', async (t) => {
+    const page = await openThree(t)
+    await openRecent(page)
+    await remove(page, 'Solved one').tap()
+    await settleTo(async () => (await titles(page)).includes('Solved one'), false)
+    assert.deepEqual(await page.evaluate(async () => (await localforage.getItem(SOLVED_INDEX_KEY)).map(({ title }) => title)), [])
+  })
+
+  it('leaves Undo on the page with no puzzle when the last one goes', async (t) => {
+    const page = await openPhone(t, browser(), await made({ title: 'First' }))
+    await shadeAndKeep(page, 1, 2)
+    await page.evaluate(() => localStorage.removeItem(window.solvePage.LAST_PUZZLE_KEY))
+    await goToAddress(page, '')
+    await page.locator('.ph-recent[data-listed]').waitFor({ state: 'attached' })
+    await remove(page, 'First').tap()
+    await settleTo(() => rows(page).count(), 0)
+    await undo(page, 'First').tap()
+    await settleTo(() => titles(page), ['First'])
+  })
+
+  it('says so when it cannot be deleted', async (t) => {
+    const page = await openThree(t)
+    await openRecent(page)
+    await settleTo(() => titles(page), ['Last', 'Solved one', 'First'])
+    await page.evaluate(() => { localforage.setItem = () => Promise.reject(new Error('stubbed')) })
+    await remove(page, 'First').tap()
+    await recent(page).getByRole('alert').getByText('Could not delete “First”.').waitFor()
+    assert.deepEqual(await titles(page), ['Last', 'Solved one', 'First'])
+  })
+})
+
 describe('Recent puzzles with no puzzle open', () => {
   it('are under the box for a link, scroll to the last and open, and are not there while there are none', async (t) => {
     const page = await openPhone(t, browser(), await made({ title: 'First' }))
@@ -245,17 +301,18 @@ describe('Recent puzzles with no puzzle open', () => {
     await assertReads(page, listed.locator('.ph-sheet-heading, .ui-puzzle-row:first-child :is(.ui-puzzle-title, .ui-puzzle-author, .ui-puzzle-details, .ui-puzzle-time)'))
     for (const height of PHONE_HEIGHTS) {
       await page.setViewportSize({ width: 412, height })
-      await waitForBar(page, height)
+      await afterChange(page)
       const wide = await page.locator('.ph-board, .ph-board *').evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().right > 412).map((node) => node.className))
       assert.deepEqual(wide, [], `412x${height}: nothing is wider than the page`)
       assert.deepEqual(await rows(page).evaluateAll((nodes, least) => nodes.filter((node) => node.getBoundingClientRect().height < least).length, FINGER_PX), 0, `412x${height}`)
     }
     const last = rowOf(page, 'First')
-    const bar = await page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().top)
+    // With no puzzle there is no bar: the list runs to the screen's end.
+    const foot = page.viewportSize().height
     const end = async () => { const { y, height } = await last.boundingBox(); return y + height }
     const listEnd = await end()
-    assert.ok(listEnd > bar, `the list is longer than the page: it ends at ${listEnd}, the bar is at ${bar}`)
-    await scrollDown(page, { x: 200, y: bar - 40 }, { x: 200, y: 60 }, async () => await end() <= bar)
+    assert.ok(listEnd > foot, `the list is longer than the page: it ends at ${listEnd}, the screen at ${foot}`)
+    await scrollDown(page, { x: 200, y: foot - 40 }, { x: 200, y: 60 }, async () => await end() <= foot)
     await tapAndLoad(page, last)
     assert.deepEqual([await titleNow(page), await shadedCellIndices(page)], ['First', [8]])
   })

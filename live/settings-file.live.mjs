@@ -24,7 +24,13 @@ const problemLine = (page, hasText) => page.locator('wa-dialog[open] .ui-form-pr
 async function exportFile (page) {
   await openSettings(page)
   await showSection(page, 'Page')
+  await page.evaluate(() => {
+    window.revoked = 0
+    const revoke = URL.revokeObjectURL.bind(URL)
+    URL.revokeObjectURL = (url) => { window.revoked++; revoke(url) }
+  })
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export settings', exact: true }).click()])
+  assert.equal(await page.evaluate(() => window.revoked), 0, 'the download may still be reading the address')
   const file = { name: download.suggestedFilename(), text: await readFile(await download.path(), 'utf8') }
   await page.keyboard.press('Escape')
   await page.locator('wa-dialog[open]').waitFor({ state: 'detached' })
