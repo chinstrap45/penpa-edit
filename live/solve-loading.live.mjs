@@ -42,9 +42,8 @@ function watchFramesInPage () {
 const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penpaSeen.slice(0, 5) })
 const NOTHING_SEEN = { looked: true, seen: [] }
 
-async function servedContext (t, { colorScheme = 'light' } = {}) {
+async function servedContext ({ colorScheme = 'light' } = {}) {
   const context = await browser().newContext({ viewport: VIEWPORT, colorScheme })
-  t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
   await writeErrorsOut(context)
@@ -64,8 +63,8 @@ async function pageWithErrors (context) {
 const otherTheme = (theme) => theme === 'dark' ? 'light' : 'dark'
 
 // `seen: false` is a first visit.
-async function watchedContext (t, { saved, colorScheme, seen = true }) {
-  const context = await servedContext(t, { colorScheme })
+async function watchedContext ({ saved, colorScheme, seen = true }) {
+  const context = await servedContext({ colorScheme })
   await context.addInitScript(([themeKey, saved, welcomeKey, welcome]) => {
     if (saved) localStorage.setItem(themeKey, saved)
     if (welcome) localStorage.setItem(welcomeKey, welcome)
@@ -79,8 +78,8 @@ const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
 const bridgeRanInPage = () => window.engine && window.framesLooked > 2
 
 // `how` is `watchedContext`'s.
-async function openHeld (t, query, how, { file = 'solve.html', holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
-  const context = await watchedContext(t, how)
+async function openHeld (query, how, { file = 'solve.html', holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
+  const context = await watchedContext(how)
   const held = []
   let holding = true
   await context.route(holds, (route) => holding ? held.push(route) : route.fallback())
@@ -118,8 +117,8 @@ const COLOURS = {
 
 // Serves solve.html with a script of our own first in its body, which stops the parser there until every script the
 // head appends has run: the order a full browser cache gives by chance.
-async function openBodyHeld (t, query) {
-  const context = await servedContext(t)
+async function openBodyHeld (query) {
+  const context = await servedContext()
   const html = readFileSync(new URL('../docs/solve.html', import.meta.url), 'utf8')
   const lastAppended = html.match(/let script_sources = \[([^\]]*)\]/)[1].match(/[^"]+\.js(?=")/g).at(-1).replace(/^\./, '')
   await context.route(/\/solve\.html/, (route) => route.fulfill({
@@ -144,8 +143,8 @@ async function openBodyHeld (t, query) {
 }
 
 describe('solve.html while it loads', () => {
-  it('opens its puzzle when every script the head appends runs before the body is parsed', async (t) => {
-    const { page, errors } = await openBodyHeld(t, AKARI_SOLVE)
+  it('opens its puzzle when every script the head appends runs before the body is parsed', async () => {
+    const { page, errors } = await openBodyHeld(AKARI_SOLVE)
     assert.deepEqual(errors, [])
     await page.getByRole('region', { name: 'Board' }).waitFor()
     await page.evaluate(() => engine.ready)
@@ -156,8 +155,8 @@ describe('solve.html while it loads', () => {
     [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
     [theme, 'system\'s', { colorScheme: theme }]
   ])) {
-    it(`shows our ground, corner and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
-      const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
+    it(`shows our ground, corner and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async () => {
+      const { page, errors, release } = await openHeld(AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
       const band = `linear-gradient(${head} 22px, ${card} 22px)`
       const boardBand = `linear-gradient(${head} 28px, ${theme === 'light' ? 'oklch(1 0 0)' : card} 28px)`
@@ -185,8 +184,8 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(errors, [])
     })
 
-    it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
-      const { page, errors, release } = await openHeld(t, '?fbclid=x', how)
+    it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async () => {
+      const { page, errors, release } = await openHeld('?fbclid=x', how)
       const look = await page.evaluate(loadingLookInPage)
       assert.deepEqual(look, { ground: COLOURS[theme].ground, corners: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
@@ -200,9 +199,9 @@ describe('solve.html while it loads', () => {
   }
 
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 1920, height: 950 }]) {
-    it(`draws a titled puzzle's card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
+    it(`draws a titled puzzle's card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async () => {
       const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: 'Made up', author: '', rules: '' })
-      const { page, release } = await openHeld(t, link, { colorScheme: 'light' })
+      const { page, release } = await openHeld(link, { colorScheme: 'light' })
       await page.setViewportSize(viewport)
       const outlines = (await page.evaluate(loadingLookInPage)).cards.map(([name, box]) => [name, box])
       await release()
@@ -224,8 +223,8 @@ describe('solve.html while it loads', () => {
 
   // The columns' widths are drawn at text scale 1 only, so here only the bottom the footer sets is read (#1148).
   for (const viewport of [{ width: 2560, height: 1440 }, { width: 3840, height: 2160 }]) {
-    it(`draws the left column's bottom where it then lands, at ${viewport.width}x${viewport.height}`, async (t) => {
-      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+    it(`draws the left column's bottom where it then lands, at ${viewport.width}x${viewport.height}`, async () => {
+      const { page, release } = await openHeld(AKARI_SOLVE, { colorScheme: 'light' })
       await page.setViewportSize(viewport)
       const [, [, top, , height]] = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'mouse')
       await release()
@@ -238,8 +237,8 @@ describe('solve.html while it loads', () => {
     })
   }
 
-  it('follows a change of the system\'s theme while it is still loading', async (t) => {
-    const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+  it('follows a change of the system\'s theme while it is still loading', async () => {
+    const { page, release } = await openHeld(AKARI_SOLVE, { colorScheme: 'light' })
     await page.emulateMedia({ colorScheme: 'dark' })
     await settleTo(async () => (await page.evaluate(loadingLookInPage)).ground, COLOURS.dark.ground)
     await release()
@@ -249,7 +248,7 @@ describe('solve.html while it loads', () => {
   })
 })
 
-async function openWatched (t, query, setup) {
+async function openWatched (query, setup) {
   const warnings = []
   const opened = await openPastePage(browser(), query, {
     contextOptions: { viewport: VIEWPORT },
@@ -259,7 +258,6 @@ async function openWatched (t, query, setup) {
       await setup?.(context)
     }
   })
-  t.after(() => opened.context.close())
   return { ...opened, warnings }
 }
 
@@ -282,8 +280,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     ['a cut-off link with its puzzle in the query', `?${CUT_LINK.slice(1)}`, /invalid|InvalidCharacterError/],
     ['a link that loads outside solve mode', BAD_IMPORT_LINK, /did not open in solve mode/]
   ]) {
-    it(`ends on the paste page for ${why}, keeps the failure in the console, and opens a good link pasted there`, async (t) => {
-      const { page, warnings, box } = await openWatched(t, query)
+    it(`ends on the paste page for ${why}, keeps the failure in the console, and opens a good link pasted there`, async () => {
+      const { page, warnings, box } = await openWatched(query)
       assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
       assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0, 'no popup is left over the paste page')
@@ -303,8 +301,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     })
   }
 
-  it('closes a popup that was up before the failure, and leaves the focus in the field', async (t) => {
-    const { page } = await openWatched(t, GARBAGE_LINK, (context) => context.addInitScript(popupWhileLoadingInPage))
+  it('closes a popup that was up before the failure, and leaves the focus in the field', async () => {
+    const { page } = await openWatched(GARBAGE_LINK, (context) => context.addInitScript(popupWhileLoadingInPage))
     assert.equal(await page.evaluate(() => window.popupRaised), true, 'a popup was up first')
     await settleTo(() => page.locator('.swal2-popup').count(), 0)
     // SweetAlert hands the focus back 100 ms after a popup closes; this sleep only checks that nothing moved it.
@@ -312,8 +310,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'paste-link-input')
   })
 
-  it('reports a throw in what follows a good load as a console error, not only as a link that did not open', async (t) => {
-    const { page, errors } = await openWatched(t, AKARI_SOLVE, (context) => context.addInitScript(() => {
+  it('reports a throw in what follows a good load as a console error, not only as a link that did not open', async () => {
+    const { page, errors } = await openWatched(AKARI_SOLVE, (context) => context.addInitScript(() => {
       const getItem = Storage.prototype.getItem
       Storage.prototype.getItem = function (key) {
         if (key.startsWith('chinstrap-solved-v1-')) throw new Error('planted after the load')
@@ -326,8 +324,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     takePageErrors()
   })
 
-  it('ends on the paste page again when the broken link is reloaded', async (t) => {
-    const { page, box } = await openWatched(t, CUT_LINK)
+  it('ends on the paste page again when the broken link is reloaded', async () => {
+    const { page, box } = await openWatched(CUT_LINK)
     await page.reload()
     await box.waitFor()
     assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
@@ -335,8 +333,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
 })
 
 describe('the plain paste page', () => {
-  it('keeps its heading, says what to paste, and leaves the example to the field', async (t) => {
-    const { page, box } = await openWatched(t, '')
+  it('keeps its heading, says what to paste, and leaves the example to the field', async () => {
+    const { page, box } = await openWatched('')
     assert.equal(await page.getByRole('heading', { name: `${SITE_NAME} solve page` }).count(), 1)
     assert.equal(await page.locator('.ui-paste p:visible').innerText(), 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.')
     assert.equal(await box.count(), 1)
@@ -362,9 +360,8 @@ function popupLookInPage () {
 
 describe('a Penpa+ popup on solve.html', () => {
   for (const [call, title] of [['errorMsg', "That didn't work"], ['infoMsg', 'Good to know']]) {
-    it(`from ${call} is 420px wide with no icon, left-aligned text and its OK button at the bottom right`, async (t) => {
-      const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, contextOptions: { viewport: VIEWPORT } })
-      t.after(() => context.close())
+    it(`from ${call} is 420px wide with no icon, left-aligned text and its OK button at the bottom right`, async () => {
+      const { page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, contextOptions: { viewport: VIEWPORT } })
       await page.evaluate(() => engine.ready)
       await page.evaluate((call) => window[call]('<h2 class="info" style="text-align: center">A message</h2>'), call)
       await page.locator('.swal2-popup').waitFor()
@@ -390,8 +387,8 @@ const throwFrom = (call) => (context) => context.route(scriptRoute('ui/board-vie
 window.boardView.${call} = () => { throw new Error('planted desk build failure') }`
 }))
 
-async function openBroken (t, query, setup, { theme = 'light', colorScheme, seen = true } = {}) {
-  const context = await watchedContext(t, { saved: theme, colorScheme, seen })
+async function openBroken (query, setup, { theme = 'light', colorScheme, seen = true } = {}) {
+  const context = await watchedContext({ saved: theme, colorScheme, seen })
   await setup?.(context)
   const { page, errors } = await pageWithErrors(context)
   await page.goto(PENPA_ORIGIN + '/solve.html' + query)
@@ -429,8 +426,8 @@ async function contrasts (page) {
 }
 
 describe('edit.html while it loads', () => {
-  it('draws the outline of a new grid\'s Rules header where the header then lands', async (t) => {
-    const { page, release } = await openHeld(t, '', { colorScheme: 'light' }, { file: 'edit.html' })
+  it('draws the outline of a new grid\'s Rules header where the header then lands', async () => {
+    const { page, release } = await openHeld('', { colorScheme: 'light' }, { file: 'edit.html' })
     const outline = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'rules')[1]
     await release()
     const rules = page.getByRole('region', { name: 'Rules', exact: true })
@@ -443,8 +440,8 @@ describe('edit.html while it loads', () => {
 })
 
 describe('edit.html when the desk cannot be built', () => {
-  it('says to open the puzzle on the Penpa+ page, not to solve it', async (t) => {
-    const context = await watchedContext(t, { saved: 'light' })
+  it('says to open the puzzle on the Penpa+ page, not to solve it', async () => {
+    const context = await watchedContext({ saved: 'light' })
     await block('ui/desk.js')(context)
     const { page } = await pageWithErrors(context)
     await page.goto(PENPA_ORIGIN + '/edit.html' + AKARI_SOLVE)
@@ -455,8 +452,8 @@ describe('edit.html when the desk cannot be built', () => {
 
 describe('the failure screen of an address with no puzzle', () => {
   for (const [file, query] of [['solve.html', ''], ['solve.html', '?fbclid=x'], ['solve.html', '#m=solve'], ['edit.html', '']]) {
-    it(`shows Reload alone, with no words about Penpa+, on ${file}${query}`, async (t) => {
-      const context = await watchedContext(t, { saved: 'light' })
+    it(`shows Reload alone, with no words about Penpa+, on ${file}${query}`, async () => {
+      const context = await watchedContext({ saved: 'light' })
       await block(file === 'edit.html' ? 'ui/desk.js' : 'ui/welcome.js')(context)
       const { page } = await pageWithErrors(context)
       await page.goto(`${PENPA_ORIGIN}/${file}${query}`)
@@ -479,8 +476,8 @@ describe('solve.html when the desk cannot be built', () => {
       ['the desk build throws', throwFrom('mount'), /planted desk build failure/],
       ['the desk build throws with the desk half built', throwFrom('watch'), /planted desk build failure/]
     ]) {
-      it(`says so in the ${theme} theme when ${why}, and keeps the error in the console`, async (t) => {
-        const { page, errors } = await openBroken(t, AKARI_SOLVE, setup, { theme })
+      it(`says so in the ${theme} theme when ${why}, and keeps the error in the console`, async () => {
+        const { page, errors } = await openBroken(AKARI_SOLVE, setup, { theme })
         await failureShown(page)
         await settleTo(() => errors.some((e) => failure.test(e)), true, errors.join('\n'))
         for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
@@ -490,8 +487,8 @@ describe('solve.html when the desk cannot be built', () => {
 
     // desk.css holds the colours the other sheets draw with; dialogs.css holds the message's own rules.
     for (const [which, sheets] of [['desk.css', /\/ui\/desk\.css/], ['dialogs.css', /\/ui\/dialogs\.css/], ['every sheet of ours', /\/ui\/[a-z-]+\.css/]]) {
-      it(`stays readable in the ${theme} theme when ${which} is blocked too`, async (t) => {
-        const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
+      it(`stays readable in the ${theme} theme when ${which} is blocked too`, async () => {
+        const { page } = await openBroken(AKARI_SOLVE, async (context) => {
           await context.route(sheets, (route) => route.abort())
           await block('ui/desk.js')(context)
         }, { theme })
@@ -503,8 +500,8 @@ describe('solve.html when the desk cannot be built', () => {
 
   for (const [why, query, file] of [['on a link', AKARI_SOLVE, 'ui/desk.js'], ['over the paste page of a page with no link', '', 'ui/welcome.js']]) {
     for (const system of ['light', 'dark']) {
-      it(`follows a change of the system's theme from ${system} while it shows ${why}`, async (t) => {
-        const { page } = await openBroken(t, query, block(file), { theme: null, colorScheme: system })
+      it(`follows a change of the system's theme from ${system} while it shows ${why}`, async () => {
+        const { page } = await openBroken(query, block(file), { theme: null, colorScheme: system })
         await failureShown(page, { puzzle: query !== '' })
         for (const theme of [system, otherTheme(system), system]) {
           await page.emulateMedia({ colorScheme: theme })
@@ -515,8 +512,8 @@ describe('solve.html when the desk cannot be built', () => {
     }
   }
 
-  it('keeps a saved theme through a change of the system\'s theme', async (t) => {
-    const { page } = await openBroken(t, AKARI_SOLVE, block('ui/desk.js'), { theme: 'light', colorScheme: 'light' })
+  it('keeps a saved theme through a change of the system\'s theme', async () => {
+    const { page } = await openBroken(AKARI_SOLVE, block('ui/desk.js'), { theme: 'light', colorScheme: 'light' })
     await failureShown(page)
     await page.emulateMedia({ colorScheme: 'dark' })
     // The change event reaches the page before this call returns; two frames let a wrong follower draw.
@@ -526,16 +523,16 @@ describe('solve.html when the desk cannot be built', () => {
 
   assert.notEqual(UI_SCRIPTS.length, 0)
   for (const file of UI_SCRIPTS) {
-    it(`leaves Reload and the link usable on a first visit when ${file} is missing`, async (t) => {
-      const { page } = await openBroken(t, AKARI_SOLVE, block(file), { seen: false })
+    it(`leaves Reload and the link usable on a first visit when ${file} is missing`, async () => {
+      const { page } = await openBroken(AKARI_SOLVE, block(file), { seen: false })
       // The welcome would open once the desk is built, which is after the load event.
       await page.evaluate(() => engine.ready)
       await failureShown(page)
     })
   }
 
-  it('keeps the Tab key off Penpa+\'s controls under the message', async (t) => {
-    const { page } = await openBroken(t, AKARI_SOLVE, block('js/engine_bridge.js'))
+  it('keeps the Tab key off Penpa+\'s controls under the message', async () => {
+    const { page } = await openBroken(AKARI_SOLVE, block('js/engine_bridge.js'))
     await failureShown(page)
     const reached = new Set()
     for (let press = 0; press < 6; press++) {
@@ -546,8 +543,8 @@ describe('solve.html when the desk cannot be built', () => {
     assert.deepEqual([...reached].sort(), ['Open in Penpa+', 'Reload'])
   })
 
-  it('does nothing on a press or a double-click before there is a puzzle', async (t) => {
-    const { page, errors } = await openBroken(t, AKARI_SOLVE, block('js/class_p.js'))
+  it('does nothing on a press or a double-click before there is a puzzle', async () => {
+    const { page, errors } = await openBroken(AKARI_SOLVE, block('js/class_p.js'))
     await failureShown(page)
     assert.equal(await page.evaluate(() => typeof pu), 'undefined')
     errors.length = 0
@@ -558,9 +555,9 @@ describe('solve.html when the desk cannot be built', () => {
     assert.deepEqual(errors, [])
   })
 
-  it('loads the page again on Reload', async (t) => {
+  it('loads the page again on Reload', async () => {
     let broken = true
-    const { page } = await openBroken(t, AKARI_SOLVE, (context) =>
+    const { page } = await openBroken(AKARI_SOLVE, (context) =>
       context.route(scriptRoute('ui/pins.js'), (route) => broken ? route.abort() : route.fallback()))
     await failureShown(page)
     broken = false
@@ -571,8 +568,8 @@ describe('solve.html when the desk cannot be built', () => {
   })
 
   for (const [where, query] of [['the #', AKARI_SOLVE], ['the query', `?${AKARI_SOLVE.slice(1)}`]]) {
-    it(`leaves for upstream's page from a link with its puzzle in ${where}`, async (t) => {
-      const { page, errors } = await openBroken(t, query, block('ui/desk.js'))
+    it(`leaves for upstream's page from a link with its puzzle in ${where}`, async () => {
+      const { page, errors } = await openBroken(query, block('ui/desk.js'))
       await failureShown(page)
       errors.length = 0
       await toPenpa(page).click()
@@ -598,8 +595,8 @@ describe('solve.html when the desk cannot be built', () => {
     ['js/main_pointer.js', AKARI_SOLVE, 'a link'],
     ['js/new_board.js', AKARI_SOLVE, 'a link']
   ]) {
-    it(`says so on ${on} when ${file} throws as it starts`, async (t) => {
-      const { page, errors } = await openBroken(t, query, throwsAtLoad(file))
+    it(`says so on ${on} when ${file} throws as it starts`, async () => {
+      const { page, errors } = await openBroken(query, throwsAtLoad(file))
       await failureShown(page, { puzzle: query !== '' })
       assert.equal(errors.some((e) => e.includes('boom')), true, errors.join('\n'))
     })
@@ -610,8 +607,8 @@ describe('solve.html when the desk cannot be built', () => {
     ['the paste page\'s file throws as it starts on a good link', 'ui/paste-link.js'],
     ['a script of Penpa+\'s throws a harmless error as it starts', 'js/genre_tags.js', { after: true }]
   ]) {
-    it(`brings up the desk with no failure message when ${why}`, async (t) => {
-      const { page, errors } = await openBroken(t, AKARI_SOLVE, throwsAtLoad(file, options))
+    it(`brings up the desk with no failure message when ${why}`, async () => {
+      const { page, errors } = await openBroken(AKARI_SOLVE, throwsAtLoad(file, options))
       await page.getByRole('region', { name: 'Board' }).waitFor()
       await page.evaluate(() => engine.ready)
       await page.waitForLoadState('load')
@@ -620,10 +617,10 @@ describe('solve.html when the desk cannot be built', () => {
     })
   }
 
-  it('keeps the saved progress through the failure', async (t) => {
+  it('keeps the saved progress through the failure', async () => {
     let broken = false
     const link = await makeNumberSolveLink(browser())
-    const { page } = await openBroken(t, link, (context) =>
+    const { page } = await openBroken(link, (context) =>
       context.route(scriptRoute('ui/desk.js'), (route) => broken ? route.abort() : route.fallback()))
     await page.getByRole('region', { name: 'Board' }).waitFor()
     await page.evaluate(() => engine.ready)
@@ -642,8 +639,8 @@ describe('solve.html when the desk cannot be built', () => {
     assert.deepEqual((await board(page)).entered, made)
   })
 
-  it('shows the loading outline and no failure message while every script is seconds late', async (t) => {
-    const { page, errors, release } = await openHeld(t, AKARI_SOLVE, { saved: 'light' }, { holds: /\.js(\?|$)/, ready: () => window.framesLooked > 2 })
+  it('shows the loading outline and no failure message while every script is seconds late', async () => {
+    const { page, errors, release } = await openHeld(AKARI_SOLVE, { saved: 'light' }, { holds: /\.js(\?|$)/, ready: () => window.framesLooked > 2 })
     // A sleep, since the check is that nothing happens in this long.
     await page.waitForTimeout(SLOW_MS)
     const look = await page.evaluate(loadingLookInPage)
@@ -657,8 +654,8 @@ describe('solve.html when the desk cannot be built', () => {
     assert.deepEqual(errors, [])
   })
 
-  it('shows no failure message for an error that is not a script failing to load', async (t) => {
-    const { page, errors } = await openBroken(t, AKARI_SOLVE, async (context) => {
+  it('shows no failure message for an error that is not a script failing to load', async () => {
+    const { page, errors } = await openBroken(AKARI_SOLVE, async (context) => {
       await context.route(/\/blocked-picture\.png$/, (route) => route.abort())
       await context.addInitScript(() => {
         window.addEventListener('load', () => {
@@ -678,8 +675,8 @@ describe('solve.html when the desk cannot be built', () => {
   })
 
   for (const [name, query] of [['a broken link', CUT_LINK], ['a page with no link', '']]) {
-    it(`keeps the failure message hidden on the paste page for ${name}`, async (t) => {
-      const { page } = await openWatched(t, query)
+    it(`keeps the failure message hidden on the paste page for ${name}`, async () => {
+      const { page } = await openWatched(query)
       assert.equal(await heading(page).count(), 1)
       assert.equal(await heading(page).isVisible(), false)
     })

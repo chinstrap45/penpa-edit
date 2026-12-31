@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, LONG_NAMED_PIN, moveCard, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
 import { loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -38,7 +38,6 @@ function readLooksInPage () {
 
 describe('the docked desk', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport = LAPTOP, puzzle = LONG_RULES_PUZZLE, setup) {
     opened = await openSolvePage(browser(), await linkFor(puzzle), { contextOptions: { viewport }, setup })

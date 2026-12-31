@@ -113,16 +113,15 @@ async function interruptedDrag (page, pixels) {
   await page.mouse.up()
 }
 describe('an undo in the middle of a mouse drag ends it', () => {
-  const open = async (t) => {
+  const open = async () => {
     const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
-    t.after(() => opened.context.close())
     return opened
   }
   const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
 
   for (const [name, tool] of [['Line', { mode: 'line', submode: '1' }], ['Loop and cross', { mode: 'combi', submode: 'linex' }]]) {
-    it(`an undo in the middle of a ${name} drag ends it, and the next drag draws`, async (t) => {
-      const { page } = await open(t)
+    it(`an undo in the middle of a ${name} drag ends it, and the next drag draws`, async () => {
+      const { page } = await open()
       await setTool(page, tool)
       await interruptedDrag(page, await pixelsOf(page, [7, 8, 9, 10]))
       assert.deepEqual((await answer(page)).line, {})
@@ -131,8 +130,8 @@ describe('an undo in the middle of a mouse drag ends it', () => {
     })
   }
 
-  it('an undo in the middle of a pen\'s edge drag ends it, and the next drag draws from cell to cell', async (t) => {
-    const { page } = await open(t)
+  it('an undo in the middle of a pen\'s edge drag ends it, and the next drag draws from cell to cell', async () => {
+    const { page } = await open()
     await setTool(page, { mode: 'combi', submode: 'pen' })
     await interruptedDrag(page, await pixelsOf(page, [7, 8, 9], 'corner'))
     assert.deepEqual((await answer(page)).lineE, {})

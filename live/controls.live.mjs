@@ -54,9 +54,8 @@ async function resizeAndRefit (page) {
 const openHiddenSolve = () => openSolve({ setup: (context) => context.addInitScript(pretendHidden, true) })
 
 describe('undo and redo', () => {
-  it('Undo is disabled on a fresh puzzle, enabled after an entry, and Undo and Redo change the board', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Undo is disabled on a fresh puzzle, enabled after an entry, and Undo and Redo change the board', async () => {
+    const { page } = await openSolve()
     await assertDisabled(page, 'Undo', true, 'undo on a fresh puzzle')
     await assertDisabled(page, 'Redo', true, 'redo on a fresh puzzle')
     await enterDigit(page)
@@ -75,12 +74,11 @@ describe('undo and redo', () => {
 })
 
 describe('Restart', () => {
-  it('after confirming keeps the givens, clears the entries, disables undo and resets the timer', async (t) => {
+  it('after confirming keeps the givens, clears the entries, disables undo and resets the timer', async () => {
     const fresh = await openSolve()
     const freshBoard = await boardPicture(fresh.page)
     await fresh.context.close()
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+    const { page } = await openSolve()
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await chooseAction(page, 'Restart')
@@ -95,9 +93,8 @@ describe('Restart', () => {
     assert.deepEqual(await boardPicture(page), freshBoard, 'the board looks as a fresh one: the givens stayed')
   })
 
-  it('after cancelling changes nothing', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('after cancelling changes nothing', async () => {
+    const { page } = await openSolve()
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await chooseAction(page, 'Restart')
@@ -114,9 +111,8 @@ describe('Restart', () => {
 })
 
 describe('Pause', () => {
-  it('covers the board; a click and a digit change nothing; F4 resumes', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('covers the board; a click and a digit change nothing; F4 resumes', async () => {
+    const { page } = await openSolve()
     await clickCell(page, DIGIT_CELL)
     assert.equal(await page.evaluate(() => readEngineState().selection.length), 1)
     await button(page, 'Pause').click()
@@ -136,9 +132,8 @@ describe('Pause', () => {
     await settleTo(() => typedDigits(page), ['1'], 'after F4 the board takes the digit')
   })
 
-  it('F4 resumes with the focus in a text field', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('F4 resumes with the focus in a text field', async () => {
+    const { page } = await openSolve()
     await button(page, 'Pause').click()
     await paused(page).waitFor()
     await page.getByRole('combobox', { name: 'Tool' }).focus()
@@ -147,9 +142,8 @@ describe('Pause', () => {
     await paused(page).waitFor({ state: 'hidden' })
   })
 
-  it('disables Undo and Redo, so neither changes the board, until it resumes', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('disables Undo and Redo, so neither changes the board, until it resumes', async () => {
+    const { page } = await openSolve()
     await enterDigit(page, '1', DIGIT_CELL)
     await enterDigit(page, '2', DIGIT_CELL + 1)
     await button(page, 'Undo').click()
@@ -167,9 +161,8 @@ describe('Pause', () => {
     await assertDisabled(page, 'Redo', false, 'redo after resuming')
   })
 
-  it('the pause button resumes too', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('the pause button resumes too', async () => {
+    const { page } = await openSolve()
     await button(page, 'Pause').click()
     await page.getByRole('region', { name: 'Paused' }).waitFor()
     await button(page, 'Resume').first().click()
@@ -179,9 +172,8 @@ describe('Pause', () => {
 })
 
 describe('the timer', () => {
-  it('advances while running and holds while paused', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('advances while running and holds while paused', async () => {
+    const { page } = await openSolve()
     assert.notEqual(await settle(() => timerText(page), '00:01'), '00:00', 'the shown time advanced')
     assert.equal((await timer(page)).seconds >= 1, true, 'and so did the engine\'s')
 
@@ -200,9 +192,8 @@ const clockHas = (page, name) => page.getByRole('timer').evaluate((node, cls) =>
 const clockDimmed = (page) => clockHas(page, 'is-paused')
 
 describe('the clock while paused (#532)', () => {
-  it('is dimmed while the solver has paused it, and full white again on resume', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('is dimmed while the solver has paused it, and full white again on resume', async () => {
+    const { page } = await openSolve()
     const running = await clockColour(page)
     await button(page, 'Pause').click()
     await paused(page).waitFor()
@@ -214,9 +205,8 @@ describe('the clock while paused (#532)', () => {
     assert.equal(await clockColour(page), running, 'full ink again')
   })
 
-  it('keeps a solved clock green, not dimmed', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('keeps a solved clock green, not dimmed', async () => {
+    const { page } = await openSolve()
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
@@ -229,9 +219,8 @@ describe('the clock while paused (#532)', () => {
 
 // Upstream's own listener (`main.js`, "Pause/unpause when tab loses focus") does the stopping; these guard it on the solve page.
 describe('a hidden tab (#531)', () => {
-  it('stops the clock with no cover, and runs it again on return', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('stops the clock with no cover, and runs it again on return', async () => {
+    const { page } = await openSolve()
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await setPageHidden(page, true)
     const held = await timer(page)
@@ -246,9 +235,8 @@ describe('a hidden tab (#531)', () => {
     await page.waitForFunction((s) => engine.getTimer().seconds > s, held.seconds)
   })
 
-  it('leaves a clock the solver paused paused and covered on return', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('leaves a clock the solver paused paused and covered on return', async () => {
+    const { page } = await openSolve()
     await button(page, 'Pause').click()
     await paused(page).waitFor()
     await setPageHidden(page, true)
@@ -258,9 +246,8 @@ describe('a hidden tab (#531)', () => {
     assert.equal(back.covered, true, 'and covered')
   })
 
-  it('leaves a clock the solver paused during the hidden stretch paused and covered on return', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('leaves a clock the solver paused during the hidden stretch paused and covered on return', async () => {
+    const { page } = await openSolve()
     await setPageHidden(page, true)
     await page.evaluate(() => engine.pauseTimer())
     await paused(page).waitFor()
@@ -271,9 +258,8 @@ describe('a hidden tab (#531)', () => {
   })
 
   // A redraw between the two would see a shown tab with a paused clock and cover the board, which no real tab switch can.
-  it('is hidden and shown by the harness in the same task as the event (#744)', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('is hidden and shown by the harness in the same task as the event (#744)', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => {
       const define = Object.defineProperty
       let taskRan = false
@@ -287,9 +273,8 @@ describe('a hidden tab (#531)', () => {
     assert.equal(await page.evaluate(() => window.taskRanBetween), false, 'no task of the page ran between')
   })
 
-  it('runs the clock again on return after a resize while hidden, with no cover (#535)', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('runs the clock again on return after a resize while hidden, with no cover (#535)', async () => {
+    const { page } = await openSolve()
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await setPageHidden(page, true)
     await resizeAndRefit(page)
@@ -300,9 +285,8 @@ describe('a hidden tab (#531)', () => {
     await page.waitForFunction((s) => engine.getTimer().seconds > s, back.seconds)
   })
 
-  it('keeps a clock the solver paused paused and covered after a resize while hidden (#535)', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('keeps a clock the solver paused paused and covered after a resize while hidden (#535)', async () => {
+    const { page } = await openSolve()
     await button(page, 'Pause').click()
     await paused(page).waitFor()
     await setPageHidden(page, true)
@@ -315,9 +299,8 @@ describe('a hidden tab (#531)', () => {
     assert.equal(back.covered, true, 'and covered')
   })
 
-  it('keeps the clock of a link opened while hidden at zero until the tab is first shown (#535)', async (t) => {
-    const { context, page } = await openHiddenSolve()
-    t.after(() => context.close())
+  it('keeps the clock of a link opened while hidden at zero until the tab is first shown (#535)', async () => {
+    const { page } = await openHiddenSolve()
     const held = await timer(page)
     assert.equal(held.paused, true, 'the clock is stopped')
     assert.equal(held.seconds, 0, 'at zero')
@@ -329,9 +312,8 @@ describe('a hidden tab (#531)', () => {
     await page.waitForFunction((s) => engine.getTimer().seconds > s, held.seconds)
   })
 
-  it('leaves a solved clock stopped on return', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('leaves a solved clock stopped on return', async () => {
+    const { page } = await openSolve()
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
@@ -345,9 +327,8 @@ describe('a hidden tab (#531)', () => {
 })
 
 describe('light and dark', () => {
-  it('applies the theme to the page', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('applies the theme to the page', async () => {
+    const { page } = await openSolve()
     const desk = page.locator('.ui-desk')
     const ground = () => desk.evaluate((node) => getComputedStyle(node).backgroundColor)
     const light = await ground()
@@ -376,9 +357,8 @@ describe('Trial', () => {
     await settleTo(() => typedDigits(page), expected, message)
   }
 
-  it('Discard takes the board back to before Try, and redo brings the discarded entries back', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Discard takes the board back to before Try, and redo brings the discarded entries back', async () => {
+    const { page } = await openSolve()
     await expectTrial(page, null, 'no trial on a fresh puzzle')
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
@@ -393,9 +373,8 @@ describe('Trial', () => {
     await expectDigits(page, ['1', '2', '3'], 'redo brings both entries back')
   })
 
-  it('Discard in a nested trial removes only its own entry, and Keep then ends the outer one', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Discard in a nested trial removes only its own entry, and Keep then ends the outer one', async () => {
+    const { page } = await openSolve()
     await press(page, 'Try')
     for (const name of ['Keep all', 'Discard all']) {
       assert.equal(await button(page, name).isVisible(), false, `${name} is hidden with one trial on`)
@@ -415,9 +394,8 @@ describe('Trial', () => {
     await expectTrial(page, null, 'and no trial is shown')
   })
 
-  it('Discard all from depth 2 returns to the board before the first Try; Keep all keeps every entry', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Discard all from depth 2 returns to the board before the first Try; Keep all keeps every entry', async () => {
+    const { page } = await openSolve()
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await enterDigit(page, '2', DIGIT_CELL + 1)
@@ -436,9 +414,8 @@ describe('Trial', () => {
     await expectTrial(page, null, 'and ends every trial')
   })
 
-  it('an undo by hand past a stage\'s start ends that stage', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('an undo by hand past a stage\'s start ends that stage', async () => {
+    const { page } = await openSolve()
     await press(page, 'Try')
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
@@ -449,18 +426,16 @@ describe('Trial', () => {
     await expectTrial(page, 'Trial 1', 'an undo past it ends it')
   })
 
-  it('a double click on Try ends with two trials on and nothing lost', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('a double click on Try ends with two trials on and nothing lost', async () => {
+    const { page } = await openSolve()
     await enterDigit(page, '1', DIGIT_CELL)
     await button(page, 'Try').dblclick()
     await expectTrial(page, 'Trial 2', 'both clicks landed on Try')
     await expectDigits(page, ['1'], 'the entry is still there')
   })
 
-  it('keeps focus on Try when a trial starts, and moves it there when the focused trial button goes away', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('keeps focus on Try when a trial starts, and moves it there when the focused trial button goes away', async () => {
+    const { page } = await openSolve()
     const focused = () => page.evaluate(() => document.activeElement.textContent.trim())
     const enterOn = async (name) => {
       await button(page, name).focus()
@@ -489,10 +464,9 @@ describe('Trial', () => {
     await settleTo(focused, 'Try', 'after an undo took the trial strip away')
   })
 
-  it('turns every trial button off while the board is paused', async (t) => {
-    const { context, page } = await openSolve()
+  it('turns every trial button off while the board is paused', async () => {
+    const { page } = await openSolve()
     const names = ['Try', 'Keep', 'Discard', 'Keep all', 'Discard all']
-    t.after(() => context.close())
     await press(page, 'Try')
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
@@ -502,9 +476,8 @@ describe('Trial', () => {
     for (const name of names) await assertDisabled(page, name, false, `${name} after Resume`)
   })
 
-  it('Restart ends every stage', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('Restart ends every stage', async () => {
+    const { page } = await openSolve()
     await press(page, 'Try')
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
@@ -516,9 +489,8 @@ describe('Trial', () => {
   })
 
   // A solve link carries no genre tags, so the page is tagged here for its sudoku conflict check to run.
-  it('keeps the timer running, and the conflict marks and saved progress follow a Discard', async (t) => {
-    const { context, page } = await openSolve({ served: true })
-    t.after(() => context.close())
+  it('keeps the timer running, and the conflict marks and saved progress follow a Discard', async () => {
+    const { page } = await openSolve({ served: true })
     await page.evaluate(() => { pu.user_tags = ['classic'] })
     const conflicts = async () => canonicalState(await page.evaluate(readEngineState)).split('\n').filter((l) => l.startsWith('conflict_cells'))
     const expectRunning = async (step) => {
@@ -585,9 +557,8 @@ const BAR_LIFT = 'oklch(1 0 0 / .1)'
 const paintOf = (page, css) => page.evaluate((c) => window.__helpers().parse(c), css)
 
 describe('the header and corner buttons', () => {
-  it('come in their drawn order for Tab', async (t) => {
-    const { context, page } = await openDeepTrial()
-    t.after(() => context.close())
+  it('come in their drawn order for Tab', async () => {
+    const { page } = await openDeepTrial()
     for (const order of [HEADER_TAB_ORDER, CORNER_TAB_ORDER]) {
       await page.getByRole('button', { name: order[0], exact: true }).focus()
       const visited = []
@@ -601,9 +572,8 @@ describe('the header and corner buttons', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`has no fill or border at rest, a faint fill on hover, and a dim unfilled disabled icon, in the ${theme} theme`, async (t) => {
-      const { context, page } = await openSolve()
-      t.after(() => context.close())
+    it(`has no fill or border at rest, a faint fill on hover, and a dim unfilled disabled icon, in the ${theme} theme`, async () => {
+      const { page } = await openSolve()
       await setTheme(page, theme)
       await addContrastHelpers(page)
       const hosts = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button:visible')
@@ -625,9 +595,8 @@ describe('the header and corner buttons', () => {
       assert.deepEqual(ink, await paintOf(page, FAINT_INK[theme]), 'its icon')
     })
 
-    it(`rings every header and corner button at ${WCAG_GRAPHIC}:1 or more on keyboard focus, in the ${theme} theme`, async (t) => {
-      const { context, page } = await openDeepTrial()
-      t.after(() => context.close())
+    it(`rings every header and corner button at ${WCAG_GRAPHIC}:1 or more on keyboard focus, in the ${theme} theme`, async () => {
+      const { page } = await openDeepTrial()
       await setTheme(page, theme)
       await addContrastHelpers(page)
       for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
@@ -672,9 +641,8 @@ describe('the trial strip (#942)', () => {
     ['light', 'oklch(0.3795 0.0810 72.61)', 'oklch(0.4750 0.1737 30.85)'],
     ['dark', 'oklch(0.9006 0.1064 84.68)', 'oklch(0.7971 0.1164 27.02)']
   ]) {
-    it(`stands across the top of the Board card, Discard and Discard all in red, all at ${WCAG_AA_TEXT}:1 or more, in ${theme}`, async (t) => {
-      const { context, page } = await openDeepTrial()
-      t.after(() => context.close())
+    it(`stands across the top of the Board card, Discard and Discard all in red, all at ${WCAG_AA_TEXT}:1 or more, in ${theme}`, async () => {
+      const { page } = await openDeepTrial()
       await setTheme(page, theme)
       await addContrastHelpers(page)
       await animationsDone(page)
@@ -693,9 +661,8 @@ describe('the trial strip (#942)', () => {
     return { height: body.firstElementChild.offsetHeight, scrolls: body.scrollHeight - body.clientHeight }
   }
 
-  it('never makes a board fitted to the card\'s height scroll, and gives its size back when the trial ends', async (t) => {
-    const { context, page } = await openSolve({ contextOptions: { viewport: { width: 1920, height: 950 } } })
-    t.after(() => context.close())
+  it('never makes a board fitted to the card\'s height scroll, and gives its size back when the trial ends', async () => {
+    const { page } = await openSolve({ contextOptions: { viewport: { width: 1920, height: 950 } } })
     const before = await steady(page, boardInPage)
     assert.equal(before.scrolls, 0, 'it starts with no scroll (the premise)')
     await button(page, 'Try').click()
@@ -707,9 +674,8 @@ describe('the trial strip (#942)', () => {
 
   const NARROW_WINDOW = { width: 940, height: 768 }
 
-  it('only slides the grid where the board has height to spare', async (t) => {
-    const { context, page } = await openSolve({ contextOptions: { viewport: NARROW_WINDOW } })
-    t.after(() => context.close())
+  it('only slides the grid where the board has height to spare', async () => {
+    const { page } = await openSolve({ contextOptions: { viewport: NARROW_WINDOW } })
     const top = () => page.evaluate(() => document.querySelector('.ui-card-board .ui-body').firstElementChild.getBoundingClientRect().top)
     const [before, at] = [await steady(page, boardInPage), await top()]
     await button(page, 'Try').click()
@@ -728,16 +694,15 @@ describe('the trial strip (#942)', () => {
       })
   }
 
-  const openNarrow = async (t) => {
+  const openNarrow = async () => {
     const opened = await openDeepTrial({ contextOptions: { viewport: NARROW_WINDOW } })
-    t.after(() => opened.context.close())
     return opened.page
   }
   const more = (page) => button(page, 'Keep all or discard all')
   const item = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
-  it('folds Keep all and Discard all into a menu at its end at 940x768, nothing clipped', async (t) => {
-    const page = await openNarrow(t)
+  it('folds Keep all and Discard all into a menu at its end at 940x768, nothing clipped', async () => {
+    const page = await openNarrow()
     assert.deepEqual(await page.evaluate(stripInPage), ['Trial 2', 'Keep', 'Discard', 'Keep all or discard all'])
     await more(page).click()
     await item(page, 'Keep all').waitFor()
@@ -747,15 +712,14 @@ describe('the trial strip (#942)', () => {
     await settleTo(() => typedDigits(page), [], 'Discard all from the menu undid every trial entry')
   })
 
-  it('turns the menu off while the board is paused', async (t) => {
-    const page = await openNarrow(t)
+  it('turns the menu off while the board is paused', async () => {
+    const page = await openNarrow()
     await button(page, 'Pause').click()
     await assertDisabled(page, 'Keep all or discard all', true, 'off while paused')
   })
 
-  it('keeps a zoomed board at its zoom through a trial', async (t) => {
-    const { context, page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
-    t.after(() => context.close())
+  it('keeps a zoomed board at its zoom through a trial', async () => {
+    const { page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
     await pressInView(page, 'Zoom in')
     const zoomed = await page.evaluate(() => window.boardView.zoomedCellPx())
     assert.notEqual(zoomed, null, 'zoomed (the premise)')
@@ -766,9 +730,8 @@ describe('the trial strip (#942)', () => {
     }
   })
 
-  it('cuts nothing off its strip on a narrowed Board card at 3840x2160', async (t) => {
-    const { context, page } = await openDeepTrial({ contextOptions: { viewport: { width: 3840, height: 2160 } } })
-    t.after(() => context.close())
+  it('cuts nothing off its strip on a narrowed Board card at 3840x2160', async () => {
+    const { page } = await openDeepTrial({ contextOptions: { viewport: { width: 3840, height: 2160 } } })
     for (const width of [900, 600, 300]) {
       await page.evaluate((px) => { document.querySelector('.ui-card-board').style.flex = `0 0 ${px}px` }, width)
       await steady(page, boardInPage)
@@ -776,8 +739,8 @@ describe('the trial strip (#942)', () => {
     }
   })
 
-  it('runs Keep all from the menu by keyboard, hands the keyboard back to the board, and opens again in a new trial', async (t) => {
-    const page = await openNarrow(t)
+  it('runs Keep all from the menu by keyboard, hands the keyboard back to the board, and opens again in a new trial', async () => {
+    const page = await openNarrow()
     const digits = await typedDigits(page)
     await more(page).focus()
     await page.keyboard.press('Enter')
@@ -819,11 +782,9 @@ describe('the corners and the card headers on a big screen', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`grows the corner, the title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async (t) => {
+    it(`grows the corner, the title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async () => {
       const small = await open(LAPTOP, theme)
-      t.after(() => small.context.close())
       const big = await open(UHD, theme)
-      t.after(() => big.context.close())
       const at1 = await sizes(small.page)
       const atMax = await sizes(big.page)
       assert.deepEqual(at1, { corner: 28, title: 24, head: 11, headHeight: 22, boardHead: 28, button: 25 })
@@ -834,11 +795,9 @@ describe('the corners and the card headers on a big screen', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`grows the trial strip and its label with the headers, its buttons inside it, at 3840x2160, in the ${theme} theme`, async (t) => {
+    it(`grows the trial strip and its label with the headers, its buttons inside it, at 3840x2160, in the ${theme} theme`, async () => {
       const small = await open(LAPTOP, theme)
-      t.after(() => small.context.close())
       const big = await open(UHD, theme)
-      t.after(() => big.context.close())
       const trialSizes = async (page) => {
         await controlButton(page, 'Try').click()
         await page.locator('.ui-trial').waitFor()
@@ -885,11 +844,9 @@ describe('the corners and the card headers on a big screen', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`grows every button and field in a card's body, and every pin icon, by the text scale, in the ${theme} theme`, async (t) => {
+    it(`grows every button and field in a card's body, and every pin icon, by the text scale, in the ${theme} theme`, async () => {
       const small = await open(LAPTOP, theme)
-      t.after(() => small.context.close())
       const big = await open(UHD, theme)
-      t.after(() => big.context.close())
       await small.page.locator('.ui-picker-row > .ui-pin-toggle').waitFor()
       const at1 = await bodyControlSizes(small.page)
       const atMax = await bodyControlSizes(big.page)
@@ -912,9 +869,8 @@ describe('the corners and the card headers on a big screen', () => {
 })
 
 describe('Penpa+', () => {
-  it('goes to upstream\'s site with a progress link and the mark (upstream-links.live.mjs opens it and checks the entries)', async (t) => {
-    const { context, page } = await openSolve({ served: true })
-    t.after(() => context.close())
+  it('goes to upstream\'s site with a progress link and the mark (upstream-links.live.mjs opens it and checks the entries)', async () => {
+    const { page } = await openSolve({ served: true })
     await enterDigit(page)
     await chooseAction(page, 'Open in Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
@@ -923,9 +879,8 @@ describe('Penpa+', () => {
 })
 
 describe('Penpa+ with a stray query on the address', () => {
-  it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
-    const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
-    t.after(() => context.close())
+  it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async () => {
+    const { page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
     await chooseAction(page, 'Open in Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
@@ -933,9 +888,8 @@ describe('Penpa+ with a stray query on the address', () => {
 })
 
 describe('Set a puzzle', () => {
-  it('opens edit.html with no link in a new tab that cannot reach the solve, whose address and board stay', async (t) => {
+  it('opens edit.html with no link in a new tab that cannot reach the solve, whose address and board stay', async () => {
     const { context, page } = await openSolve({ served: true })
-    t.after(() => context.close())
     await enterDigit(page)
     const address = page.url()
     const board = await boardPicture(page)
@@ -961,9 +915,8 @@ describe('the clock\'s place', () => {
     sw_timer.pause()
   }, seconds)
 
-  it('is the same at 00:09, 10:00 and 1:00:00, so nothing before it moves', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('is the same at 00:09, 10:00 and 1:00:00, so nothing before it moves', async () => {
+    const { page } = await openSolve()
     await runFrom(page, 9)
     await settleTo(() => timerText(page), '00:09', 'the clock shows 00:09')
     const early = await clockLeft(page)
@@ -975,9 +928,8 @@ describe('the clock\'s place', () => {
     assert.equal(await clockLeft(page), early, 'nor with an hour')
   })
 
-  it('is the same with the check mark of a solve', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('is the same with the check mark of a solve', async () => {
+    const { page } = await openSolve()
     const running = await clockLeft(page)
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')

@@ -75,22 +75,21 @@ async function withSolvePage (link, act) {
   }
 }
 
-async function open (t, link) {
+async function open (link) {
   const opened = await openSolvePage(browser(), link)
-  t.after(() => opened.context.close())
   return opened
 }
 
 describe('the answer check label', () => {
-  it('says the check is on for a link with an answer, and entering it is announced', async (t) => {
-    const { page } = await open(t, await makeNumberSolveLink(browser()))
+  it('says the check is on for a link with an answer, and entering it is announced', async () => {
+    const { page } = await open(await makeNumberSolveLink(browser()))
     assert.deepEqual(await read(page), ON)
     await enterAnswer(page)
     await solvedDialog(page).waitFor()
   })
 
-  it('says there is no check for a link without an answer, and the same entry is not announced', async (t) => {
-    const { page } = await open(t, await numberLinkWithoutAnswer(browser()))
+  it('says there is no check for a link without an answer, and the same entry is not announced', async () => {
+    const { page } = await open(await numberLinkWithoutAnswer(browser()))
     assert.deepEqual(await read(page), NONE)
     await enterAnswer(page)
     await settleTo(() => typedDigits(page), ['2'], 'the digit is on the board (the premise)')
@@ -98,18 +97,18 @@ describe('the answer check label', () => {
     assert.equal(await solvedDialog(page).count(), 0)
   })
 
-  it('says the check is on for a link with several accepted answers, and one of them is announced', async (t) => {
+  it('says the check is on for a link with several accepted answers, and one of them is announced', async () => {
     const { query, shaded } = await linkFromNewBoard(browser(), orAnswerLinkInPage, { filled: true })
-    const { page } = await open(t, query)
+    const { page } = await open(query)
     assert.deepEqual(await read(page), ON)
     await page.evaluate(() => engine.setTool({ mode: 'surface' }))
     await clickCell(page, shaded)
     await solvedDialog(page).waitFor()
   })
 
-  it('says there is no check for an OR answer with nothing in any category, which nothing can solve', async (t) => {
+  it('says there is no check for an OR answer with nothing in any category, which nothing can solve', async () => {
     const { query } = await linkFromNewBoard(browser(), orAnswerLinkInPage, { filled: false })
-    const { page } = await open(t, query)
+    const { page } = await open(query)
     assert.deepEqual(await read(page), NONE)
   })
 
@@ -141,9 +140,9 @@ describe('the answer check label', () => {
     }
   })
 
-  it('is right about the large entry: shading what its answer shades is announced as solved, a digit noted on it aside', async (t) => {
+  it('is right about the large entry: shading what its answer shades is announced as solved, a digit noted on it aside', async () => {
     const { link } = (await galleryEntries(browser())).find((entry) => entry.id === 'large')
-    const { page } = await open(t, link)
+    const { page } = await open(link)
     // Its check compares Shading alone; with no box ticked Penpa+ would compare the digit too.
     await page.evaluate(typeDigitInPage, { index: 1, digit: '5' })
     // The last cell is a click, so the check runs as it does for a solver.
@@ -154,8 +153,8 @@ describe('the answer check label', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more on the Rules card in the ${theme} theme`, async (t) => {
-      const { page } = await open(t, await makeNumberSolveLink(browser()))
+    it(`is 13px text at ${WCAG_AA_TEXT}:1 or more on the Rules card in the ${theme} theme`, async () => {
+      const { page } = await open(await makeNumberSolveLink(browser()))
       await setTheme(page, theme)
       await addContrastHelpers(page)
       assert.equal(await label(page).evaluate((node) => getComputedStyle(node).fontSize), '13px')

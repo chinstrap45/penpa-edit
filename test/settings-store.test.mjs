@@ -267,9 +267,8 @@ describe('a write to localStorage', () => {
 describe('a setting put back to its default', () => {
   const browser = useBrowser()
 
-  it('leaves no key in the settings store: brightness, theme and an emptied preset list', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']))
-    t.after(() => context.close())
+  it('leaves no key in the settings store: brightness, theme and an emptied preset list', async () => {
+    const { page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']))
     const mine = ['boardBrightness', 'pinPresets', 'theme']
     const stored = async () => (await page.evaluate(() => Object.keys(settingsStore.read().settings))).filter((name) => mine.includes(name)).sort()
     await page.evaluate(() => {

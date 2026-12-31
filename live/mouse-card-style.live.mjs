@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { animationsDone, openSolvePage, useBrowser, setTheme, setTool } from './page.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
@@ -17,7 +17,6 @@ function readLookInPage (name) {
 
 describe('the Mouse card looks like its neighbours', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   for (const theme of ['light', 'dark']) {
     it(`draws the frame, the title bar and the body like the Rules card's, and the rows with no fill, in the ${theme} theme`, async () => {

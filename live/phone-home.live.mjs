@@ -49,7 +49,7 @@ async function pasteAndLoad (page, link) {
 }
 
 describe('the phone page as an app', () => {
-  it('can be installed from prod and from dev, as two apps with names, puzzles and progress of their own', inWebKit('installability'), async (t) => {
+  it('can be installed from prod and from dev, as two apps with names, puzzles and progress of their own', inWebKit('installability'), async () => {
     const site = join(scratch, 'site')
     const repo = fileURLToPath(new URL('..', import.meta.url))
     execFileSync(process.execPath, [join(repo, 'live/build-site.mjs'), repo, repo, site])
@@ -59,7 +59,6 @@ describe('the phone page as an app', () => {
       contextOptions: PHONE_SCREEN,
       setup: (ctx) => ctx.route(`${FORK_URL}**`, (route) => route.fulfill({ path: join(site, new URL(route.request().url()).pathname.slice('/penpa-edit'.length)) }))
     })
-    t.after(() => context.close())
     await isUp(page)
     const dev = await context.newPage()
     await dev.goto(`${DEV_URL}phone.html`)
@@ -87,8 +86,8 @@ describe('the phone page as an app', () => {
     await noLink(dev).waitFor()
   })
 
-  it('has the phone\'s bar in the theme\'s ground, the system\'s or the one chosen', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('has the phone\'s bar in the theme\'s ground, the system\'s or the one chosen', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     const seen = []
     const check = async (dark) => {
       await waitForTheme(page, dark)
@@ -109,8 +108,8 @@ describe('a link pasted on the phone page', () => {
   const NURIKABE = 'nurikabe/5/5/1g2g3'
   const DAMAGED = /^Part of this link is missing or damaged\. Copy the whole link again\.$/
 
-  it('that is broken keeps the open puzzle and says why; one that opens leaves it a Back away', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('that is broken keeps the open puzzle and says why; one that opens leaves it a Back away', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     await addContrastHelpers(page)
     await shade(page)
     await tapCell(page, 1, 2)
@@ -154,8 +153,8 @@ describe('a link pasted on the phone page', () => {
     assert.deepEqual([page.url(), await shadedCellIndices(page)], before.slice(0, 2))
   })
 
-  it('opens in each form the Paste page takes, an edit link on the Setter page\'s address', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('opens in each form the Paste page takes, an edit link on the Setter page\'s address', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     const other = await phoneLink(browser(), { title: 'Another', rules: '' })
     for (const [link, title] of [
       [`${FORK_URL}solve.html?${other.slice(1)}`, 'Another'],
@@ -172,8 +171,8 @@ describe('a link pasted on the phone page', () => {
     await page.waitForURL(/\/edit\.html#/)
   })
 
-  it('asks first when the open puzzle is not being saved', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('asks first when the open puzzle is not being saved', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     const from = page.url()
     await page.evaluate(() => engine.setSetting('local_storage', false))
     await openPaste(page)
@@ -188,9 +187,8 @@ describe('a link pasted on the phone page', () => {
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
   })
 
-  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async (t) => {
-    const { context, page } = await openPhonePage(browser(), await boardLink(browser(), { size: 6 }))
-    t.after(() => context.close())
+  it('keeps its own address when the solver stays at the browser\'s leave prompt over a pasted link', async () => {
+    const { page } = await openPhonePage(browser(), await boardLink(browser(), { size: 6 }))
     const asked = answerLeaving(page, { leave: false })
     await page.evaluate(() => { UserSettings.reload_button = 1 })
     const from = page.url()
@@ -200,8 +198,8 @@ describe('a link pasted on the phone page', () => {
     assert.equal(page.url(), from)
   })
 
-  it('opens with no CloseWatcher, as on an iPhone, asked first or not, and one Back returns', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), { setup: (context) => context.addInitScript(() => { delete window.CloseWatcher }) })
+  it('opens with no CloseWatcher, as on an iPhone, asked first or not, and one Back returns', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }), { setup: (context) => context.addInitScript(() => { delete window.CloseWatcher }) })
     const from = page.url()
     await openPaste(page)
     await pasteAndLoad(page, `https://puzz.link/p?${NURIKABE}`)
@@ -217,9 +215,8 @@ describe('a link pasted on the phone page', () => {
     assert.equal(await titleOf(page), 'Nurikabe 5×5')
   })
 
-  it('opens from a page with no puzzle, typed, and a broken address offers the last puzzle', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
-    t.after(() => context.close())
+  it('opens from a page with no puzzle, typed, and a broken address offers the last puzzle', async () => {
+    const { page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
     await noLink(page).waitFor()
     await field(page).tap()
     const loaded = page.waitForEvent('load')
@@ -241,9 +238,8 @@ describe('a link pasted on the phone page', () => {
 })
 
 describe('the way to Penpa+ from the phone page\'s front page', () => {
-  it('is a link under the box, at a finger\'s size and readable in both themes, that opens Penpa+\'s own front page', async (t) => {
+  it('is a link under the box, at a finger\'s size and readable in both themes, that opens Penpa+\'s own front page', async () => {
     const { context, page } = await openPenpa(browser(), '', { phone: true, served: true, contextOptions: PHONE_SCREEN })
-    t.after(() => context.close())
     await noLink(page).waitFor()
     await assertReads(page, toPenpa(page))
     const [link, form] = [await toPenpa(page).boundingBox(), await page.locator('.ph-link').boundingBox()]
@@ -254,8 +250,8 @@ describe('the way to Penpa+ from the phone page\'s front page', () => {
     assert.equal(context.pages().length, 1, 'in the same tab')
   })
 
-  it('stands over Recent puzzles, and is not on a page with a puzzle or a link that did not open', async (t) => {
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }))
+  it('stands over Recent puzzles, and is not on a page with a puzzle or a link that did not open', async () => {
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }))
     assert.equal(await toPenpa(page).count(), 0, 'a puzzle open')
     await shade(page)
     await tapCell(page, 1, 2)

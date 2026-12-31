@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, controlButton, chooseSetterItem, setterMenuItem, resetLayoutInSettings } from './page.mjs'
 import { CARDS, outside, overlapping, readDeskInPage, readHeaderInPage, steady } from './desk-layout.mjs'
 import { clickCell } from './replay.mjs'
@@ -30,14 +30,12 @@ const entries = (page, layer) => page.evaluate((name) => Object.keys(pu[name].nu
 const switchTo = (page, name) => page.getByRole('radio', { name, exact: true }).click()
 
 describe('the Setter page', () => {
-  let opened
   let page
   beforeEach(async () => {
-    opened = await openEditPage(await editLink())
+    const opened = await openEditPage(await editLink())
     page = opened.page
     await setTool(page, { mode: 'number', submode: '1' })
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('gives a fresh desk the same layout as Reset layout, the Answer check card included', async () => {
     const readCards = async () => (await steady(page, readDeskInPage, [...CARDS, 'Answer check'])).cards
@@ -128,43 +126,33 @@ describe('the Setter page', () => {
 
 describe('the Setter page with no link', () => {
   it('opens Penpa+\'s default blank grid on the desk', async () => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
-    try {
-      await waitForDesk(page)
-      assert.notEqual(await page.evaluate(() => pu.mmode), 'solve')
-      assert.ok(await page.evaluate(() => pu.nx0 > 0 && pu.ny0 > 0))
-    } finally {
-      await context.close()
-    }
+    const { page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(page)
+    assert.notEqual(await page.evaluate(() => pu.mmode), 'solve')
+    assert.ok(await page.evaluate(() => pu.nx0 > 0 && pu.ny0 > 0))
   })
 
   // A board loaded from a link is never cropped here either way, so only the blank grid can show the difference.
   it('leaves the blank ring of a framed board uncropped, even when the crop is asked for', async () => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
-    try {
-      await waitForDesk(page)
-      await page.evaluate(insetFrameBoardInPage, { columns: 11, rows: 11, ring: 2 })
-      await page.evaluate(() => engine.setCropWanted(true))
-      assert.equal(await page.evaluate(() => engine.getState().croppedCells), 0)
-    } finally {
-      await context.close()
-    }
+    const { page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(page)
+    await page.evaluate(insetFrameBoardInPage, { columns: 11, rows: 11, ring: 2 })
+    await page.evaluate(() => engine.setCropWanted(true))
+    assert.equal(await page.evaluate(() => engine.getState().croppedCells), 0)
   })
 })
 
 describe('the Setter page\'s welcome and settings', () => {
-  it('welcomes a setter, with the answer layer in place of Try', async (t) => {
-    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, welcome: true, contextOptions: DESK_SIZE })
-    t.after(() => context.close())
+  it('welcomes a setter, with the answer layer in place of Try', async () => {
+    const { page } = await openPenpa(browser(), await editLink(), { edit: true, welcome: true, contextOptions: DESK_SIZE })
     const dialog = page.locator('wa-dialog.ui-welcome')
     await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
     assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Find a tool'])
     assert.equal(await dialog.getByRole('button', { name: 'Start setting', exact: true }).count(), 1)
   })
 
-  it('has no Crop a blank border switch, since the page never crops', async (t) => {
-    const { context, page } = await openEditPage(await editLink())
-    t.after(() => context.close())
+  it('has no Crop a blank border switch, since the page never crops', async () => {
+    const { page } = await openEditPage(await editLink())
     const settings = await openSettings(page)
     assert.equal(await settings.locator('wa-switch', { hasText: 'Show board coordinates' }).count(), 1)
     assert.equal(await settings.locator('wa-switch', { hasText: 'Crop a blank border' }).count(), 0)
@@ -182,14 +170,12 @@ const MENUS = {
 const NO_DIALOG = { Grid: ['Erase Problem layer'] }
 
 describe('the Setter page\'s controls', () => {
-  let opened
   let page
   beforeEach(async () => {
-    opened = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: NARROW })
+    const opened = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: NARROW })
     page = opened.page
     await waitForDesk(page)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   it('are all inside their places in a 1024x768 window', async () => {
     const read = await steady(page, readHeaderInPage)
@@ -219,13 +205,11 @@ const footerOrder = (dialog) => dialog.locator(':scope > wa-button[slot="footer"
   all.map((node) => ({ text: node.textContent.trim(), left: node.getBoundingClientRect().left })).sort((a, b) => a.left - b.left).map(({ text }) => text))
 
 describe('the Setter page\'s dialog footers', () => {
-  let opened
   let page
   beforeEach(async () => {
-    opened = await openEditPage(await editLink())
+    const opened = await openEditPage(await editLink())
     page = opened.page
   })
-  afterEach(async () => { await opened?.context.close() })
 
   const item = (name) => (p) => chooseSetterItem(p, name)
   const DIALOGS = [

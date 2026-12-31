@@ -41,19 +41,15 @@ describe('the UI driver on solve.html', () => {
     // pointer's pixel favours.
     it(`draws only the corners' edge dragging in Edge/X on ${id} at ${size} px a cell`, async () => {
       const recording = await readRecording(id)
-      const { context, page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: async (c) => { await pauseClock(c); await c.addInitScript(keepLinkToolInPage) } })
-      try {
-        await page.evaluate((px) => engine.setCellSize(px), size)
-        const points = Object.fromEntries(drag.map(([num, x, y]) => [num, { x, y }]))
-        const steps = dragSteps({ points }, drag.map(([num]) => num))
-        const apply = uiDriver.start(page, steps)
-        for (const step of steps) await apply(step)
-        const { cellSize, submode } = await page.evaluate(() => ({ cellSize: engine.getState().cellSize, submode: engine.getTool().submode }))
-        const { lineE } = (await page.evaluate(readEngineState)).pu_a
-        assert.deepEqual({ cellSize, submode, lineE }, { cellSize: size, submode: 'edgex', lineE: { [edge]: 3 } })
-      } finally {
-        await context.close()
-      }
+      const { page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: async (c) => { await pauseClock(c); await c.addInitScript(keepLinkToolInPage) } })
+      await page.evaluate((px) => engine.setCellSize(px), size)
+      const points = Object.fromEntries(drag.map(([num, x, y]) => [num, { x, y }]))
+      const steps = dragSteps({ points }, drag.map(([num]) => num))
+      const apply = uiDriver.start(page, steps)
+      for (const step of steps) await apply(step)
+      const { cellSize, submode } = await page.evaluate(() => ({ cellSize: engine.getState().cellSize, submode: engine.getTool().submode }))
+      const { lineE } = (await page.evaluate(readEngineState)).pu_a
+      assert.deepEqual({ cellSize, submode, lineE }, { cellSize: size, submode: 'edgex', lineE: { [edge]: 3 } })
     })
   }
 

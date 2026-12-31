@@ -50,14 +50,13 @@ const MIN_CLEARANCE_PER_LABEL = 5 / 19
 
 describe('board coordinates on a square-cell grid', () => {
   it('are off by default', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     assert.deepEqual(await page.evaluate(labelsInPage), [])
     assert.equal(await switchChecked(page), false, 'the switch is there, and off')
-    await context.close()
   })
 
   it('tint the gutter while they are on in the light theme, and give it the card\'s ground in the dark', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
     const lightOff = await gutterColour()
     await showTheme(page, 'dark')
@@ -68,11 +67,10 @@ describe('board coordinates on a square-cell grid', () => {
     assert.notEqual(lightOff, tint, 'the light gutter has no tint while they are off')
     await showTheme(page, 'dark')
     assert.notEqual(await gutterColour(), 'rgb(0, 0, 0)', 'the dark gutter is not the black it has with them off')
-    await context.close()
   })
 
   it('draw at 0.3 of the cell, clear of the grid but close to it, whatever Penpa+\'s canvas margin (#1200)', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => parseFloat(getComputedStyle(n).fontSize)))
     const cells = Object.values((await readCells(page)).cells)
@@ -84,38 +82,33 @@ describe('board coordinates on a square-cell grid', () => {
       const clearance = l.axis === 'column' ? gridTop - l.bottom : gridLeft - l.right
       assert.ok(clearance >= MIN_CLEARANCE_PER_LABEL * font && clearance <= MAX_CLEARANCE_PER_LABEL * font, `${l.axis} ${l.text} is ${clearance} px from the grid at ${font} px`)
     }
-    await context.close()
   })
 
   it('number a rectangular grid by its own rows and columns', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 8 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 8 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await assertAligned(page, 6, 8)
-    await context.close()
   })
 
   it('keep clear of an outside-clue band', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 7, rows: 7, space: 1 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 7, rows: 7, space: 1 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await assertAligned(page, 6, 6)
-    await context.close()
   })
 
   it('stay on their own rows and columns when Penpa+ keeps its cell list in another order', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
     // Box mode takes a cell out with splice and puts it back at the end, and the link keeps that order.
     await page.evaluate(() => pu.centerlist.push(pu.centerlist.shift()))
     await flipSettingsSwitch(page, SWITCH)
     await assertAligned(page, 6, 6)
-    await context.close()
   })
 
   it('keep a row and a column of the grid when Box mode took a cell out', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
     await page.evaluate(() => pu.centerlist.splice(14, 1))
     await flipSettingsSwitch(page, SWITCH)
     await assertAligned(page, 6, 6)
-    await context.close()
   })
 })
 
@@ -139,7 +132,7 @@ describe('board coordinates on a grid that is not square', () => {
   for (const { gridtype, size, columns, rows, byRow } of SHAPES) {
     const what = byRow ? `${rows} numbers, one per row of cells, and ${columns} letters` : `${columns} letters and ${rows} numbers as equal bands in the`
     it(`show ${what} ${gridtype} grid of size ${size} at Fit and after zooming`, async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: size, rows: size, gridtype }), { served: true })
+      const { page } = await openSolvePage(browser(), await boardLink({ columns: size, rows: size, gridtype }), { served: true })
       assert.deepEqual(await page.evaluate(labelsInPage), [], 'off by default')
       const check = byRow ? () => assertRowNumbers(page, columns, rows) : () => assertBands(page, columns, rows)
       await flipSettingsSwitch(page, SWITCH)
@@ -149,7 +142,6 @@ describe('board coordinates on a grid that is not square', () => {
       await check()
       await pressInView(page, 'Fit')
       await check()
-      await context.close()
     })
   }
 })
@@ -187,7 +179,7 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
     { name: 'a hexagon grid', options: { columns: 6, rows: 6, gridtype: 'hex' }, columns: 8, rows: 11 }
   ]) {
     it(`stay in view at the card's top and left edges on ${name}`, async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLink(options), { served: true })
+      const { page } = await openSolvePage(browser(), await boardLink(options), { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await zoomIn(page)
       assert.deepEqual(await page.evaluate(stickOffsetsInPage), { x: '0px', y: '0px' }, 'no slide before the board scrolls')
@@ -197,7 +189,6 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
       const slid = await scrollThird(page)
       assert.ok(parseFloat(slid.x) > 0 && parseFloat(slid.y) > 0, `the scroll itself slides the labels (${slid.x}, ${slid.y})`)
       await assertSticky(page, home)
-      await context.close()
     })
   }
 })
@@ -210,7 +201,7 @@ const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')
 
 describe('board coordinates dividers', () => {
   it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await setSize(page, 140)
     const lines = await page.evaluate(dividersInPage)
@@ -234,7 +225,6 @@ describe('board coordinates dividers', () => {
     assert.deepEqual([...new Set(lines.map((d) => d.colour))], ['oklch(0 0 0 / 0.22)'], 'black at 22% in light')
     await showTheme(page, 'dark')
     assert.deepEqual([...new Set((await page.evaluate(dividersInPage)).map((d) => d.colour))], ['oklch(1 0 0 / 0.22)'], 'white at 22% in dark')
-    await context.close()
   })
 
   it('show on all four sides when the labels are, and not on a 9x9 at any size', async () => {
@@ -246,13 +236,12 @@ describe('board coordinates dividers', () => {
     await flipSettingsSwitch(hex.page, SWITCH)
     assert.equal((await hex.page.evaluate(dividersInPage)).length, 0, 'a grid that is not square-celled has none, crowded or not')
     await hex.context.close()
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     for (const percent of [20, 60, 100, 140]) {
       await setSize(page, percent)
       assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${percent}% has none`)
     }
-    await context.close()
   })
 
   it('are decided once for the board: a crowded axis divides the other axis too, on each side drawn', async () => {
@@ -273,7 +262,7 @@ describe('board coordinates dividers', () => {
   })
 
   it('are decided once for the board at every size, even where only the columns crowd', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     // Measured from the labels' boxes, not the code's own helper.
     const crowds = () => page.evaluate(() => {
@@ -295,7 +284,6 @@ describe('board coordinates dividers', () => {
       assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
     }
     assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
-    await context.close()
   })
 })
 
@@ -306,28 +294,26 @@ describe('board coordinates on a grid whose cells reach into its blank space (#7
   for (const [side, space] of [['top', [BLANK_LINES, 0, 0, 0]], ['bottom', [0, BLANK_LINES, 0, 0]], ['left', [0, 0, BLANK_LINES, 0]], ['right', [0, 0, 0, BLANK_LINES]]]) {
     it(`numbers exactly Penpa+'s rows and columns on a New Grid with blank space on the ${side}`, async () => {
       const link = await boardLinkOf(browser(), { ...GRID, space })
-      const { context, page } = await openSolvePage(browser(), link, { served: true })
+      const { page } = await openSolvePage(browser(), link, { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await assertNumbersPenpasLines(page)
-      await context.close()
     })
 
     it(`numbers a line of cells Box mode put back into the blank space on the ${side}`, async () => {
       const link = await boardLinkOf(browser(), { ...GRID, space, added: [side[0]] })
-      const { context, page } = await openSolvePage(browser(), link, { served: true })
+      const { page } = await openSolvePage(browser(), link, { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await assertNumbersPenpasLines(page)
       const labels = await page.evaluate(labelsInPage)
       const [axis, size] = side === 'top' || side === 'bottom' ? ['row', GRID.rows] : ['column', GRID.columns]
       assert.equal(own(labels, axis, 'start').length, size - BLANK_LINES + 1, `one line of the blank ${axis}s is back`)
-      await context.close()
     })
   }
 })
 
 describe('the labels on the grids Penpa+ draws', () => {
   it('show 1-9 on a sudoku at Fit and after zooming in twice, and the setting survives a reload', async () => {
-    const { context, page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true })
+    const { page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true })
     const cellWithout = await cellSize(page)
     await flipSettingsSwitch(page, SWITCH)
     assert.ok(await cellSize(page) < cellWithout, 'Fit gives the numbers their room, so the cells get smaller')
@@ -348,20 +334,18 @@ describe('the labels on the grids Penpa+ draws', () => {
     await settleTo(async () => (await page.evaluate(labelsInPage)).length, 36, 'the labels are back after a reload')
     await assertAligned(page, 9, 9)
     assert.equal(await switchChecked(page), true, 'the switch is on after a reload')
-    await context.close()
   })
 
   it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await assertLabelsReadable(page)
-    await context.close()
   })
 
   it('turn a square puzzle opened with the setting on into row numbers and letters when the next puzzle is a hexagon grid', async () => {
     const square = await boardLink({ columns: 6, rows: 6 })
     const hex = await boardLink({ columns: 6, rows: 6, gridtype: 'hex' })
-    const { context, page } = await openSolvePage(browser(), square, { served: true })
+    const { page } = await openSolvePage(browser(), square, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     assert.equal((await page.evaluate(labelsInPage)).length, 24)
     const here = page.url().split('#')[0]
@@ -369,13 +353,12 @@ describe('the labels on the grids Penpa+ draws', () => {
     await page.goto(here + hex)
     await waitForDesk(page)
     await assertRowNumbers(page, 8, 11)
-    await context.close()
   })
 })
 
 describe('the dividers between crowded labels (#706)', () => {
   it('go when the labels shrink away from each other and come back when they grow', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
     await setSize(page, 140)
@@ -384,13 +367,12 @@ describe('the dividers between crowded labels (#706)', () => {
     await settleTo(count, 0, 'a small size removes them')
     await setSize(page, 140)
     await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
-    await context.close()
   })
 })
 
 describe('the labels of a zoomed and scrolled board', () => {
   it('keeps the far labels at the card\'s right and bottom edges when the board is zoomed past its card and scrolled', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const { page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await zoomIn(page)
     await scrollThird(page)
@@ -402,6 +384,5 @@ describe('the labels of a zoomed and scrolled board', () => {
       if (l.axis === 'column') assert.ok(l.bottom <= view.bottom + SLACK_PX && l.bottom >= view.bottom - gutter - SLACK_PX, `column ${l.text} sits at the card's bottom edge: ${l.bottom} vs ${view.bottom}`)
       else assert.ok(l.right <= view.right + SLACK_PX && l.right >= view.right - gutter - SLACK_PX, `row ${l.text} sits at the card's right edge: ${l.right} vs ${view.right}`)
     }
-    await context.close()
   })
 })

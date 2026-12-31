@@ -80,9 +80,8 @@ async function drawsAndErases (page) {
 }
 
 describe('the pen tools', () => {
-  it('are on the solve page under their own names, drawing and erasing under a mouse', async (t) => {
+  it('are on the solve page under their own names, drawing and erasing under a mouse', async () => {
     const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
-    t.after(() => opened.context.close())
     const { page } = opened
     const listed = await page.evaluate(listedInPage)
     assert.deepEqual(listed.map(({ submode, name }) => [submode, name]), PENS.map(([submode, name]) => [submode, name]))
@@ -106,25 +105,23 @@ describe('the pen tools', () => {
     await drawsAndErases(page)
   })
 
-  it('open from a pin saved under their stored name', async (t) => {
+  it('open from a pin saved under their stored name', async () => {
     const setup = withLastPinTools(PENS.map(([submode]) => ({ mode: 'combi', submode, style: null })))
     const opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { setup })
-    t.after(() => opened.context.close())
     const { page } = opened
     await settleTo(() => pinChipTexts(page), PENS.map(([, name]) => name))
     await page.getByRole('region', { name: 'Pinned' }).locator('.ui-chip-main').nth(1).click()
     await settleTo(() => page.evaluate(() => engine.getTool().submode), 'pendash')
   })
 
-  it('are on the Setter page, drawing on the problem', async (t) => {
+  it('are on the Setter page, drawing on the problem', async () => {
     const opened = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => opened.context.close())
     await opened.page.evaluate(() => window.engine.ready)
     await drawsAndErases(opened.page)
   })
 
-  it('have pictures on the phone page, and Keypad keys a tap marks with', async (t) => {
-    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+  it('have pictures on the phone page, and Keypad keys a tap marks with', async () => {
+    const page = await openPhone(browser(), await newBoardSolveLink(browser()))
     const listed = await page.evaluate(listedInPage)
     // Each pen's own picture: one with none is drawn with its group's.
     const group = await page.evaluate(() => window.toolPictures.groupPicture({ key: 'lines' }).innerHTML)
@@ -140,8 +137,8 @@ describe('the pen tools', () => {
     }
   })
 
-  it('have a key on the phone page for what a finger draws, one for Draw and Draw dashed, kept over a reload', async (t) => {
-    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+  it('have a key on the phone page for what a finger draws, one for Draw and Draw dashed, kept over a reload', async () => {
+    const page = await openPhone(browser(), await newBoardSolveLink(browser()))
     const dragKey = page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: /^Drag draws: / })
     const said = async () => [await dragKey.getAttribute('aria-label'), await dragKey.innerText(), await dragKey.locator('path').count()]
     const says = (word, paths) => [`Drag draws: ${word}`, word, paths]
@@ -192,8 +189,8 @@ describe('the pen tools', () => {
   })
 
   // The crop is the page's, so Node has none.
-  it('draw into no hidden cell of a cropped ring with a finger, and along the frame from over it', async (t) => {
-    const page = await openPhone(t, browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 8, rows: 8, ring: { top: 1, left: 1, bottom: 1, right: 1 }, clues: [] }))
+  it('draw into no hidden cell of a cropped ring with a finger, and along the frame from over it', async () => {
+    const page = await openPhone(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 8, rows: 8, ring: { top: 1, left: 1, bottom: 1, right: 1 }, clues: [] }))
     await setTool(page, { mode: 'combi', submode: 'pen' })
     const [touch, size] = [await touchOf(page), await cellSize(page)]
     const { x, y } = await centreOfCell(page, 1, 0) // counted from the first cell shown
@@ -213,8 +210,8 @@ describe('the pen tools', () => {
   })
 
   // The Undo button, and the board drawn once for all the places between two touch events, are the page's.
-  it('take a segment back on the phone page as the finger slides back, and leave no undo step', async (t) => {
-    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+  it('take a segment back on the phone page as the finger slides back, and leave no undo step', async () => {
+    const page = await openPhone(browser(), await newBoardSolveLink(browser()))
     await setTool(page, { mode: 'combi', submode: 'pen' })
     const [touch, size, { x, y }] = [await touchOf(page), await cellSize(page), await centreOfCell(page, 1, 1)]
     const lines = async () => (await marks(page)).line.length
@@ -231,8 +228,8 @@ describe('the pen tools', () => {
   })
 
   // The places between two touch events, and the Undo button, are the page's.
-  it('turn an edge into a line on the phone page as the finger goes on through cells, and draw a close call the other way after an Undo', async (t) => {
-    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+  it('turn an edge into a line on the phone page as the finger goes on through cells, and draw a close call the other way after an Undo', async () => {
+    const page = await openPhone(browser(), await newBoardSolveLink(browser()))
     await setTool(page, { mode: 'combi', submode: 'pen' })
     const [touch, size, { x, y }] = [await touchOf(page), await cellSize(page), await centreOfCell(page, 1, 1)]
     const at = (across, down) => ({ x: x + across * size, y: y + down * size })
@@ -266,8 +263,8 @@ describe('the pen tools', () => {
     await settleTo(kinds, [false, true])
   })
 
-  it('draw edges on the phone page with a finger from a corner, and are found by "pen"', async (t) => {
-    const page = await openPhone(t, browser(), await newBoardSolveLink(browser()))
+  it('draw edges on the phone page with a finger from a corner, and are found by "pen"', async () => {
+    const page = await openPhone(browser(), await newBoardSolveLink(browser()))
     const touch = await touchOf(page)
     const size = await cellSize(page)
     const { x, y } = await centreOfCell(page, 1, 1)

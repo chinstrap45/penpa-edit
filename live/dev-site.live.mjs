@@ -20,7 +20,7 @@ const ADDRESSES = [['dev', DEV, 'prod', PROD], ['prod', PROD, 'dev', DEV]]
 
 // A context serving both addresses, with `page` on a prod page that runs none of our scripts, so nothing is saved that a
 // test did not ask for; `open(url)` opens another page of it.
-async function openSite (t) {
+async function openSite () {
   const { context, page } = await openPenpa(browser(), '', {
     url: BARE,
     ready: () => true,
@@ -31,7 +31,6 @@ async function openSite (t) {
       await ctx.route(BARE, (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html>' }))
     }
   })
-  t.after(() => context.close())
   const open = async (url) => {
     const other = await context.newPage()
     await other.goto(url)
@@ -56,8 +55,8 @@ const savedIds = (page) => page.evaluate(() => engine.savedPuzzles.list().map(({
 const isDev = (page) => page.evaluate(() => window.devStorage.isDev)
 
 describe('the dev address', () => {
-  it('is dev on every page, and prod is not', async (t) => {
-    const { open } = await openSite(t)
+  it('is dev on every page, and prod is not', async () => {
+    const { open } = await openSite()
     for (const name of ['solve.html', 'edit.html', 'phone.html', 'gallery.html']) {
       for (const [base, expected] of [[DEV, true], [PROD, false]]) {
         const page = await open(base + name)
@@ -82,8 +81,8 @@ const PAGE_DATA = [
 
 describe('the dev mark', () => {
   for (const [name, data] of PAGE_DATA) {
-    it(`${name} on dev says dev and links the same page on prod; on prod it does not`, async (t) => {
-      const { open } = await openSite(t)
+    it(`${name} on dev says dev and links the same page on prod; on prod it does not`, async () => {
+      const { open } = await openSite()
       const dev = await open(`${DEV}${name}${data}`)
       await strip(dev).waitFor()
       assert.match(await strip(dev).innerText(), /dev/)
@@ -101,24 +100,24 @@ describe('the dev mark', () => {
     })
   }
 
-  it('keeps the query and # data in the link, and the link goes to prod', async (t) => {
-    const { open } = await openSite(t)
+  it('keeps the query and # data in the link, and the link goes to prod', async () => {
+    const { open } = await openSite()
     const page = await openSolve(open, DEV)
     assert.equal(await stripLink(page).getAttribute('href'), `${PROD}solve.html${AKARI_SOLVE}`)
     await stripLink(page).click()
     await page.waitForURL(`${PROD}solve.html${AKARI_SOLVE}`)
   })
 
-  it('stays on the title once the puzzle has named the tab', async (t) => {
-    const { open } = await openSite(t)
+  it('stays on the title once the puzzle has named the tab', async () => {
+    const { open } = await openSite()
     const link = await titledNumberLink(browser(), 'Lamps', 'Someone')
     const page = await open(`${DEV}solve.html${link}`)
     await waitForDesk(page)
     await settleTo(() => page.title(), `Lamps by Someone - ${SITE_NAME} (dev)`)
   })
 
-  it('sits above the desk, covering none of it', async (t) => {
-    const { open } = await openSite(t)
+  it('sits above the desk, covering none of it', async () => {
+    const { open } = await openSite()
     for (const page of [await openSolve(open, DEV), await openEdit(open, DEV)]) {
       const stripBox = await strip(page).boundingBox()
       assert.equal(stripBox.y, 0)
@@ -128,8 +127,8 @@ describe('the dev mark', () => {
     }
   })
 
-  it('sits above the phone page, whose bar stays on the screen', async (t) => {
-    const { open } = await openSite(t)
+  it('sits above the phone page, whose bar stays on the screen', async () => {
+    const { open } = await openSite()
     const page = await open(`${DEV}phone.html${AKARI_SOLVE}`)
     await page.evaluate(() => window.phoneReady)
     const { y, height } = await page.locator('.ph-page').boundingBox()
@@ -137,8 +136,8 @@ describe('the dev mark', () => {
     assert.equal(y + height, page.viewportSize().height)
   })
 
-  it('collapses on the phone page to a chip clear of the bar, on a phone that keeps room under it for itself', async (t) => {
-    const { open } = await openSite(t)
+  it('collapses on the phone page to a chip clear of the bar, on a phone that keeps room under it for itself', async () => {
+    const { open } = await openSite()
     const page = await open(`${DEV}phone.html${AKARI_SOLVE}`)
     await page.evaluate(() => window.phoneReady)
     await page.addStyleTag({ content: ':root { --ph-safe-bottom: 24px !important; }' })
@@ -148,8 +147,8 @@ describe('the dev mark', () => {
     assert.ok(box.y + box.height <= bar.y, `the chip ends at ${box.y + box.height}, the bar starts at ${bar.y}`)
   })
 
-  it('collapses to a corner chip that outlasts a reload, and the chip brings the strip back', async (t) => {
-    const { open } = await openSite(t)
+  it('collapses to a corner chip that outlasts a reload, and the chip brings the strip back', async () => {
+    const { open } = await openSite()
     const page = await openSolve(open, DEV)
     await page.getByRole('button', { name: 'Hide the dev strip' }).click()
     await page.reload()
@@ -170,8 +169,8 @@ describe('the dev mark', () => {
     assert.equal(await strip(page).isVisible(), true)
   })
 
-  it('keeps the chip visible when the page fails to load, and readable in both themes', async (t) => {
-    const { open } = await openSite(t)
+  it('keeps the chip visible when the page fails to load, and readable in both themes', async () => {
+    const { open } = await openSite()
     const page = await openSolve(open, DEV)
     await page.getByRole('button', { name: 'Hide the dev strip' }).click()
     // The solve page's failure message hides every other child of the body.
@@ -194,8 +193,8 @@ describe('the dev mark', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`passes the contrast check in the ${theme} theme`, async (t) => {
-      const { open } = await openSite(t)
+    it(`passes the contrast check in the ${theme} theme`, async () => {
+      const { open } = await openSite()
       const page = await openSolve(open, DEV)
       await setTheme(page, theme)
       await animationsDone(page)
@@ -211,15 +210,15 @@ describe('the dev mark', () => {
     })
   }
 
-  it('writes the replay link the solve page writes on upstream\'s site, whatever copy it is', async (t) => {
-    const { open } = await openSite(t)
+  it('writes the replay link the solve page writes on upstream\'s site, whatever copy it is', async () => {
+    const { open } = await openSite()
     const page = await openSolve(open, DEV)
     const link = await page.evaluate(() => engine.getReplayLink())
     assert.ok(link.startsWith(UPSTREAM_SITE), link)
   })
 
-  it('leaves the links the Setter page writes naming /dev/', async (t) => {
-    const { open } = await openSite(t)
+  it('leaves the links the Setter page writes naming /dev/', async () => {
+    const { open } = await openSite()
     const page = await openEdit(open, DEV)
     const links = await page.evaluate(() => Object.values(engine.getLinks()))
     assert.equal(links.length, 5)
@@ -233,8 +232,8 @@ describe('the dev mark', () => {
 
 describe('what one address saves', () => {
   for (const [from, fromUrl, to, toUrl] of ADDRESSES) {
-    it(`a fork setting, progress, a Saved puzzle and a cookie written on ${from} are not read on ${to}`, async (t) => {
-      const { open } = await openSite(t)
+    it(`a fork setting, progress, a Saved puzzle and a cookie written on ${from} are not read on ${to}`, async () => {
+      const { open } = await openSite()
       const writer = await openSolve(open, fromUrl)
       await writer.evaluate(() => {
         window.settingsStore.set('rulesText', 21)
@@ -264,16 +263,16 @@ describe('what one address saves', () => {
     })
   }
 
-  it('in sessionStorage on prod is not read by the same tab on dev', async (t) => {
-    const { page } = await openSite(t)
+  it('in sessionStorage on prod is not read by the same tab on dev', async () => {
+    const { page } = await openSite()
     await page.evaluate(() => sessionStorage.setItem('chinstrap-edit-open-v1', 'x'))
     await page.goto(`${DEV}solve.html${AKARI_SOLVE}`)
     await waitForDesk(page)
     assert.equal(await page.evaluate(() => sessionStorage.getItem('chinstrap-edit-open-v1')), null)
   })
 
-  it('on prod survives Penpa+\'s Clear all progress on dev', async (t) => {
-    const { page, open } = await openSite(t)
+  it('on prod survives Penpa+\'s Clear all progress on dev', async () => {
+    const { page, open } = await openSite()
     await page.evaluate(() => localStorage.setItem('penpa_prod', 'kept'))
     const dev = await openSolve(open, DEV)
     const listed = await dev.evaluate(() => {
@@ -292,8 +291,8 @@ describe('what one address saves', () => {
 })
 
 describe('prod', () => {
-  it('reads a setting, a progress entry and a Saved puzzle written before the scope existed', async (t) => {
-    const { page: bare, open } = await openSite(t)
+  it('reads a setting, a progress entry and a Saved puzzle written before the scope existed', async () => {
+    const { page: bare, open } = await openSite()
     const link = (await editLinkOfNewBoard(browser(), { columns: 6 })).slice(1)
     // Written by the page that runs none of our scripts, under the names the pages use today.
     await bare.addScriptTag({ url: `${PROD}js/libs/localforage.min.js` })
@@ -313,8 +312,8 @@ describe('prod', () => {
 })
 
 describe('the same Saved puzzle on dev and on prod', () => {
-  it('opens in a tab of each, neither as a copy', async (t) => {
-    const { open } = await openSite(t)
+  it('opens in a tab of each, neither as a copy', async () => {
+    const { open } = await openSite()
     const link = (await editLinkOfNewBoard(browser(), { columns: 6 })).slice(1)
     const seed = async (base) => {
       const page = await openEdit(open, base)

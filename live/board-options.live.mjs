@@ -24,7 +24,7 @@ const setWanted = (page, name, on) => page.evaluate(([n, o]) => window.boardView
 describe('the board display options', () => {
   for (const { name, wantedAtFirst } of OPTIONS) {
     it(`${name}: ${wantedAtFirst ? 'on' : 'off'} at first, saved when flipped, kept by a reload`, async () => {
-      const { context, page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true, look: 'new' })
+      const { page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true, look: 'new' })
       assert.equal(await isWanted(page, name), wantedAtFirst, 'the first state')
       assert.equal(await savedSetting(page, name), null, 'nothing saved at first')
       await setWanted(page, name, !wantedAtFirst)
@@ -35,7 +35,6 @@ describe('the board display options', () => {
       assert.equal(await isWanted(page, name), !wantedAtFirst, 'kept by a reload')
       await setWanted(page, name, wantedAtFirst)
       assert.equal(await savedSetting(page, name), null, 'back to the default leaves it out')
-      await context.close()
     })
   }
 })
@@ -46,7 +45,7 @@ for (const [title, label] of [['the corner name switch (#699)', CORNER_SWITCH], 
     const showPage = async (page) => { await openSettings(page); await showSection(page, 'Page') }
 
     it('is a sub-setting of the coordinates, hidden while they are off, and enabled on a square grid', async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
+      const { page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
       await showPage(page)
       assert.equal(await switchIn(page).isVisible(), false, 'hidden while the coordinates are off')
       await closeSettings(page)
@@ -54,16 +53,14 @@ for (const [title, label] of [['the corner name switch (#699)', CORNER_SWITCH], 
       await showPage(page)
       assert.equal(await switchIn(page).isVisible(), true)
       assert.equal(await switchIn(page).evaluate((n) => n.disabled), false)
-      await context.close()
     })
 
     it('is disabled, with a tooltip saying why, on a grid that is not square', async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
+      const { page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await showPage(page)
       assert.equal(await switchIn(page).evaluate((n) => n.disabled), true)
       assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
-      await context.close()
     })
   })
 }

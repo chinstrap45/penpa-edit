@@ -43,9 +43,8 @@ async function assertCredits (credits) {
 }
 
 describe('the About section in Settings', () => {
-  it('is the last section, and holds the credits, the MIT lines, the repositories and the Claude note', async (t) => {
-    const { context, page } = await open('light')
-    t.after(() => context.close())
+  it('is the last section, and holds the credits, the MIT lines, the repositories and the Claude note', async () => {
+    const { page } = await open('light')
     await openSettings(page)
     assert.equal(await page.getByRole('tab').last().textContent(), 'About', 'About is the last section')
     const about = await showSection(page, 'About')
@@ -53,17 +52,15 @@ describe('the About section in Settings', () => {
     await assertCredits(credits)
   })
 
-  it('credits the same on the Setter page', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport: LAPTOP } })
-    t.after(() => context.close())
+  it('credits the same on the Setter page', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport: LAPTOP } })
     await waitForDesk(page)
     await openSettings(page)
     await assertCredits((await showSection(page, 'About')).locator('.ui-settings-about').first())
   })
 
-  it('says "desk" nowhere a solver reads it: not in Settings, not in a tooltip', async (t) => {
-    const { context, page } = await open('light')
-    t.after(() => context.close())
+  it('says "desk" nowhere a solver reads it: not in Settings, not in a tooltip', async () => {
+    const { page } = await open('light')
     await openSettings(page)
     const inPage = await (await showSection(page, 'Page')).getByRole('switch', { name: 'Show board coordinates' }).count()
     assert.equal(inPage, 1, 'Show board coordinates is in the Page section')
@@ -74,9 +71,8 @@ describe('the About section in Settings', () => {
     assert.doesNotMatch(shown, /\bdesk\b/i)
   })
 
-  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', async (t) => {
-    const { context, page } = await open('light')
-    t.after(() => context.close())
+  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', async () => {
+    const { page } = await open('light')
     await openSettings(page)
     await showSection(page, 'About')
     // A press that leaves the dialog is answered in a timeout, which the next macrotask of the page follows.
@@ -90,9 +86,8 @@ describe('the About section in Settings', () => {
     assert.equal(reached.includes(FORK_LINK_TEXT), true, `Shift+Tab reached ${JSON.stringify(reached)}`)
   })
 
-  it('leaves the focus where it is on Ctrl+Tab', async (t) => {
-    const { context, page } = await open('light')
-    t.after(() => context.close())
+  it('leaves the focus where it is on Ctrl+Tab', async () => {
+    const { page } = await open('light')
     await openSettings(page)
     await showSection(page, 'About')
     const link = page.getByRole('link', { name: 'CREDITS.md' })

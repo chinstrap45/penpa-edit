@@ -64,13 +64,11 @@ describe('undo after reopening saved progress', () => {
     assert.deepEqual(after.shaded, [savedCell], 'one undo removes the new move only')
     assert.equal(after.lengths[2], after.lengths[3], 'the answer and its colors have equal undo lengths')
     assert.equal(after.lengths[0], after.lengths[1], 'the question and its colors have equal undo lengths')
-    await context.close()
   })
 
   for (const submode of ['star', 'mines', 'doublemines']) {
-    it(`removes the ${submode} placed after it, not the one saved before it too`, async (t) => {
+    it(`removes the ${submode} placed after it, not the one saved before it too`, async () => {
       const { context, page } = await openPenpa(browser(), '', { served: true })
-      t.after(() => context.close())
       const open = opener(context, page, await page.evaluate(solveLinkInPage))
       const objects = (p) => p.evaluate(() => Object.keys(pu.pu_a.symbol))
 
@@ -110,7 +108,7 @@ function recordDeleteLineEInPage ({ key, group }) {
 
 describe('recording the delete of a question line edge', () => {
   it('keeps the edge and the group id on both stacks of the answer', async () => {
-    const { context, page } = await openPenpa(browser())
+    const { page } = await openPenpa(browser())
     const r = await page.evaluate(recordDeleteLineEInPage, { key: LINE_EDGE, group: GROUP })
     for (const stacks of [r.undo, r.replay]) {
       assert.deepEqual(stacks.map((e) => e.slice(0, 5)), [
@@ -118,6 +116,5 @@ describe('recording the delete of a question line edge', () => {
         ['deletelineE', LINE_EDGE, '1', 'pu_q_col', GROUP]
       ])
     }
-    await context.close()
   })
 })

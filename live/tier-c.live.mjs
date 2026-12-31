@@ -67,7 +67,7 @@ describe('tier C', () => {
     })
   })
 
-  it('reads unsolved once a solved sudoku has a conflict', async (t) => {
+  it('reads unsolved once a solved sudoku has a conflict', async () => {
     const puzzle = puzzles['sudoku-9x9']
     const [cell] = puzzle.answer
     const other = puzzle.answer.find((c) => c.row === cell.row && c.digit !== cell.digit)
@@ -77,8 +77,7 @@ describe('tier C', () => {
       { kind: 'pointer', action: 'up', button: null, ctrl: false, x, y, num: cell.num },
       { kind: 'key', call: 'key_number', args: [String(other.digit)] }
     ]
-    const { context, page } = await solvedPage(puzzle, [...generateSolve(puzzle, RECORDING_SEED), ...conflict])
-    t.after(() => context.close())
+    const { page } = await solvedPage(puzzle, [...generateSolve(puzzle, RECORDING_SEED), ...conflict])
     assert.notDeepEqual(await page.evaluate(() => pu.conflict_cells), [], 'the digit makes a conflict (the premise)')
     assert.equal(await page.evaluate(() => pu.sol_flag), 0)
   })

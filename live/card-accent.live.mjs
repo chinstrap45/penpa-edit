@@ -15,9 +15,8 @@ const FADE_PX = '36px'
 // Too short for the whole preset list under the Pinned card, so it has more to scroll.
 const SHORT_DESK = { contextOptions: { viewport: { width: 1400, height: 700 } } }
 
-async function open (t, theme, options) {
+async function open (theme, options) {
   const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PIN_TAB_SET), options)
-  t.after(() => opened.context.close())
   await addContrastHelpers(opened.page)
   await setTheme(opened.page, theme)
   await animationsDone(opened.page)
@@ -55,8 +54,8 @@ async function assertRing (page, locator, want, name, part) {
 
 for (const theme of ['light', 'dark']) {
   describe(`the accent blue, ${theme} theme`, () => {
-    it('fills a brand button and a switch that is on', async (t) => {
-      const page = await open(t, theme, { welcome: true })
+    it('fills a brand button and a switch that is on', async () => {
+      const page = await open(theme, { welcome: true })
       const accent = await computedColour(page, ACCENT)
       const start = page.locator('wa-button[variant="brand"]', { hasText: 'Start solving' })
       await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
@@ -72,8 +71,8 @@ for (const theme of ['light', 'dark']) {
       assert.equal((await styleOf(on, ['backgroundColor'], 'control')).backgroundColor, accent)
     })
 
-    it('fills the preset name form\'s Save in the accent', async (t) => {
-      const page = await open(t, theme)
+    it('fills the preset name form\'s Save in the accent', async () => {
+      const page = await open(theme)
       await saveButton(page).click()
       await nameField(page).fill('Pair')
       const save = pinnedCard(page).locator('wa-button[variant="brand"]')
@@ -82,8 +81,8 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await styleOf(save, ['backgroundColor', 'color'], 'base'), { backgroundColor: await computedColour(page, ACCENT), color: await computedColour(page, 'oklch(1 0 0)') })
     })
 
-    it('rings a Cards menu item in the theme\'s ring accent at 3:1 or more', async (t) => {
-      const page = await open(t, theme)
+    it('rings a Cards menu item in the theme\'s ring accent at 3:1 or more', async () => {
+      const page = await open(theme)
       await openCardsMenu(page)
       await animationsDone(page)
       await page.keyboard.press('ArrowDown')
@@ -100,8 +99,8 @@ for (const theme of ['light', 'dark']) {
       assert.ok(ring.ratio >= WCAG_GRAPHIC, `the ring is ${ring.ratio.toFixed(2)}:1`)
     })
 
-    it('rings keyboard focus on the corner, the cards and a dialog at 3:1 or more', async (t) => {
-      const page = await open(t, theme)
+    it('rings keyboard focus on the corner, the cards and a dialog at 3:1 or more', async () => {
+      const page = await open(theme)
       const ring = RING[theme]
       // The corner is dark in both themes, so its rings are the light accent in both.
       await assertRing(page, page.locator('.ui-corner wa-button:not([disabled]):visible').first(), ACCENT_LIGHT, 'a corner button', 'base')
@@ -113,8 +112,8 @@ for (const theme of ['light', 'dark']) {
       await assertRing(page, dialog.locator('wa-switch').first(), ring, 'a switch', 'control')
     })
 
-    it('draws the chosen style\'s ring in the ring accent', async (t) => {
-      const page = await open(t, theme)
+    it('draws the chosen style\'s ring in the ring accent', async () => {
+      const page = await open(theme)
       await page.evaluate(() => engine.setTool({ mode: 'line', submode: '1' }))
       const chosen = page.getByRole('region', { name: 'Mode' }).locator('.ui-stylebtn[aria-pressed="true"]').first()
       await chosen.waitFor()
@@ -123,8 +122,8 @@ for (const theme of ['light', 'dark']) {
       await settleTo(async () => (await styleOf(chosen, ['borderTopColor'])).borderTopColor, want)
     })
 
-    it('keeps the preset undo\'s link at 4.5:1 or more', async (t) => {
-      const page = await open(t, theme)
+    it('keeps the preset undo\'s link at 4.5:1 or more', async () => {
+      const page = await open(theme)
       await choosePreset(page, 'Slitherlink')
       const undo = pinnedCard(page).locator('.ui-undo-btn')
       const ratio = await textRatio(undo)
@@ -141,8 +140,8 @@ const fadeOf = (page) => presetList(page).evaluate((list) => {
 describe('the preset list', () => {
   const GROUND = { light: 'oklch(1 0 0)', dark: 'oklch(0.2844 0.0158 264.28)' }
   for (const theme of ['light', 'dark']) {
-    it(`fades into its own ground in the ${theme} theme`, async (t) => {
-      const page = await open(t, theme, SHORT_DESK)
+    it(`fades into its own ground in the ${theme} theme`, async () => {
+      const page = await open(theme, SHORT_DESK)
       await openList(page)
       const ground = await computedColour(page, GROUND[theme])
       await settleTo(async () => (await fadeOf(page))?.height, FADE_PX)
@@ -152,8 +151,8 @@ describe('the preset list', () => {
     })
   }
 
-  it('opens as wide as the whole preset row, with a shadow', async (t) => {
-    const page = await open(t, 'light')
+  it('opens as wide as the whole preset row, with a shadow', async () => {
+    const page = await open('light')
     await openList(page)
     const row = await pinnedCard(page).locator('.ui-preset-row').first().boundingBox()
     const list = await presetList(page).boundingBox()
@@ -161,8 +160,8 @@ describe('the preset list', () => {
     assert.match((await styleOf(presetList(page), ['boxShadow'])).boxShadow, / 0px 8px 24px/)
   })
 
-  it('fades its last 36px only while there is more to scroll, and its last row takes a click', async (t) => {
-    const page = await open(t, 'light', SHORT_DESK)
+  it('fades its last 36px only while there is more to scroll, and its last row takes a click', async () => {
+    const page = await open('light', SHORT_DESK)
     await savePreset(page, 'Mine')
     await openList(page)
     await settleTo(() => fadeOf(page), { height: FADE_PX, clicks: 'none' })
@@ -177,8 +176,8 @@ describe('the preset list', () => {
     await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${name}”.`).waitFor()
   })
 
-  it('has no fade when everything shows', async (t) => {
-    const page = await open(t, 'light')
+  it('has no fade when everything shows', async () => {
+    const page = await open('light')
     await openList(page)
     await pinnedCard(page).getByRole('combobox', { name: 'Pin presets' }).fill('masyu')
     await settleTo(() => fadeOf(page), null)
@@ -189,13 +188,13 @@ describe('the cards\' sizes and grounds', () => {
   const radius = async (locator) => (await styleOf(locator, ['borderTopLeftRadius'])).borderTopLeftRadius
   const size = async (locator) => (await styleOf(locator, ['fontSize'])).fontSize
 
-  it('draw the Board\'s frame 2px wide', async (t) => {
-    const page = await open(t, 'light')
+  it('draw the Board\'s frame 2px wide', async () => {
+    const page = await open('light')
     assert.equal((await styleOf(page.locator('.ui-card-board'), ['outlineWidth'])).outlineWidth, '2px')
   })
 
-  it('use the shared text sizes and corners', async (t) => {
-    const page = await open(t, 'light')
+  it('use the shared text sizes and corners', async () => {
+    const page = await open('light')
     const mouse = page.getByRole('region', { name: 'Mouse' })
     assert.deepEqual({
       heading: await size(mouse.getByRole('heading', { level: 3 })),
@@ -214,8 +213,8 @@ describe('the cards\' sizes and grounds', () => {
     return window.__groundOf(body, parse, over)
   })
 
-  it('put the board on a white card body in the light theme, and leave the dark theme\'s alone', async (t) => {
-    const page = await open(t, 'light')
+  it('put the board on a white card body in the light theme, and leave the dark theme\'s alone', async () => {
+    const page = await open('light')
     assert.deepEqual(await boardGround(page), [255, 255, 255, 255])
     await setTheme(page, 'dark')
     await animationsDone(page)

@@ -24,7 +24,7 @@ async function openIn (theme) {
 
 describe('the board in the dark theme', () => {
   it('has a dark ground, and its grid still stands out from it', async () => {
-    const { context, page } = await openIn('dark')
+    const { page } = await openIn('dark')
     const read = await page.evaluate((graphic) => {
       const { parse, over, luminance, ratio } = window.__helpers()
       const canvas = window.__boardCanvas()
@@ -48,17 +48,15 @@ describe('the board in the dark theme', () => {
     }, WCAG_GRAPHIC)
     assert.ok(read.ground < DARK_GROUND_LUMINANCE, `board ground luminance ${read.ground}`)
     assert.ok(read.markShare >= MIN_MARK_SHARE, `only ${read.markShare} of the board stands out from its ground at ${WCAG_GRAPHIC}:1`)
-    await context.close()
   })
 
   it('stays white in the light theme', async () => {
-    const { context, page } = await openIn('light')
+    const { page } = await openIn('light')
     const ground = await page.evaluate(() => {
       const { parse, over } = window.__helpers()
       return window.__groundOf(window.__boardCanvas(), parse, over)
     })
     assert.deepEqual(ground, [255, 255, 255, 255])
-    await context.close()
   })
 })
 
@@ -80,7 +78,7 @@ function lowContrastTextInPage (minRatio) {
 for (const theme of ['light', 'dark']) {
   describe(`text contrast in the ${theme} theme`, () => {
     it('the Board label and every card text meet 4.5:1, for each style of three tools', async () => {
-      const { context, page } = await openIn(theme)
+      const { page } = await openIn(theme)
       await page.addScriptTag({ content: `window.__lowContrast = ${lowContrastTextInPage}` })
       const lowContrast = async () => {
         await animationsDone(page)
@@ -97,7 +95,6 @@ for (const theme of ['light', 'dark']) {
           assert.deepEqual(await lowContrast(), [], `${JSON.stringify(tool)}, style button ${i}`)
         }
       }
-      await context.close()
     })
   })
 }
@@ -105,7 +102,7 @@ for (const theme of ['light', 'dark']) {
 describe('the header and corner buttons', () => {
   for (const theme of ['light', 'dark']) {
     it(`keep a findable disabled icon and a hover change in the ${theme} theme`, async () => {
-      const { context, page } = await openIn(theme)
+      const { page } = await openIn(theme)
       const buttons = page.locator(':is(.ui-corner, .ui-board-left) wa-button')
       const count = await buttons.count()
       assert.ok(count >= 4, 'the page has its buttons')
@@ -141,7 +138,6 @@ describe('the header and corner buttons', () => {
       // The fill eases to its hover colour, so wait for the ratio to arrive rather than for the first change.
       const reached = await settle(async () => (await hoverRatio()) >= HOVER_AGAINST_REST, true)
       assert.ok(reached, `hover fill against rest ${(await hoverRatio()).toFixed(2)}:1 (${theme})`)
-      await context.close()
     })
   }
 })
@@ -197,7 +193,7 @@ const readPinsInPage = () => {
 describe('pin colours', () => {
   for (const theme of ['light', 'dark']) {
     it(`are mid-light, inside sRGB, hold a letter on their tabs, and leave each chip's text readable, for ${PINS} pins in the ${theme} theme`, async () => {
-      const { context, page } = await openWithPins(theme)
+      const { page } = await openWithPins(theme)
       const chips = await page.evaluate(readPinsInPage)
       assert.equal(chips.length, PINS, 'every pin has a chip')
       assert.deepEqual(chips.filter((c) => c.letter < WCAG_AA_TEXT).map((c) => `${c.name} ${c.letter.toFixed(2)}`), [], 'the letter on each tab')
@@ -205,11 +201,10 @@ describe('pin colours', () => {
       assert.deepEqual(chips.filter((c) => c.luminance < PIN_MIN_LUMINANCE).map((c) => `${c.name} ${c.luminance.toFixed(3)}`), [], 'no pin colour is dark')
       assert.deepEqual(chips.filter((c) => c.text < WCAG_AA_TEXT).map((c) => `${c.name} ${c.text.toFixed(2)}`), [], 'each chip\'s text on its own ground')
       assert.equal(new Set(chips.map((c) => c.tab)).size, chips.length, 'each chip\'s tab is its own colour')
-      await context.close()
     })
 
     it(`shows the first six, in order, on the chips, the Board label's tab and the board frame in the ${theme} theme`, async () => {
-      const { context, page } = await openWithPins(theme)
+      const { page } = await openWithPins(theme)
       const want = []
       for (const [colour, letter] of FIRST_SIX) {
         want.push([await computedColour(page, colour), await computedColour(page, letter)])
@@ -225,30 +220,27 @@ describe('pin colours', () => {
         })
         await settleTo(readBoard, [colour, letter, colour], `pin ${i}`)
       }
-      await context.close()
     })
 
     it(`holds the note beside "Puzzle defaults" in the preset list at ${WCAG_AA_TEXT}:1 in the ${theme} theme`, async () => {
-      const { context, page } = await openIn(theme)
+      const { page } = await openIn(theme)
       await openList(page)
       const note = await textRatio(presetList(page).locator('.ui-entry-note'))
       assert.ok(note >= WCAG_AA_TEXT, `${note.toFixed(2)}:1`)
-      await context.close()
     })
   }
 
   it('are measured right by the UI\'s own luminance, which reads an oklch() colour', async () => {
-    const { context, page } = await openIn('light')
+    const { page } = await openIn('light')
     const [gold, white] = await page.evaluate(() => ['oklch(0.64 0.13 82)', 'oklch(1 0 0)'].map(window.uiKit.luminance))
     assert.equal(gold.toFixed(2), '0.26')
     assert.equal(white.toFixed(2), '1.00')
-    await context.close()
   })
 })
 
 describe('the dark theme elsewhere', () => {
   it('rings every colour swatch in light, so a dark one shows on its button', async () => {
-    const { context, page } = await openIn('dark')
+    const { page } = await openIn('dark')
     await page.evaluate(() => engine.setTool({ mode: 'surface' }))
     const rings = await page.evaluate(() => {
       const { parse, over, ratio } = window.__helpers()
@@ -260,7 +252,6 @@ describe('the dark theme elsewhere', () => {
     })
     assert.ok(rings.length > 0, 'the Surface tool has swatches')
     assert.deepEqual(rings.filter((r) => r < WCAG_GRAPHIC), [], 'every ring against its button')
-    await context.close()
   })
 
   function dialogButtonsInPage () {
@@ -278,7 +269,7 @@ describe('the dark theme elsewhere', () => {
   }
 
   it('the Settings dialog buttons, and the confirm dialog that Clear opens, are not light slabs and read at 4.5:1', async () => {
-    const { context, page } = await openIn('dark')
+    const { page } = await openIn('dark')
     await page.addScriptTag({ content: `window.__dialogButtons = ${dialogButtonsInPage}` })
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialogButtons = () => settle(() => page.evaluate(() => window.__dialogButtons()), null)
@@ -303,6 +294,5 @@ describe('the dark theme elsewhere', () => {
     const inConfirm = (await dialogButtons()).filter((b) => b.name === 'Clear progress' || b.name === 'Cancel' || /^Keep|^Cancel/.test(b.name))
     assert.equal(inConfirm.length, 2, 'the confirm dialog buttons were measured')
     assert.deepEqual(inConfirm.filter((b) => b.text < WCAG_AA_TEXT).map((b) => `${b.name} ${b.text.toFixed(2)}`), [], 'confirm button text at 4.5:1')
-    await context.close()
   })
 })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
 import { currentTool, openPenpa, openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, savedSetting, saveSetting, pressInView, useTool } from './page.mjs'
 import { cutPins, modeCard, openList, pinChips, pinChipTexts, saveButton } from './pin-card.mjs'
@@ -78,12 +78,9 @@ async function pinLongName (page) {
 }
 
 describe('the bars between the columns', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (viewport = DESKTOP) {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
     // The default pins' names fit in less than the column's least width (Chris, 2026-12-06), so one name longer than them
     // is pinned for the fit to measure.
     await opened.page.evaluate(() => {
@@ -365,7 +362,6 @@ describe('a right column squeezed under its least automatic width', () => {
   const HALF_AGAIN = { width: 2400, height: 1440 }
   const NARROWER = { width: 1100, height: 960 }
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport = PLAIN) {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)

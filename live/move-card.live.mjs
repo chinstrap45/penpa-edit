@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, slotPoint, readDesk } from './desk-layout.mjs'
 import { addContrastHelpers, openSolvePage, resetLayoutInSettings, setTheme, showRecent, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -23,12 +23,9 @@ const lineRatio = (page) => dropLine(page).evaluate((node) => {
 })
 
 describe('moving a card on the docked desk', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open () {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     await showRecent(opened.page)
     return opened.page
   }

@@ -71,17 +71,15 @@ describe('the outline on board text of solve.html', () => {
   let link
   before(async () => { link = await makeNumberSolveLink(browser()) })
 
-  it('is on by default and draws white around a digit on a shaded cell', async (t) => {
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
+  it('is on by default and draws white around a digit on a shaded cell', async () => {
+    const { page } = await openSolvePage(browser(), link, { served: true })
     assert.equal(await outlineSetting(page), true)
     await shadeGiven(page)
     assert.notEqual(await whitePixels(page), 0, 'white pixels around the digit')
   })
 
-  it('goes off and on from the Settings dialog at once, and stays as chosen after a reload', async (t) => {
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
+  it('goes off and on from the Settings dialog at once, and stays as chosen after a reload', async () => {
+    const { page } = await openSolvePage(browser(), link, { served: true })
     await shadeGiven(page)
     await flipSettingsSwitch(page, 'Outline on text')
     assert.equal(await outlineSetting(page), false)
@@ -99,9 +97,8 @@ describe('the outline on board text of solve.html', () => {
     assert.equal(await outlineSetting(page), true, 'on survives a reload')
   })
 
-  it(`strokes a full-size digit at ${FULL_SIZE_OUTLINE} of its font, and a corner and a centre mark at ${SMALL_TEXT_OUTLINE}`, async (t) => {
-    const { context, page } = await openNumberBoard(browser(), { served: true })
-    t.after(() => context.close())
+  it(`strokes a full-size digit at ${FULL_SIZE_OUTLINE} of its font, and a corner and a centre mark at ${SMALL_TEXT_OUTLINE}`, async () => {
+    const { page } = await openNumberBoard(browser(), { served: true })
     for (const { tool, index, digit } of MARKS) {
       await setTool(page, tool)
       await page.evaluate(markCellInPage, { index, digit })
@@ -111,9 +108,8 @@ describe('the outline on board text of solve.html', () => {
       { [full]: FULL_SIZE_OUTLINE, [corner]: SMALL_TEXT_OUTLINE, [centre]: SMALL_TEXT_OUTLINE })
   })
 
-  it('draws the Mode card\'s text sample with a full-size digit\'s outline', async (t) => {
-    const { context, page } = await openNumberBoard(browser(), { served: true })
-    t.after(() => context.close())
+  it('draws the Mode card\'s text sample with a full-size digit\'s outline', async () => {
+    const { page } = await openNumberBoard(browser(), { served: true })
     const ratios = await page.evaluate(() => engine.listTools().find((tool) => tool.mode === 'number' && tool.submode === '1')
       .styles.filter((style) => style.sample && style.style !== 0)
       .map(({ sample }) => Math.round(sample.text.lineWidth / sample.fontSize * 1000) / 1000))
@@ -121,9 +117,8 @@ describe('the outline on board text of solve.html', () => {
     assert.deepEqual(ratios, ratios.map(() => FULL_SIZE_OUTLINE))
   })
 
-  it('strokes at a width that grows with the font size, rounds the joins, and gives both back after the text', async (t) => {
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
+  it('strokes at a width that grows with the font size, rounds the joins, and gives both back after the text', async () => {
+    const { page } = await openSolvePage(browser(), link, { served: true })
     const strokes = await page.evaluate((fullShare) => {
       const ctx = document.createElement('canvas').getContext('2d')
       let seen = null
@@ -151,10 +146,9 @@ describe('the outline on board text of solve.html', () => {
     assert.equal(strokes.hollow.seen.stroke, '#000000', 'and its black stroke')
   })
 
-  it('is not turned off by the outline_text cookie of Penpa+\'s own page', async (t) => {
+  it('is not turned off by the outline_text cookie of Penpa+\'s own page', async () => {
     const cookies = [{ name: 'outline_text', value: 'false', url: `${PENPA_ORIGIN}/` }]
-    const { context, page } = await openSolvePage(browser(), link, { served: true, cookies })
-    t.after(() => context.close())
+    const { page } = await openSolvePage(browser(), link, { served: true, cookies })
     assert.equal(await outlineSetting(page), true)
   })
 })

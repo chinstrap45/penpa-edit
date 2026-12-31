@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { assertQuiet, openSolvePage, useBrowser } from './page.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
@@ -8,7 +8,6 @@ const browser = useBrowser()
 describe('the engine while the solve UI redraws itself', () => {
   let opened
   beforeEach(async () => { opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner'])) })
-  afterEach(async () => { await opened?.context.close() })
 
   it('stays quiet with board coordinates on', async () => {
     const { page } = opened

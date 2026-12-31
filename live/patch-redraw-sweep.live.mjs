@@ -26,7 +26,7 @@ const BOARDS = {
 describe('a board set up another way', () => {
   for (const [name, setUp] of Object.entries(BOARDS)) {
     it(`looks as a whole redraw does: ${name}`, async () => {
-      const { context, page } = await openBoard(browser())
+      const { page } = await openBoard(browser())
       await page.evaluate(() => {
         window.setImage = (foreground) => {
           const image = document.createElement('canvas')
@@ -42,7 +42,6 @@ describe('a board set up another way', () => {
       await page.evaluate(() => { pu.redraw(); pu.mode_set('sudoku') })
       const patched = await randomRun(page, { seed: 7, steps: STEPS / 2 })
       assert.ok(patched > STEPS / 4, `${patched} of ${STEPS / 2} changes were repainted in patches`)
-      await context.close()
     })
   }
 })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, waitForDesk, cellSize, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { leftColumnBottom, TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
@@ -16,7 +16,6 @@ const ROUNDING_PX = 2
 
 describe('The Mouse card closes and reopens', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   const read = (page) => page.evaluate(readDeskInPage, ['Mouse', 'Rules'])
   const fillsColumn = async (page) => {

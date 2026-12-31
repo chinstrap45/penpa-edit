@@ -33,9 +33,8 @@ const cursorAgainstBody = (page) => page.evaluate((selector) => {
 const isVisible = (gaps) => Object.values(gaps).every((gap) => gap >= -1)
 
 describe('the Board card follows the cursor while zoomed', () => {
-  it('keeps the cursor cell in view after + six times and an arrow to the last cell', async (t) => {
-    const { context, page } = await openSudoku()
-    t.after(() => context.close())
+  it('keeps the cursor cell in view after + six times and an arrow to the last cell', async () => {
+    const { page } = await openSudoku()
     await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
     await pressInView(page, 'Zoom in', 6)
     for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
@@ -45,9 +44,8 @@ describe('the Board card follows the cursor while zoomed', () => {
 })
 
 describe('+ and -', () => {
-  it('centre the view on a cursor the solver moved', async (t) => {
-    const { context, page } = await openSudoku()
-    t.after(() => context.close())
+  it('centre the view on a cursor the solver moved', async () => {
+    const { page } = await openSudoku()
     await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
     for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
     await pressInView(page, 'Zoom in', 6)
@@ -58,9 +56,8 @@ describe('+ and -', () => {
     await settleTo(async () => (await offCentre()) <= 3, true, async () => `${await offCentre()} px off centre`)
   })
 
-  it('keep the scroll of a board the solver has not touched the cursor of', async (t) => {
-    const { context, page } = await openSudoku()
-    t.after(() => context.close())
+  it('keep the scroll of a board the solver has not touched the cursor of', async () => {
+    const { page } = await openSudoku()
     await pressInView(page, 'Zoom in', 4)
     const scrolled = await page.evaluate((selector) => {
       const body = document.querySelector(`${selector} .ui-body`)
@@ -75,9 +72,8 @@ describe('+ and -', () => {
 })
 
 describe('the zoom buttons', () => {
-  it('disable at the cell-size limits and wake again off them', async (t) => {
-    const { context, page } = await openSudoku()
-    t.after(() => context.close())
+  it('disable at the cell-size limits and wake again off them', async () => {
+    const { page } = await openSudoku()
     const { min, max } = await page.evaluate(() => engine.CELL_SIZE_RANGE)
     await openView(page)
     const out = button(page, 'Zoom out')
@@ -94,9 +90,8 @@ describe('the zoom buttons', () => {
 })
 
 describe('a zoom the solver set', () => {
-  it('survives a 6 px window resize, and Fit refits', async (t) => {
-    const { context, page } = await openSudoku()
-    t.after(() => context.close())
+  it('survives a 6 px window resize, and Fit refits', async () => {
+    const { page } = await openSudoku()
     const fitted = await cellSize(page)
     await pressInView(page, 'Zoom in')
     await pressInView(page, 'Zoom in')
@@ -125,9 +120,8 @@ describe('a selected cell', () => {
   const SAMPLE_TOWARD_CENTRE = 0.6
 
   for (const theme of ['light', 'dark']) {
-    it(`has an extremely light grey fill in the ${theme} theme`, async (t) => {
-      const { context, page } = await openSudoku()
-      t.after(() => context.close())
+    it(`has an extremely light grey fill in the ${theme} theme`, async () => {
+      const { page } = await openSudoku()
       await page.addScriptTag({ content: `window.__boardCanvas = ${boardCanvasInPage}` })
       const corner = () => page.evaluate((toward) => {
         const canvas = window.__boardCanvas()

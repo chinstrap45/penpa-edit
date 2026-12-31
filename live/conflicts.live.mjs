@@ -74,12 +74,11 @@ const BLANKS = [
 ]
 
 describe('pencil-mark checking on a killer sudoku', () => {
-  it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async (t) => {
+  it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async () => {
     const { size, corner, centre, want } = SUDOKUS['solve/killer']
     // None of these reds rests on the 5s `want` is read with, so they hold with no digit entered.
     const [[, cornerRed], [, centreRed]] = want.red
-    const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
-    t.after(() => context.close())
+    const { page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
     await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
     const everyCell = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)])
     const redWith = async (layer, entries) => {
@@ -114,9 +113,8 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
       await afterChange(page)
     }
     const marks = (page) => page.evaluate(marksInPage, [corner.cell, centre.cell])
-    async function openMarked (t, options) {
+    async function openMarked (options) {
       const opened = await openSolvePage(browser(), (await readRecording(id)).header.source, options)
-      t.after(() => opened.context.close())
       const { page } = opened
       await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
       await pick(page, '2')
@@ -129,8 +127,8 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
       return opened
     }
 
-    it(`${id}: marks the same cells and pencil marks wherever they are added, and after they are removed`, async (t) => {
-      const { page } = await openMarked(t)
+    it(`${id}: marks the same cells and pencil marks wherever they are added, and after they are removed`, async () => {
+      const { page } = await openMarked()
       for (const sides of BLANKS) {
         await resize(page, sides, 1)
         assert.deepEqual(await marks(page), want, `added: ${sides}`)
@@ -143,8 +141,8 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
       }
     })
 
-    it(`${id}: marks the same after a reload of the saved progress`, async (t) => {
-      const { page } = await openMarked(t, { served: true })
+    it(`${id}: marks the same after a reload of the saved progress`, async () => {
+      const { page } = await openMarked({ served: true })
       await resize(page, ['top', 'top', 'left'], 1)
       assert.equal(await page.evaluate(() => engine.saveProgress()), true)
       await page.reload()

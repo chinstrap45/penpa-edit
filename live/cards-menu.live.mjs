@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { flipSettingsSwitch, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, openSettings, openSolvePage, setTool, useUnpinnedTool, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
 import { CARDS, CORNER_GAP_PX, dockedFaults, sameBox, TOP_MARGIN_PX, readDesk } from './desk-layout.mjs'
@@ -35,11 +35,8 @@ function assertSamePlaces (now, was, what, names = CARDS) {
 const closeByX = (page, name) => page.getByRole('region', { name }).getByRole('button', { name: `Close the ${name} card` }).click()
 
 describe('The Cards menu', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   it('lists one checked box per closeable card and Reset layout last; Settings shows no Mouse switch', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     const items = (await readCardsMenu(page)).map(({ name, type, checked }) => [name, type, checked])
     assert.deepEqual(items, [...CLOSEABLE_CARDS.map((name) => [name, 'checkbox', true]), ['Reset layout', 'normal', false]])
@@ -62,7 +59,6 @@ const keptApartFromLayout = (page) => page.evaluate((key) => {
 
 describe('Reset layout brings closed cards back', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   for (const [from, reset] of [['the Cards menu', resetFromMenu], ['Settings', resetLayoutInSettings]]) {
     it(`from ${from}: cards closed give the first visit's desk`, async () => {
@@ -113,7 +109,6 @@ describe('Reset layout brings closed cards back', () => {
 
 describe('Each closeable card closes by its x and reopens from the Cards menu', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   for (const name of CLOSEABLE_CARDS) {
     it(`${name}: gone, its column still filled, still closed after a reload, back in its place from the menu`, async () => {
@@ -190,7 +185,6 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
 
 describe('With cards closed the keys still work', () => {
   let opened
-  afterEach(async () => { await opened?.context.close() })
 
   it('jumps by Z, X, C and V and steps by Tab with Pinned and Mode closed, and pins from a Recent chip', async () => {
     opened = await open()

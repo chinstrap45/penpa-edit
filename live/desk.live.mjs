@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
 import { boardAgainstCard, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting, openPenpa, setTheme, waitForDesk, DESK_SIZE, pressInView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { CARDS } from './desk-layout.mjs'
@@ -33,14 +33,12 @@ async function cardsOutside (page) {
 }
 
 describe('the desk', () => {
-  let opened
   let page
   beforeEach(async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
     page = opened.page
     await settleTo(async () => (await boardAgainstCard(page)).inside, true)
   })
-  afterEach(async () => { await opened?.context.close() })
 
   const bodyFontSize = (name) => page.evaluate((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] .ui-body`)).fontSize), name)
 
@@ -62,9 +60,8 @@ describe('the desk', () => {
     await assertNoBoardTitle(page, CARDS.filter((name) => name !== 'Board' && name !== 'Recent'))
   })
 
-  it('has no visible Board title on the Setter page', async (t) => {
+  it('has no visible Board title on the Setter page', async () => {
     const setter = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
-    t.after(() => setter.context.close())
     await waitForDesk(setter.page)
     await assertNoBoardTitle(setter.page, ['Mouse', 'Pinned', 'Mode'])
   })

@@ -44,9 +44,8 @@ async function solve (page) {
 }
 
 describe('the solved message', () => {
-  it('is the desk\'s own dialog, with no SweetAlert2 popup', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('is the desk\'s own dialog, with no SweetAlert2 popup', async () => {
+    const { page } = await openSolve()
     await enterAnswer(page)
     await solvedDialog(page).waitFor()
     assert.notEqual((await page.locator('.ui-solved-message').textContent()).trim(), '', 'the dialog says something')
@@ -56,9 +55,8 @@ describe('the solved message', () => {
     assert.equal(await swalCount(page), 0, 'and none after it closes')
   })
 
-  it('shows once: an undo and a redo back into the solved state show nothing more, and the clock stays stopped', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('shows once: an undo and a redo back into the solved state show nothing more, and the clock stays stopped', async () => {
+    const { page } = await openSolve()
     await countSolvedDialogs(page)
     const stopped = await solve(page)
     await button(page, 'Undo').click()
@@ -71,9 +69,8 @@ describe('the solved message', () => {
     assert.deepEqual(await timer(page), stopped, 'the clock never moved')
   })
 
-  it('shows the timer as solved once the message is closed', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('shows the timer as solved once the message is closed', async () => {
+    const { page } = await openSolve()
     assert.doesNotMatch(await clockText(page), /✓/, 'a running clock has no check mark')
     await solve(page)
     assert.match(await clockText(page), /✓/, 'the solved clock has one')
@@ -81,9 +78,8 @@ describe('the solved message', () => {
 })
 
 describe('the solved dialog', () => {
-  it('says the time the solve took and has a Copy replay link that copies the replay link', async (t) => {
+  it('says the time the solve took and has a Copy replay link that copies the replay link', async () => {
     const { context, page } = await openSolve()
-    t.after(() => context.close())
     await allowClipboard(context)
     await settleTo(async () => (await timer(page)).seconds >= 2, true, 'the clock ran past two seconds', { patient: true })
     await enterAnswer(page)
@@ -101,9 +97,8 @@ describe('the solved dialog', () => {
 })
 
 describe('the engine\'s solved event', () => {
-  it('sends the title and message once, and check_solution returns the verdict and calls no Swal', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('sends the title and message once, and check_solution returns the verdict and calls no Swal', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => {
       window.solvedEvents = []
       engine.on('solved', (detail) => window.solvedEvents.push(detail))
@@ -123,9 +118,8 @@ describe('the engine\'s solved event', () => {
 })
 
 describe('the clock after a solve', () => {
-  it('cannot be paused: Pause is hidden and the engine\'s pause covers nothing', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('cannot be paused: Pause is hidden and the engine\'s pause covers nothing', async () => {
+    const { page } = await openSolve()
     const stopped = await solve(page)
     await settleTo(() => button(page, 'Pause').isHidden(), true, 'Pause is hidden')
     assert.equal(await page.evaluate(() => { engine.pauseTimer(); return engine.getTimer().covered }), false, 'engine.pauseTimer covers nothing either')
@@ -134,9 +128,8 @@ describe('the clock after a solve', () => {
     assert.deepEqual(await timer(page), stopped, 'the clock did not run')
   })
 
-  it('stays stopped through F4, which resumes a stopped clock and so does nothing', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('stays stopped through F4, which resumes a stopped clock and so does nothing', async () => {
+    const { page } = await openSolve()
     const stopped = await solve(page)
     await page.keyboard.press('F4')
     await page.keyboard.press('F4')
@@ -145,9 +138,8 @@ describe('the clock after a solve', () => {
     assert.equal(await page.getByRole('region', { name: 'Paused' }).isVisible(), false)
   })
 
-  it('runs again after Restart', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('runs again after Restart', async () => {
+    const { page } = await openSolve()
     await solve(page)
     await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
@@ -158,9 +150,8 @@ describe('the clock after a solve', () => {
 })
 
 describe('a solved puzzle reloaded', () => {
-  it('opens with the board visible, the clock stopped at its solve time and no popup', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('opens with the board visible, the clock stopped at its solve time and no popup', async () => {
+    const { page } = await openSolve()
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     const stopped = await solve(page)
     assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress is saved')
@@ -182,9 +173,8 @@ describe('a solved puzzle reloaded', () => {
 })
 
 describe('a solved puzzle that was undone and reloaded', () => {
-  it('keeps the clock stopped and shows no dialog when it is solved again', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('keeps the clock stopped and shows no dialog when it is solved again', async () => {
+    const { page } = await openSolve()
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     const stopped = await solve(page)
     await button(page, 'Undo').click()
@@ -209,9 +199,8 @@ describe('a solved puzzle that was undone and reloaded', () => {
 })
 
 describe('a solved puzzle that was restarted and reloaded', () => {
-  it('runs its clock, and after a digit is in Unsolved puzzles', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('runs its clock, and after a digit is in Unsolved puzzles', async () => {
+    const { page } = await openSolve()
     await solve(page)
     await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
@@ -233,14 +222,12 @@ describe('a solved puzzle that was restarted and reloaded', () => {
 })
 
 describe('a shared link to a solved board', () => {
-  it('opens in a fresh browser with the board uncovered, the clock stopped, no popup and the timer solved', async (t) => {
+  it('opens in a fresh browser with the board uncovered, the clock stopped, no popup and the timer solved', async () => {
     const solver = await openSolve()
-    t.after(() => solver.context.close())
     await solve(solver.page)
     // The link Penpa+'s Clone button writes: the board as entered, marked `l=solvedup`.
     const link = await solver.page.evaluate(() => { const url = pu.maketext_duplicate(); return url.slice(url.indexOf('#')) + '&l=solvedup' })
-    const { context, page } = await openSolvePage(browser(), link)
-    t.after(() => context.close())
+    const { page } = await openSolvePage(browser(), link)
     await sleep(HOLD_WATCH_MS)
     const after = await timer(page)
     assert.equal(after.paused, true, 'the clock is stopped')
@@ -254,9 +241,8 @@ describe('a shared link to a solved board', () => {
 })
 
 describe('a paused board', () => {
-  it('disables Restart, the change of the grid\'s size, the pins, Mode and Recent; the cover\'s Resume button resumes', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('disables Restart, the change of the grid\'s size, the pins, Mode and Recent; the cover\'s Resume button resumes', async () => {
+    const { page } = await openSolve()
     await clickCell(page, DIGIT_CELL)
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
@@ -278,9 +264,8 @@ describe('a paused board', () => {
 })
 
 describe('the solved dialog\'s Copy replay link when the clipboard is not allowed', () => {
-  it('shows the message and the selected link inside the dialog', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
+  it('shows the message and the selected link inside the dialog', async () => {
+    const { page } = await openSolve()
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await enterAnswer(page)
     await solvedDialog(page).waitFor()

@@ -44,7 +44,7 @@ const boardState = (page) => page.evaluate(() => ({
 describe('a failed puzz.link import', () => {
   for (const [name, link] of Object.entries(MALFORMED)) {
     it(`keeps the board and shows an error: ${name}`, async () => {
-      const { context, page } = await openPenpa(browser(), '')
+      const { page } = await openPenpa(browser(), '')
       await importLink(page, NURIKABE)
       await settleTo(async () => (await boardState(page)).numbers, 3, 'the nurikabe loaded')
       await page.evaluate(() => { document.querySelector('.swal2-container')?.remove() })
@@ -53,7 +53,6 @@ describe('a failed puzz.link import', () => {
       await importLink(page, `https://puzz.link/p?${link}`)
       const expected = { ...kept, errorShown: true, badClues: 0 }
       await settleTo(() => boardState(page), expected)
-      await context.close()
     })
   }
 })

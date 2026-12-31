@@ -12,8 +12,8 @@ const browser = useBrowser()
 
 const linkOf = (fields) => phoneLink(browser(), fields)
 const madeUp = () => linkOf()
-const open = (t, query, options) => openPhone(t, browser(), query, options)
-const openOnBoard = (t, query, options) => openPhoneOnBoard(t, browser(), query, options)
+const open = (query, options) => openPhone(browser(), query, options)
+const openOnBoard = (query, options) => openPhoneOnBoard(browser(), query, options)
 
 function boxesInPage () {
   const box = (selector) => {
@@ -55,9 +55,9 @@ function watchFramesInPage () {
 }
 
 describe('the phone page while it loads', () => {
-  it('draws its own layout from the first frame, every place where it stays, and never anything of the desktop', async (t) => {
+  it('draws its own layout from the first frame, every place where it stays, and never anything of the desktop', async () => {
     const requested = []
-    const { context, page } = await openPenpa(browser(), await madeUp(), {
+    const { page } = await openPenpa(browser(), await madeUp(), {
       phone: true,
       served: true,
       contextOptions: PHONE_SCREEN,
@@ -71,7 +71,6 @@ describe('the phone page while it loads', () => {
         })
       }
     })
-    t.after(() => context.close())
     const first = await page.evaluate(() => window.firstBoxes)
     assert.deepEqual(first.places.map(([name]) => name), PLACES)
     await page.evaluate(() => window.phoneReady)
@@ -104,8 +103,8 @@ function fitInPage () {
 
 describe('the board on the phone page', () => {
   for (const [name, fields] of BOARDS) {
-    it(`fits ${name} at 412 px wide with nothing overlapping, in both themes`, async (t) => {
-      const page = await open(t, await boardLink(browser(), fields))
+    it(`fits ${name} at 412 px wide with nothing overlapping, in both themes`, async () => {
+      const page = await open(await boardLink(browser(), fields))
       const grounds = []
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
@@ -136,8 +135,8 @@ describe('the board on the phone page', () => {
     })
   }
 
-  it('keeps every grid point whole, clear of the screen\'s edge and of the keys', async (t) => {
-    const page = await open(t, await boardLink(browser(), { size: 5, points: true }))
+  it('keeps every grid point whole, clear of the screen\'s edge and of the keys', async () => {
+    const page = await open(await boardLink(browser(), { size: 5, points: true }))
     await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
     await afterChange(page)
     const { drawn, cell, grid } = await page.evaluate(fitInPage)
@@ -158,14 +157,14 @@ describe('the board on the phone page', () => {
     assert.ok(Math.min(...air) >= 4, `room round the outer points: ${air}`)
   })
 
-  it('keeps a clue on the grid\'s outer edge whole', async (t) => {
-    const page = await open(t, await linkFromNewBoard(browser(), borderClueLinkInPage))
+  it('keeps a clue on the grid\'s outer edge whole', async () => {
+    const page = await open(await linkFromNewBoard(browser(), borderClueLinkInPage))
     const { drawn, grid, cell } = await page.evaluate(fitInPage)
     assert.ok(grid.left - cell / 2 - drawn.left >= cell / 2 - 1, `${grid.left - cell / 2 - drawn.left} px left of the grid, for half a cell of ${cell / 2}`)
   })
 
-  it('marks a tapped cell, and Undo and Redo take it back and forth', async (t) => {
-    const page = await openOnBoard(t, await madeUp())
+  it('marks a tapped cell, and Undo and Redo take it back and forth', async () => {
+    const page = await openOnBoard(await madeUp())
     const enabled = () => Promise.all(PLACES.map((name) => place(page, name).isEnabled()))
     assert.deepEqual(await enabled(), [false, false, true, true, true])
     await shade(page)
@@ -181,8 +180,8 @@ describe('the board on the phone page', () => {
 })
 
 describe('the rules on the phone page', () => {
-  it('open by themselves the first time only, as a sheet as tall as their text', async (t) => {
-    const page = await open(t, await madeUp())
+  it('open by themselves the first time only, as a sheet as tall as their text', async () => {
+    const page = await open(await madeUp())
     const rules = sheet(page, 'Made up')
     await rules.waitFor()
     assert.match(await rules.innerText(), /by A Tester\s+Shade some cells\.\s+No two shaded cells touch\./)
@@ -201,8 +200,8 @@ describe('the rules on the phone page', () => {
     'a tap outside': (page) => tapCell(page, 0, 0)
   }
   for (const [way, act] of Object.entries(WAYS)) {
-    it(`close on ${way}, with nothing marked on the board`, async (t) => {
-      const page = await open(t, await madeUp())
+    it(`close on ${way}, with nothing marked on the board`, async () => {
+      const page = await open(await madeUp())
       await shade(page)
       await sheet(page, 'Made up').waitFor()
       await act(page)
@@ -212,8 +211,8 @@ describe('the rules on the phone page', () => {
   }
 
   for (const [which, link, said] of [['with', () => makeNumberSolveLink(browser()), 'Answer check on'], ['without', madeUp, 'No answer check']]) {
-    it(`say "${said}" under them, on a puzzle ${which} an answer check, in both themes`, async (t) => {
-      const page = await open(t, await link())
+    it(`say "${said}" under them, on a puzzle ${which} an answer check, in both themes`, async () => {
+      const page = await open(await link())
       await afterChange(page)
       if (await sheetCount(page) === 0) {
         await place(page, 'Menu').tap()
@@ -228,8 +227,8 @@ describe('the rules on the phone page', () => {
     })
   }
 
-  it('keep a typed key off the board under them', async (t) => {
-    const page = await openOnBoard(t, await madeUp())
+  it('keep a typed key off the board under them', async () => {
+    const page = await openOnBoard(await madeUp())
     await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
     await tapCell(page, 0, 0)
     await place(page, 'Menu').tap()
@@ -246,8 +245,8 @@ describe('the rules on the phone page', () => {
     await settleTo(async () => (await readSolverDigits(page)).includes('5'), true, 'the same key types once the sheet is gone')
   })
 
-  it('open again from the menu, where a long text scrolls with Close in reach', async (t) => {
-    const page = await openOnBoard(t, await linkOf({ rules: Array(80).fill(RULES).join('\n') }))
+  it('open again from the menu, where a long text scrolls with Close in reach', async () => {
+    const page = await openOnBoard(await linkOf({ rules: Array(80).fill(RULES).join('\n') }))
     await place(page, 'Menu').tap()
     await sheet(page, 'Menu').getByRole('button', { name: 'Rules' }).tap()
     const rules = sheet(page, 'Made up')
@@ -259,8 +258,8 @@ describe('the rules on the phone page', () => {
     await settleTo(() => sheet(page, 'Menu').isVisible(), true)
   })
 
-  it('open, and the page works, where storage takes no more', async (t) => {
-    const page = await open(t, await madeUp(), {
+  it('open, and the page works, where storage takes no more', async () => {
+    const page = await open(await madeUp(), {
       setup: (context) => context.addInitScript(() => {
         Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') }
       })
@@ -270,8 +269,8 @@ describe('the rules on the phone page', () => {
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('boot-failed')), false)
   })
 
-  it('do not open for a puzzle that has none', async (t) => {
-    const page = await open(t, await linkOf({ rules: '' }))
+  it('do not open for a puzzle that has none', async () => {
+    const page = await open(await linkOf({ rules: '' }))
     assert.equal(await sheetCount(page), 0)
     await place(page, 'Menu').tap()
     await sheet(page, 'Menu').getByRole('button', { name: 'Rules' }).tap()
@@ -280,8 +279,8 @@ describe('the rules on the phone page', () => {
 })
 
 describe('the phone page\'s menu', () => {
-  it('sets the theme, which stays through a reload, with text that reads in each', async (t) => {
-    const page = await openOnBoard(t, await madeUp())
+  it('sets the theme, which stays through a reload, with text that reads in each', async () => {
+    const page = await openOnBoard(await madeUp())
     await addContrastHelpers(page)
     await place(page, 'Menu').tap()
     const choice = (name) => sheet(page, 'Menu').getByRole('radio', { name })
@@ -306,9 +305,8 @@ describe('the phone page\'s menu', () => {
 })
 
 describe('progress on the phone page', () => {
-  it('is there on the next opening, also when the desktop page saved it', async (t) => {
+  it('is there on the next opening, also when the desktop page saved it', async () => {
     const { context, page: desktop } = await openPenpa(browser(), await madeUp(), { solve: true, served: true })
-    t.after(() => context.close())
     await waitForDesk(desktop)
     const saved = (page) => page.evaluate(() => saveProgressNow())
     await desktop.evaluate(shadeFirstCellInPage)
@@ -358,8 +356,8 @@ describe('what the phone page says of its storage', () => {
   }
   const ORDERS = { 'the pins, then the progress': [[failPins, PINS], [failProgress, PROGRESS]], 'the progress, then the pins': [[failProgress, PROGRESS], [failPins, PINS]] }
   for (const [order, steps] of Object.entries(ORDERS)) {
-    it(`tells both failures, each once: ${order}`, async (t) => {
-      const page = await open(t, await boardLink(browser(), { size: 10, rows: 20 }))
+    it(`tells both failures, each once: ${order}`, async () => {
+      const page = await open(await boardLink(browser(), { size: 10, rows: 20 }))
       await addContrastHelpers(page)
       await shade(page)
       const texts = []
@@ -395,8 +393,8 @@ describe('what the phone page says of its storage', () => {
   }
 
   for (const [height, colorScheme] of SCREENS) {
-    it(`tells that the saved progress could not be read, with what is not saved, at 412x${height} in ${colorScheme}`, async (t) => {
-      const page = await open(t, await boardLink(browser(), { size: 9 }), {
+    it(`tells that the saved progress could not be read, with what is not saved, at 412x${height} in ${colorScheme}`, async () => {
+      const page = await open(await boardLink(browser(), { size: 9 }), {
         contextOptions: { viewport: { width: 412, height }, colorScheme },
         setup: async (context) => {
           await context.addInitScript(() => {
@@ -443,11 +441,11 @@ describe('the phone page from a keyboard', () => {
     }, { x, y })
     await pickingCheck(page).waitFor()
   }
-  const openKeys = (t) => openModes(t, browser(), ['Digits', 'Corner', 'Shade'])
+  const openKeys = () => openModes(browser(), ['Digits', 'Corner', 'Shade'])
   const entered = async (page) => Object.values(JSON.parse(await readSolverDigits(page))).map(([text]) => text)
 
-  it('has Tab go through the keys, the modes and the bar, and back with Shift, with each outlined', async (t) => {
-    const page = await openKeys(t)
+  it('has Tab go through the keys, the modes and the bar, and back with Shift, with each outlined', async () => {
+    const page = await openKeys()
     await addContrastHelpers(page)
     const ALL = [...'123456789', 'abc, letters', '0', 'Erase', 'Digits', 'Corner', 'Shade', 'Try', 'Tools', 'Menu']
     const visited = []
@@ -478,8 +476,8 @@ describe('the phone page from a keyboard', () => {
     }
   })
 
-  it('has Tab go through a trial\'s strip and the Add tools square in their places on the page, and Enter open the presets', async (t) => {
-    const page = await open(t, await boardLink(browser(), { size: 9 }), { setup: withLastPins([]) })
+  it('has Tab go through a trial\'s strip and the Add tools square in their places on the page, and Enter open the presets', async () => {
+    const page = await open(await boardLink(browser(), { size: 9 }), { setup: withLastPins([]) })
     await useTool(page, 'Digits')
     await place(page, 'Try').tap()
     await page.getByRole('group', { name: 'Trial' }).waitFor()
@@ -498,8 +496,8 @@ describe('the phone page from a keyboard', () => {
     await sheet(page, 'Presets').waitFor()
   })
 
-  it('outlines the check and Resume, and Shift+Tab leaves the check with picking on', async (t) => {
-    const page = await openKeys(t)
+  it('outlines the check and Resume, and Shift+Tab leaves the check with picking on', async () => {
+    const page = await openKeys()
     await addContrastHelpers(page)
     const outlinedInBoth = async (name) => {
       for (const colorScheme of ['light', 'dark']) {
@@ -521,8 +519,8 @@ describe('the phone page from a keyboard', () => {
   })
 
   for (const [i, press] of ['Enter', 'Space'].entries()) {
-    it(`has ${press} press the button in focus: the bar, a mode, a key and the check, and nothing else`, async (t) => {
-      const page = await openKeys(t)
+    it(`has ${press} press the button in focus: the bar, a mode, a key and the check, and nothing else`, async () => {
+      const page = await openKeys()
       const [height, colorScheme] = SCREENS[i]
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width: 412, height })
@@ -565,8 +563,8 @@ describe('the phone page from a keyboard', () => {
     })
   }
 
-  it('sends digits, letters and arrows to the board while a button has the focus', async (t) => {
-    const page = await openKeys(t)
+  it('sends digits, letters and arrows to the board while a button has the focus', async () => {
+    const page = await openKeys()
     await tapCell(page, 1, 1)
     await tabTo(page, 'Tools')
     await page.keyboard.press('7')
@@ -592,8 +590,8 @@ const groundUnder = (page, selector) => page.locator(selector).evaluate((node) =
 })
 
 describe('the phone page\'s grounds and dev strip', () => {
-  it('leaves an opened puzzle\'s board its white ground in light', async (t) => {
-    const page = await open(t, await linkOf())
+  it('leaves an opened puzzle\'s board its white ground in light', async () => {
+    const page = await open(await linkOf())
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
       await waitForTheme(page, colorScheme === 'dark')
@@ -602,15 +600,14 @@ describe('the phone page\'s grounds and dev strip', () => {
     }
   })
 
-  it('keeps the dev strip\'s × clear of its link, each a target of its own, at 412 and 360 px', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', {
+  it('keeps the dev strip\'s × clear of its link, each a target of its own, at 412 and 360 px', async () => {
+    const { page } = await openPenpa(browser(), '', {
       phone: true,
       served: true,
       contextOptions: PHONE_SCREEN,
       url: `${FORK_URL}dev/phone.html`,
       setup: (ctx) => serveDocs(ctx, `${FORK_URL}dev/`)
     })
-    t.after(() => context.close())
     for (const width of [412, 360]) {
       await page.setViewportSize({ width, height: PHONE_HEIGHTS[0] })
       await afterChange(page)
@@ -636,16 +633,15 @@ describe('a phone page with no puzzle to show', () => {
     'a cut-off link': async () => (await madeUp()).slice(0, -40),
     'a link whose data is garbage': () => '#m=solve&p=!!!notbase64'
   }
-  const openWithout = async (t, query) => {
-    const { context, page } = await openPenpa(browser(), query, { phone: true, served: true, contextOptions: PHONE_SCREEN })
-    t.after(() => context.close())
+  const openWithout = async (query) => {
+    const { page } = await openPenpa(browser(), query, { phone: true, served: true, contextOptions: PHONE_SCREEN })
     return page
   }
   const failure = (page) => page.getByText('This page didn’t finish loading')
 
   for (const [why, query] of Object.entries(broken)) {
-    it(`says that ${why} did not open`, async (t) => {
-      const page = await openWithout(t, await query())
+    it(`says that ${why} did not open`, async () => {
+      const page = await openWithout(await query())
       await page.getByRole('alert').getByRole('heading', { name: "This link didn't open" }).waitFor()
       assert.equal(await page.getByText('Part of this link is missing or damaged. Copy the whole link again.').isVisible(), true)
       assert.equal(await failure(page).isVisible(), false)
@@ -655,14 +651,14 @@ describe('a phone page with no puzzle to show', () => {
     })
   }
 
-  it('says that an address with no link holds none', async (t) => {
-    const page = await openWithout(t, '')
+  it('says that an address with no link holds none', async () => {
+    const page = await openWithout('')
     await page.getByRole('heading', { name: 'No puzzle here yet' }).waitFor()
     assert.equal(await failure(page).isVisible(), false)
   })
 
-  it('has no bar, and offers a sample puzzle under the box, above the Penpa+ link, which opens it', async (t) => {
-    const page = await openWithout(t, '')
+  it('has no bar, and offers a sample puzzle under the box, above the Penpa+ link, which opens it', async () => {
+    const page = await openWithout('')
     const sample = page.getByRole('button', { name: 'Try a sample puzzle' })
     await sample.waitFor()
     assert.equal(await page.locator('.ph-bar').isVisible(), false)
@@ -682,8 +678,8 @@ describe('a phone page with no puzzle to show', () => {
   })
 
   for (const [why, query] of [['a broken link', broken['a cut-off link']], ['no link', async () => '']]) {
-    it(`stands on the page's own ground with ${why}, in both themes`, async (t) => {
-      const page = await openWithout(t, await query())
+    it(`stands on the page's own ground with ${why}, in both themes`, async () => {
+      const page = await openWithout(await query())
       await page.getByRole('alert').waitFor()
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
@@ -694,11 +690,10 @@ describe('a phone page with no puzzle to show', () => {
     })
   }
 
-  it('shows the page\'s failure message, with no rules over it, when one of its scripts does not load', async (t) => {
-    const { context, page } = await openPenpa(browser(), await madeUp(), {
+  it('shows the page\'s failure message, with no rules over it, when one of its scripts does not load', async () => {
+    const { page } = await openPenpa(browser(), await madeUp(), {
       phone: true, served: true, contextOptions: PHONE_SCREEN, setup: (ctx) => ctx.route(/\/js\/recorder\.js/, (route) => route.abort())
     })
-    t.after(() => context.close())
     await failure(page).waitFor()
     await page.evaluate(() => engine.ready)
     await afterChange(page)

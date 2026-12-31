@@ -123,14 +123,13 @@ const SCENARIOS = {
   }
 }
 
-async function run (t, name) {
-  const { context, page } = await openPenpa(browser(), '', { served: true })
-  t.after(() => context.close())
+async function run (name) {
+  const { page } = await openPenpa(browser(), '', { served: true })
   await SCENARIOS[name](page)
 }
 
 describe('a sub-mode and a style are given as values', () => {
   for (const name of Object.keys(SCENARIOS)) {
-    it(name, (t) => run(t, name))
+    it(name, () => run(name))
   }
 })

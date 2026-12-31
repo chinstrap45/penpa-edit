@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, moveCard, SET_MIN_HEIGHT_PX, tabTo, readDesk } from './desk-layout.mjs'
 import { currentTool, listedTools, loadLink, openPenpa, setTool, shadedCellIndices, useTool, openSolvePage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
 import { nameField, pinChips, pinnedCard } from './pin-card.mjs'
@@ -48,11 +48,8 @@ async function reload (page) {
 }
 
 describe('the bars between the cards of a column', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (viewport = DESKTOP) {
-    opened = await openLongRules(viewport)
+    const opened = await openLongRules(viewport)
     return opened.page
   }
 
@@ -239,7 +236,6 @@ const SURFACE = { mode: 'surface', submode: null }
 describe('a height set by hand', () => {
   let opened
   let page
-  afterEach(async () => { await opened?.context.close() })
 
   async function openSolve (viewport = DESK_1600) {
     opened = await openLongRules(viewport)
@@ -510,9 +506,8 @@ describe('a height set by hand', () => {
 describe('folds with the page open in two tabs', () => {
   const fold = (page, name) => page.getByRole('button', { name: `Fold the ${name} card`, exact: true }).click()
 
-  it('keeps the card the other tab folded, through a fold and a resize', async (t) => {
+  it('keeps the card the other tab folded, through a fold and a resize', async () => {
     const { context, page: first } = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: { viewport: DESKTOP } })
-    t.after(() => context.close())
     const second = await context.newPage()
     await second.goto(first.url())
     await waitForDesk(second)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, SET_MIN_HEIGHT_PX, steady } from './desk-layout.mjs'
 import { LAPTOP, openSolvePage, resetLayoutInSettings, savedSetting, useBrowser, waitForDesk, pointerAway } from './page.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -21,12 +21,9 @@ const addFilledCard = (page, options = ADDED) => page.evaluate((options) => wind
 }), options)
 
 describe('a card added by another script', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open () {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     return opened.page
   }
 

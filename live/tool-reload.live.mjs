@@ -42,10 +42,9 @@ async function changeAndWaitForSave (page, change) {
 
 describe('the tool across a reload', () => {
   for (const [what, before, change] of TOOL_CHANGES) {
-    it(`keeps ${what} changed last as the autosave stored it`, async (t) => {
+    it(`keeps ${what} changed last as the autosave stored it`, async () => {
       const link = await makeNumberSolveLink(browser())
-      const { context, page } = await openWithTool(link, before)
-      t.after(() => context.close())
+      const { page } = await openWithTool(link, before)
       const saved = await page.evaluate(() => engine.getTool())
       await changeAndWaitForSave(page, () => change(page))
       const want = await page.evaluate(() => engine.getTool())
@@ -60,10 +59,9 @@ describe('the tool across a reload', () => {
 })
 
 describe('the orientation across a reload', () => {
-  it('keeps an orientation changed on its own as the autosave stored it', async (t) => {
+  it('keeps an orientation changed on its own as the autosave stored it', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openWithTool(link, NUMBER_TOOL)
-    t.after(() => context.close())
+    const { page } = await openWithTool(link, NUMBER_TOOL)
     const want = (await page.evaluate(() => engine.listOrientations())).find((direction) => direction !== 'R')
     await changeAndWaitForSave(page, () => page.evaluate((direction) => engine.setOrientation(direction), want))
 
@@ -74,10 +72,9 @@ describe('the orientation across a reload', () => {
 })
 
 describe('a Restart across a reload', () => {
-  it('stays restarted as the autosave stored it', async (t) => {
+  it('stays restarted as the autosave stored it', async () => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openWithTool(link, NUMBER_TOOL)
-    t.after(() => context.close())
+    const { page } = await openWithTool(link, NUMBER_TOOL)
     await clickCell(page, FREE_CELL)
     // The digit is in the store before the Restart: with a clock still at zero, the progress after a Restart is the text saved
     // before the digit, so a Restart that overtook the digit's save would change nothing there.

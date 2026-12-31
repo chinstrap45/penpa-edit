@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, MEASURE_VERSION, readDeskInPage, RIGHT_COLUMN_NARROW_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
 import { openSolvePage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
@@ -26,11 +26,8 @@ const linkOf = async (puzzle) => puzzle === TALL_GRID_PUZZLE
   : (link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle))
 
 describe('the desk on a fresh load at set window sizes', () => {
-  let opened
-  afterEach(async () => { await opened?.context.close() })
-
   async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
-    opened = await openSolvePage(browser(), await linkOf(puzzle), { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), await linkOf(puzzle), { contextOptions: { viewport } })
     return opened.page
   }
   for (const viewport of SIZES) {
@@ -79,12 +76,8 @@ const scaled = (layout, side, deskWidth) =>
   Math.min(SIDE_COLUMN_MAX_PX, Math.max(LEFT_COLUMN_MIN_PX, Math.round(layout[side] * deskWidth / layout.deskWidth)))
 
 describe('a saved layout in a window much wider or narrower than it was measured or saved in', () => {
-  const contexts = []
-  afterEach(async () => { await Promise.all(contexts.splice(0).map((context) => context.close())) })
-
   async function open (viewport) {
     const opened = await openSolvePage(browser(), await linkOf(LONG_RULES_PUZZLE), { contextOptions: { viewport } })
-    contexts.push(opened.context)
     return opened.page
   }
   async function reloadAt (page, viewport) {

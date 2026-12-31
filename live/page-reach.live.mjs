@@ -11,16 +11,15 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const browser = useBrowser()
 
 describe(`the page reach of ${ENGINE_PAGE}`, () => {
-  it('holds every file the page loads as it boots a puzzle', async (t) => {
+  it('holds every file the page loads as it boots a puzzle', async () => {
     const asked = new Set()
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, {
+    const { page } = await openPenpa(browser(), AKARI_SOLVE, {
       served: true,
       setup: (ctx) => ctx.on('request', (request) => {
         const url = new URL(request.url())
         if (url.origin === PENPA_ORIGIN) asked.add('docs' + decodeURIComponent(url.pathname))
       })
     })
-    t.after(() => context.close())
     await waitForSettingsLoaded(page)
     await page.waitForLoadState('networkidle')
     assert.ok(asked.has('docs/engine-test.html') && asked.has('docs/js/class_p.js'), 'the page and its scripts were requested (the premise)')
