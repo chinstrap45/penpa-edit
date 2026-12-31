@@ -164,7 +164,7 @@ addToPuzzle(class {
   // caneff: the point a finger at x, y acts on: `num`, the nearest the tool in use takes, unless its line or its chosen mark goes elsewhere
   finger_point (mouse_mode, x, y, num) {
     if (this.line_tool()?.or_edges) {
-      return this.path_point(mouse_mode, x, y)
+      return this.path_point(x, y)
     }
     if (this.line_tool()) {
       return this.line_point(mouse_mode, x, y, num)
@@ -173,8 +173,7 @@ addToPuzzle(class {
   }
 
   // The page refuses a finger whose point it hides. A drag along the frame may go over the hidden cells beside it, and start there.
-  path_point (mouse_mode, x, y) {
-    if (mouse_mode !== 'down_left' && this.last !== -1) return this.last
+  path_point (x, y) {
     const [cells, corners, edges] = this.types
     const cell = this.nearest_on_grid(x, y, cells)
     return Puzzle.host.hidesPoint(cell) ? this.nearest_on_grid(x, y, [...cells, ...corners, ...edges]) : cell

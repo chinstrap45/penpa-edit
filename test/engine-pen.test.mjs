@@ -588,7 +588,7 @@ describe('a finger\'s drag with Draw', () => {
     const along = (...corners) => corners.slice(1).flatMap((to, i) => Array.from({ length: 8 }, (_, step) => corners[i].map((at, axis) => at + (to[axis] - at) * step / 8))).concat([corners.at(-1)])
     assert.deepEqual(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 1]) }]).line).sort(), ['1,1 2,1', '1,1 2,2', '2,1 2,2'])
     assert.equal(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1]) }]).line).length, 4)
-    const past = along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1], [2, 1], [1, 1])
+    const past = along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1], [2, 0], [1.3, 1.05])
     assert.equal(Object.keys(last([{ drag: past }]).line).length, 4, 'and keeps it when the finger goes on past it and back')
   })
 
