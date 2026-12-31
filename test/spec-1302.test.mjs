@@ -3,7 +3,7 @@
 // the nightly workflows (the issue scripts run here against a stub `gh`), or the deployed Pages site.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, globSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -65,7 +65,7 @@ describe('spec #1302 end to end', () => {
     const before = execFileSync('git', ['show', `${BASE}:AGENTS.md`], { cwd: REPO, encoding: 'utf8' })
     assert.ok(words(before) - words(read('AGENTS.md')) >= 600)
     for (const label of ['Seam', 'Narrowed', 'Deploy', 'CI', 'Blind to', 'Prod branch']) assert.ok(read('AGENTS.md').includes(`**${label}**`), label)
-    assert.doesNotMatch(read('research/lmd-penpa-sample-links.md'), /penpa-edit\/[#?]|tinyurl\.com\/\w|[?&#]p=[A-Za-z0-9+\/%]{8}/)
+    assert.doesNotMatch(read('research/lmd-penpa-sample-links.md'), /penpa-edit\/[#?]|tinyurl\.com\/\w|[?&#]p=[A-Za-z0-9+/%]{8}/)
     assert.doesNotMatch(read('docs/identity.js'), /addUsageButtons/)
     assert.ok(!existsSync(join(REPO, 'research/iphone-simulator-1142.png')))
   })
