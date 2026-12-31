@@ -588,6 +588,8 @@ describe('a finger\'s drag with Draw', () => {
     const along = (...corners) => corners.slice(1).flatMap((to, i) => Array.from({ length: 8 }, (_, step) => corners[i].map((at, axis) => at + (to[axis] - at) * step / 8))).concat([corners.at(-1)])
     assert.deepEqual(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 1]) }]).line).sort(), ['1,1 2,1', '1,1 2,2', '2,1 2,2'])
     assert.equal(Object.keys(last([{ drag: along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1]) }]).line).length, 4)
+    const past = along([1, 1], [2, 1], [2, 2], [1, 2], [1, 1], [2, 1], [1, 1])
+    assert.equal(Object.keys(last([{ drag: past }]).line).length, 4, 'and keeps it when the finger goes on past it and back')
   })
 
   it('draws into no cell the page hides, and along the frame beside them, from over them too', () => {
@@ -595,6 +597,7 @@ describe('a finger\'s drag with Draw', () => {
     for (const kind of ['both', 'lines']) {
       assert.deepEqual(last([{ hide }, { kind }, { drag: [[1.32, 2], [0.95, 2], [0.57, 2]] }]).line, {}, kind)
     }
+    assert.deepEqual(last([{ hide }, { kind: 'lines' }, { drag: [[0.3, 2], [0.7, 2], [1.05, 2]] }]).line, {}, 'nor from one')
     const drawn = edges({ '0.5,0.5 0.5,1.5': 3, '0.5,1.5 0.5,2.5': 3 })
     assert.deepEqual(last([{ hide }, { drag: [[0.45, 0.5], [0.4, 0.9], [0.4, 1.3], [0.4, 1.8], [0.4, 2.3]] }]), drawn)
   })

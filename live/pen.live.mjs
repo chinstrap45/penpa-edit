@@ -211,7 +211,7 @@ describe('the pen tools', () => {
     // The grid line beside that way is one it can draw.
     await place(page, 'Undo').tap()
     await settleTo(() => edgeLines(page), [])
-    await drag({ x: x - 0.55 * size, y: y - 0.45 * size }, 0, 1)
+    await drag({ x: x - 0.55 * size, y: y - 0.45 * size }, -0.4, 1)
     await settleTo(() => edgeLines(page), [3])
     assert.deepEqual([await marks(page), await cellSize(page)], [{ line: [], symbol: [] }, size])
   })
