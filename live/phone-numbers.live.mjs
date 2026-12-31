@@ -8,8 +8,8 @@ import { settleTo } from './settle.mjs'
 /* global engine */
 
 const browser = useBrowser()
-async function open (t, fields, options) {
-  const page = await openPhone(t, browser(), await boardLink(browser(), fields), options)
+async function open (fields, options) {
+  const page = await openPhone(browser(), await boardLink(browser(), fields), options)
   return { page, touch: await touchOf(page) }
 }
 
@@ -62,8 +62,8 @@ function assertOnTheirCells ({ numbers, axes }, where) {
 
 describe('the numbers on the phone page at rest', () => {
   for (const [name, fields] of BOARDS) {
-    it(`sit in the margin round ${name}, whose cells keep their size`, async (t) => {
-      const { page } = await open(t, fields)
+    it(`sit in the margin round ${name}, whose cells keep their size`, async () => {
+      const { page } = await open(fields)
       const sizes = async () => {
         const found = []
         for (const height of PHONE_HEIGHTS) {
@@ -98,8 +98,8 @@ describe('the numbers on the phone page at rest', () => {
     })
   }
 
-  it('leave out some rather than overlap on a grid of small cells', async (t) => {
-    const { page } = await open(t, { size: 33 })
+  it('leave out some rather than overlap on a grid of small cells', async () => {
+    const { page } = await open({ size: 33 })
     await switchNumbers(page)
     // Drawn afresh at each height, the second time from numbers that were made to fit.
     const sizes = []
@@ -119,8 +119,8 @@ describe('the numbers on the phone page at rest', () => {
 
 describe('the numbers on a zoomed board', () => {
   for (const [name, fields] of BOARDS) {
-    it(`are whole, readable and clear of each other on ${name}, wherever it is scrolled`, async (t) => {
-      const { page, touch } = await open(t, fields)
+    it(`are whole, readable and clear of each other on ${name}, wherever it is scrolled`, async () => {
+      const { page, touch } = await open(fields)
       await switchNumbers(page)
       const fitted = await cellSize(page)
       const { board } = await page.evaluate(numbersInPage)
@@ -151,8 +151,8 @@ describe('the numbers on a zoomed board', () => {
     })
   }
 
-  it('stand on a plain strip with an empty corner, in both themes', async (t) => {
-    const { page, touch } = await open(t, { size: 10, rows: 14 })
+  it('stand on a plain strip with an empty corner, in both themes', async () => {
+    const { page, touch } = await open({ size: 10, rows: 14 })
     await addContrastHelpers(page)
     await switchNumbers(page)
     for (const colorScheme of ['light', 'dark']) {
@@ -180,8 +180,8 @@ describe('the numbers on a zoomed board', () => {
     }
   })
 
-  it('are on their cells in every frame of a pinch and a scroll', async (t) => {
-    const { page, touch } = await open(t, { size: 10, rows: 14 })
+  it('are on their cells in every frame of a pinch and a scroll', async () => {
+    const { page, touch } = await open({ size: 10, rows: 14 })
     await switchNumbers(page)
     const { board } = await page.evaluate(numbersInPage)
     // What a frame is about to paint: a microtask after the last animation callback.
@@ -199,8 +199,8 @@ describe('the numbers on a zoomed board', () => {
     painted.forEach((shown, frame) => assertOnTheirCells(shown, `frame ${frame}`))
   })
 
-  it('keep a finger on their strip, or one that slides onto it, off the cells under it', async (t) => {
-    const { page, touch } = await open(t, { size: 10, rows: 14 })
+  it('keep a finger on their strip, or one that slides onto it, off the cells under it', async () => {
+    const { page, touch } = await open({ size: 10, rows: 14 })
     await switchNumbers(page)
     await shade(page)
     const { board } = await page.evaluate(numbersInPage)
@@ -231,8 +231,8 @@ describe('the numbers on a zoomed board', () => {
 })
 
 describe('the numbers\' switch in the phone page\'s menu', () => {
-  it('shows its state, which stays through a reload', async (t) => {
-    const { page } = await open(t, { size: 6 })
+  it('shows its state, which stays through a reload', async () => {
+    const { page } = await open({ size: 6 })
     const isOn = async () => {
       await place(page, 'Menu').tap()
       return sheet(page, 'Menu').getByRole('switch', { name: 'Row and column numbers' }).isChecked()
@@ -247,8 +247,8 @@ describe('the numbers\' switch in the phone page\'s menu', () => {
     assert.deepEqual(textsOf((await page.evaluate(numbersInPage)).numbers, 'row'), upTo(6))
   })
 
-  it('works on a zoomed board, which stays zoomed', async (t) => {
-    const { page, touch } = await open(t, { size: 9 })
+  it('works on a zoomed board, which stays zoomed', async () => {
+    const { page, touch } = await open({ size: 9 })
     const at = await centreOfCell(page, 4, 4)
     await pinch(touch, at, { times: 2 })
     const zoomed = await cellSize(page)
@@ -262,8 +262,8 @@ describe('the numbers\' switch in the phone page\'s menu', () => {
 })
 
 describe('the numbers beside the rest of the phone page', () => {
-  it('are gone while the Tools page is open, and back after it', async (t) => {
-    const { page } = await open(t, { size: 10, rows: 20 })
+  it('are gone while the Tools page is open, and back after it', async () => {
+    const { page } = await open({ size: 10, rows: 20 })
     await switchNumbers(page)
     const before = await page.evaluate(numbersInPage)
     await place(page, 'Tools').tap()
@@ -275,8 +275,8 @@ describe('the numbers beside the rest of the phone page', () => {
   })
 
   for (const [name, fields, hasStrip] of [['strip', { size: 9 }, true], ['colour in the bar', { size: 10, rows: 20 }, false]]) {
-    it(`stay where they are when a Try puts up its ${name}, at rest and zoomed`, async (t) => {
-      const { page, touch } = await open(t, fields)
+    it(`stay where they are when a Try puts up its ${name}, at rest and zoomed`, async () => {
+      const { page, touch } = await open(fields)
       await switchNumbers(page)
       const rest = await page.evaluate(numbersInPage)
       await place(page, 'Try').tap()
@@ -291,8 +291,8 @@ describe('the numbers beside the rest of the phone page', () => {
     })
   }
 
-  it('leave the hint on holding a cell clear of the grid and the keys under a board as high as its room', async (t) => {
-    const { page } = await open(t, { size: 10, rows: 20 }, { hasHoldHint: true })
+  it('leave the hint on holding a cell clear of the grid and the keys under a board as high as its room', async () => {
+    const { page } = await open({ size: 10, rows: 20 }, { hasHoldHint: true })
     await useTool(page, 'Digits')
     await switchNumbers(page)
     await tapCell(page, 0, 0)

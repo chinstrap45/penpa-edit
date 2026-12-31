@@ -24,8 +24,8 @@ const pinnedNames = (page) => pinnedSection(page).locator('.ph-tool, .ph-pin-row
 const found = (page) => toolsPage(page).getByRole('region', { name: 'Found' }).getByRole('button')
 const toolNow = (page) => page.evaluate(() => { const { mode, submode } = engine.getTool(); return `${mode}/${submode ?? ''}` })
 
-async function openTools (t, names, options) {
-  const page = await openModes(t, browser(), names, options)
+async function openTools (names, options) {
+  const page = await openModes(browser(), names, options)
   await place(page, 'Tools').tap()
   await toolsPage(page).waitFor()
   return page
@@ -41,8 +41,8 @@ async function openDesktop (page) {
 }
 
 describe('the bar on the Tools page', () => {
-  it('keeps its five places, reads Board, dims Undo, Redo and Try, and Board goes back', async (t) => {
-    const page = await openModes(t, browser(), ['Shade', 'Digits'])
+  it('keeps its five places, reads Board, dims Undo, Redo and Try, and Board goes back', async () => {
+    const page = await openModes(browser(), ['Shade', 'Digits'])
     await tapCell(page, 0, 0)
     await tapCell(page, 1, 1)
     await place(page, 'Undo').tap()
@@ -59,8 +59,8 @@ describe('the bar on the Tools page', () => {
     assert.equal(await toolsPage(page).isVisible(), false)
   })
 
-  it('goes back on Back too, a sheet over the page first, and again after a way back by Board', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('goes back on Back too, a sheet over the page first, and again after a way back by Board', async () => {
+    const page = await openTools(['Digits'])
     await place(page, 'Board').tap()
     await place(page, 'Tools').tap()
     await button(page, 'Presets').tap()
@@ -74,8 +74,8 @@ describe('the bar on the Tools page', () => {
     await place(page, 'Tools').waitFor()
   })
 
-  it('opens from Tools while cells are picked, which ends the picking with the cells still selected, and one Back closes it', async (t) => {
-    const page = await openModes(t, browser(), ['Digits'])
+  it('opens from Tools while cells are picked, which ends the picking with the cells still selected, and one Back closes it', async () => {
+    const page = await openModes(browser(), ['Digits'])
     assert.equal(await page.evaluate((at) => engine.startPicking(at), await centreOfCell(page, 1, 1)), true)
     await pickingCheck(page).waitFor()
     await place(page, 'Tools').tap()
@@ -89,8 +89,8 @@ describe('the bar on the Tools page', () => {
     assert.equal(await pickingCheck(page).count(), 0)
   })
 
-  it('hides a Try and its buttons, which are there again on the board', async (t) => {
-    const page = await openModes(t, browser(), ['Shade'])
+  it('hides a Try and its buttons, which are there again on the board', async () => {
+    const page = await openModes(browser(), ['Shade'])
     await tapCell(page, 0, 0)
     await place(page, 'Try').tap()
     const keep = page.getByRole('group', { name: 'Trial' }).getByRole('button', { name: 'Keep', exact: true })
@@ -101,7 +101,7 @@ describe('the bar on the Tools page', () => {
     await settleTo(async () => [await keep.isEnabled(), await place(page, 'Try').isEnabled(), await place(page, 'Undo').isEnabled()], [true, true, true])
   })
 
-  it('leaves nothing for Back to close once the board is back', async (t) => {
+  it('leaves nothing for Back to close once the board is back', async () => {
     // A watcher left behind takes Android's next Back, which should leave the page, and shows nothing.
     const countWatchers = (context) => context.addInitScript(() => {
       const watching = window.watching = new Set()
@@ -118,7 +118,7 @@ describe('the bar on the Tools page', () => {
         }
       }
     })
-    const page = await openPhone(t, browser(), await boardLink(browser(), { size: 6 }), { setup: countWatchers })
+    const page = await openPhone(browser(), await boardLink(browser(), { size: 6 }), { setup: countWatchers })
     const watched = () => page.evaluate(() => window.watching.size)
     await place(page, 'Tools').tap()
     await settleTo(watched, 1)
@@ -128,8 +128,8 @@ describe('the bar on the Tools page', () => {
 })
 
 describe('a tool on the Tools page', () => {
-  it('is there for each tool of the engine\'s list, which the Mode card shows, by a tap on its tile or on a size behind it', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('is there for each tool of the engine\'s list, which the Mode card shows, by a tap on its tile or on a size behind it', async () => {
+    const page = await openTools(['Digits'])
     const { listed, chosen } = await page.evaluate(async () => {
       const keyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
       const drawn = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -154,8 +154,8 @@ describe('a tool on the Tools page', () => {
     assert.deepEqual(chosen.sort(), listed.sort())
   })
 
-  it('is a Shape in every size or colour of it, each by its own name', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('is a Shape in every size or colour of it, each by its own name', async () => {
+    const page = await openTools(['Digits'])
     const sets = await page.evaluate(() => window.toolPictures.shapeSetsOf(engine.listTools()).sets.map(({ name, isSized, variants, first }) => [name, isSized ? 'sizes' : 'colours', variants.map((variant) => variant.name).join(), first.submode]))
     const FOUR = 'L,M,S,XS'
     const FIVE = 'XL,L,M,S,XS'
@@ -170,8 +170,8 @@ describe('a tool on the Tools page', () => {
     ].map((set) => set.join(' | ')).sort())
   })
 
-  it('is one for each shape, and picks the size used last, the middle one at first', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('is one for each shape, and picks the size used last, the middle one at first', async () => {
+    const page = await openTools(['Digits'])
     await foldRow(page, 'Symbols and marks').tap()
     const tilesOf = (name) => group(page, name).locator('.ph-tool').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
     assert.deepEqual(await tilesOf('Shapes'), ['Circle', 'Square', 'Diamond', 'Triangle up', 'Triangle down', 'Triangle left', 'Triangle right', 'Hexagon, point up', 'Hexagon, flat'])
@@ -208,8 +208,8 @@ describe('a tool on the Tools page', () => {
     await settleTo(() => toolNow(page), 'symbol/square_SS')
   })
 
-  it('is in use on the board after a tap, beside the keys though not pinned, and marks a cell', async (t) => {
-    const page = await openTools(t, ['Digits', 'Shade'])
+  it('is in use on the board after a tap, beside the keys though not pinned, and marks a cell', async () => {
+    const page = await openTools(['Digits', 'Shade'])
     await foldRow(page, 'Symbols and marks').tap()
     await foldRow(page, 'Shapes').tap()
     await button(page, 'Circle').tap()
@@ -223,8 +223,8 @@ describe('a tool on the Tools page', () => {
     assert.equal(await button(page, 'Circle').getAttribute('aria-pressed'), 'true')
   })
 
-  it('is chosen from the pins with the style it had', async (t) => {
-    const page = await openTools(t, ['Shade', 'Digits'])
+  it('is chosen from the pins with the style it had', async () => {
+    const page = await openTools(['Shade', 'Digits'])
     await place(page, 'Board').tap()
     await key(page, 'blue').tap()
     await place(page, 'Tools').tap()
@@ -283,8 +283,8 @@ async function namesInPage (pinsAtOnce) {
 }
 
 describe('a tool\'s name', () => {
-  it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async (t) => {
-    const page = await openTools(t, ['Number'])
+  it('is the same shown and spoken on its tile, in a search and on its key, which has room for it, and is no other tool\'s', async () => {
+    const page = await openTools(['Number'])
     // Number is in use: it stands after the pins, which leave it a place, and its label says what a second tap opens.
     const { tools, tilesOfNoTool } = await page.evaluate(namesInPage, 6)
     assert.deepEqual(tilesOfNoTool, [])
@@ -300,8 +300,8 @@ describe('a tool\'s name', () => {
 })
 
 describe('the groups', () => {
-  it('are folded, Sudoku first, and each opens and folds by itself, also through a search and a visit to the board', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('are folded, Sudoku first, and each opens and folds by itself, also through a search and a visit to the board', async () => {
+    const page = await openTools(['Digits'])
     const rows = () => toolsPage(page).locator('.ph-fold-row:visible').evaluateAll((nodes) => nodes.map((node) => [node.querySelector('.ph-fold-name').textContent, node.ariaExpanded]))
     const folded = [
       'Sudoku', 'Shading and colour', 'Lines through cells', 'Edges and walls', 'Numbers and letters', 'Symbols and marks', 'Objects and cages', 'Moving things'
@@ -325,8 +325,8 @@ describe('the groups', () => {
 })
 
 describe('the search', () => {
-  it('finds a tool by its name and its plain name, Penpa+\'s, its group and a loose spelling, the best match first', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('finds a tool by its name and its plain name, Penpa+\'s, its group and a loose spelling, the best match first', async () => {
+    const page = await openTools(['Digits'])
     const first = { 'corner marks': 'Corner', Surface: 'Shade', edges: 'Edges', cage: 'Cage', candidates: 'Notes', yajilin: 'Shade + line', center: 'Centre', 'helper(x)': 'Line helper', 'genre kakuro': 'Kakuro clue' }
     for (const [words, name] of Object.entries(first)) {
       await search(page).fill(words)
@@ -342,8 +342,8 @@ describe('the search', () => {
     assert.equal(await found(page).count(), 0)
   })
 
-  it('finds the line and edge tools by "loop" and "cross", those with a × in a name first', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('finds the line and edge tools by "loop" and "cross", those with a × in a name first', async () => {
+    const page = await openTools(['Digits'])
     const names = () => found(page).locator('.ph-tool-name').allInnerTexts()
     const wanted = await page.evaluate(() => engine.listTools().filter((tool) => ['lines', 'edges'].includes(window.toolGuide.placeTool(tool).group)).map(window.toolPictures.toolName))
     assert.ok(wanted.length > 15, `${wanted.length} line and edge tools`)
@@ -356,8 +356,8 @@ describe('the search', () => {
     assert.ok(shown.indexOf('Line ×') < shown.indexOf('Line') && shown.indexOf('Edges ×') < shown.indexOf('Edges'), shown.join(', '))
   })
 
-  it('finds a preset named with "center" by "center" and by "centre"', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('finds a preset named with "center" by "center" and by "centre"', async () => {
+    const page = await openTools(['Digits'])
     await page.evaluate(() => window.presetList.savePreset('My center marks', [{ mode: 'surface', submode: null }]))
     const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })
     for (const word of ['center', 'centre']) {
@@ -366,8 +366,8 @@ describe('the search', () => {
     }
   })
 
-  it('lists the presets that match above the tools, and one tapped loads with its Undo', async (t) => {
-    const page = await openTools(t, ['Digits', 'Wall'])
+  it('lists the presets that match above the tools, and one tapped loads with its Undo', async () => {
+    const page = await openTools(['Digits', 'Wall'])
     const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })
     const names = () => presets.locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
     await inEachLook(page, async (where) => {
@@ -393,8 +393,8 @@ describe('the search', () => {
     await settleTo(() => pinnedNames(page), ['Digits', 'Wall'])
   })
 
-  it('writes nothing on the board, and a tool found is chosen by a tap', async (t) => {
-    const page = await openModes(t, browser(), ['Digits'])
+  it('writes nothing on the board, and a tool found is chosen by a tap', async () => {
+    const page = await openModes(browser(), ['Digits'])
     await tapCell(page, 0, 0)
     await place(page, 'Tools').tap()
     await search(page).tap()
@@ -410,8 +410,8 @@ describe('the search', () => {
 })
 
 describe('Edit', () => {
-  it('pins, unpins with an Undo and reorders, and the desktop page has the same', async (t) => {
-    const page = await openTools(t, ['Digits', 'Corner', 'Wall'])
+  it('pins, unpins with an Undo and reorders, and the desktop page has the same', async () => {
+    const page = await openTools(['Digits', 'Corner', 'Wall'])
     await button(page, 'Edit').tap()
     await foldRow(page, 'Shading and colour').tap()
     await button(page, 'Pin Shade').tap()
@@ -435,16 +435,16 @@ describe('Edit', () => {
     await settleTo(() => pinLabels(desktop), ['Surface', 'Wall', 'Sudoku Corner'])
   })
 
-  it('keeps the focus on the button pressed when its own row moves down', async (t) => {
-    const page = await openTools(t, ['Digits', 'Corner', 'Wall'])
+  it('keeps the focus on the button pressed when its own row moves down', async () => {
+    const page = await openTools(['Digits', 'Corner', 'Wall'])
     await button(page, 'Edit').tap()
     await button(page, 'Move Digits down').tap()
     await settleTo(() => pinnedNames(page), ['Corner', 'Digits', 'Wall'])
     assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Move Digits down')
   })
 
-  it('says which pins have no place beside the keys', async (t) => {
-    const page = await openTools(t, Object.keys(MODES))
+  it('says which pins have no place beside the keys', async () => {
+    const page = await openTools(Object.keys(MODES))
     await button(page, 'Edit').tap()
     const texts = await toolsPage(page).getByRole('list', { name: 'Pinned, in order' }).locator('.ph-tool-name, .ph-tools-note').allInnerTexts()
     assert.deepEqual(texts, Object.keys(MODES).toSpliced(8, 0, 'Not beside the keys:'))
@@ -454,8 +454,8 @@ describe('Edit', () => {
 describe('Presets', () => {
   const inSheet = (page, name) => sheet(page, 'Presets').getByRole('button', { name, exact: true })
 
-  it('loads one, and Undo brings the pins back', async (t) => {
-    const page = await openTools(t, ['Digits', 'Wall'])
+  it('loads one, and Undo brings the pins back', async () => {
+    const page = await openTools(['Digits', 'Wall'])
     await button(page, 'Presets').tap()
     await inSheet(page, 'Sudoku with lines and marks').tap()
     await settleTo(() => sheetCount(page), 0)
@@ -464,8 +464,8 @@ describe('Presets', () => {
     await settleTo(() => pinnedNames(page), ['Digits', 'Wall'])
   })
 
-  it('saves the pins as one, which the desktop page lists and loads, and stars and deletes it with an Undo', async (t) => {
-    const page = await openTools(t, ['Digits', 'Wall'])
+  it('saves the pins as one, which the desktop page lists and loads, and stars and deletes it with an Undo', async () => {
+    const page = await openTools(['Digits', 'Wall'])
     await button(page, 'Presets').tap()
     const name = sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' })
     assert.equal(await inSheet(page, 'Save').isDisabled(), true, 'with no name')
@@ -489,8 +489,8 @@ describe('Presets', () => {
     await settleTo(() => pinLabels(desktop), ['Sudoku Normal', 'Wall'])
   })
 
-  it('applies a save, star and delete the storage refuses, and says once that they are not saved', async (t) => {
-    const page = await openTools(t, ['Digits', 'Wall'])
+  it('applies a save, star and delete the storage refuses, and says once that they are not saved', async () => {
+    const page = await openTools(['Digits', 'Wall'])
     await button(page, 'Presets').tap()
     const inGroup = (title) => sheet(page, 'Presets').getByRole('region', { name: title }).locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent))
     // As localStorage holds it: the settings store would answer with what the page holds.
@@ -520,8 +520,8 @@ describe('Presets', () => {
     assert.equal(await line.count(), 1, 'a sheet opened later says it too')
   })
 
-  it('undoes a save over one of the same name', async (t) => {
-    const page = await openTools(t, ['Digits', 'Wall'])
+  it('undoes a save over one of the same name', async () => {
+    const page = await openTools(['Digits', 'Wall'])
     await button(page, 'Presets').tap()
     const saveAs = async () => {
       await sheet(page, 'Presets').getByRole('textbox', { name: 'Preset name' }).fill('Mine')
@@ -566,8 +566,8 @@ async function tilePicturesInPage (side) {
 }
 
 describe('the tools\' pictures', () => {
-  it('draw something on every tile, no two the same, and read in both themes', async (t) => {
-    const page = await openTools(t, ['Digits'])
+  it('draw something on every tile, no two the same, and read in both themes', async () => {
+    const page = await openTools(['Digits'])
     await addContrastHelpers(page)
     await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
     for (const colorScheme of ['light', 'dark']) {
@@ -585,8 +585,8 @@ describe('the tools\' pictures', () => {
     }
   })
 
-  it('are drawn when first seen: none on a group\'s tiles until it is opened, none on the pins until the page is', async (t) => {
-    const page = await openModes(t, browser(), ['Digits'])
+  it('are drawn when first seen: none on a group\'s tiles until it is opened, none on the pins until the page is', async () => {
+    const page = await openModes(browser(), ['Digits'])
     const drawn = (selector) => page.locator(`${selector} .ph-picture`).count()
     assert.equal(await drawn('.ph-tools'), await page.locator('.ph-fold-row > .ph-picture').count(), 'only the groups\' own pictures before the first opening')
     await place(page, 'Tools').tap()
@@ -597,8 +597,8 @@ describe('the tools\' pictures', () => {
   })
 
   for (const gridtype of ['snub_square', 'deltoidal_trihexagonal']) {
-    it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async (t) => {
-      const page = await openPhone(t, browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
+    it(`are there for every tool of a ${gridtype} grid, whose cells are of several shapes`, async () => {
+      const page = await openPhone(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype }))
       await page.evaluate(() => engine.setTool({ mode: 'combi', submode: 'star' }))
       await settleTo(() => mode(page, 'Stars').getAttribute('aria-pressed'), 'true')
       await place(page, 'Tools').tap()
@@ -608,8 +608,8 @@ describe('the tools\' pictures', () => {
     })
   }
 
-  it('stand on the pins, before a name found, on each group\'s row while it is folded, and on each preset', async (t) => {
-    const page = await openTools(t, ['Digits', 'Stars'])
+  it('stand on the pins, before a name found, on each group\'s row while it is folded, and on each preset', async () => {
+    const page = await openTools(['Digits', 'Stars'])
     const count = (within) => within.locator('.ph-picture > :is(svg, img)').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).length)
     assert.equal(await count(pinnedSection(page)), 2)
     const shade = group(page, 'Shading and colour')
@@ -644,8 +644,8 @@ function targetsInPage (least) {
 }
 
 describe('the Tools page\'s look', () => {
-  it(`has targets of ${LEAST_TARGET_PX} px or more, no name cut and text that reads, in both themes`, async (t) => {
-    const page = await openTools(t, Object.keys(MODES))
+  it(`has targets of ${LEAST_TARGET_PX} px or more, no name cut and text that reads, in both themes`, async () => {
+    const page = await openTools(Object.keys(MODES))
     await addContrastHelpers(page)
     await toolsPage(page).locator('.ph-fold-row').evaluateAll((nodes) => nodes.forEach((node) => node.click()))
     for (const height of PHONE_HEIGHTS) {

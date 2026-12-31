@@ -10,7 +10,7 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const open = async (t, options) => openPhone(t, browser(), await boardLink(browser(), { size: 9 }), options)
+const open = async (options) => openPhone(browser(), await boardLink(browser(), { size: 9 }), options)
 const digits = (page) => page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
 const isOnTools = (page) => page.getByRole('region', { name: 'Tools', exact: true }).isVisible()
 
@@ -18,8 +18,8 @@ const isOnTools = (page) => page.getByRole('region', { name: 'Tools', exact: tru
 const noCloseWatcher = (context) => context.addInitScript(() => { delete window.CloseWatcher })
 
 describe('going back with no CloseWatcher, as on an iPhone', () => {
-  it('closes a sheet, then the menu under it, then picking, then Tools, one at a time', async (t) => {
-    const page = await open(t, { setup: noCloseWatcher })
+  it('closes a sheet, then the menu under it, then picking, then Tools, one at a time', async () => {
+    const page = await open({ setup: noCloseWatcher })
     await digits(page)
     await hold(page, await touchOf(page), 1, 1)
     await place(page, 'Menu').tap()
@@ -35,8 +35,8 @@ describe('going back with no CloseWatcher, as on an iPhone', () => {
     await settleTo(() => isOnTools(page), false)
   })
 
-  it('leaves nothing behind what a button closed, so the next one back leaves the page', async (t) => {
-    const page = await open(t, { setup: noCloseWatcher })
+  it('leaves nothing behind what a button closed, so the next one back leaves the page', async () => {
+    const page = await open({ setup: noCloseWatcher })
     await place(page, 'Menu').tap()
     await sheet(page, 'Menu').getByRole('button', { name: 'Close' }).tap()
     await place(page, 'Tools').tap()
@@ -53,8 +53,8 @@ describe('going back with no CloseWatcher, as on an iPhone', () => {
 })
 
 describe('a finger held on the phone page', () => {
-  it('selects no text and opens no menu, on a cell, a key and a mode\'s sheet, and the rules can still be copied', async (t) => {
-    const page = await openPhone(t, browser(), await phoneLink(browser()))
+  it('selects no text and opens no menu, on a cell, a key and a mode\'s sheet, and the rules can still be copied', async () => {
+    const page = await openPhone(browser(), await phoneLink(browser()))
     const offersMenu = (locator) => locator.evaluate((node) => node.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))
     const styles = (locator) => locator.evaluate((node) => {
       const { userSelect, webkitUserSelect } = getComputedStyle(node)
@@ -94,8 +94,8 @@ const fakeSafeArea = (page) => page.evaluate((safe) => {
 }, SAFE)
 
 describe('the phone page on a screen with a notch and a home bar', () => {
-  it('keeps the board, the bar and a tall sheet clear of them', async (t) => {
-    const page = await open(t)
+  it('keeps the board, the bar and a tall sheet clear of them', async () => {
+    const page = await open()
     await fakeSafeArea(page)
     const boxes = () => page.evaluate(() => {
       const box = (node) => node.getBoundingClientRect()
@@ -125,8 +125,8 @@ describe('the phone page on a screen with a notch and a home bar', () => {
 })
 
 describe('the phone page on an iPhone\'s home screen', () => {
-  it('has a square icon with no see-through parts, which iOS would paint black, and its name and colours', async (t) => {
-    const page = await open(t)
+  it('has a square icon with no see-through parts, which iOS would paint black, and its name and colours', async () => {
+    const page = await open()
     const icon = await page.evaluate(async () => {
       const response = await fetch(document.querySelector('link[rel="apple-touch-icon"]').href)
       const bytes = new DataView(await response.arrayBuffer())
