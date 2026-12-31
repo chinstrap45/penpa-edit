@@ -73,6 +73,37 @@
     }))
   }
 
+  // The Setter page's body: with no rules, the way to write them; else the rules, which open the same place.
+  function showToWrite (body, rules) {
+    if (!hasRules(rules)) {
+      body.replaceChildren(el('button', { type: 'button', class: 'ui-rules-add' }, ['Add a title and rules']))
+      return
+    }
+    show(body, rules)
+    body.replaceChildren(el('div', { class: 'ui-rules-edit', tabindex: '0', title: 'Edit in Share' }, [...body.childNodes]))
+  }
+
+  // A card with no rules has nothing to fold. The solve page's has no body then either (`isBare`); the Setter page's holds
+  // the way to write them.
+  function fill (card, textButtons, rules) {
+    const isEmpty = !hasRules(rules)
+    card.cannotFold = isEmpty
+    card.isBare = isEmpty && !engine.isSetterPage
+    card.fold.node.hidden = isEmpty
+    Object.values(textButtons).forEach((button) => { button.hidden = isEmpty })
+    if (engine.isSetterPage) {
+      showToWrite(card.body, rules)
+    } else if (!isEmpty) {
+      show(card.body, rules)
+    }
+  }
+
+  // Draws the card again from what the puzzle now holds.
+  function redraw (card, textButtons, info) {
+    card.head.querySelector('.ui-heading').replaceWith(heading(info, Object.values(textButtons)))
+    fill(card, textButtons, info.rules)
+  }
+
   // `body` is on the page: the tooltip finds the line by its id.
   function addAnswerCheck (body, checks) {
     const line = el('div', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
@@ -131,5 +162,5 @@
 
   const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
-  window.rulesCard = { parseRules, hasRules, heading, show, addAnswerCheck, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, heading, show, fill, redraw, addAnswerCheck, height, showTextSize, stepTextSize, forgetTextSize }
 })()

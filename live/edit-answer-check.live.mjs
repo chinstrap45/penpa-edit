@@ -233,8 +233,8 @@ describe('the Setter page\'s Answer check card', () => {
 
   it('shows Tick drawn layers once one layer is drawn, and it ticks that layer', async () => {
     await drawAnswer(page, { shade: false })
-    await tickDrawn(page).waitFor()
     await settleTo(() => ticked(page), ['sol_number'])
+    assert.equal(await tickDrawn(page).count(), 0, 'no drawn layer is unticked')
     await openLayers(page)
     await layerBox(page, 'Numbers').uncheck()
     assert.equal(await status(page).textContent(), 'No answer check.')
@@ -292,6 +292,7 @@ describe('the Setter page\'s Answer check card', () => {
     await layerBox(page, 'Numbers').uncheck()
     await layerBox(page, 'Walls').check()
     await tickDrawn(page).click()
+    await settleTo(() => tickDrawn(page).count(), 0)
     assert.deepEqual(await ticked(page), ['sol_number', 'sol_surface'])
   })
 

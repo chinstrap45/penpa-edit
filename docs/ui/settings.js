@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
+  const { confirmDialog, el, iconButton, onDeskReady, stepFocus } = window.uiKit
   const { isWanted, setWanted, sizeControl, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
   const { BOARD_ROWS, CHECKING_ROWS, SOLVE_PROGRESS_ROW, PROGRESS_ROWS, BOARD_OPTIONS: ALL_BOARD_OPTIONS, BRIGHTNESS_LABEL, settingSection, clearProgressRow, settingsFileRow, newTabLink, credits, contactLine } = window.settingRows
 
@@ -39,13 +39,10 @@
     tabs.forEach((tab, i) => tab.addEventListener('click', () => choose(i)))
     rail.addEventListener('keydown', (e) => {
       const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]
-      if (!step) {
-        return
+      stepFocus(e, tabs, step)
+      if (step && tabs.includes(document.activeElement)) {
+        choose(tabs.indexOf(document.activeElement))
       }
-      e.preventDefault()
-      const next = (tabs.indexOf(e.target) + step + tabs.length) % tabs.length
-      choose(next)
-      tabs[next].focus()
     })
     return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(indexOfSection(title)) }
   }

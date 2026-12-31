@@ -146,7 +146,14 @@ describe('the Setter page\'s links', () => {
   }
 
   const shareDialog = (page) => page.locator('wa-dialog.ui-share')
-  const copyLinkOf = (page, name) => copied(page, () => shareDialog(page).getByRole('button', { name: `Copy ${name} link` }).click())
+  // The clone, contest and replay links are under the closed "Other links".
+  async function copyLinkOf (page, name) {
+    const button = shareDialog(page).locator('wa-button', { hasText: `Copy ${name} link` })
+    if (!await button.isVisible()) {
+      await shareDialog(page).locator('summary', { hasText: 'Other links' }).click()
+    }
+    return copied(page, () => button.click())
+  }
 
   async function written ({ context, page }) {
     await controlButton(page, 'Share').click()

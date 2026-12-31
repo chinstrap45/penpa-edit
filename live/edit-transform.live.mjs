@@ -124,6 +124,29 @@ describe('the Setter page\'s Transform dialog', () => {
     ])
   })
 
+  const PLACING = ['Move board to the middle', 'Reset the board\'s place and size']
+  const offPlacing = () => dialog(page).locator('wa-button').evaluateAll((all, names) =>
+    names.map((name) => all.find((node) => node.textContent === name).disabled), PLACING)
+
+  it('turns both placing buttons off on a board that is already in place', async () => {
+    assert.deepEqual(await offPlacing(), [true, true])
+  })
+
+  for (const name of PLACING) {
+    it(`turns ${name} on once the board is off its place, and off again after the press`, async () => {
+      const start = await page.evaluate(() => [pu.point[pu.center_n0].x, pu.point[pu.center_n0].y])
+      await page.evaluate(() => { pu.point_move(40, 30, 0); pu.redraw() })
+      await page.keyboard.press('Escape')
+      await dialog(page).getByRole('dialog').waitFor({ state: 'hidden' })
+      await chooseSetterItem(page, 'Transform')
+      assert.deepEqual(await offPlacing(), [false, false])
+      await press(page, name)
+      assert.deepEqual(await offPlacing(), [true, true])
+      const end = await page.evaluate(() => [pu.point[pu.center_n0].x, pu.point[pu.center_n0].y])
+      assert.deepEqual(end.map(Math.round), start.map(Math.round))
+    })
+  }
+
   it('says there is nothing to undo, and leaves the puzzle, when nothing was turned', async () => {
     const start = await page.evaluate(orientationInPage)
     await press(page, 'Undo')

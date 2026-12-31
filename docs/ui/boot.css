@@ -12,8 +12,8 @@ body { overflow: hidden; }
    margins and the 28px header. Under 268px the pins' slots stand in one column (`.ui-pins`), so Pinned is 256px tall. The left column stops short of the footer: its one or two lines and the gap, at the desk's text scale. One
    line is about 40ch of its font. */
 .boot { --boot-left-min: 260px; --boot-right-min: 280px; --boot-right-wanted: 370px; --boot-room: calc(100vw - 56px - (100vh - 40px)); --boot-right: clamp(var(--boot-right-min), var(--boot-room) - var(--boot-left-min), var(--boot-right-wanted)); --boot-left: clamp(var(--boot-left-min), var(--boot-room) - var(--boot-right), 640px); --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 70px; --boot-rules-head: 43px; --boot-pins: clamp(160px, (268px - var(--boot-right)) * 1000, 256px); --boot-line: round(clamp(14px, min(0.875vw, 1.4583vh), 31.5px), 1px); --boot-footer: clamp(var(--boot-line) + 4px, (40ch - var(--boot-left)) * 1000, 2 * var(--boot-line) + 4px); font: clamp(11px, min(0.6875vw, 1.1458vh), 24.75px) var(--ui-font); }
-/* The Setter page, whose new grid has no title. */
-.boot:has([data-side="left"]) { --boot-left-top: var(--boot-under-corner); --boot-rules: 24px; --boot-rules-head: 24px; }
+/* The Setter page, whose new grid has no title: its Rules card holds one line under the header. */
+.boot:has([data-side="left"]) { --boot-left-top: var(--boot-under-corner); --boot-rules: calc(23px + var(--boot-line) * 2.85); --boot-rules-head: 24px; }
 .boot-corner[data-side="left"] { left: 14px; width: var(--boot-left); }
 .boot-corner[data-side="right"] { right: 14px; width: var(--boot-right); }
 @media (width < 1200px) { .boot { --boot-left-min: 200px; --boot-right-min: 260px; --boot-right-wanted: 290px; } }
