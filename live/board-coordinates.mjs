@@ -89,6 +89,8 @@ export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
 export const MAX_CLEARANCE_PER_LABEL = 15 / 19
 export const labelFontPx = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize))
 export const GUTTER_TINT = [228, 225, 216]
+// The Board card's ground in the dark theme, which the coordinates' band takes.
+export const DARK_CARD = [34, 37, 44]
 
 // A rect's colours are counted here, since handing its pixels back takes longer than the screenshot itself (#1100).
 async function pixelsOrColourCountsInPage ({ base64, rects }) {

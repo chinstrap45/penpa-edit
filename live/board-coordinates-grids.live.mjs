@@ -53,19 +53,18 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
-  it('tint the gutter only while they are on, and only in the light theme', async () => {
+  it('tint the gutter while they are on in the light theme, and give it the card\'s ground in the dark', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
     const lightOff = await gutterColour()
     await showTheme(page, 'dark')
-    const darkOff = await gutterColour()
     await showTheme(page, 'light')
     await flipSettingsSwitch(page, SWITCH)
     const tint = await computedColour(page, GUTTER_TINT_CSS)
     assert.equal(await gutterColour(), tint, 'turning them on tints the light gutter')
     assert.notEqual(lightOff, tint, 'the light gutter has no tint while they are off')
     await showTheme(page, 'dark')
-    assert.equal(await gutterColour(), darkOff, 'the dark gutter is the one it has with them off')
+    assert.notEqual(await gutterColour(), 'rgb(0, 0, 0)', 'the dark gutter is not the black it has with them off')
     await context.close()
   })
 

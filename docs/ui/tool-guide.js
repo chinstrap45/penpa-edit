@@ -17,7 +17,7 @@
 
   // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description].
   const TOOL_WORDING = {
-    'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the second colour; drag paints many.'],
+    'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right click the right-click colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],
     'line/1': ['lines', 'Line', 'Drag through cell centres.'],
     'line/2': ['lines', 'Diagonal line', 'Drag through centres, diagonals allowed.'],
@@ -57,7 +57,7 @@
     'combi/shaka': ['shade', 'Corner triangles + dot', 'Click places a dot; drag toward a corner, a half-cell triangle.'],
     'combi/linex': ['lines', 'Line + edge ×', 'Drag a line through cell centres; right on an edge: ×.'],
     'combi/lineox': ['lines', 'Line + cell ○ ×', 'Drag a line; click a cell: ○, again ×.'],
-    'combi/linedir': ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
+    'combi/linedir': ['lines', 'Line + direction marks', 'A line with marks that show its direction.'],
     'combi/pen': ['lines', 'Draw', 'Drag a line, or from a corner an edge line; click a cell, edge or corner: a mark; right: erase.'],
     'combi/pendash': ['lines', 'Draw dashed', 'Drag a dashed line, or from a corner an edge line; click a cell, edge or corner: a mark; right: erase.'],
     'combi/penarrow': ['lines', 'Draw arrows', 'Drag a line with arrowheads; click a cell, edge or corner: a mark; right: erase.'],
@@ -73,7 +73,7 @@
     'combi/star': ['symbols', 'Stars + ×', 'Left: star; right: ×; right on a corner: dot.'],
     'combi/akari': ['symbols', 'Bulbs + dots', 'Left: bulb; right: dot (no bulb); right on an edge: ×.'],
     'combi/battleship': ['symbols', 'Ship pieces + water', 'Left cycles ship pieces; drag points a ship end; right: water.'],
-    'combi/tents': ['symbols', 'Tents + ×', 'Left: tent; right: ×; drag links a tent to its tree.'],
+    'combi/tents': ['symbols', 'Tents + ×', 'Tents and crosses, each tent linked to its tree.'],
     'combi/mines': ['symbols', 'Mines + ×', 'Left: mine; right: ×.'],
     'combi/doublemines': ['symbols', 'One or two mines + ×', 'Left: 1 mine, again 2; right: ×.'],
     'combi/magnets': ['symbols', 'Magnet poles + −', 'Places + and − poles.'],
@@ -171,7 +171,9 @@
   // A word of only symbols ("×") squashes to nothing and stays as typed.
   const squash = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   const looseText = (fields) => fields.map(squash).join(' ')
-  const searchWords = (text) => text.trim().toLowerCase().replace(/center/g, 'centre').split(/\s+/).filter(Boolean)
+  // What is searched and what is typed take the same spelling.
+  const searchText = (text) => text.toLowerCase().replace(/center/g, 'centre')
+  const searchWords = (text) => searchText(text.trim()).split(/\s+/).filter(Boolean)
   const looseWords = (text) => searchWords(text).map((word) => squash(word) || word)
   const matchesSearch = (haystack, words) => words.every((word) => haystack.includes(word))
 
@@ -224,12 +226,12 @@
   const ROWS = {
     'surface/': {
       left: `colour in the cell → ${CYCLE_END}`,
-      right: `second colour${SECOND_COLOUR_DOT} in the cell → ${CYCLE_END}`,
+      right: `right-click colour${SECOND_COLOUR_DOT} in the cell → ${CYCLE_END}`,
       drag: 'colour on many cells; starting on a coloured cell: clear many',
       digit: 'pick that colour (0–9)',
-      more: [['Right drag', `second colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
+      more: [['Right drag', `right-click colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
         ['Alt+drag', 'colour in a rectangle; starting on the colour: clear it', SQUARE_ONLY],
-        ['Alt+right drag', `second colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
+        ['Alt+right drag', `right-click colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
     },
     'multicolor/': selecting('colour', 'that colour (0–9) added to the selected cells, again: removed', { extra: [REMOVE_DRAG] }),
     'combi/blpo': {
@@ -312,8 +314,8 @@
       more: [crossEdges]
     },
     'combi/edgexoi': {
-      left: `cell: yellow → second colour${SECOND_COLOUR_DOT} → ${CYCLE_END}`,
-      right: `edge: × → ${CYCLE_END}; cell: second colour${SECOND_COLOUR_DOT} → yellow → ${CYCLE_END}`,
+      left: `cell: yellow → right-click colour${SECOND_COLOUR_DOT} → ${CYCLE_END}`,
+      right: `edge: × → ${CYCLE_END}; cell: right-click colour${SECOND_COLOUR_DOT} → yellow → ${CYCLE_END}`,
       drag: `line along grid lines; ${clearing('a line')}`,
       more: []
     },
@@ -556,6 +558,10 @@
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...names]
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
+        // The same but for the group's title, the last of the ancestors.
+        const untitled = [...ancestors.slice(0, -1), ...fields.slice(ancestors.length)]
+        made.untitledText = untitled.join(' ').toLowerCase()
+        made.untitledLooseText = looseText(untitled)
         made.shownNames = [label, place.plainName]
         // The mode's name is left out: every sub-mode shares it.
         made.hiddenNames = names.filter((name) => name !== tool.modeName && name !== tool.mode)
@@ -601,6 +607,8 @@
       oldNames: [penpaName, ...leaf.oldNames].filter(Boolean),
       text: `${leaf.text} ${added.join(' ').toLowerCase()}`,
       looseText: `${leaf.looseText} ${looseText(added)}`,
+      untitledText: `${leaf.untitledText} ${added.join(' ').toLowerCase()}`,
+      untitledLooseText: `${leaf.untitledLooseText} ${looseText(added)}`,
       shownNames: [leaf.label, name],
       hiddenNames: [...leaf.shownNames, ...leaf.hiddenNames, ...crossNames]
     }
@@ -637,7 +645,11 @@
       return tier < 0 ? tiers.length : tier
     }
     const oldNameOf = ({ label, oldNames }) => (holds([label]) ? null : oldNames.find((name) => holds([name])) ?? null)
-    return new Map(leaves.filter((leaf) => matchesSearch(isLoose ? leaf.looseText : leaf.text, words))
+    const matching = leaves.filter((leaf) => matchesSearch(isLoose ? leaf.looseText : leaf.text, words))
+    // A group's title brings in its other tools only while no tool's own name matches.
+    const isNamed = matching.some((leaf) => holds([...leaf.shownNames, ...leaf.hiddenNames]))
+    const found = isNamed ? matching.filter((leaf) => matchesSearch(isLoose ? leaf.untitledLooseText : leaf.untitledText, words)) : matching
+    return new Map(found
       .map((leaf) => [leaf, { score: scoreOf(leaf), oldName: oldNameOf(leaf) }]))
   }
 
@@ -686,5 +698,5 @@
     ]
   }
 
-  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, leafNamed, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, leafNamed, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchText, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

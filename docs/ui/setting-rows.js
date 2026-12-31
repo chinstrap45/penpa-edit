@@ -14,7 +14,7 @@
   const PER_PUZZLE_TAG = 'This puzzle only'
 
   const HELP = {
-    secondcolor: 'The colour Surface uses for its second shading style.',
+    secondcolor: 'The colour a right click paints with Surface.',
     custom_colors_on: 'Adds a colour picker to shapes, thermometers, arrows and cages.',
     mousemiddle_button: 'A middle click on the page goes from the Problem layer to the Solution layer and back.',
     ignore_line_style: 'A line of any colour counts as the answer\'s green line when the puzzle is checked.',
@@ -27,7 +27,7 @@
     ['sudoku_centre_size', 'Sudoku centre marks', [[1, 'Dynamic'], [2, 'Large'], [3, 'Small']]],
     ['sudoku_normal_size', 'Sudoku digits', [[1, 'Centred'], [2, 'Bottom']]],
     ['outline_text', 'Outline on text'],
-    ['secondcolor', 'Surface second colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
+    ['secondcolor', 'Surface right-click colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
     ['custom_colors_on', 'Custom colours']
   ]
   const CHECKING_ROWS = [

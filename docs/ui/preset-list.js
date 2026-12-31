@@ -3,7 +3,7 @@
   'use strict'
 
   const { readSetting } = window.uiKit
-  const { toolOfKey, searchWords, matchesSearch } = window.toolGuide
+  const { toolOfKey, searchText, searchWords, matchesSearch } = window.toolGuide
 
   const FAVOURITES = 'Favourites'
   const YOUR_PRESETS = 'Your presets'
@@ -76,7 +76,7 @@
   }
 
   // What a search matches. A preset's note stays out, or a partial genre name ("pen", "li") would match it.
-  const presetText = (preset) => (preset.isPuzzleDefaults ? `${preset.name} reset` : `${preset.name} ${preset.group}`).toLowerCase()
+  const presetText = (preset) => searchText(preset.isPuzzleDefaults ? `${preset.name} reset` : `${preset.name} ${preset.group}`)
 
   function searchPresets (text) {
     const words = searchWords(text)
