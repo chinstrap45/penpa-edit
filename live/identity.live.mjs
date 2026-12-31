@@ -19,7 +19,7 @@ function headIdentity () {
 
 // The file's own title is what a tab shows before any script runs.
 describe('the title in the file as served', () => {
-  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', `Setter - ${SITE_NAME}`], ['phone.html', SITE_NAME], ['gallery.html', `${SITE_NAME} review`]]) {
+  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', `Setter - ${SITE_NAME}`], ['phone.html', SITE_NAME], ['gallery.html', `${SITE_NAME} review`], ['finger-test.html', `${SITE_NAME} finger test`]]) {
     it(`${name} is titled "${title}"`, () => {
       const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
       assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)

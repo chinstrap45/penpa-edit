@@ -242,16 +242,16 @@ export function namedKeysInPage () {
   return { names: keys.map(({ name }) => name), labels: keys.map(({ label }) => label), wrong: keys.filter(({ isWhole, hasPicture }) => !isWhole || !hasPicture).map(({ name }) => name) }
 }
 
-// Runs `check(where)` at both heights in both themes.
-export async function inEachLook (page, check) {
+// Runs `check(where, height)` at both heights in both themes. `waitForHeight(page, height)` waits until the page has taken a height.
+export async function inEachLook (page, check, waitForHeight = waitForBar) {
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme })
     await waitForTheme(page, colorScheme === 'dark')
     for (const height of PHONE_HEIGHTS) {
       await page.setViewportSize({ width: 412, height })
-      await waitForBar(page, height)
+      await waitForHeight(page, height)
       await afterChange(page)
-      await check(`${colorScheme}, 412x${height}`)
+      await check(`${colorScheme}, 412x${height}`, height)
     }
   }
 }

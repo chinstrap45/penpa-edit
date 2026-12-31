@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8"/>
+    <meta name="robots" content="noindex,nofollow"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <title>Penpa (chinstrap45 fork) finger test</title>
+    <link rel="shortcut icon" href="./css/images/logo.png"/>
+    <!-- For its colours and its two themes. -->
+    <link rel="stylesheet" href="./ui/phone.css"/>
+    <link rel="stylesheet" href="./ui/finger-test.css"/>
+    <script>
+        const systemDark = matchMedia('(prefers-color-scheme: dark)');
+        const paintTheme = () => document.documentElement.classList.toggle('boot-dark', systemDark.matches);
+        paintTheme();
+        systemDark.addEventListener('change', paintTheme);
+    </script>
+</head>
+
+<body>
+    <main class="ft-page">
+        <section class="ft-trace">
+            <p class="ft-how">Trace each faint line with your finger, from the dot to its other end, as fast as you do when you solve. Nothing is sent or stored.</p>
+            <p class="ft-count"></p>
+            <div class="ft-stage">
+                <svg class="ft-board" role="img" aria-label="Grid with a line to trace">
+                    <path class="ft-grid"/>
+                    <rect class="ft-frame"/>
+                    <polyline class="ft-target"/>
+                    <circle class="ft-start"/>
+                    <polyline class="ft-trail" points=""/>
+                </svg>
+            </div>
+        </section>
+        <section class="ft-results" hidden>
+            <h1>How accurate your finger was</h1>
+            <table>
+                <thead><tr><td></td><th scope="col">Start</th><th scope="col">End</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <p>Average is where your finger lands, measured from the target. Spread is how much that varies: about two times in three it is within this much of your average. The mm are approximate: they take a screen to have 160 px an inch.</p>
+            <textarea aria-label="Results" readonly spellcheck="false"></textarea>
+            <p>Copy the text and send it. Nothing is sent or stored by this page.</p>
+        </section>
+        <p class="ft-said" role="status"></p>
+        <div class="ft-keys">
+            <button type="button" class="ft-again">Again</button>
+            <button type="button" class="ft-copy" hidden>Copy results</button>
+        </div>
+    </main>
+    <script src="./ui/finger-test.js"></script>
+</body>
+
+</html>

@@ -35,10 +35,21 @@ function namesInPage () {
   return { engine: Object.keys(window.engine).sort(), puzzle: Object.getOwnPropertyNames(Puzzle.prototype).sort() }
 }
 
+// Serves the built folder, and gives back the files asked for and those of them it does not have.
+function serveBuilt () {
+  const [served, missing] = [[], []]
+  const setup = (context) => context.route(`${SITE}/**`, (route) => {
+    const path = join(folder, 'site', new URL(route.request().url()).pathname)
+    served.push(path)
+    if (!existsSync(path)) missing.push(path)
+    return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404 })
+  })
+  return { served, missing, setup }
+}
+
 // Opens `name` from the built folder, or from the checkout's `docs/` (`built: false`), and gives back what it has.
 async function open (name, query, { built = true, contextOptions } = {}) {
-  const missing = []
-  const served = []
+  const { served, missing, setup } = serveBuilt()
   const opened = await openPenpa(browser(), query, {
     url: `${built ? SITE : 'https://penpa.test'}/${name}.html`,
     served: !built,
@@ -46,12 +57,7 @@ async function open (name, query, { built = true, contextOptions } = {}) {
     edit: name === 'edit',
     contextOptions,
     ready: () => typeof window.engine !== 'undefined' && typeof window.pu !== 'undefined',
-    setup: (context) => built && context.route(`${SITE}/**`, (route) => {
-      const path = join(folder, 'site', new URL(route.request().url()).pathname)
-      served.push(path)
-      if (!existsSync(path)) missing.push(path)
-      return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404 })
-    })
+    setup: built ? setup : undefined
   })
   return { ...opened, missing, served }
 }
@@ -84,4 +90,12 @@ describe('the site as it is deployed', () => {
       assert.deepEqual(PARTS.filter((file) => !served.includes(join(folder, 'site/js', file))), [], 'files the page never asked for')
     })
   }
+
+  it('has the finger test page under /dev/, with every file it names and a line to trace', async () => {
+    const { missing, setup } = serveBuilt()
+    const { page } = await openPenpa(browser(), '', { url: `${SITE}/dev/finger-test.html`, contextOptions: PHONE_SCREEN, ready: () => document.readyState === 'complete', setup })
+    assert.equal(await page.locator('.ft-count').innerText(), '1 of 20')
+    assert.ok(await page.locator('.ft-target').evaluate((line) => line.points.length) >= 2)
+    assert.deepEqual(missing, [])
+  })
 })
