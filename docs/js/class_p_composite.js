@@ -1,4 +1,4 @@
-// The engine's Composite tools: methods of Puzzle, added by `addToPuzzle` (class_p.js).
+// The engine's Composite tools: `mouse_combi`, which picks the tool, and the tools that draw dots, lines, edges and arrows: methods of Puzzle, added by `addToPuzzle` (class_p.js).
 /* eslint-disable camelcase, eqeqeq, no-redeclare, no-var */
 /* global addToPuzzle, PEN_STYLES, STAR_DOTS_DISABLED, STAR_DOTS_LOW */
 
@@ -682,6 +682,50 @@ addToPuzzle(class {
   re_combi_edgex_up (num) {
     this.reset_drag()
     this.redraw()
+  }
+
+  re_combi_hashi (num) {
+    this.start_drag(num)
+  }
+
+  re_combi_hashi_move (num) {
+    if (this.drawing_mode != -1 && this.point[num].type === 0) {
+      const held = this.layer.line[this.line_key(num, this.last)]
+      this.drag_line(num, 'line', held === 3 || held === 30 ? 30 : 3)
+    }
+  }
+
+  re_combi_hashi_up (num) {
+    if (this.point[num].type === 0 && this.last === num && this.first === num) {
+      if (!this.layer.symbol[num]) {
+        this.putMark('symbol', num, [4, 'ox_G', 2])
+      } else if (this.layer.symbol[num][0] === 4) {
+        this.clearMark('symbol', num)
+      }
+    }
+    this.reset_drag()
+    this.redraw()
+  }
+
+  re_combi_edgesub (num) {
+    if (this.point[num].type === 0) {
+      this.drawing_mode = 100
+      this.drawing_move = 0
+      this.last = num
+    } else if (this.point[num].type === 1) {
+      this.drawing_mode = 100
+      this.drawing_move = 1
+      this.last = num
+    }
+    this.redraw()
+  }
+
+  re_combi_edgesub_move (num) {
+    if (this.drawing_mode != -1 && this.drawing_move === 0 && this.point[num].type === 0) {
+      this.drag_line(num, 'line', 40)
+    } else if (this.drawing_mode != -1 && this.drawing_move === 1 && this.point[num].type === 1) {
+      this.drag_line(num, 'lineE', 3)
+    }
   }
 
   re_combi_arrowS_up (num) {

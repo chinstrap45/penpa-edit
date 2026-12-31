@@ -1,4 +1,4 @@
-// The engine's mouse input: methods of Puzzle, added by `addToPuzzle` (class_p.js).
+// The engine's mouse input for the press and drag events, Surface, Number, Shape, Special, Box and Move: methods of Puzzle, added by `addToPuzzle` (class_p.js).
 /* eslint-disable camelcase, eqeqeq, no-redeclare, no-var */
 /* global addToPuzzle, infoMsg, isAltKeyHeld, isShiftKeyHeld */
 addToPuzzle(class {

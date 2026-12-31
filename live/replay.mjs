@@ -747,14 +747,18 @@ export function methodStart (name) {
   return new RegExp(`^(?: {2}(?=(?:${name}) \\()| {4}(?=(?:${name})\\())(${name})`, 'gm')
 }
 
-const HANDLER = methodStart('(?:mouse|key)_\\w+')
 const ENGINE_URL = /\/js\/class_p(_[a-z]+)?\.js(\?|$)/
 
+// Runs in the page. Names come from the class, not the coverage, which has no entry for a script none of whose functions ran.
+function handlerNamesInPage () {
+  return Object.getOwnPropertyNames(Puzzle.prototype).filter((name) => /^(mouse|key)_\w+$/.test(name)) // eslint-disable-line no-undef
+}
+
 // From the page's JS coverage (Playwright's `coverage` entries); a handler V8 reports no entry for was never called.
-function handlerCallsOf (entries) {
+function handlerCallsOf (entries, names) {
   const engine = entries.filter((e) => ENGINE_URL.test(e.url))
   if (!engine.length) throw new Error('the JS coverage has no entry for the engine\'s files')
-  const calls = Object.fromEntries(engine.flatMap((e) => [...e.source.matchAll(HANDLER)].map(([, name]) => [name, 0])))
+  const calls = Object.fromEntries(names.map((name) => [name, 0]))
   // A function's first range spans the whole function and holds its call count.
   for (const f of engine.flatMap((e) => e.functions)) if (Object.hasOwn(calls, f.functionName)) calls[f.functionName] += f.ranges[0].count
   return calls
@@ -874,7 +878,7 @@ export async function replay (browser, recording, {
   }
   try {
     const report = await run()
-    const handlerCalls = coverage ? handlerCallsOf(await page.coverage.stopJSCoverage()) : undefined
+    const handlerCalls = coverage ? handlerCallsOf(await page.coverage.stopJSCoverage(), await page.evaluate(handlerNamesInPage)) : undefined
     // A round trip names an earlier checkpoint than any report the replay itself can make.
     return { checkpoints, report: (await Promise.all(reports)).find(Boolean) ?? report, handlerCalls, errors: [...errors], roundTripped }
   } finally {
