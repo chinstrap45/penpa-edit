@@ -119,7 +119,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926), the UI driver replaying every recording (#1080), the live files again in Firefox (#1060), and the phone page's in WebKit (#1142).
   - `.github/workflows/ios-simulator.yml`, by hand, screenshots the phone page in Safari on a simulated iPhone (`live/ios-simulator.mjs`).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
-  - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979).
+  - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979), and comments on it when the soak is green again.
   - `.github/scripts/require-checks.sh` makes `test` and `expected-files` required on `dev`, not strict (#970; its header says why).
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
