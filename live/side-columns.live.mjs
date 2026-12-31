@@ -1,4 +1,3 @@
-// One puzzle at one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARDS, columnBar, DESK_MARGIN_PX, FOLDED_COLUMN_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, NARROW_WINDOW_PX, overlappingCards, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_NARROW_MIN_PX, RIGHT_COLUMN_NARROW_WANTED_PX, RIGHT_COLUMN_WANTED_PX, sameBox, SIDE_COLUMN_MAX_PX, TEXT_SCALE_MAX, readDesk } from './desk-layout.mjs'
@@ -6,7 +5,7 @@ import { cellSize, openPenpa, resetLayoutInSettings, useBrowser, waitForDesk, po
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
-import { CELL_FLOORS, HUGE, itFitsSideColumns, itIgnoresTheGrid, itLeavesASquareBoard, LAPTOP, openGallery, readBoard, SIDE_SIZES, TYPICAL_SIDE } from './sweep-cases.mjs'
+import { CELL_FLOORS, HUGE, itFitsSideColumns, itIgnoresTheGrid, itLeavesASquareBoard, LAPTOP, openGallery, readBoard, SIDE_SIZES } from './sweep-cases.mjs'
 
 const UHD = { width: 3840, height: 2160 }
 const browser = useBrowser()
@@ -26,8 +25,6 @@ const LONGEST_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 describe('the measured side columns on the gallery puzzles', () => {
   for (const [id, cells] of Object.entries(CELL_FLOORS)) {
     for (const [i, size] of SIDE_SIZES.entries()) {
-      // The typical file's case.
-      if (id === TYPICAL_SIDE.id && size === TYPICAL_SIDE.size) continue
       itFitsSideColumns(browser, id, size, cells[i])
     }
   }

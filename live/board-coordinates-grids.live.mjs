@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
-import { SWITCH, MAX_CLEARANCE_PER_LABEL, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, gutterPx, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own, labelsInPage } from './board-coordinates.mjs'
+import { computedColour, boardCanvasInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView, waitForDesk, cellSize } from './page.mjs'
+import { SWITCH, MAX_CLEARANCE_PER_LABEL, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, gutterPx, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own, labelsInPage, assertLabelsReadable } from './board-coordinates.mjs'
+import { settleTo } from './settle.mjs'
+import { IMPORTS } from './tier-c-puzzles.mjs'
+import { solveLinkOfImport } from './boards.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -320,4 +323,85 @@ describe('board coordinates on a grid whose cells reach into its blank space (#7
       await context.close()
     })
   }
+})
+
+describe('the labels on the grids Penpa+ draws', () => {
+  it('show 1-9 on a sudoku at Fit and after zooming in twice, and the setting survives a reload', async () => {
+    const { context, page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true })
+    const cellWithout = await cellSize(page)
+    await flipSettingsSwitch(page, SWITCH)
+    assert.ok(await cellSize(page) < cellWithout, 'Fit gives the numbers their room, so the cells get smaller')
+    const body = await page.evaluate(() => { const b = document.querySelector('section[aria-label="Board"] .ui-body'); return { w: b.scrollWidth - b.clientWidth, h: b.scrollHeight - b.clientHeight } })
+    assert.deepEqual(body, { w: 0, h: 0 }, 'the Board card does not scroll at Fit')
+    await assertAligned(page, 9, 9)
+    const card = await page.evaluate(() => document.querySelector('section[aria-label="Board"]').getBoundingClientRect().toJSON())
+    for (const l of await page.evaluate(labelsInPage)) {
+      assert.ok(l.left >= card.left && l.right <= card.right && l.top >= card.top && l.bottom <= card.bottom, `label ${l.axis} ${l.text} is inside the Board card`)
+    }
+    await pressInView(page, 'Zoom in')
+    await pressInView(page, 'Zoom in')
+    await assertAligned(page, 9, 9)
+    await pressInView(page, 'Fit')
+    await assertAligned(page, 9, 9)
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(async () => (await page.evaluate(labelsInPage)).length, 36, 'the labels are back after a reload')
+    await assertAligned(page, 9, 9)
+    assert.equal(await switchChecked(page), true, 'the switch is on after a reload')
+    await context.close()
+  })
+
+  it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await assertLabelsReadable(page)
+    await context.close()
+  })
+
+  it('turn a square puzzle opened with the setting on into row numbers and letters when the next puzzle is a hexagon grid', async () => {
+    const square = await boardLink({ columns: 6, rows: 6 })
+    const hex = await boardLink({ columns: 6, rows: 6, gridtype: 'hex' })
+    const { context, page } = await openSolvePage(browser(), square, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal((await page.evaluate(labelsInPage)).length, 24)
+    const here = page.url().split('#')[0]
+    await page.goto('about:blank')
+    await page.goto(here + hex)
+    await waitForDesk(page)
+    await assertRowNumbers(page, 8, 11)
+    await context.close()
+  })
+})
+
+describe('the dividers between crowded labels (#706)', () => {
+  it('go when the labels shrink away from each other and come back when they grow', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
+    await setSize(page, 140)
+    assert.ok(await count() > 0)
+    await setSize(page, 20)
+    await settleTo(count, 0, 'a small size removes them')
+    await setSize(page, 140)
+    await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
+    await context.close()
+  })
+})
+
+describe('the labels of a zoomed and scrolled board', () => {
+  it('keeps the far labels at the card\'s right and bottom edges when the board is zoomed past its card and scrolled', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await zoomIn(page)
+    await scrollThird(page)
+    const view = await page.evaluate(bodyViewInPage)
+    const far = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'end')
+    assert.equal(far.length, 18)
+    const gutter = await gutterPx(page)
+    for (const l of far) {
+      if (l.axis === 'column') assert.ok(l.bottom <= view.bottom + SLACK_PX && l.bottom >= view.bottom - gutter - SLACK_PX, `column ${l.text} sits at the card's bottom edge: ${l.bottom} vs ${view.bottom}`)
+      else assert.ok(l.right <= view.right + SLACK_PX && l.right >= view.right - gutter - SLACK_PX, `row ${l.text} sits at the card's right edge: ${l.right} vs ${view.right}`)
+    }
+    await context.close()
+  })
 })

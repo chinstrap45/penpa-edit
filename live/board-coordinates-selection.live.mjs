@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
+import { WCAG_AA_TEXT, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView, typedDigits } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels, DARK_CARD, gutterInPage, gutterPx, expectedGutter, labelsInPage } from './board-coordinates.mjs'
 
@@ -778,4 +778,52 @@ describe('the labels are drawn again when what they were drawn from changes (#10
       await context.close()
     })
   }
+})
+
+describe('the selection band behind the labels (#527)', () => {
+  it('bands the selected cell\'s column and row labels on all four sides, and moves with the selection', async () => {
+    const { context, page } = await openNineByNine(browser())
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before anything is selected')
+    await selectCell(page, 5, 3)
+    assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
+    await selectCell(page, 2, 8)
+    assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
+    await context.close()
+  })
+
+  it('bands the row and column of the cell pressed, until the next press moves it', async () => {
+    const { context, page } = await openNineByNine(browser())
+    await useTool(page, SURFACE)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'nothing before a press')
+    await press(page, await cellPoint(page, 5, 3))
+    assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
+    await press(page, await cellPoint(page, 2, 8))
+    assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
+    await context.close()
+  })
+})
+
+describe('the labels are kept while only the selection moves (#1038)', () => {
+  const allKept = { labels: 36, same: 36, added: 0 }
+
+  it('keeps the same label nodes over an arrow key and a digit, moving the highlight and naming the new cell', async () => {
+    const { context, page } = await openCornerNamed(browser())
+    await selectCell(page, 5, 3)
+    await named(page, 'r3c5')
+    await keepNodes(page)
+    await page.keyboard.press('ArrowRight')
+    await named(page, 'r3c6')
+    assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
+    await page.keyboard.press('ArrowDown')
+    await named(page, 'r4c6')
+    assert.deepEqual(await keptNodes(page), allKept, 'after the arrow keys')
+    await useTool(page, { mode: 'number', submode: '1' })
+    await page.keyboard.press('5')
+    await settleTo(() => typedDigits(page), ['5'], 'the digit is typed')
+    await afterChange(page)
+    assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
+    assert.equal(await page.evaluate(nameIn), 'r4c6')
+    assert.deepEqual(await keptNodes(page), allKept, 'after the digit')
+    await context.close()
+  })
 })

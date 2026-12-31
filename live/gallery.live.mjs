@@ -1,8 +1,8 @@
-// The file's freshness and the first puzzle's own board are in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { assertOpensEntry, boardFrame, IDS, openReview, selectedId } from './gallery-page.mjs'
-import { galleryEntries, listedPuzzles } from './gallery-puzzles.mjs'
+import { GALLERY_FILE, galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
 import { flipSettingsSwitch, openSolvePage, useBrowser } from './page.mjs'
 import { labelsInPage } from './board-coordinates.mjs'
 
@@ -18,6 +18,16 @@ const open = (query) => openReview(browser(), query)
 const frameBox = (page) => page.locator('#stage iframe').evaluate((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
 
 describe('the review page', () => {
+  it('lists the puzzles the ticket names, from a file the generator writes', async () => {
+    assert.deepEqual(listedPuzzles().map((p) => p.id), IDS)
+    assert.equal(readFileSync(GALLERY_FILE, 'utf8'), renderGalleryFile(await galleryEntries(browser())), 'run `node live/generate-gallery.mjs`')
+  })
+
+  it('loads the first puzzle\'s own board', async () => {
+    const { page } = await openReview(browser())
+    await assertOpensEntry(browser(), page, listedPuzzles().find((entry) => entry.id === IDS[0]))
+  })
+
   it('opens the first puzzle and puts the puzzle and size in the address', async () => {
     const { page } = await open()
     assert.equal(await selectedId(page), IDS[0])

@@ -46,7 +46,6 @@ export const LEFT_OUT = {
   'live/round-trip.live.mjs': REPLAYS,
   'live/safety-net.live.mjs': REPLAYS,
   'live/share-base-url.live.mjs': ENGINE_PAGE_ONLY,
-  'live/smoke.live.mjs': ENGINE_PAGE_ONLY,
   'live/solve-replay.live.mjs': REPLAYS,
   'live/stale-selection.live.mjs': ENGINE_PAGE_ONLY,
   'live/sudoku-corner-marks.live.mjs': ENGINE_PAGE_ONLY,
