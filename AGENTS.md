@@ -115,8 +115,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **CI**: runs the seam on PRs into spec-<p>
 - **Workflows**:
   - `.github/workflows/pages.yml` deploys both sites on every push to `main` or `dev` and by hand (#893).
-  - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926), the UI driver replaying every recording (#1080), the live files again in Firefox (#1060), and the phone page's in WebKit (#1142).
+  - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`; a push runs the full set, a PR what its change needs), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night (#268, #926) and adds to the push's full set the full replays, the UI driver's of every recording (#1080), the live files again in Firefox (#1060), and the phone page's in WebKit (#1142).
   - `.github/workflows/ios-simulator.yml`, by hand, screenshots the phone page in Safari on a simulated iPhone (`live/ios-simulator.mjs`).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
   - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979), and comments on it when the soak is green again.

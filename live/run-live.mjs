@@ -81,6 +81,11 @@ const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (isLiveTest(path) && !SAFETY_NET_FILES.includes(path))
 
+// Paths no live test reads: they pick no live file. `ci.yml` runs the live files, and `fetch-upstream.sh` gets what they open.
+const readByNoLiveTest = (path) => path === '.gitattributes' || path.startsWith('.claude/') ||
+  (path.startsWith('.github/scripts/') && path !== '.github/scripts/fetch-upstream.sh') ||
+  (path.startsWith('.github/workflows/') && path !== '.github/workflows/ci.yml')
+
 // `files` as a set short of the full one holds them.
 const perPr = (files) => files.filter((file) => !NIGHTLY_FILES.includes(file))
 
@@ -88,8 +93,10 @@ const BUT_NIGHTLY = "every live file but the nightly tier's"
 
 // `reach` maps each live file among `allFiles` to the paths it imports or names, itself included (`liveReach`). Throws
 // when `reach` has no entry for a live file the change reaches the last rule with.
-export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
-  if (changed.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
+export function chooseLiveFiles (all, allFiles, inputs, fuzzSet, reach) {
+  if (all.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
+  const changed = all.filter((path) => !readByNoLiveTest(path))
+  if (changed.length === 0) return { files: [], reason: 'no live test reads any changed file: no live file runs' }
   const input = changed.find((path) => isInput(path, inputs))
   if (input) {
     const fuzzed = changed.find((path) => isInput(path, fuzzSet))
@@ -261,7 +268,7 @@ export function engineInputs (root, liveFiles) {
     ENGINE_FILES.filter((file) => liveFiles.includes(file)))
 }
 
-// The fuzz's page loads the engine's other scripts too; a change to one of them alone is left to the nightly's full set.
+// The fuzz's page loads the engine's other scripts too; a change to one of them alone is left to the full set a push to `dev` runs.
 export function fuzzInputs (root, liveFiles) {
   return withImports(root, [...FUZZ_SCRIPTS, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
