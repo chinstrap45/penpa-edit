@@ -87,7 +87,6 @@ describe('the Rules card', () => {
         assert.equal(overflow, 0, 'a link with rules shows all of them')
       }
       await opened.context.close()
-      opened = undefined
     }
   })
 })

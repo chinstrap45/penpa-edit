@@ -426,7 +426,7 @@ describe('the Setter page\'s "Show Solution" button', () => {
     await switchTo('Problem')
     await settleTo(() => shaded(ANSWER_AT), false)
     await openView(page)
-    assert.equal(await eye().isDisabled(), false)
+    await settleTo(() => eye().isDisabled(), false)
     assert.equal(await eye().getAttribute('aria-description'), null)
   })
 })

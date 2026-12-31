@@ -6,6 +6,7 @@ set -euo pipefail
 log=$1
 run_url=$2
 status=$3
+title='Nightly soak failed'
 body=$(mktemp)
 trap 'rm -f "$body"' EXIT
 if [[ $status == success ]]; then
@@ -14,7 +15,7 @@ if [[ $status == success ]]; then
     echo
     echo "Run: $run_url"
   } >"$body"
-  bash "$(dirname "$0")/file-issue-once.sh" 'Nightly soak failed' "$body" --comment-only
+  bash "$(dirname "$0")/file-issue-once.sh" "$title" "$body" --comment-only
   exit 0
 fi
 {
@@ -30,4 +31,4 @@ fi
   echo
   echo "Run: $run_url"
 } >"$body"
-bash "$(dirname "$0")/file-issue-once.sh" 'Nightly soak failed' "$body"
+bash "$(dirname "$0")/file-issue-once.sh" "$title" "$body"

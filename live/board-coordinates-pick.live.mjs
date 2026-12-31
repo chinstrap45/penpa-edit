@@ -7,22 +7,21 @@ import { showTheme, zoomIn, openInsetBoard, cellOf, pressOf, textsOf, range, SEL
 import { insetFrameBoardInPage, linkFromNewBoard } from './boards.mjs'
 
 const browser = useBrowser()
-const KEYS = COORDINATE_KEYS
+
+const PICK_COLUMNS = 7
+const PICK_ROWS = 7
+const PICK_ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
+// A clue on the ring, so the ring is not cropped away.
+const openPick = (options = {}, storage = PICK_ON) => openInsetBoard(browser(), { columns: PICK_COLUMNS, rows: PICK_ROWS, ring: 1, clue: true, ...options }, storage)
+const pickCellAt = cellOf(PICK_COLUMNS)
+const pickPress = pressOf(pickCellAt)
 
 describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
-  const COLUMNS = 7
-  const ROWS = 7
-  const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
-  // A clue on the ring, so the ring is not cropped away.
-  const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
-  const cellAt = cellOf(COLUMNS)
-  const press = pressOf(cellAt)
-  const texts = textsOf
   const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
   const history = (page) => page.evaluate(() => engine.getState().historyLength)
 
   it('ends with nothing picked on a press off the board, which does nothing else: a header button pressed over a zoomed board\'s hidden cells', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await zoomIn(page)
     // Scrolled to the bottom, the rows above the card lie under its header, where the zoom buttons or View are.
     await page.evaluate(() => new Promise((resolve) => {
@@ -30,68 +29,68 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
       body.addEventListener('scroll', resolve, { once: true })
       body.scrollTop = body.scrollHeight
     }))
-    const before = await texts(page, 'column')
+    const before = await textsOf(page, 'column')
     await startPick(page)
     await afterChange(page)
     const button = await page.locator('.ui-card-board .ui-view wa-button:visible').first().boundingBox()
     const size = await cellSize(page)
     await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2)
     await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('ui-picking')), false, 'the press ends pick mode')
-    assert.deepEqual(await texts(page, 'column'), before, 'the labels count as before')
+    assert.deepEqual(await textsOf(page, 'column'), before, 'the labels count as before')
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), [], 'no pick is saved')
     assert.deepEqual([await viewIsOpen(page), await cellSize(page)], [false, size], 'the press does not reach the button')
   })
 
   it('does the same with the inner grid only off', async () => {
-    const { page } = await open({}, { ...ON, 'chinstrap-solve-number-grid-only-v1': 'all' })
+    const { page } = await openPick({}, { ...PICK_ON, 'chinstrap-solve-number-grid-only-v1': 'all' })
     await startPick(page)
-    await press(page, 2, 5)
-    await settleTo(() => texts(page, 'column'), range(-4, 7), 'columns')
-    assert.deepEqual(await texts(page, 'row'), range(-1, 7), 'rows')
+    await pickPress(page, 2, 5)
+    await settleTo(() => textsOf(page, 'column'), range(-4, 7), 'columns')
+    assert.deepEqual(await textsOf(page, 'row'), range(-1, 7), 'rows')
   })
 
   it('puts 1 on a clue-ring cell picked with the inner grid only on', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await startPick(page)
-    await press(page, 0, 1)
-    await settleTo(() => texts(page, 'column'), range(0, 7), 'the ring column is label 1')
-    assert.deepEqual((await texts(page, 'column'))[1], '1')
-    assert.deepEqual((await texts(page, 'row'))[0], '1')
+    await pickPress(page, 0, 1)
+    await settleTo(() => textsOf(page, 'column'), range(0, 7), 'the ring column is label 1')
+    assert.deepEqual((await textsOf(page, 'column'))[1], '1')
+    assert.deepEqual((await textsOf(page, 'row'))[0], '1')
   })
 
   it('changes no cell content, adds no undo step and keeps the selection', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await useTool(page, { mode: 'number', submode: '1' })
-    const first = await cellAt(page, 2, 2)
+    const first = await pickCellAt(page, 2, 2)
     await page.mouse.click(first.x, first.y)
     const before = { history: await history(page), selection: await selectionOf(page), digits: await typedDigits(page) }
     await startPick(page)
-    await press(page, 4, 4)
-    await settleTo(() => texts(page, 'column'), range(-3, 7), 'the pick is made')
+    await pickPress(page, 4, 4)
+    await settleTo(() => textsOf(page, 'column'), range(-3, 7), 'the pick is made')
     assert.equal(await history(page), before.history, 'no undo step')
     assert.deepEqual(await typedDigits(page), before.digits, 'no digit')
     assert.deepEqual(await selectionOf(page), before.selection, 'the selection is as it was')
-    const next = await cellAt(page, 3, 3)
+    const next = await pickCellAt(page, 3, 3)
     await page.mouse.click(next.x, next.y)
     assert.notDeepEqual(await selectionOf(page), before.selection, 'a later press selects')
   })
 
   it('recounts from the cell under the pointer in pick mode, and restores the saved count off the grid', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await startPick(page)
-    const { x, y } = await cellAt(page, 3, 4)
+    const { x, y } = await pickCellAt(page, 3, 4)
     await page.mouse.move(x, y)
-    await settleTo(() => texts(page, 'column'), range(-3, 7), 'columns count from the pointed cell')
-    assert.deepEqual(await texts(page, 'row'), range(-2, 7), 'rows count from the pointed cell')
+    await settleTo(() => textsOf(page, 'column'), range(-3, 7), 'columns count from the pointed cell')
+    assert.deepEqual(await textsOf(page, 'row'), range(-2, 7), 'rows count from the pointed cell')
     assert.equal(await page.locator('.ui-pick-shade').count(), 1, 'the pointed cell is filled')
     await page.mouse.move(2, 2)
-    await settleTo(() => texts(page, 'column'), range(1, 5), 'off the grid the saved count returns')
+    await settleTo(() => textsOf(page, 'column'), range(1, 5), 'off the grid the saved count returns')
     assert.equal(await page.locator('.ui-pick-shade').count(), 0, 'the fill is gone')
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('pick'))), false, 'pointing saved nothing')
   })
 
   it('ends pick mode with nothing saved on Escape, on a press off every cell and on a press with another button', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     const inPickMode = () => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
     await startPick(page)
     assert.equal(await inPickMode(), true)
@@ -101,15 +100,15 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await page.mouse.click(2, 2)
     assert.equal(await inPickMode(), false, 'a press off the board')
     await startPick(page)
-    const { x, y } = await cellAt(page, 3, 3)
+    const { x, y } = await pickCellAt(page, 3, 3)
     await page.mouse.click(x, y, { button: 'right' })
     assert.equal(await inPickMode(), false, 'a press with the secondary button')
-    assert.deepEqual(await texts(page, 'column'), range(1, 5), 'nothing was picked')
+    assert.deepEqual(await textsOf(page, 'column'), range(1, 5), 'nothing was picked')
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('pick'))), false, 'nothing saved')
   })
 
   it('keeps a pick while a held Shift lends another tool', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await useTool(page, SELECT_TOOL)
     await startRange(page)
     await page.keyboard.down('Shift')
@@ -120,10 +119,10 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   })
 
   it('ends a half-made range completely on a tool change, and the next one starts over', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     const picking = () => page.evaluate(() => [document.documentElement.classList.contains('ui-picking'), document.querySelector('.ui-pick-line').textContent, document.querySelectorAll('.ui-pick-shade').length])
     await startRange(page)
-    await press(page, 2, 2)
+    await pickPress(page, 2, 2)
     assert.deepEqual(await picking(), [true, 'Click the last labelled cell · Escape', 1], 'half made')
     await useTool(page, { mode: 'number', submode: '1' })
     await settleTo(picking, [false, '', 0], 'the tool change')
@@ -132,43 +131,38 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   })
 
   it('survives a reload, and Reset returns the switch\'s rule and removes the saved row', async () => {
-    const { page } = await open()
+    const { page } = await openPick()
     await startPick(page)
-    await press(page, 4, 3)
-    await settleTo(() => texts(page, 'column'), range(-2, 7), 'picked')
+    await pickPress(page, 4, 3)
+    await settleTo(() => textsOf(page, 'column'), range(-2, 7), 'picked')
     await page.reload()
     await waitForDesk(page)
-    await settleTo(() => texts(page, 'column'), range(-2, 7), 'the pick is back after a reload')
+    await settleTo(() => textsOf(page, 'column'), range(-2, 7), 'the pick is back after a reload')
     await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
-    await settleTo(() => texts(page, 'column'), range(1, 5), 'Reset')
+    await settleTo(() => textsOf(page, 'column'), range(1, 5), 'Reset')
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), false, 'the row is gone')
   })
 })
 
 describe('Pick, a chosen cell as row 1, column 1 (#696, #698)', () => {
-  const PICK_ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
   const withLetters = { ...PICK_ON, 'chinstrap-solve-coordinates-letters-v1': '1' }
-  // A clue on the ring, so the ring is not cropped away.
-  const open = (options = {}, storage = PICK_ON) => openInsetBoard(browser(), { columns: 7, rows: 7, ring: 1, clue: true, ...options }, storage)
-  const press = pressOf(cellOf(7))
-  const texts = textsOf
   it('makes the pressed cell row 1, column 1 with the inner grid only on: rows and columns before it read 0, -1, and the ring is labelled', async () => {
-    const { page } = await open()
-    assert.deepEqual(await texts(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
+    const { page } = await openPick()
+    assert.deepEqual(await textsOf(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
     await startPick(page)
-    await press(page, 4, 3)
-    await settleTo(() => texts(page, 'column'), range(-2, 7), 'columns count from the picked column, the ring included')
-    assert.deepEqual(await texts(page, 'row'), range(-3, 7), 'rows count from the picked row')
+    await pickPress(page, 4, 3)
+    await settleTo(() => textsOf(page, 'column'), range(-2, 7), 'columns count from the picked column, the ring included')
+    assert.deepEqual(await textsOf(page, 'row'), range(-3, 7), 'rows count from the picked row')
   })
 
   it('Letters on: the labels before 1 are letters, the lowest A, and the inner grid and the far ring keep their numbers (#698)', async () => {
-    const { page } = await open({}, withLetters)
+    const { page } = await openPick({}, withLetters)
     await startPick(page)
-    await press(page, 2, 2)
-    await settleTo(() => texts(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'two columns before 1 are two distinct letters, B nearest 1')
-    assert.deepEqual(await texts(page, 'row'), ['A', 'B', '1', '2', '3', '4', '5'], 'rows')
+    await pickPress(page, 2, 2)
+    await settleTo(() => textsOf(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'two columns before 1 are two distinct letters, B nearest 1')
+    assert.deepEqual(await textsOf(page, 'row'), ['A', 'B', '1', '2', '3', '4', '5'], 'rows')
   })
 })
 
@@ -259,7 +253,7 @@ describe('Pick range, the labelled cells (#697)', () => {
   })
 
   it('draws no selection band for a row or column outside the range, each axis on its own', async () => {
-    const { page } = await open({}, { ...ON, 'chinstrap-solve-hover-band-v1': '1' })
+    const { page } = await open({}, { ...PICK_ON, 'chinstrap-solve-hover-band-v1': '1' })
     await startRange(page)
     await press(page, 0, 0)
     await press(page, 8, 8)

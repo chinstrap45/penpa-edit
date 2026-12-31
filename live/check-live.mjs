@@ -35,7 +35,7 @@ const FETCH_MS = 30000
 const LATE_ERROR_MS = 500
 const TYPED_PUZZLE = 'sudoku-9x9'
 
-// Every file of the folder `docs` but the `.md` ones. The root's `dev/` is the dev site's, compared as its own.
+// Every file of the folder `docs` but the `.md` ones, which are notes and licences no page loads. The root's `dev/` is the dev site's, compared as its own.
 export async function siteFiles (docs) {
   const root = fileURLToPath(docs)
   return (await readdir(root, { recursive: true, withFileTypes: true }))

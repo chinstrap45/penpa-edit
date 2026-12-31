@@ -58,11 +58,9 @@ const keptApartFromLayout = (page) => page.evaluate((key) => {
 }, SETTINGS_KEY)
 
 describe('Reset layout brings closed cards back', () => {
-  let opened
-
   for (const [from, reset] of [['the Cards menu', resetFromMenu], ['Settings', resetLayoutInSettings]]) {
     it(`from ${from}: cards closed give the first visit's desk`, async () => {
-      opened = await open()
+      const opened = await open()
       const { page } = opened
       await savePreset(page, 'Mine')
       await setTheme(page, 'dark')
@@ -89,7 +87,7 @@ describe('Reset layout brings closed cards back', () => {
     })
 
     it(`from ${from}: every card closed before this load comes back`, async () => {
-      opened = await open()
+      const opened = await open()
       const { page } = opened
       const first = await readDesk(page)
       for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
@@ -108,11 +106,9 @@ describe('Reset layout brings closed cards back', () => {
 })
 
 describe('Each closeable card closes by its x and reopens from the Cards menu', () => {
-  let opened
-
   for (const name of CLOSEABLE_CARDS) {
     it(`${name}: gone, its column still filled, still closed after a reload, back in its place from the menu`, async () => {
-      opened = await open()
+      const opened = await open()
       const { page } = opened
       const measured = await readDesk(page)
       assertTidy(measured, 'the measured desk')
@@ -138,7 +134,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   }
 
   it('puts Mode at the right column\'s top with Pinned closed, and back where it was with Pinned open again', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     const measured = await readDesk(page)
     assert.equal(measured.cards.Mode.y > measured.cards.Pinned.y + measured.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
@@ -150,7 +146,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   })
 
   it('lays out a desk with Mouse and Recent closed, and one with every closeable card closed', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await closeByX(page, 'Mouse')
     await closeByX(page, 'Recent')
@@ -162,7 +158,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
 
   it('gives the Board the width of a column whose cards are all closed', async () => {
     // At this size the 6x6 board is as wide as the columns leave it, so the freed width shows.
-    opened = await open({ viewport: DESK_SIZE.viewport })
+    const opened = await open({ viewport: DESK_SIZE.viewport })
     const { page } = opened
     const before = await readDesk(page)
     for (const name of ['Pinned', 'Mode', 'Recent']) await closeByX(page, name)
@@ -172,7 +168,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   })
 
   it('reopens a card into its column where the column sits now, after the window changed size while it was closed', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await closeByX(page, 'Pinned')
     await page.setViewportSize({ width: 1600, height: 900 })
@@ -184,10 +180,8 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
 })
 
 describe('With cards closed the keys still work', () => {
-  let opened
-
   it('jumps by Z, X, C and V and steps by Tab with Pinned and Mode closed, and pins from a Recent chip', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await closeByX(page, 'Pinned')
     await closeByX(page, 'Mode')
@@ -206,7 +200,7 @@ describe('With cards closed the keys still work', () => {
   })
 
   it('pins and unpins from the Mode card with Pinned closed', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await closeByX(page, 'Pinned')
     await setTool(page, { mode: 'surface', submode: null })
@@ -222,7 +216,7 @@ describe('With cards closed the keys still work', () => {
   })
 
   it('opens the Help sheet on ? with every closeable card closed', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
     await page.keyboard.press('?')

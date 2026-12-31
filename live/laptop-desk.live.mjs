@@ -363,7 +363,6 @@ describe('the desk holds together', () => {
       const fonts = await page.evaluate(() => ['Rules', 'Mouse'].map((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] ${n === 'Rules' ? '.ui-body' : '.ui-mrow'}`)).fontSize)))
       sizes[viewport.width] = { gaps: [Board.x - (Rules.x + Rules.w), Pinned.x - (Board.x + Board.w)], fonts }
       await opened.context.close()
-      opened = null
     }
     const small = sizes[LAPTOPS[1].width]
     const huge = sizes[HUGE.width]

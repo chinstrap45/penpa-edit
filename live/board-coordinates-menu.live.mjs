@@ -7,15 +7,14 @@ import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwit
 import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
-const boardLink = (options) => boardLinkOf(browser(), options)
 
 const KEYS = COORDINATE_KEYS
 // Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 
-const open = async (storage) => {
+const open = async (storage, { view = true } = {}) => {
   const opened = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
-  await openView(opened.page)
+  if (view) await openView(opened.page)
   return opened
 }
 // Narrows the Board past room for the header's controls, so they are in View, and opens it.
@@ -40,17 +39,15 @@ const focused = (page) => page.evaluate(() => {
 const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
 
 describe('the Board coordinates button', () => {
-  let opened
-
   it('follows Settings\' switch', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await flipSettingsSwitch(page, 'Show board coordinates')
     await settleTo(() => pressed(page), 'true')
   })
 
   it('the arrow, a right-click and a hold each open the menu', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await page.keyboard.press('Escape')
@@ -71,7 +68,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('its panel is a dialog, not a menu', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await settleTo(() => page.getByRole('dialog', { name: 'Board coordinates', exact: true }).count(), 1)
@@ -79,7 +76,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a hold released over the menu leaves it open', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     const box = await button(page).boundingBox()
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
@@ -93,7 +90,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('pin keys and digits pressed in it do not reach the board', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner']), { served: true, look: 'new', storage: ON })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner']), { served: true, look: 'new', storage: ON })
     const { page } = opened
     const boardAndTool = async () => [await board(page), await currentTool(page)]
     await useTool(page, { mode: 'number', submode: '1' })
@@ -118,7 +115,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a hold released off the button leaves the next Enter on it a toggle', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     const box = await button(page).boundingBox()
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
@@ -135,7 +132,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('dragging the slider resizes the labels and refits the board live, and saves once, on release', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     const slider = menu(page).getByRole('slider', { name: 'Size' })
@@ -161,7 +158,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('after the slider is released a digit key enters a digit in the selected cell', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await useTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, 12)
@@ -179,7 +176,7 @@ describe('the Board coordinates button', () => {
 
   for (const [place, fill, narrowed] of [['View', '--ui-bar-lift', true], ['the header', '--ui-head-on', false]]) {
     it(`shows on in ${place} with its fill and no accent outline, and the keyboard focus ring still shows`, async () => {
-      opened = await open(ON)
+      const opened = await open(ON)
       const { page } = opened
       if (narrowed) await openNarrowedView(page)
       const base = () => page.locator('.ui-coordinates-toggle').evaluate((node, name) => {
@@ -207,7 +204,7 @@ describe('the Board coordinates button', () => {
   }
 
   it('a swatch choice recolors the labels, is saved, and shows in Settings', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await swatch(page).fill('#ff0000')
@@ -223,7 +220,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('shows the quiet default in the swatch while no color is saved', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     assert.equal(await swatch(page).inputValue(), '#8a8a8a')
@@ -231,7 +228,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('More settings… closes the menu and opens Settings on the section holding the switch', async () => {
-    opened = await open()
+    const opened = await open()
     const { page } = opened
     await openMenuByArrow(page)
     await page.getByRole('button', { name: 'More settings…' }).click()
@@ -241,7 +238,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('opens from the keyboard on its first control, moves with the arrow keys, and Escape returns the focus to the button', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
@@ -287,7 +284,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('the Show chips turn the labels on and off, the pressed one saying which', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     const chip = (name) => menu(page).getByRole('button', { name, exact: true })
@@ -302,7 +299,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('Tab walks every control with the menu open, and a Tab past the last closes it (#939, #1054)', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
@@ -327,7 +324,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a Shift+Tab past the arrow closes it', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await arrow(page).focus()
@@ -337,7 +334,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('opened again while it is still hiding, it shows and Escape still closes it', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await menu(page).evaluate((node) => {
@@ -354,7 +351,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('an open cut short returns the focus to the button', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await menu(page).evaluate((node) => node.addEventListener('wa-show', () => setTimeout(() => { node.open = false }), { once: true }))
     await arrow(page).focus()
@@ -363,7 +360,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a press outside closes it and View, and the focus returns to the View button', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openNarrowedView(page)
     await openMenuByArrow(page)
@@ -373,7 +370,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a press outside closes it in the header, and the focus returns to the coordinates button', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await page.mouse.click(3, 30)
@@ -382,7 +379,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a right press outside closes it', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await page.mouse.click(3, 30, { button: 'right' })
@@ -390,7 +387,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('a lost focus closes it', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
@@ -401,17 +398,16 @@ describe('the Board coordinates button', () => {
 })
 
 describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () => {
-  let opened
   const pickButtons = (page) => ['Pick', 'Reset', 'Pick range', 'Reset range'].map((name) => page.getByRole('button', { name, exact: true }))
 
   it('are enabled on a square-cell grid with the coordinates on', async () => {
-    opened = await open(ON)
+    const opened = await open(ON)
     await openMenuByArrow(opened.page)
     for (const b of pickButtons(opened.page)) assert.equal(await b.isDisabled(), false)
   })
 
   it('are disabled, with a tooltip saying why, while the coordinates are off', async () => {
-    opened = await open()
+    const opened = await open()
     await openMenuByArrow(opened.page)
     for (const b of pickButtons(opened.page)) {
       assert.equal(await b.isDisabled(), true)
@@ -422,7 +418,7 @@ describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () 
 
   it('are disabled on a hex grid', async () => {
     const link = await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' })
-    opened = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON })
+    const opened = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON })
     await openMenuByArrow(opened.page)
     for (const b of pickButtons(opened.page)) {
       assert.equal(await b.isDisabled(), true)
@@ -432,12 +428,8 @@ describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () 
 })
 
 describe('the Board coordinates button and its menu (#695)', () => {
-  let opened
-  const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
-  const open = async (storage) => openSolvePage(browser(), await boardLink({ columns: 25, rows: 25 }), { served: true, look: 'new', storage })
-
   it('a click toggles the labels, shows pressed, agrees with Settings and survives a reload, and never opens the menu', async () => {
-    opened = await open()
+    const opened = await open(undefined, { view: false })
     const { page } = opened
     assert.equal(await pressed(page), 'false')
     await openView(page)
@@ -458,7 +450,7 @@ describe('the Board coordinates button and its menu (#695)', () => {
   })
 
   it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {
-    opened = await open(ON)
+    const opened = await open(ON, { view: false })
     const { page } = opened
     // A large label's gutter is more than the px a whole-pixel cell leaves spare.
     await setSize(page, 140)

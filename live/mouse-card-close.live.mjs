@@ -15,8 +15,6 @@ const FULL_HD = { viewport: { width: 1920, height: 1080 } }
 const ROUNDING_PX = 2
 
 describe('The Mouse card closes and reopens', () => {
-  let opened
-
   const read = (page) => page.evaluate(readDeskInPage, ['Mouse', 'Rules'])
   const fillsColumn = async (page) => {
     const now = await read(page)
@@ -39,7 +37,7 @@ describe('The Mouse card closes and reopens', () => {
   }
 
   it('closes with its x, stays closed after a reload with Rules filling the column, and reopens from the Cards menu', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const before = await read(page)
     assert.notEqual(before.cards.Mouse, null, 'Mouse starts open')
@@ -66,7 +64,7 @@ describe('The Mouse card closes and reopens', () => {
   })
 
   it('gives Mouse its place back under Rules after the window changed size while Mouse was closed', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const before = await read(page)
     await page.getByRole('button', { name: 'Close the Mouse card' }).click()
@@ -78,7 +76,7 @@ describe('The Mouse card closes and reopens', () => {
   })
 
   it('sizes Mouse again for a window that was resized while it was closed', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await page.setViewportSize({ width: 1500, height: 900 })
@@ -91,7 +89,7 @@ describe('The Mouse card closes and reopens', () => {
   })
 
   it('is measured tall enough for its rows at every width, the second colour\'s dot among them', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const cut = await page.evaluate(async () => {
       // Mouse is sized for the pins and the tool in use: with no pins, for Surface alone, which no taller tool then hides.
@@ -115,7 +113,7 @@ describe('The Mouse card closes and reopens', () => {
   })
 
   it('leaves focus on the Cards menu button when the x is pressed from the keyboard', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     await page.getByRole('button', { name: 'Close the Mouse card' }).focus()
     await page.keyboard.press('Enter')
@@ -123,7 +121,7 @@ describe('The Mouse card closes and reopens', () => {
   })
 
   it('keeps a zoom the solver set when Mouse closes and opens', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const fitted = await cellSize(page)
     await pressInView(page, 'Zoom in')

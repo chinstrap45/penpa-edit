@@ -52,12 +52,10 @@ function assertCardsOnDesk (read) {
 }
 
 describe('Reset layout fits the desk to the puzzle', () => {
-  let opened
-
   // A board wider than its card cannot fill the card's height, so a test of one passes `waitForFit: false` and waits in `reset` on what it fits.
   async function open (puzzle, contextOptions = FULL_HD, { waitForFit = true } = {}) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
-    opened = await openSolvePage(browser(), link, { contextOptions })
+    const opened = await openSolvePage(browser(), link, { contextOptions })
     await showRecent(opened.page)
     if (waitForFit) await settleTo(() => boardFills(opened.page), true)
     return opened.page

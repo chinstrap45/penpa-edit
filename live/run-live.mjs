@@ -93,9 +93,9 @@ const BUT_NIGHTLY = "every live file but the nightly tier's"
 
 // `reach` maps each live file among `allFiles` to the paths it imports or names, itself included (`liveReach`). Throws
 // when `reach` has no entry for a live file the change reaches the last rule with.
-export function chooseLiveFiles (all, allFiles, inputs, fuzzSet, reach) {
-  if (all.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
-  const changed = all.filter((path) => !readByNoLiveTest(path))
+export function chooseLiveFiles (paths, allFiles, inputs, fuzzSet, reach) {
+  if (paths.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
+  const changed = paths.filter((path) => !readByNoLiveTest(path))
   if (changed.length === 0) return { files: [], reason: 'no live test reads any changed file: no live file runs' }
   const input = changed.find((path) => isInput(path, inputs))
   if (input) {

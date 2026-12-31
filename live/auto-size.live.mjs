@@ -40,8 +40,6 @@ function pinByNameInPage ({ names, current }) {
 }
 
 describe('the Mode card while stepping through the pins', () => {
-  let opened
-
   const cards = (page) => steady(page, readCardsInPage, CARDS)
 
   async function stepThroughPins (page) {
@@ -57,7 +55,7 @@ describe('the Mode card while stepping through the pins', () => {
 
   it('keeps one height, and Recent one top, on Long rules at 1366x768', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // Fitted while the pin with the fewest Mode rows is current, so a card sized for the current tool alone is too short.
     await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Line Normal' })
@@ -68,7 +66,7 @@ describe('the Mode card while stepping through the pins', () => {
 
   it('grows to its tallest pin as the pins change, and keeps that height on a shorter pin', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
-    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // No Reset layout, and a Pinned card that keeps its height: the change of pins alone resizes Mode.
     await page.evaluate(pinByNameInPage, { names: ['Line Normal', 'Surface'], current: 'Line Normal' })
@@ -81,7 +79,7 @@ describe('the Mode card while stepping through the pins', () => {
   })
 
   it('keeps one height, and Recent one top, with the Sudoku preset', async () => {
-    opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { contextOptions: { viewport: LAPTOP } })
+    const opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     await choosePreset(page, 'Sudoku, Kakuro, Skyscrapers')
     const reads = await stepThroughPins(page)
