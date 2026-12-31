@@ -6,7 +6,7 @@
   const { el } = window.uiKit
   const { hasRules } = window.rulesCard
   const { openPins } = window.pinList
-  const { toolTreeSudokuFirst, toolCall } = window.toolGuide
+  const { toolTreeSudokuFirst } = window.toolGuide
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
@@ -148,9 +148,7 @@
     phoneNotes.watchRoom(() => window.updateNow(trial))
     phoneSolved.mount(place('try'))
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
-    if (!engine.openedOnProgress && pins.length > 0) {
-      engine.setTool(toolCall(pins.at(0)))
-    }
+    window.pinList.startOnFirstPin(pins)
     phoneScreens.mountPause(part('bar'))
     const { toggle, openPresets } = mountTools(tools, pins)
     bar = phoneBar.mount(part('bar'), isBoardHidden, {

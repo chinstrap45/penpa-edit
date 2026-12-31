@@ -3,7 +3,7 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { openPins, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { openPins, startOnFirstPin, createFollower, createWheel, pinPaint, DARK_LETTER } = window.pinList
   const { el, floatingNotice, iconButton, noticeStack, onDeskReady, toolNameNodes, clamp } = window.uiKit
 
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
@@ -54,6 +54,10 @@
     }
 
     const list = openPins({ onSaveFailed: sayNotSaved })
+    // Before the strip is drawn, so the tool its link was saved with is no tool the solver used. The Setter page keeps its link's.
+    if (!engine.isSetterPage) {
+      startOnFirstPin(list)
+    }
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
@@ -222,16 +226,18 @@
       list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo, { untilPinned: true }))
     })
     unpinAll.node.classList.add('ui-unpin-all')
-    const PIN_BUTTON_WORDS = 'the pin button'
-    const hintAround = (pinWords) => ['Click ', ...pinWords, ' beside a tool in Mode to pin it']
-    const hintIcon = el('span', { class: 'ui-pins-hint-icon' })
-    hintIcon.innerHTML = pinIcon(false, 12)
-    const hint = el('p', { class: 'ui-pins-hint', title: hintAround([PIN_BUTTON_WORDS]).join('') },
-      hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
-    cards.pins.head.append(hint, unpinAll.node)
+    cards.pins.head.append(unpinAll.node)
 
-    const nextSlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' },
-      [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, ['Next pin goes here'])])
+    const slotNode = (slot, attrs, words) => el('div', { class: 'ui-slot', ...attrs },
+      [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, words)])
+    const nextSlot = (slot) => slotNode(slot, { 'aria-hidden': 'true' }, ['Next pin goes here'])
+
+    // With nothing pinned the slot says how to pin, across the card.
+    const emptySlot = () => {
+      const icon = el('span', { class: 'ui-slot-icon' })
+      icon.innerHTML = pinIcon(false, 12)
+      return slotNode(0, { class: 'ui-slot is-empty' }, ['Pin a tool with ', icon, el('span', { class: 'ui-sr-only' }, ['the pin button']), ' in Mode'])
+    }
 
     let dragged = null
 
@@ -452,9 +458,9 @@
       }
       drawn = signature
       unpinAll.node.hidden = !list.length
-      hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      strip.replaceChildren(...chips, ...(chips.length < SHORTCUT_LABELS.length ? [nextSlot(chips.length)] : []))
+      const room = chips.length < SHORTCUT_LABELS.length ? [chips.length ? nextSlot(chips.length) : emptySlot()] : []
+      strip.replaceChildren(...chips, ...room)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

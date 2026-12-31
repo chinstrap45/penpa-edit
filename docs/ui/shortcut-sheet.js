@@ -1,4 +1,4 @@
-// The Help sheet, which the page's ? button and the `?` key open: its tips, the welcome, and every keyboard shortcut.
+// The Help sheet, which the page's ? button and the `?` key open: every keyboard shortcut, its tips and the welcome.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -8,12 +8,9 @@
   const SHEET_KEY = '?'
   const HELP_ICON = '<circle cx="8" cy="8" r="6.3"/><path d="M6.1 6.2a2 2 0 1 1 2.6 1.9c-.5.2-.7.6-.7 1.1v.4"/><circle cx="8" cy="11.6" r=".4" fill="currentColor"/>'
 
-  // Only what the welcome does not say.
-  const SHARED_TIPS = [
-    'Recent keeps your last tools.',
-    'Mode lists every tool this grid has.'
-  ]
-  const SOLVE_TIPS = ['Penpa+ opens this puzzle in Penpa+, which keeps its own progress.']
+  // Only what neither the welcome nor the cards say.
+  const SHARED_TIPS = ['Cards move by their titles and fold by their arrows; all but Rules close with ×, and the Cards menu brings them back.']
+  const SOLVE_TIPS = ['A puzzle opened in Penpa+ keeps its own progress there.']
   const SETTER_TIPS = [
     'Show Solution lays the answer over the puzzle.',
     'Share also names the puzzle; Test solve opens it on the solve page.',
@@ -34,15 +31,16 @@
     const tips = [...SHARED_TIPS, ...(engine.isSetterPage ? SETTER_TIPS : SOLVE_TIPS)]
 
     function open () {
-      const welcome = el('wa-button', { size: 's' }, ['Show the welcome'])
+      const welcome = el('button', { type: 'button', class: 'ui-help-welcome' }, ['Show the welcome'])
       welcome.addEventListener('click', () => {
         dialog.addEventListener('wa-after-hide', () => window.solveWelcome.start(), { once: true })
         dialog.open = false
       })
       dialog.replaceChildren(
-        el('div', { class: 'ui-help-top' }, [el('ul', { class: 'ui-help-tips' }, tips.map((tip) => el('li', {}, [tip]))), welcome]),
         ...window.uiKeys.groups.map((group) => el('fieldset', { class: 'ui-settings-group' },
-          [el('legend', {}, [group]), el('ul', { class: 'ui-shortcuts' }, window.uiKeys.rowsOf(group).map(rowNode))])))
+          [el('legend', {}, [group]), el('ul', { class: 'ui-shortcuts' }, window.uiKeys.rowsOf(group).map(rowNode))])),
+        el('ul', { class: 'ui-help-tips' }, tips.map((tip) => el('li', {}, [tip]))),
+        welcome)
       dialog.open = true
     }
     const button = iconButton(HELP_ICON, 'Help', open, SHEET_KEY).node

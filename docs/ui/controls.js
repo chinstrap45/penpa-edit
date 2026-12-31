@@ -104,7 +104,7 @@
   function fillSetterPage ({ root, corners, boardHead, view }, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: REDO_KEY, text: 'Redo' },
+      { keys: `${REDO_KEY}, Ctrl+Shift+Z`, text: 'Redo' },
       { keys: 'F2 / F3', text: 'Draw the Problem / the Solution' }
     ])
     const choices = LAYERS.map(([layer, label]) => {
@@ -282,7 +282,7 @@
 
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
-      { keys: REDO_KEY, text: 'Redo' },
+      { keys: `${REDO_KEY}, Ctrl+Shift+Z`, text: 'Redo' },
       { keys: PAUSE_KEY, text: 'Pause or resume the clock' }
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
@@ -375,7 +375,7 @@
     const copy = { label: 'Copy replay link', icon: ICONS.link, run: copyReplay }
     const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
     const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
-    const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
+    const penpa = { label: 'Open in Penpa+', icon: ICONS.openOut, run: () => openInPenpa(() => { notSavedDialog.open = true }) }
     const image = { label: SAVE_IMAGE_TITLE, icon: ICONS.image, run: () => window.saveImage.open() }
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
     const saveNotice = floatingNotice()

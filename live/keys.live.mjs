@@ -304,3 +304,103 @@ describe('content keys', () => {
     })
   }
 })
+
+describe('every key the Help sheet lists for the board', () => {
+  const SUDOKU = { mode: 'sudoku', submode: '1' }
+  const NUMBER = { mode: 'number', submode: '1' }
+  const MULTICOLOR = { mode: 'multicolor', submode: null }
+
+  const opened = async (t, tool) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.evaluate((m) => engine.setTool(m), tool)
+    await clickCell(page, CELL)
+    return page
+  }
+  const press = async (page, ...keys) => {
+    for (const key of keys) await page.keyboard.press(key)
+    await afterChange(page)
+  }
+  const marks = (page) => page.evaluate(() => Object.values(pu.pu_a.number).map(([digit, , kind]) => `${digit}:${kind}`))
+  const smallMarks = (page) => page.evaluate(() => Object.values(pu.pu_a.numberS).map(([digit]) => digit))
+
+  it('is listed', async (t) => {
+    const page = await opened(t, SUDOKU)
+    const listed = await page.evaluate(() => window.uiKeys.groups.flatMap((group) => window.uiKeys.rowsOf(group)).flatMap(({ keys }) => keys.split(', ')))
+    for (const key of ['Ctrl+Arrow keys', 'Shift+Arrow keys', 'Ctrl+A', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Space', 'Ctrl+Space', 'Shift+Delete', 'Ctrl+Delete', 'Alt+0', 'Alt+1', 'Alt+2', 'Ctrl+Y', 'Ctrl+Shift+Z']) {
+      assert.equal(listed.includes(key), true, key)
+    }
+  })
+
+  it('Ctrl+A selects every cell', async (t) => {
+    const page = await opened(t, SUDOKU)
+    await press(page, 'Control+a')
+    await settleTo(() => selected(page), await page.evaluate(() => pu.centerlist.length))
+  })
+
+  for (const chord of ['Control+ArrowRight', 'Shift+ArrowRight']) {
+    it(`${chord} adds the next cell to the selection`, async (t) => {
+      const page = await opened(t, SUDOKU)
+      assert.equal(await selected(page), 1)
+      await press(page, chord)
+      await settleTo(() => selected(page), 2)
+    })
+  }
+
+  it('Ctrl+Shift+Z redoes', async (t) => {
+    const page = await opened(t, SUDOKU)
+    await press(page, '4', 'Control+z')
+    await settleTo(() => typedDigits(page), [])
+    await press(page, 'Control+Shift+Z')
+    await settleTo(() => typedDigits(page), ['4'])
+  })
+
+  it('Ctrl+C and Ctrl+V copy a cell, Ctrl+X cuts it', async (t) => {
+    const page = await opened(t, SUDOKU)
+    await press(page, '4', 'Control+c')
+    await clickCell(page, OTHER_CELL)
+    await press(page, 'Control+v')
+    await settleTo(() => typedDigits(page), ['4', '4'])
+    await press(page, 'Control+x')
+    await settleTo(() => typedDigits(page), ['4'])
+  })
+
+  it('Space clears what the current tool wrote', async (t) => {
+    const page = await opened(t, SUDOKU)
+    await press(page, '4')
+    await settleTo(() => typedDigits(page), ['4'])
+    await press(page, ' ')
+    await settleTo(() => typedDigits(page), [])
+  })
+
+  it('Ctrl+Space clears the cell at the cursor in Number mode', async (t) => {
+    const page = await opened(t, NUMBER)
+    await press(page, '4')
+    await settleTo(() => typedDigits(page), ['4'])
+    await press(page, 'Control+ ')
+    await settleTo(() => typedDigits(page), [])
+  })
+
+  for (const [chord, left] of [['Shift+Delete', [[], ['2:6']]], ['Control+Delete', [['1'], []]]]) {
+    it(`${chord} clears the ${chord === 'Shift+Delete' ? 'corner' : 'centre'} marks in Sudoku`, async (t) => {
+      const page = await opened(t, { mode: 'sudoku', submode: '2' })
+      await press(page, '1')
+      await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '3' }))
+      await press(page, '2')
+      assert.deepEqual([await smallMarks(page), await marks(page)], [['1'], ['2:6']])
+      await press(page, chord)
+      await settleTo(async () => [await smallMarks(page), await marks(page)], left)
+    })
+  }
+
+  for (const chord of ['Alt+0', 'Alt+1', 'Alt+2']) {
+    it(`${chord} puts a second row colour in a Multicolour cell, and takes it out again`, async (t) => {
+      const page = await opened(t, MULTICOLOR)
+      const colours = () => page.evaluate(() => Object.values(pu.pu_a.surface).flat().length)
+      await press(page, chord)
+      await settleTo(colours, 1)
+      await press(page, chord)
+      await settleTo(colours, 0)
+    })
+  }
+})
