@@ -75,13 +75,18 @@ const SCRIPT = [
   ['resize', 0]
 ]
 
-// A seed whose lists reach an in-page plant on akari in a list longer than its shrink.
-const plantHunt = (seed) => ['--seed', String(seed), '--puzzle', 'akari']
-// The same for a UI_PLANTS plant: a seed whose lists reach the plant before any other failure, on short lists, so the
-// hunt, its shrink and the clean rerun of its lists take about a minute.
-const UI_PLANT_HUNT = ['--seed', '3', '--puzzle', 'akari', '--max-steps', '6']
-// A UI_PLANTS test's own time limit: over test:live's 60 s per test, which its three runs need on a loaded box.
-const UI_PLANT_TIMEOUT_MS = 240000
+const HUNT = ['--puzzle', 'akari']
+// Several seeds, since a change of the pages moves the step a seed meets a plant on.
+const HUNT_SEEDS = [1, 2, 3, 6]
+const PIN_KEY_HUNT_SEEDS = [3, 5, 6]
+// Over the two actions a plant can need, so that the shrink has something to cut.
+const MIN_HUNT_ACTIONS = 3
+// A UI_PLANTS plant's hunt: short lists, and seeds that reach the plant within about ten of them, before any other failure,
+// so the hunt, its shrink and the clean rerun of its lists take about a minute.
+const UI_PLANT_HUNT = [...HUNT, '--max-steps', '6']
+const UI_PLANT_HUNT_SEEDS = [15, 5, 36, 28]
+// Over test:live's 60 s per test, which several runs in one test need on a loaded box.
+const PLANT_TIMEOUT_MS = 240000
 const PLANT_FOCUS = ['mode']
 
 function throwOnToolPickInPage () {
@@ -115,10 +120,10 @@ function gapOnGestureInPage ([type, selector]) {
 
 // Each docked desk action, with the gesture of its own that plants the gap.
 const DESK_ACTIONS = [
-  { kind: 'column bar drag', seed: 1, gesture: ['pointerdown', '.ui-resize-bar[aria-orientation=vertical]'], last: /^drag the (left|right) column bar/ },
-  { kind: 'card bar drag', seed: 2, gesture: ['pointerdown', '.ui-card-bar'], last: /^drag drawn card bar \d+/ },
-  { kind: 'card move', seed: 1, gesture: ['pointerup', '.ui-root.is-moving-card'], last: /^move the \w+ card/ },
-  { kind: 'fold card', seed: 1, gesture: ['click', '.ui-fold'], last: /^fold or unfold the \w+ card by its arrow/ }
+  { kind: 'column bar drag', gesture: ['pointerdown', '.ui-resize-bar[aria-orientation=vertical]'], last: /^drag the (left|right) column bar/ },
+  { kind: 'card bar drag', gesture: ['pointerdown', '.ui-card-bar'], last: /^drag drawn card bar \d+/ },
+  { kind: 'card move', gesture: ['pointerup', '.ui-root.is-moving-card'], last: /^move the \w+ card/ },
+  { kind: 'fold card', gesture: ['click', '.ui-fold'], last: /^fold or unfold the \w+ card by its arrow/ }
 ]
 
 const HANDFUL = 5
@@ -130,13 +135,24 @@ async function fuzzCommand (args, target) {
   return { output: lines.join('\n'), result }
 }
 
+// Chooses by the hunt alone, never by what the shrink made of it, so a shrink that cuts nothing is not passed over.
+async function longHunt (args, seeds, target, error) {
+  const short = []
+  for (const seed of seeds) {
+    const run = await fuzzCommand(['--seed', String(seed), ...args], target)
+    assert.equal(run.result.failed, true, `the run finds the plant, got ${run.output}`)
+    assert.match(run.result.error, error)
+    if (run.result.huntActions >= MIN_HUNT_ACTIONS) return run
+    short.push(`seed ${seed}: ${run.result.huntActions}`)
+  }
+  assert.fail(`no seed's hunt took ${MIN_HUNT_ACTIONS} actions or more, so none proves the shrink: put other seeds in its list (${short.join(', ')})`)
+}
+
 // Hunts, shrinks and checks the plant is found and shrunk to its action. `replays` also proves the tool's replay chain: the
 // printed command fails again on the same step, so does a reordered puzzle list. That is a property of the tool, so one test
 // pays for it and the others do not.
-async function findsAndShrinks (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
-  const { output, result: found } = await fuzzCommand([...hunt, ...focus.flatMap((area) => ['--focus', area])], target)
-  assert.equal(found.failed, true, `the run finds the plant, got ${output}`)
-  assert.match(found.error, error)
+async function findsAndShrinks (target, error, { hunt = HUNT, seeds = HUNT_SEEDS, focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
+  const { output, result: found } = await longHunt([...hunt, ...focus.flatMap((area) => ['--focus', area])], seeds, target, error)
   assert.match(found.actions.at(-1), last, 'the shrunk list ends on the planted action')
   if (only) assert.equal(found.actions.length, 1, `shrunk to the one action, got ${found.actions.join('; ')}`)
   assert.ok(found.actions.length <= HANDFUL, `shrunk to at most ${HANDFUL} actions, got ${found.actions.join('; ')}`)
@@ -195,17 +211,17 @@ describe('the solve page\'s UI fuzz', () => {
     await runActionList({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
   })
 
-  it('finds a crash on a seeded run and shrinks it', async () => {
+  it('finds a crash on a seeded run and shrinks it', { timeout: PLANT_TIMEOUT_MS }, async () => {
     await findsAndShrinks(initScript(throwOnToolPickInPage), /planted tool pick/)
     takePageErrors()
   })
 
-  it('finds a broken rule on a seeded run and shrinks it', async () => {
+  it('finds a broken rule on a seeded run and shrinks it', { timeout: PLANT_TIMEOUT_MS }, async () => {
     await findsAndShrinks(initScript(overlapOnToolPickInPage), /^rules? broken after step \d+ \(.*\): cards-do-not-overlap: Board and Pinned overlap/)
   })
 
-  it('finds a broken rule that reads the step\'s action on a seeded run and shrinks it', async () => {
-    await findsAndShrinks(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCVBN] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCVBN]/, only: false })
+  it('finds a broken rule that reads the step\'s action on a seeded run and shrinks it', { timeout: PLANT_TIMEOUT_MS }, async () => {
+    await findsAndShrinks(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCVBN] left /, { seeds: PIN_KEY_HUNT_SEEDS, focus: ['pinned'], last: /^press pin key [ZXCVBN]/, only: false })
   })
 
   it('names the column of a card moved by hand', async () => {
@@ -215,10 +231,10 @@ describe('the solve page\'s UI fuzz', () => {
     assert.match(ruleViolations({ now, before: now, action: null, opened: now, history: [] }).join('; '), /^columns-filled: the left column has a 40 px gap above Mouse/)
   })
 
-  for (const { kind, seed, gesture, last } of DESK_ACTIONS) {
-    it(`finds a gap planted on a ${kind} and shrinks it`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
+  for (const { kind, gesture, last } of DESK_ACTIONS) {
+    it(`finds a gap planted on a ${kind} and shrinks it`, { timeout: PLANT_TIMEOUT_MS }, async () => {
       const target = { setup: (context) => context.addInitScript(gapOnGestureInPage, gesture) }
-      await findsAndShrinks(target, /columns-filled: the (left|right) column has a \d+ px gap above/, { hunt: plantHunt(seed), focus: ['layout'], last, only: false })
+      await findsAndShrinks(target, /columns-filled: the (left|right) column has a \d+ px gap above/, { focus: ['layout'], last, only: false })
     })
   }
 
@@ -228,9 +244,10 @@ describe('the solve page\'s UI fuzz', () => {
   })
 
   for (const plant of UI_PLANTS) {
-    it(`finds the planted ${plant.id}, shrinks it, replays it on the same step and on a reordered puzzle list, and passes on the same seed without it`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
-      const found = await findsAndShrinks({ served: true, setup: await uiPlantSetup(plant) }, plant.caughtBy, { hunt: UI_PLANT_HUNT, focus: plant.focus, last: plant.last, only: false, replays: true })
-      const clean = await runFuzz({ openTarget: openTarget(browser(), { served: true }), puzzles, ...parseFuzzArgs(UI_PLANT_HUNT), focus: plant.focus, runs: found.runs })
+    it(`finds the planted ${plant.id}, shrinks it, replays it on the same step and on a reordered puzzle list, and passes on the same seed without it`, { timeout: PLANT_TIMEOUT_MS }, async () => {
+      const found = await findsAndShrinks({ served: true, setup: await uiPlantSetup(plant) }, plant.caughtBy, { hunt: UI_PLANT_HUNT, seeds: UI_PLANT_HUNT_SEEDS, focus: plant.focus, last: plant.last, only: false, replays: true })
+      const clean = await runFuzz({ openTarget: openTarget(browser(), { served: true }), puzzles, ...parseFuzzArgs(UI_PLANT_HUNT), seed: found.seed, focus: plant.focus, runs: found.runs })
+      assert.equal(clean.seed, found.seed, 'the clean run hunts on the seed the plant was found on')
       assert.equal(clean.failed, false, `with no plant the same seed passes, got ${clean.error}`)
       assert.equal(clean.runs, found.runs, 'with no plant the same seed runs every list up to the planted one')
     })
