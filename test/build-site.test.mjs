@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -79,10 +79,18 @@ describe('the site builder', () => {
     const run = build(REPO, REPO)
     assert.equal(run.status, 0, run.stderr)
     assert.equal(run.read('solve.html'), readFileSync(join(REPO, 'docs/solve.html'), 'utf8'))
-    for (const name of ['index.html', 'solve.html', 'edit.html', 'phone.html', 'gallery.html']) {
+    for (const name of ['index.html', 'solve.html', 'edit.html', 'phone.html', 'gallery.html', 'finger-test.html']) {
       assert.match(run.read(`dev/${name}`), /<meta name="robots" content="noindex">/, name)
     }
     assert.equal(run.has('dev/penpa-redirect.user.js'), false)
+  })
+
+  it('has the finger test page, which search engines leave out on prod too and no other page names', () => {
+    const docs = join(REPO, 'docs')
+    assert.match(readFileSync(join(docs, 'finger-test.html'), 'utf8'), /<meta name="robots" content="noindex/)
+    const naming = readdirSync(docs, { recursive: true })
+      .filter((file) => /\.(html|js|css|json)$/.test(file) && readFileSync(join(docs, file), 'utf8').includes('finger-test'))
+    assert.deepEqual(naming.sort(), ['finger-test.html', 'ui/finger-test.css', 'ui/finger-test.js'])
   })
 })
 

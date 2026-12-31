@@ -10,8 +10,8 @@
 .ft-count { padding: 8px 16px 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* As far as a finger may miss the grid and still start a trace. */
 .ft-stage { padding: 16px 0; display: grid; justify-content: center; background: var(--ph-board-ground); margin-top: 8px; }
-/* The phone page fits a board's cells to a whole px, with 8px left each side. The words and the keys take up to 236px of the height. */
-.ft-board { --ft-wide: calc(round(down, min(100vw - 16px, 100dvh - 236px) / var(--ft-cells), 1px) * var(--ft-cells)); display: block; width: var(--ft-wide); height: var(--ft-wide); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* The phone page fits a board's cells to a whole px, with 8px left each side. The rest is for the words, on their most lines, and the keys. */
+.ft-board { --ft-wide: calc(round(down, min(100vw - 16px, 100dvh - 270px) / var(--ft-cells), 1px) * var(--ft-cells)); display: block; width: var(--ft-wide); height: var(--ft-wide); overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ft-board > * { vector-effect: non-scaling-stroke; }
 .ft-grid { stroke: var(--ph-ink); stroke-width: 1px; }
 .ft-frame { stroke: var(--ph-ink); stroke-width: 4px; }

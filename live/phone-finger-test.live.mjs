@@ -1,25 +1,19 @@
 // The finger test page (docs/finger-test.html), traced as a finger would. Live, since only a browser lays the page out, makes touch events and
 // has a clipboard. Blind to a real finger and a real phone's screen.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { after, before, describe, it } from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { allowClipboard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readClipboard, useBrowser } from './page.mjs'
-import { FINGER_PX, touchOf, waitForTheme } from './phone-page.mjs'
+import { describe, it } from 'node:test'
+import { allowClipboard, openPenpa, PENPA_ORIGIN, PHONE_SCREEN, readClipboard, useBrowser } from './page.mjs'
+import { FINGER_PX, inEachLook, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
 
 const browser = useBrowser()
-const PAGE = 'finger-test.html'
 const TARGETS = 20
 const PX_PER_MM = 160 / 25.4
 
 async function open (options = {}) {
   const { page } = await openPenpa(browser(), '', {
-    url: `${PENPA_ORIGIN}/${PAGE}`,
+    url: `${PENPA_ORIGIN}/finger-test.html`,
     served: true,
     contextOptions: PHONE_SCREEN,
     ready: () => document.querySelector('.ft-target') !== null,
@@ -103,19 +97,7 @@ describe('the finger test page', () => {
 
   it('fits with no scrolling at both heights and in both themes, its grid as wide as the phone page\'s board', async () => {
     const { page, touch } = await open()
-    // What a blank 6 by 6 and a 10 by 10 grid measure on the phone page 412 px wide.
-    const WIDE = { 6: 396, 10: 390 }
-    const inEach = async (check) => {
-      for (const colorScheme of ['light', 'dark']) {
-        await page.emulateMedia({ colorScheme })
-        await waitForTheme(page, colorScheme === 'dark')
-        for (const height of PHONE_HEIGHTS) {
-          await page.setViewportSize({ width: 412, height })
-          await settleTo(() => page.evaluate(() => innerHeight), height)
-          await check(`${colorScheme}, ${height}`, height)
-        }
-      }
-    }
+    const inEach = (check) => inEachLook(page, check, (_, height) => settleTo(() => page.evaluate(() => innerHeight), height))
     const fits = async (where, height, locators) => {
       for (const locator of locators) {
         const { x, y, width, height: high } = await locator.boundingBox()
@@ -124,27 +106,38 @@ describe('the finger test page', () => {
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('html, body, main, section')].filter((node) => node.scrollHeight > node.clientHeight + 1 && node.clientHeight > 0).map((node) => node.className || node.tagName)), [], where)
     }
     const board = page.locator('.ft-board')
-    const seenGrids = new Set()
+    const widths = new Set()
     for (let i = 0; i < 6; i++) {
       await isAt(page, i + 1)
       if ([0, 5].includes(i)) {
         await inEach(async (where, height) => {
           await fits(where, height, [board, page.locator('.ft-count'), page.locator('.ft-how'), button(page, 'Again')])
           assert.ok((await button(page, 'Again').boundingBox()).height >= FINGER_PX, where)
-          const wide = Math.round((await board.boundingBox()).width)
-          assert.ok(Object.values(WIDE).includes(wide), `${where}: ${wide}`)
-          seenGrids.add(wide)
+          widths.add(Math.round((await board.boundingBox()).width))
         })
       }
       await trace(page, touch)
     }
-    assert.deepEqual([...seenGrids].sort(), Object.values(WIDE).sort())
+    // What a blank 6 by 6 and a 10 by 10 grid measure on the phone page 412 px wide.
+    assert.deepEqual([...widths], [396, 390])
     for (let i = 6; i < TARGETS; i++) {
       await isAt(page, i + 1)
       await trace(page, touch)
     }
     await results(page).waitFor()
     await inEach((where, height) => fits(where, height, [page.getByRole('table'), results(page), button(page, 'Copy results'), button(page, 'Again')]))
+  })
+
+  it('keeps its keys on a screen too low for a whole-width grid, with the longest words shown', async () => {
+    const { page, touch } = await open({ contextOptions: { ...PHONE_SCREEN, viewport: { width: 360, height: 560 } } })
+    const { at } = await target(page)
+    await touch('touchStart', at.at(-1))
+    await touch('touchMove', at[0])
+    await touch('touchEnd')
+    await settleTo(async () => (await said(page)) !== '', true)
+    const { y, height } = await button(page, 'Again').boundingBox()
+    assert.ok(y + height <= 560, `${y + height}`)
+    assert.ok((await page.locator('.ft-board').boundingBox()).width > 280)
   })
 
   it('gives back the error of twenty drags, in mm and in cells', async () => {
@@ -211,7 +204,7 @@ describe('the finger test page', () => {
     assert.equal(await results(page).evaluate((box) => box.value.slice(box.selectionStart, box.selectionEnd) === box.value && document.activeElement === box), true)
   })
 
-  it('asks again after a second finger, a touchcancel, a tap or a drag of under half a cell', async () => {
+  it('asks again after a second finger on the grid or a key, a touchcancel, a tap, a drag of under half a cell, and one that is not from the dot to the end', async () => {
     const { page, touch } = await open()
     const { at: [start, next] } = await target(page)
     const towards = (part) => ({ x: start.x + (next.x - start.x) * part, y: start.y + (next.y - start.y) * part })
@@ -239,9 +232,30 @@ describe('the finger test page', () => {
     await touch('touchCancel')
     await isAsked(cut)
 
+    // Again can be pressed once a drag counts: a second finger on it cuts the drag off, and takes none back.
+    await trace(page, touch)
+    await isAt(page, 2)
+    const [second, key] = [(await target(page)).at, await button(page, 'Again').boundingBox()]
+    await touch('touchStart', second[0])
+    await touch('touchMove', second[1])
+    await touch('touchStart', second[1], { x: key.x + 20, y: key.y + 20 })
+    await settleTo(async () => cut.test(await said(page)), true)
+    await touch('touchEnd')
+    assert.equal(await count(page), `2 of ${TARGETS}`)
+    await button(page, 'Again').tap()
+    await isAt(page, 1)
+
     await touch('touchStart', start)
     await touch('touchEnd')
     await isAsked(short)
+
+    // Backwards, and left a cell and a half, 15 mm, before the end.
+    for (const [from, to] of [[next, start], [start, towards(0.5)]]) {
+      await touch('touchStart', from)
+      await touch('touchMove', to)
+      await touch('touchEnd')
+      await isAsked(/did not go from the dot/)
+    }
 
     // This target's first segment is three cells long.
     await touch('touchStart', start)
@@ -252,7 +266,7 @@ describe('the finger test page', () => {
     await touch('touchStart', start)
     await touch('touchMove', towards(0.6 / 3))
     await touch('touchEnd')
-    await isAt(page, 2)
+    await isAsked(/did not go from the dot/)
   })
 
   it('draws the finger\'s own way and nothing else while it traces', async () => {
@@ -313,37 +327,5 @@ describe('the finger test page', () => {
       local: localStorage.length, session: sessionStorage.length, cookie: document.cookie, databases: (await indexedDB.databases()).length, workers: (await navigator.serviceWorker?.getRegistrations())?.length ?? 0
     })), { local: 0, session: 0, cookie: '', databases: 0, workers: 0 })
     assert.match(await page.locator('main').innerText(), /[Nn]othing.*(sent|stored)/)
-  })
-})
-
-describe('the finger test page as deployed', () => {
-  const ROOT = fileURLToPath(new URL('..', import.meta.url))
-  const SITE = 'https://built.test'
-  let folder
-  before(() => {
-    folder = mkdtempSync(join(tmpdir(), 'penpa-finger-'))
-    execFileSync(process.execPath, [join(ROOT, 'live/build-site.mjs'), ROOT, ROOT, join(folder, 'site')])
-  })
-  after(() => rmSync(folder, { recursive: true, force: true }))
-
-  it('is under /dev/ whole, out of search engines on both sites, and named by no other page', async () => {
-    const { page, touch } = await open({
-      url: `${SITE}/dev/${PAGE}`,
-      served: false,
-      setup: (context) => context.route(`${SITE}/**`, (route) => {
-        const path = join(folder, 'site', new URL(route.request().url()).pathname)
-        return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404 })
-      })
-    })
-    await trace(page, touch)
-    await isAt(page, 2)
-    for (const site of ['', 'dev']) {
-      const docs = join(folder, 'site', site)
-      assert.match(readFileSync(join(docs, PAGE), 'utf8'), /<meta name="robots" content="noindex/, site)
-      const naming = readdirSync(docs, { recursive: true })
-        .filter((file) => /\.(html|js|css|json)$/.test(file) && !(site === '' && file.startsWith('dev/')))
-        .filter((file) => readFileSync(join(docs, file), 'utf8').includes('finger-test'))
-      assert.deepEqual(naming.filter((file) => !['ui/finger-test.js', 'ui/finger-test.css'].includes(file)), [PAGE], site)
-    }
   })
 })

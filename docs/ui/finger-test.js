@@ -30,8 +30,11 @@
     [10, 'line', 8, 6, 'LLLL']
   ].map(([grid, kind, column, row, way]) => ({ grid, target: { kind, at: pointsOf(kind, column, row, way) } }))
   const LEAST_CELLS = 0.5
+  // Over six times the spread the research assumed, so that no real miss is left out.
+  const MOST_MM = 10
   const CUT_OFF = 'That one was cut off. Trace this line once more, with one finger.'
   const TOO_SHORT = 'That one was too short to count. Trace this line once more.'
+  const ANOTHER_WAY = 'That one did not go from the dot to the other end. Trace this line once more.'
   const UNITS = 'grid: cells across; cell: px; target: its points, in cells from the top left corner of the grid; touch: [x, y, ms] in CSS px from that corner; ' +
     'start and end: how far off the target, x to the right and y down, average and standard deviation'
 
@@ -93,15 +96,17 @@
   }
   const rounded = (value, places) => Number(value.toFixed(places))
 
-  // How far the drags missed the target's first point (`end` 0) or its last (`end` -1). `scaleOf(drag)` is how much of the unit a px is.
-  function missed (end, scaleOf, places) {
-    const [x, y] = [0, 1].map((axis) => drags.map((drag) => (drag.touch.at(end)[axis] - drag.target.at.at(end)[axis] * drag.cell) * scaleOf(drag)))
+  const first = (points) => points[0]
+  const last = (points) => points.at(-1)
+  // How far the drags missed one end of their targets, `endOf` being `first` or `last`. `scaleOf(drag)` is how much of the unit a px is.
+  function missed (endOf, scaleOf, places) {
+    const [x, y] = [0, 1].map((axis) => drags.map(({ touch, target, cell }) => (endOf(touch)[axis] - endOf(target.at)[axis] * cell) * scaleOf(cell)))
     return Object.fromEntries(Object.entries({ x: mean(x), y: mean(y), spreadX: spread(x), spreadY: spread(y) }).map(([name, value]) => [name, rounded(value, places)]))
   }
-  const accuracy = (end) => ({ mm: missed(end, () => MM_PER_PX, 2), cells: missed(end, ({ cell }) => 1 / cell, 3) })
+  const accuracy = (endOf) => ({ mm: missed(endOf, () => MM_PER_PX, 2), cells: missed(endOf, (cell) => 1 / cell, 3) })
 
   function showResults () {
-    const ends = { start: accuracy(0), end: accuracy(-1) }
+    const ends = { start: accuracy(first), end: accuracy(last) }
     const screenNow = { size: [screen.width, screen.height], page: [innerWidth, innerHeight], pixelRatio: devicePixelRatio }
     box.value = JSON.stringify({ units: UNITS, mmPerPx: MM_PER_PX, screen: screenNow, ...ends, drags })
     const rows = [
@@ -152,11 +157,22 @@
     record(e.changedTouches[0], e.timeStamp)
   }
 
+  const distance = ([x, y], [toX, toY]) => Math.hypot(toX - x, toY - y)
+  // Traced backwards, left part-way or not on the target at all. That is no error of the finger's, and one such drag would swamp the spread.
+  function isAnotherWay (places, points) {
+    const forwards = [distance(first(places), first(points)), distance(last(places), last(points))]
+    const backwards = [distance(first(places), last(points)), distance(last(places), first(points))]
+    return forwards[0] + forwards[1] > backwards[0] + backwards[1] || Math.max(...forwards) * MM_PER_PX > MOST_MM
+  }
+
   function lift () {
     const { places, cell } = finger
-    const [first, last] = [places[0], places.at(-1)]
-    if (Math.hypot(last[0] - first[0], last[1] - first[1]) < LEAST_CELLS * cell) {
+    if (distance(first(places), last(places)) < LEAST_CELLS * cell) {
       drop(TOO_SHORT)
+      return
+    }
+    if (isAnotherWay(places, TARGETS[drags.length].target.at.map((point) => point.map((place) => place * cell)))) {
+      drop(ANOTHER_WAY)
       return
     }
     finger = null
