@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView } from './page.mjs'
+import { WCAG_AA_TEXT, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { readRecording } from './recordings.mjs'
-import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, gutterPx, GUTTER_TINT, DARK_CARD, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE, labelsInPage } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, gutterPx, GUTTER_TINT, DARK_CARD, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotColours, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE, labelsInPage, scrollThird, openNineByNine, putCrossAndDigitOnFrame, placesOf, assertBandEven } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -355,4 +355,79 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       await context.close()
     })
   }
+
+  it('has its bands in place as the scroll and the zoom move them, before another frame', async () => {
+    const { context, page } = await openZoomed()
+    const atScroll = await scrollThird(page, bandsInPage)
+    assertBandsMatch(atScroll, await page.evaluate(bodyViewInPage), 'as the scroll event ends')
+    await openView(page)
+    const zoomOut = await page.getByRole('button', { name: 'Zoom out' }).elementHandle()
+    const atZoom = await page.evaluate(([button, read]) => {
+      button.click()
+      // eslint-disable-next-line no-new-func -- runs a function's source in the page
+      return new Function(`return (${read})()`)()
+    }, [zoomOut, bandsInPage.toString()])
+    assertBandsMatch(atZoom, await page.evaluate(bodyViewInPage), 'as the zoom click returns')
+    await context.close()
+  })
+
+  it('takes a press on a band, by either button, and leaves the cell under it alone in Surface', async () => {
+    const { context, page } = await openZoomed()
+    await useTool(page, SURFACE)
+    const { under } = await acrossTopBand(page)
+    await page.evaluate(() => {
+      window.prevented = {}
+      for (const type of ['mousedown', 'contextmenu']) document.addEventListener(type, (e) => { window.prevented[type] = e.defaultPrevented })
+    })
+    const before = await boardState(page)
+    for (const button of ['left', 'right']) {
+      await page.mouse.click(under.x, under.y, { button })
+      await afterChange(page)
+      assert.equal(await boardState(page), before, `a ${button} press on the band`)
+    }
+    assert.deepEqual(await page.evaluate(() => window.prevented), { mousedown: true, contextmenu: true }, 'no text selection, autoscroll or browser menu from a band')
+    await context.close()
+  })
+
+  it('scrolls when ArrowDown moves the cursor to a cell that shows whole but reaches under the bottom band', async () => {
+    const [far, near] = ['bottom', 'top']
+    const { context, page } = await openZoomed()
+    await useTool(page, SELECT_TOOL)
+    await scrollBoard(page, 0.5, 0.5)
+    const view = await page.evaluate(bodyViewInPage)
+    const ends = Object.values((await readCells(page)).cells).map((c) => c[far]).filter((end) => end < view[far])
+    await page.evaluate((by) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollTop += by }, Math.max(...ends) - view[far] + 5)
+    await afterChange(page)
+    const aligned = await page.evaluate(bodyViewInPage)
+    const cells = Object.values((await readCells(page)).cells)
+    const size = cells[0][far] - cells[0][near]
+    const point = { x: (aligned.left + aligned.right) / 2, y: aligned[far] - 5 - size * 1.5 }
+    await page.mouse.click(point.x, point.y)
+    await afterFollow(page)
+    const before = await scrollPlace(page)
+    await page.keyboard.press('ArrowDown')
+    await afterFollow(page)
+    assert.notDeepEqual(await scrollPlace(page), before, 'the card scrolls')
+    await assertCursorClear(page, 'ArrowDown')
+    await context.close()
+  })
+})
+
+describe('the band the labels sit in (#1261)', () => {
+  it('is as deep outside a label as inside, and an X and a digit the solver puts on the frame move and resize nothing', async () => {
+    const { context, page } = await openNineByNine(browser())
+    await assertBandEven(page, '9x9')
+    // One px more a cell is 10 px more board, half a cell of margin on each side included, and up to 2 px more gutter.
+    const spare = await page.evaluate(() => {
+      const { w, h } = window.boardView.bodyRoom()
+      const { width, height } = document.querySelector('.ui-coordinates-on').getBoundingClientRect()
+      return Math.min(w - width, h - height)
+    })
+    assert.ok(spare >= 0 && spare < 12, `the cells are as large as the card allows: ${spare} px to spare`)
+    const before = await placesOf(page)
+    await putCrossAndDigitOnFrame(page)
+    assert.equal(await page.locator('.ui-frame-marks').isVisible(), true, 'both are drawn over the band')
+    assert.deepEqual(await placesOf(page), before)
+    await context.close()
+  })
 })

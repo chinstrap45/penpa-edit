@@ -5,6 +5,7 @@ import { settleTo } from './settle.mjs'
 import { SWITCH, boardLinkOf, showTheme, readLook, gutterPx, expectedGutter, screenshotPixels } from './board-coordinates.mjs'
 
 const browser = useBrowser()
+const boardLink = (options) => boardLinkOf(browser(), options)
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
 const KEYS = COORDINATE_KEYS
@@ -278,5 +279,56 @@ describe('the board coordinates\' look', () => {
       assert.equal(await field.locator('.ui-colour-state').textContent(), 'default')
       await context.close()
     })
+  })
+})
+
+describe('the board coordinates\' look (#694)', () => {
+  const OLD_GUTTER = 'rgb(228, 225, 216)'
+  const FIELDS = ['Coordinate colour', 'Coordinate background colour (light theme)', 'Highlight colour']
+  const open = async (storage) => openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true, look: 'new', storage })
+
+  it('migrates a browser that had the coordinates on to today\'s look, once', async () => {
+    const { context, page } = await open({ [KEYS.coordinates]: '1' })
+    const look = await readLook(page)
+    assert.deepEqual(look.sides, ['end', 'start'])
+    const cell = await page.evaluate(() => engine.getGridArea().cellWidth)
+    assert.ok(Math.abs(look.fontSize - 0.5 * cell) < 0.01, `the old 19px is 100%: ${look.fontSize}`)
+    assert.equal(look.color, 'rgb(17, 24, 39)')
+    assert.equal(look.weight, '700')
+    assert.equal(look.ground, OLD_GUTTER)
+    assert.equal(look.gutter, Math.round(look.fontSize * 30 / 19))
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEYS.coordinates), null, 'the old key is gone')
+    await showTheme(page, 'dark')
+    assert.equal((await readLook(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
+    await page.evaluate(() => window.boardView.setLook('size', 75))
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 75, 'a change sticks and the step does not run again')
+    await context.close()
+  })
+
+  it('applies a field as it changes, and each Default button puts its field back and leaves its setting out', async () => {
+    const { context, page } = await open()
+    await flipSettingsSwitch(page, SWITCH)
+    await openSettings(page)
+    await showSection(page, 'Page')
+    const size = page.getByRole('slider', { name: 'Coordinate font size' })
+    const before = (await readLook(page)).fontSize
+    await size.fill('125')
+    await settleTo(async () => (await readLook(page)).fontSize > before, true, 'the size applies')
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), 125)
+    await size.locator('xpath=..').getByRole('button', { name: 'Default' }).click()
+    assert.equal(await savedSetting(page, 'coordinatesLabelPercent'), null, 'Default leaves the setting out')
+    assert.equal(await size.inputValue(), '60')
+    const keys = ['coordinatesInk', 'coordinatesBand', 'coordinatesHighlight']
+    for (const [i, label] of FIELDS.entries()) {
+      const picker = page.locator(`wa-dialog[open] input[aria-label="${label}"]`)
+      await picker.fill('#123456')
+      assert.equal(await savedSetting(page, keys[i]), '#123456', label)
+      await picker.locator('xpath=..').getByRole('button', { name: 'Default' }).click()
+      assert.equal(await savedSetting(page, keys[i]), null, `${label}: Default leaves the setting out`)
+    }
+    assert.equal((await readLook(page)).color, 'rgb(138, 138, 138)')
+    await context.close()
   })
 })

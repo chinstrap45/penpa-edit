@@ -1,4 +1,3 @@
-// The pass with a puzzle loaded, in each theme, is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
@@ -17,6 +16,12 @@ async function openWelcomeIn (theme) {
 
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast, ${theme} theme`, () => {
+    it('holds with a puzzle loaded', async (t) => {
+      const { context, page } = await openIn(browser(), theme)
+      t.after(() => context.close())
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
     it('holds with the clock paused and dimmed (#532)', async (t) => {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())

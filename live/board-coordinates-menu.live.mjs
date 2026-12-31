@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { board, currentTool, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton } from './page.mjs'
+import { board, currentTool, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen, narrowBoard, controlButton, openSettings } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
-import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
+import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow, setSize, sidesOf } from './board-coordinates.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
 const browser = useBrowser()
+const boardLink = (options) => boardLinkOf(browser(), options)
 
 const KEYS = COORDINATE_KEYS
 // Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
@@ -429,5 +430,56 @@ describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () 
       assert.equal(await b.isDisabled(), true)
       assert.match(await b.getAttribute('title'), /square cells/)
     }
+  })
+})
+
+describe('the Board coordinates button and its menu (#695)', () => {
+  let opened
+  afterEach(async () => { await opened?.context.close() })
+  const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
+  const open = async (storage) => openSolvePage(browser(), await boardLink({ columns: 25, rows: 25 }), { served: true, look: 'new', storage })
+
+  it('a click toggles the labels, shows pressed, agrees with Settings and survives a reload, and never opens the menu', async () => {
+    opened = await open()
+    const { page } = opened
+    assert.equal(await pressed(page), 'false')
+    await openView(page)
+    await button(page).click()
+    await settleTo(() => pressed(page), 'true')
+    assert.equal(await savedSetting(page, 'coordinates'), true)
+    assert.deepEqual(await sidesOf(page), ['start'])
+    assert.equal(await isOpen(page), false, 'a plain click does not open the menu')
+    await openSettings(page)
+    assert.equal(await settingsSwitch(page).evaluate((node) => node.checked), true, 'Settings\' switch agrees')
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await settleTo(() => pressed(page), 'true', 'the state survives a reload')
+    await openView(page)
+    await button(page).click()
+    await settleTo(() => pressed(page), 'false')
+    assert.equal(await savedSetting(page, 'coordinates'), null)
+  })
+
+  it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    // A large label's gutter is more than the px a whole-pixel cell leaves spare.
+    await setSize(page, 140)
+    await openMenuByArrow(page)
+    const two = page.getByRole('button', { name: '2 sides', exact: true })
+    const four = page.getByRole('button', { name: '4 sides', exact: true })
+    assert.equal(await two.getAttribute('aria-pressed'), 'true')
+    assert.equal(await four.getAttribute('aria-pressed'), 'false')
+    const before = await cellSize(page)
+    await four.click()
+    await settleTo(() => sidesOf(page), ['end', 'start'])
+    assert.equal(await savedSetting(page, 'farLabels'), true)
+    assert.equal(await four.getAttribute('aria-pressed'), 'true')
+    assert.equal(await two.getAttribute('aria-pressed'), 'false')
+    await settleTo(async () => (await cellSize(page)) < before, true, 'the board refits in the room the far labels take')
+    assert.equal(await isOpen(page), true)
+    await two.click()
+    await settleTo(() => sidesOf(page), ['start'])
+    assert.equal(await savedSetting(page, 'farLabels'), null)
   })
 })

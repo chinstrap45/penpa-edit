@@ -1,10 +1,9 @@
-// One window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, MEASURE_VERSION, readDeskInPage, RIGHT_COLUMN_NARROW_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
 import { openSolvePage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
-import { itShowsWholeBoard, readBoard, TYPICAL_WINDOW } from './sweep-cases.mjs'
+import { itShowsWholeBoard, readBoard } from './sweep-cases.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
 
 const browser = useBrowser()
@@ -35,8 +34,6 @@ describe('the desk on a fresh load at set window sizes', () => {
     return opened.page
   }
   for (const viewport of SIZES) {
-    // The typical file's case.
-    if (viewport.width === TYPICAL_WINDOW.width && viewport.height === TYPICAL_WINDOW.height) continue
     itShowsWholeBoard(open, viewport)
   }
 
