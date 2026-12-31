@@ -1,13 +1,13 @@
 // The post-deploy check (`npm run check:live`): GitHub Pages serves prod (`origin/main`) at the root and dev (`origin/dev`) under `dev/`,
-// byte for byte what the Pages workflow builds from those branches, and every gallery puzzle opens on both. Exits 1 on any failure.
+// byte for byte what the Pages workflow builds from those branches (every file but the `.md` ones), and every gallery puzzle opens on both. Exits 1 on any failure.
 // Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--repo <checkout>]   (from a current checkout of dev:
 // the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
+import { readFileSync, realpathSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -33,28 +33,15 @@ const SIZE = { width: 1366, height: 768 }
 const FETCH_MS = 30000
 // How long a page that has opened is watched for a late error: a "nothing happened" window.
 const LATE_ERROR_MS = 500
-// A quoted `./` path: a `src`, an `href`, or an entry of the solve page's script list.
-const LOADED = /["']\.\/([^"'?#\s]+\.\w+)(?:\?[^"']*)?["']/g
-const STYLED = /url\(\s*["']?(?!data:)([^"')?#]+)/g
 const TYPED_PUZZLE = 'sudoku-9x9'
 
-export async function siteFiles (docs = DOCS) {
-  const files = new Set(['index.html', 'solve.html', 'edit.html'])
-  // Prod has no phone page until a promotion gives it one.
-  if (existsSync(new URL('phone.html', docs))) files.add('phone.html')
-  for (const page of [...files]) {
-    for (const [, path] of (await readFile(new URL(page, docs), 'utf8')).matchAll(LOADED)) files.add(path)
-  }
-  // A set is walked with what is added during the walk, so a sheet's own imports are read too.
-  for (const file of files) {
-    if (!file.endsWith('.css')) continue
-    const sheet = new URL(file, docs)
-    for (const [, path] of (await readFile(sheet, 'utf8')).matchAll(STYLED)) {
-      const target = new URL(path.trim(), sheet).href
-      if (target.startsWith(docs.href)) files.add(target.slice(docs.href.length))
-    }
-  }
-  return [...files]
+// Every file of the folder `docs` but the `.md` ones. The root's `dev/` is the dev site's, compared as its own.
+export async function siteFiles (docs) {
+  const root = fileURLToPath(docs)
+  return (await readdir(root, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+    .filter((file) => !file.endsWith('.md') && !file.startsWith('dev/'))
 }
 
 function git (repo, ...args) {

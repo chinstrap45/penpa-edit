@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, symlink, writeFile, mkdir } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -40,14 +39,6 @@ const offline = (context) => stubNetwork(context, (url) => url.hostname !== '127
 const puzzle = (id) => listedPuzzles().filter((entry) => entry.id === id)
 const typed = puzzle('sudoku-9x9')
 
-test('the file list holds the built pages and what they and their style sheets load, each a file of docs/', async () => {
-  const files = await siteFiles()
-  for (const file of ['index.html', 'solve.html', 'edit.html', 'phone.html', 'ui/phone.js', 'ui/desk.css', 'ui/welcome.js', 'js/class_p.js', 'js/class_p_draw.js', 'css/images/logo.png', 'ui/vendor/webawesome/webawesome-default-theme.css']) {
-    assert.ok(files.includes(file), `${file} is not in the list`)
-  }
-  assert.deepEqual(files.filter((file) => !existsSync(new URL(file, DOCS))), [])
-})
-
 const prod = (url) => [{ name: 'prod', url, docs: DOCS }]
 
 test('a site that serves this checkout differs in no file', async (t) => {
@@ -80,6 +71,24 @@ async function buildThisCheckout (t) {
   assert.equal(built.status, 0, built.stderr)
   return pathToFileURL(`${out}/`)
 }
+
+test('every file of the built folder but the .md ones is compared, the dev site\'s as its own', async (t) => {
+  const root = await buildThisCheckout(t)
+  const [prodSite, devSite] = sitesOf('http://unused/', root)
+  const files = await siteFiles(prodSite.docs)
+  for (const file of ['solve.html', 'gallery.html', 'gallery.js', 'gallery-puzzles.js', 'phone-icons/icon-512.png', 'ui/vendor/lit/LICENSE']) {
+    assert.ok(files.includes(file), `${file} is not in the list`)
+  }
+  assert.deepEqual(files.filter((file) => file.endsWith('.md') || file.startsWith('dev/') || file === 'engine-test.html'), [])
+  assert.deepEqual(await siteFiles(devSite.docs), files)
+})
+
+test('a stale page and a stale icon that no page loads are each named', async (t) => {
+  const root = await buildThisCheckout(t)
+  const url = await serve(t, { 'gallery.html': 'old', 'phone-icons/icon-512.png': 'old', 'dev/gallery.js': 'old' }, root)
+  assert.deepEqual((await checkFiles({ sites: sitesOf(url, root), waitSeconds: 0 })).sort(),
+    ['dev: gallery.js differs', 'prod: gallery.html differs', 'prod: phone-icons/icon-512.png differs'])
+})
 
 test('a mismatch at the root or under /dev/ names the file and the site', async (t) => {
   const root = await buildThisCheckout(t)
