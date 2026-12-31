@@ -482,6 +482,10 @@
       if (isFolded(id)) {
         return node.offsetHeight
       }
+      // The Setter page's card with no rules is as tall as its one line.
+      if (cards[id].cannotFold) {
+        return rulesCard.height(cards[id], node.offsetWidth)
+      }
       if (id === 'rules') {
         return Math.max(CARDS.rules.minHeight, head.offsetHeight + CARD_BODY_MIN_PX)
       }
