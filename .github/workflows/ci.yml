@@ -1,5 +1,8 @@
 name: CI
 
+# Job `unit` runs `npm run lint` and `npm test`; job `live` runs the live files over eight runners, split by their recorded seconds
+# (a push to `dev` runs the full set, a PR what its change needs); job `test` fails unless both passed. On a PR, job
+# `expected-files` is the expected-file gate (`.agents/expected-files.md`).
 on:
   push:
     branches: [dev]
