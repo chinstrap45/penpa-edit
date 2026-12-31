@@ -916,7 +916,7 @@ describe('Penpa+', () => {
     const { context, page } = await openSolve({ served: true })
     t.after(() => context.close())
     await enterDigit(page)
-    await chooseAction(page, 'Penpa+')
+    await chooseAction(page, 'Open in Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
   })
@@ -926,7 +926,7 @@ describe('Penpa+ with a stray query on the address', () => {
   it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
     const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
     t.after(() => context.close())
-    await chooseAction(page, 'Penpa+')
+    await chooseAction(page, 'Open in Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
   })

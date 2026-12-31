@@ -264,7 +264,7 @@ describe('a paused board', () => {
     const isDisabled = (name) => controlButton(page, name).evaluate((node) => node.disabled)
     await settleTo(() => isDisabled('Restart'), true, 'Restart is disabled')
     assert.equal(await isDisabled('Add or remove rows and columns'), true, 'so is a change of the covered grid')
-    assert.equal(await isDisabled('Penpa+'), false, 'Penpa+ works')
+    assert.equal(await isDisabled('Open in Penpa+'), false, 'Penpa+ works')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
       assert.equal(await cardIsInert(page, card), true, `${card} is disabled`)
     }

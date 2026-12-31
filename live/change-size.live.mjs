@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, makeNumberSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseAction, controlButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { pinnedCard } from './pin-card.mjs'
 import { reopen } from './setter-page.mjs'
 import { DIGIT_CELL, linkFromNewBoard, newBoardSolveLink, newBoardSolveLinkInPage } from './boards.mjs'
 
@@ -288,7 +289,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
   const pinned = async (page) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ }).allInnerTexts()).map(chipName)
 
   async function setThings (page) {
-    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
     await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
@@ -322,11 +323,11 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     const { context, page } = await openSolvePage(browser(), link, { served: true })
     t.after(() => context.close())
     const address = page.url().split('#')[0]
-    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Line Normal' }).click()
     await page.evaluate(() => engine.changeSize('top', 1))
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     await reopen(page, address + other)
-    await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
     await settleTo(() => pinned(page), [])
     await reopen(page, address + link)
     await settleTo(() => pinned(page), ['Sudoku Corner'])

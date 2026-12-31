@@ -47,7 +47,7 @@ export const openGallery = async (browser, id, viewport) => openSolvePage(browse
 const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
 
 const readHintInPage = () => {
-  const hint = document.querySelector('.ui-pins-hint')
+  const hint = document.querySelector('.ui-slot.is-empty .ui-slot-text')
   return { shown: hint.offsetWidth > 0, cutBy: Math.max(0, hint.scrollWidth - hint.clientWidth) }
 }
 
@@ -64,8 +64,7 @@ export function itFitsSideColumns (browser, id, size, floor) {
       if (NOTHING_PINNED.includes(id)) {
         const hint = await page.evaluate(readHintInPage)
         assert.equal(hint.shown, true, 'the line that says how to pin is shown')
-        // A narrower column ends it in an ellipsis (`empty-pins.live.mjs`).
-        if (desk.cards.Pinned.w >= RIGHT_COLUMN_WANTED_PX) assert.equal(hint.cutBy, 0, 'the line that says how to pin is whole')
+        assert.equal(hint.cutBy, 0, 'the line that says how to pin is whole')
       }
     } finally {
       await context.close()

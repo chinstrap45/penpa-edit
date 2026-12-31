@@ -34,6 +34,8 @@ describe('the keyboard on the solve page', () => {
 
   it('Tab from a header button moves focus on and leaves the pins alone; Tab from the board steps pins', async () => {
     const { page } = opened
+    // A click with this tool leaves something to undo, so Undo takes the focus.
+    await setTool(page, { mode: 'surface' })
     await clickCell(page, CELL)
     await page.getByRole('button', { name: 'Undo' }).focus()
     const before = await currentTool(page)

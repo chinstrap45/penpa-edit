@@ -12,7 +12,7 @@ const browser = useBrowser()
 const penpaLink = readPenpaLink()
 
 const entered = async (page) => (await board(page)).entered
-const open = (page) => chooseAction(page, 'Penpa+')
+const open = (page) => chooseAction(page, 'Open in Penpa+')
 
 async function openWithEntries () {
   const link = await makeNumberSolveLink(browser())
