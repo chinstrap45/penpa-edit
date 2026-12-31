@@ -1,5 +1,5 @@
 // The Bridge's topic file for the tool catalog, the pictures of what a tool places, and the tool in use.
-/* global engineParts */
+/* global DRAG_KINDS, engineParts */
 (function () {
   'use strict'
 
@@ -341,6 +341,20 @@
       }
       pu.choose_finger_mark(submode, mark)
       queueChange()
+    },
+
+    // The first is the one in use until another is set.
+    listDragKinds: () => Object.values(DRAG_KINDS),
+
+    // Null with a tool other than Draw and Draw dashed.
+    getDragKind: () => pu.line_tool()?.or_edges ? Puzzle.dragKind : null,
+
+    // For both tools, whichever is in use.
+    setDragKind (kind) {
+      if (!engine.listDragKinds().includes(kind)) {
+        throw new RangeError(`engine.setDragKind: no kind ${JSON.stringify(kind)}`)
+      }
+      Puzzle.dragKind = kind
     },
 
     toolTakesText: ({ mode }) => TEXT_MODES.includes(mode),

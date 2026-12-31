@@ -460,7 +460,7 @@ function dragOnEveryGrid ({ lineTools }) {
       pu.type = pu.type_set()
       pu.choose_finger_mark(submode, 'combo')
       const paths = through === 'cell'
-        ? pu.point[cell].neighbor.map((edge) => [[cell, beside], [between(cell, edge, 0.6), between(cell, cell, 0), between(cell, beside, 0.6), between(cell, beside, 1)]])
+        ? pu.point[cell].neighbor.map((edge) => [[cell, beside], [between(cell, edge, 0.6), between(cell, cell, 0), between(cell, beside, 0.6), between(cell, beside, 1.1)]])
         : corners.map((corner) => {
           const next = corners.find((num) => pu.point[corner].adjacent.includes(num))
           return [[corner, next], [between(corner, cell, 0.4), between(corner, next, 0.6), between(corner, next, 1)]]
@@ -533,13 +533,13 @@ describe('a finger\'s drag that draws a line', () => {
   const drags = (tool, paths, mark) => inEngine(loadEngine(), dragAlongPaths, { tool, paths, mark })
   const DIRECTIONS = [[1, 0], [0, -1]]
   const tools = [...LINE_TOOLS.cell, ...LINE_TOOLS.corner]
-  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'corner near, or the cell under,' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
+  const startsAt = (tool) => CELL_OR_CORNER_TOOLS.includes(tool) ? 'cell or corner the first segment fits, under' : LINE_TOOLS.cell.includes(tool) ? 'cell under' : 'corner nearest'
 
   for (const tool of tools) {
     it(`${tool}: starts at the ${startsAt(tool)} the finger, wherever in the cell that is, with every mark, slow and fast`, () => {
       for (const direction of DIRECTIONS) {
-        const wanted = SAMPLES.map((from) => lineDrawn(tool, from, direction))
         for (const step of [0.25, 0.04]) {
+          const wanted = SAMPLES.map((from) => lineDrawn(tool, from, direction, step))
           const paths = SAMPLES.map((from) => dragPlaces(tool, from, direction, step))
           for (const mark of step === 0.25 ? marksOf(tool) : marksOf(tool).slice(-1)) {
             const got = drags(tool, paths, mark)

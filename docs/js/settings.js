@@ -476,6 +476,7 @@ const pauseCover = {
 // What this page supplies the engine: Puzzle.host.
 // eslint-disable-next-line no-unused-vars -- general.js gives it to Puzzle
 const puzzleHost = {
+  hidesPoint: (num) => Boolean(window.engine?.isPointCropped(num)),
   handSettings (puzzle) {
     for (const name of Object.values(ENGINE_SETTINGS)) {
       puzzle[name] = UserSettings[name]

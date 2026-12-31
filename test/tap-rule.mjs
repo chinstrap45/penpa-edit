@@ -34,15 +34,23 @@ const HALVED = ['line/5', 'lineE/6']
 export const isClearedByASecondDrag = (tool) => !tool.startsWith('special/') && tool !== 'combi/hashi'
 
 const LENGTH = 2
-// Draw and Draw dashed draw along the grid lines from where a tap marks a corner, and through the cells from the rest.
-export const CELL_OR_CORNER_TOOLS = ['combi/pen', 'combi/pendash']
-const isAtCorner = (tool, from) => LINE_TOOLS.corner.includes(tool) || (CELL_OR_CORNER_TOOLS.includes(tool) && from.every((at) => Math.abs(at) > QUARTER))
-const startOf = (tool, from) => isAtCorner(tool, from) ? from.map((at) => Math.sign(at) * 0.5) : [0, 0]
 const along = ([x, y], [across, down], far) => [x + across * far, y + down * far]
+
+// Draw and Draw dashed draw along the grid lines where the finger, once 0.7 of a cell from its start, has both ends nearer to the segment from
+// the nearest corner than to the one from the cell's centre. `step` is how far apart the places it reports are.
+export const CELL_OR_CORNER_TOOLS = ['combi/pen', 'combi/pendash']
+const FINGER_REACH = 0.7
+const nearestCorner = (from) => from.map((at) => Math.sign(at) * 0.5)
+function fitsEdge (from, direction, step) {
+  const to = along(from, direction, Math.ceil(FINGER_REACH / step) * step)
+  const misses = (start) => [[from, start], [to, along(start, direction, 1)]].flatMap(([a, b]) => a.map((at, axis) => (at - b[axis]) ** 2)).reduce((sum, miss) => sum + miss)
+  return misses(nearestCorner(from)) < misses([0, 0])
+}
+const isAtCorner = (tool, from, direction, step) => LINE_TOOLS.corner.includes(tool) || (CELL_OR_CORNER_TOOLS.includes(tool) && fitsEdge(from, direction, step))
 
 // The places a finger passes, in cells from the centre of the cell it starts in; `step` is board-touch.js's.
 export function dragPlaces (tool, from, direction, step = 0.25) {
-  const end = HALVED.includes(tool) ? startOf(tool, from) : from
+  const end = !HALVED.includes(tool) ? from : LINE_TOOLS.corner.includes(tool) ? nearestCorner(from) : [0, 0]
   return Array.from({ length: Math.round(LENGTH / step) + 1 }, (_, i) => {
     const part = i * step / LENGTH
     return along(from.map((at, axis) => at * (1 - part) + end[axis] * part), direction, i * step)
@@ -50,13 +58,15 @@ export function dragPlaces (tool, from, direction, step = 0.25) {
 }
 
 // The board after it: each segment, or the one path, as its `feature` and its points in cells from that centre.
-export function lineDrawn (tool, from, direction) {
+export function lineDrawn (tool, from, direction, step = 0.25) {
   const [mode, submode] = tool.split('/')
-  const step = HALVED.includes(tool) ? 0.5 : 1
-  const points = Array.from({ length: LENGTH / step + 1 }, (_, i) => along(startOf(tool, from), direction, i * step).join())
+  const isEdge = isAtCorner(tool, from, direction, step)
+  const start = isEdge ? nearestCorner(from) : [0, 0]
+  const length = HALVED.includes(tool) ? 0.5 : 1
+  const points = Array.from({ length: LENGTH / length + 1 }, (_, i) => along(start, direction, i * length).join())
   if (mode === 'special') return [`${submode} ${points.join(' ')}`]
-  const feature = isAtCorner(tool, from) ? 'lineE' : 'line'
+  const feature = isEdge ? 'lineE' : 'line'
   // Draw arrows also lays an arrowhead on each edge its line crosses.
-  const heads = submode === 'penarrow' ? Array.from({ length: LENGTH }, (_, i) => `symbol ${along(startOf(tool, from), direction, i + 0.5).join()}`) : []
+  const heads = submode === 'penarrow' ? Array.from({ length: LENGTH }, (_, i) => `symbol ${along(start, direction, i + 0.5).join()}`) : []
   return [...points.slice(1).map((point, i) => `${feature} ${[points[i], point].sort().join(' ')}`), ...heads].sort()
 }
