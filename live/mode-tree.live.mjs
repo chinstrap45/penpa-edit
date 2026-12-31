@@ -159,6 +159,16 @@ describe('the Mode card tree', () => {
     await page.keyboard.press('Escape')
   })
 
+  it('shows a group\'s other tools only when no tool\'s own name matches the search', async () => {
+    await reopen()
+    const found = () => tree().locator('[role=treeitem]:not([aria-expanded])').evaluateAll((rows) => rows.filter((row) => !row.closest('[hidden]')).map((row) => row.querySelector('.ui-tname').textContent).sort())
+    await search().fill('cage')
+    assert.deepEqual(await found(), ['Frame lines', 'Free cage lines', 'Killer'])
+    await search().fill('objects and cages')
+    assert.equal((await found()).includes('Thermometer'), true, 'no tool is named so, so the group lists its tools')
+    await opened.page.keyboard.press('Escape')
+  })
+
   it('keeps a click on a branch from changing the open state while a search holds the tree open, and the Open to row steps aside', async () => {
     const { page } = opened
     await reopen()
@@ -351,7 +361,7 @@ describe('the Mode card tree', () => {
     await search().fill('cage')
     const names = await visibleNames()
     assert.deepEqual(names.slice(0, 3), ['Objects and cages', 'Cage', 'Killer'])
-    assert.equal(names.indexOf('Free cage lines (Free)') < names.indexOf('Thermometer (Thermo)'), true, `own name before group: ${names}`)
+    assert.equal(names.indexOf('Free cage lines (Free)') < names.indexOf('Frame lines'), true, `a shown name before a hidden one: ${names}`)
     assert.equal(names.indexOf('Objects and cages') < names.indexOf('Symbols and marks'), true, `a group moves up with its best tool: ${names}`)
     await search().fill('symbols')
     assert.deepEqual((await visibleNames()).slice(0, 2), ['Symbols and marks', 'Genre symbols'], 'a subgroup\'s match comes before the group\'s alone')

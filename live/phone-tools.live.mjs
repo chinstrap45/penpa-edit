@@ -356,6 +356,16 @@ describe('the search', () => {
     assert.ok(shown.indexOf('Line ×') < shown.indexOf('Line') && shown.indexOf('Edges ×') < shown.indexOf('Edges'), shown.join(', '))
   })
 
+  it('finds a preset named with "center" by "center" and by "centre"', async (t) => {
+    const page = await openTools(t, ['Digits'])
+    await page.evaluate(() => window.presetList.savePreset('My center marks', [{ mode: 'surface', submode: null }]))
+    const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })
+    for (const word of ['center', 'centre']) {
+      await search(page).fill(word)
+      await settleTo(() => presets.locator('.ph-preset').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent)), ['My center marks'], word)
+    }
+  })
+
   it('lists the presets that match above the tools, and one tapped loads with its Undo', async (t) => {
     const page = await openTools(t, ['Digits', 'Wall'])
     const presets = toolsPage(page).getByRole('region', { name: 'Matching presets' })

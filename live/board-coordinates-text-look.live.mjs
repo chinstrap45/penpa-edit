@@ -2,14 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS, savedSetting, pressInView, afterChange } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, boardLinkOf, showTheme, readLook, gutterPx, expectedGutter } from './board-coordinates.mjs'
+import { SWITCH, boardLinkOf, showTheme, readLook, gutterPx, expectedGutter, screenshotPixels } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
 const KEYS = COORDINATE_KEYS
-
-const BLACK = 'rgb(0, 0, 0)'
 
 const openBoard = async (columns, options = {}) => {
   const opened = await openSolvePage(browser(), await boardLinkOf(browser(), { columns, rows: columns, ...options }), { served: true, look: 'new' })
@@ -41,6 +39,27 @@ describe('the board coordinates\' look', () => {
     assert.equal((await readLook(page)).color, 'rgb(243, 244, 246)', 'dark keeps today\'s ink')
     await context.close()
   })
+
+  for (const [name, options] of [['square', { columns: 9, rows: 9 }], ['hexagonal', { columns: 6, rows: 6, gridtype: 'hex' }]]) {
+    it(`draws the band in the dark theme as the card's ground at every brightness, on a ${name} grid`, async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), options), { served: true, look: 'new' })
+      await flipSettingsSwitch(page, SWITCH)
+      await showTheme(page, 'dark')
+      // The band's corner, and the card body's padding beside the board.
+      const places = () => page.evaluate(() => {
+        const body = document.querySelector('.ui-card-board .ui-body').getBoundingClientRect()
+        const box = document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on').getBoundingClientRect()
+        return [{ x: Math.round(box.left) + 3, y: Math.round(box.top) + 3 }, { x: Math.round(body.left) + 3, y: Math.round(body.top) + 3 }]
+      })
+      for (const percent of [76, 92, 100]) {
+        await page.evaluate((p) => window.boardView.setBrightness(p), percent)
+        const [band, card] = await Promise.all((await places()).map((at) => screenshotPixels(page, { ...at, width: 1, height: 1 })))
+        // The raised colour and the filter each round, so a channel may be one level out.
+        assert.equal(band[0].every((channel, i) => Math.abs(channel - card[0][i]) <= 1), true, `at ${percent}%: band ${band[0]}, card ${card[0]}`)
+      }
+      await context.close()
+    })
+  }
 
   it('keeps an earlier "Labels on all four sides" off after the migration', async () => {
     const { context, page } = await open({ [KEYS.coordinates]: '1', [KEYS.sidesV1]: 'off' })
@@ -194,7 +213,7 @@ describe('the board coordinates\' look', () => {
     await page.evaluate(() => window.boardView.setLook('band', '#ff0000'))
     assert.equal((await readLook(page)).ground, 'rgb(255, 0, 0)')
     await showTheme(page, 'dark')
-    assert.equal((await readLook(page)).ground, BLACK, 'dark keeps its own gutter')
+    assert.notEqual((await readLook(page)).ground, 'rgb(255, 0, 0)', 'dark keeps its own gutter')
     await context.close()
   })
 

@@ -90,7 +90,7 @@ describe('erasing on the solve page', () => {
       await page.evaluate(() => engine.undo())
 
       await setTool(page, { mode: 'lineE', submode: '5' })
-      await eraseButton(page, 'Erase all erased edges').click()
+      await eraseButton(page, 'Restore all grid lines').click()
       assert.deepEqual(await marks(page, 'pu_q'), GIVENS)
       await page.evaluate(() => engine.undo())
 
@@ -118,7 +118,7 @@ describe('erasing on the solve page', () => {
     await eraseDown(page, 1)
     await eraseDown(page, 1)
     await page.evaluate(() => engine.changeSize('left', 1))
-    await eraseButton(page, 'Erase all erased edges').click()
+    await eraseButton(page, 'Restore all grid lines').click()
     assert.deepEqual(await marks(page, 'pu_q'), GIVENS)
   }))
 

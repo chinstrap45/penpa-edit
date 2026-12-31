@@ -144,6 +144,17 @@ describe('typing in the preset field', () => {
     await closed(page)
   })
 
+  it('finds a preset named with "center" by "center" and by "centre"', async () => {
+    const { page } = opened
+    await seedSavedPresets(page, [{ name: 'My center marks', tools: [{ mode: 'surface', submode: null }] }])
+    for (const word of ['center', 'centre']) {
+      await presetField(page).fill(word)
+      assert.deepEqual(await offered(page), ['My center marks'], word)
+    }
+    await page.keyboard.press('Escape')
+    await closed(page)
+  })
+
   it('keeps a row in the list for each genre its name lists, and Enter loads it', async () => {
     const { page } = opened
     for (const [, name, tools] of BUILT_IN_ROWS.filter(([, name]) => name.includes(', '))) {

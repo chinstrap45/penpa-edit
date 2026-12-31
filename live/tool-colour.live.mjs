@@ -227,7 +227,7 @@ describe('the click colours of Surface', () => {
 
         await openSettings(page)
         const board = await showSection(page, 'Board')
-        await board.getByRole('combobox', { name: 'Surface second colour' }).click()
+        await board.getByRole('combobox', { name: 'Surface right-click colour' }).click()
         await board.getByRole('option', { name: 'Blue', exact: true }).click()
         await closeSettings(page)
         await assertMarks(page, [leftMark('black'), rightMark('blue')], 'a change from Settings moves the mark')

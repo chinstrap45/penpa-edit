@@ -46,6 +46,7 @@
   function showBrightness (percent) {
     body.classList.toggle('ui-board-dimmed', percent !== FULL_BRIGHTNESS)
     body.style.setProperty('--ui-board-brightness', `${percent}%`)
+    body.style.setProperty('--ui-board-dim', String(percent / 100))
   }
 
   function setBrightness (percent) {

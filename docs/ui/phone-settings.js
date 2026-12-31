@@ -8,7 +8,7 @@
   const { boardView, phoneNumbers, phoneRows, phoneSheet, vibration } = window
   const { LitElement, html } = window.lit
 
-  // A phone's Back would go through every saved copy in the browser's history, and Shade has no second colour on a phone.
+  // A phone's Back would go through every saved copy in the browser's history, and Shade has no right-click colour on a phone.
   const LEFT_OUT = ['auto_save_history', 'secondcolor']
   const offered = (rows) => rows.filter(([name]) => !LEFT_OUT.includes(name))
   // The numbers' switch is in the menu, and phone-numbers.js draws them in one look.

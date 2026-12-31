@@ -159,7 +159,9 @@
       name (tool) {
         const what = ERASED_BY_MODE[tool.mode]?.(tool.submode)
         mode.hidden = !what
-        mode.textContent = what ? `Erase all ${what}` : ''
+        // Clear grid lines has no marks to erase: this puts the lines back.
+        const isClearGrid = tool.mode === 'lineE' && tool.submode === '5'
+        mode.textContent = isClearGrid ? 'Restore all grid lines' : what ? `Erase all ${what}` : ''
         row.hidden = !what && !layer
       },
       enable () {
