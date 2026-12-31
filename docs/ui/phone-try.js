@@ -32,7 +32,7 @@
 
     px (name) { return parseFloat(getComputedStyle(this.page).getPropertyValue(name)) }
 
-    hasRoom () { return this.keys.clientHeight - this.px('--ph-note') - this.px('--ph-hint') >= this.px('--ph-keys-min') + this.px('--ph-trial-strip') }
+    hasRoom () { return this.keys.clientHeight - this.px('--ph-note') >= this.px('--ph-keys-min') + this.px('--ph-trial-strip') }
 
     isInBar () { return this.page.classList.contains('is-trial-in-bar') }
 

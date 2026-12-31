@@ -718,6 +718,20 @@ describe('the tools used that are not pinned', () => {
     assert.deepEqual(await modeNames(page), ['Digits'])
   })
 
+  for (const names of [['Digits', 'Shade', 'Number', 'Wall'], ['Digits', 'Shade', 'Number', 'Wall', 'Star']]) {
+    it(`and the pins stay as they are under a held Shift, with ${names.length} pins`, async (t) => {
+      const page = await open(t, names)
+      await settleTo(() => modeNames(page), names)
+      const before = await boxesOf(page)
+      await page.keyboard.down('Shift')
+      await settleTo(() => page.evaluate(() => engine.getTool().submode), '2')
+      await afterChange(page)
+      assert.deepEqual(await modeNames(page), names)
+      assert.deepEqual(await boxesOf(page), before)
+      await page.keyboard.up('Shift')
+    })
+  }
+
   it('are all in their places again when the one pin, unpinned while in use, is brought back', async (t) => {
     const page = await open(t, ['Digits'])
     const all = ['Digits', 'Wall', 'Star', 'Number']
@@ -880,7 +894,7 @@ describe('the pinned modes', () => {
     await pick(page, 'Digits')
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('stubbed', 'QuotaExceededError') } })
     await unpin(page, 'Star')
-    await page.getByRole('alert').getByText('Your pinned tools are not being saved in this browser.').waitFor()
+    await page.getByRole('alert').getByText('Your pinned tools are not being saved: this browser\'s storage for the page is full.').waitFor()
     await afterChange(page)
     const layout = await page.evaluate(layoutInPage)
     const note = await page.getByRole('alert').boundingBox()

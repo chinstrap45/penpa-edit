@@ -330,8 +330,8 @@
   // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, last change and, where given, its author, with any `details` under it. `onOpen` opens
   // it, and a Delete button is there if there is an `onDelete`.
   // `thumbnail` resolves to an image source or null; a `mark`, a node, takes its place. `onDelete` resolves false when nothing was deleted,
-  // which gives the button back.
-  function puzzleRow ({ title, author, details, changed, mark, thumbnail, onOpen, onDelete }) {
+  // which gives the button back. `deleteButton(label)` makes the Delete button on a page without Web Awesome, `label` its hidden name.
+  function puzzleRow ({ title, author, details, changed, mark, thumbnail, onOpen, onDelete, deleteButton }) {
     const name = title || Identity.untitled
     const thumb = el('span', { class: 'ui-puzzle-thumb' }, mark ? [mark] : [])
     if (!mark) {
@@ -356,7 +356,8 @@
       return el('li', { class: 'ui-puzzle-row' }, [open])
     }
     // The name is in the button's content: a label on the host does not reach the button inside it.
-    const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
+    const label = el('span', { class: 'ui-sr-only' }, [`Delete ${name}`])
+    const remove = deleteButton?.(label) ?? el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
     remove.addEventListener('click', async () => {
       // A second click would delete what the first already took, and its Undo would put nothing back.
       remove.disabled = true
@@ -498,10 +499,15 @@
   }
 
   // Drawn in a 16 x 16 box.
+  const PIN_PATH = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
+  // A circled minus, not a ×: a tool's name can hold one ("○ △ □ ×, black").
+  const UNPIN_PATH = '<circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/>'
+  // A made-up 6x6 sudoku with an answer check.
+  const SAMPLE_PUZZLE = '#m=solve&p=tVRtb+I4EP7Or4gs3ae1bvNCAkTaD0DblaotBwe9XhuhyoRQ0jpxNy+UC2p/+844yRID3dNVOkWxnpmJx/NM/EyaL8VTTh14rC7VqQGP6TjyNdpt+erVMwszHrjalEXPPNCqnf08W4vE1Sgdc+YHmqFlQnM0EQMOYy3YBMk/WiJefjOHmi94HsUai5eayDMexsFSW4jt7/SPiwu6YjwN6OXt4+Dsqf9y3v/7s31nWdej1afHs8n14/LmL2Oih58TfcS78dX4bMA/fS3urtb9TXAeOONU+GsesCUr7m4utzy+6D6sV8bwcj3srlisp9+7s95mMPnypeVVfOYtjxiEEhNeg8zfSMmIvEl3b97aFX+6u+Le9eavtLjew+4eTt0drCN3R0yLuJ4F3cNckLQNpv3TtDAKHa1NjEJzK7NtKtE2RvFHVGZHSWXjxw0TP96fazvKXgc/3kcdjJo/zQ7ubZi2UkYHP673AktDcr2V6wzo08KS65lcdbnacv0mvzmHrhgGsMRemJDFBIzMEVvyapUYrxnSQGwDdirsAMYS5ffAyQIyEkPJ2FCJocBmTgs4SAwdsoCAxMDJgibK/JAHOygx5LGrPDbkadZgV3lsyIM9lRjy2JgHyN1IikO5tuXqSOodvBetlmdiW+sH/9YHMV7SaZ6sQFpwTafyhmojkUSME7ihJBX8Pi3j98GW+RlxSyE1I4ovzqNFkBA3S/LKw4V4RjGeSFCHFGf4EIskOBlCZ7B8eC8Vhk6kWohkiSU1Ai+Mc5XK95wl6mY/THyuurIkVGyWwOhRPBHL1opjwTIYa+k6fFYzBfFBLzOmlsie2MFp0b4dry2yJfIFCZnUxmnSc4s+Lb66ytihxQTGyZVbTx+cKR4h8OcpiXKehTA0BRxc+UBbcrsJ8HwPb2Qc0bB0GjrgUYUB3gIs+3X/rfSMXa+YUYIVDORuhCQSG6BQVoi2L6IFkPRIo03UgkBVbn0CCKD/ER6QquaBsOSB6AQPpPf/8ujNX8sfp/+n4f+x4fivU2Rb6Vskv5D4PnjoroWuen8h9kb0lP8dXTeih/4jEWOxxzoG7wkpg/dQzeA6FjQ4jzQNvndkjVkPlY1VHYobjzrSNx7VlDhcRc7SNPTJvPUD&a=Rc7BCUAxCAPQXXrO5avRYUr3X6M1Hj4UHmqU7n3wv2WGb2EZEU0im4I93AYq4gk2BX+EaxacKrVOH6gZS8fStZ4xFXUlS8mywdWsesn+17k='
   const STAR_PATH = '<path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/>'
   const TRASH_PATH = '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/>'
   const CROSS_PATH = '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
   const icon16 = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`
 
-  window.uiKit = { downloadFile, STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { downloadFile, PIN_PATH, UNPIN_PATH, SAMPLE_PUZZLE, STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

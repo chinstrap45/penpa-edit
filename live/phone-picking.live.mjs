@@ -482,22 +482,29 @@ describe('the line that says a cell can be held', () => {
     })
   }
 
-  it('has room between a trial\'s strip and the keys, with the Add tools square in the modes', async (t) => {
+  it('stays away while a trial is on, and gives the keys its room', async (t) => {
     const page = await openPhone(t, browser(), await boardLink(browser(), { size: 9 }), { setup: withLastPins([]), hasHoldHint: true })
     await useTool(page, 'Digits')
-    await place(page, 'Try').tap()
     for (const height of PHONE_HEIGHTS) {
       await page.setViewportSize({ width: 412, height })
       await waitForBar(page, height)
-      await settleTo(async () => (await layoutNow(page)).cutNames, [])
-      const before = await layoutNow(page)
       await tapCell(page, 1, 1)
       await hint(page).waitFor()
-      assert.deepEqual(await layoutNow(page), before)
-      const [line, strip] = [await boxOf(page.locator('.ph-hint')), await boxOf(page.getByRole('group', { name: 'Trial' }))]
-      const where = `412x${height}: ${JSON.stringify([line, strip])}`
-      assert.ok(line.top >= strip.bottom && line.bottom <= Math.min(...before.keys.map(({ top }) => top)), where)
-      checkLayout({ ...before, top: line.bottom }, where)
+      await settleTo(async () => (await layoutNow(page)).cutNames, [])
+      const before = await layoutNow(page)
+      await place(page, 'Try').tap()
+      await settleTo(() => hint(page).isVisible(), false)
+      await settleTo(async () => (await layoutNow(page)).cutNames, [])
+      const during = await layoutNow(page)
+      assert.equal(during.top, before.top, 'the board stays as it is')
+      const strip = await boxOf(page.getByRole('group', { name: 'Trial' }))
+      checkLayout({ ...during, top: strip.bottom }, `412x${height}`)
+      const side = ({ keys: [{ left, right }] }) => right - left
+      // What the strip takes less the line it replaces: more than the strip and the line together would leave.
+      assert.ok(side(during) > side(before) - (strip.bottom - strip.top) / 4, `412x${height}: ${side(during)} of ${side(before)}`)
+      await page.getByRole('group', { name: 'Trial' }).getByRole('button', { name: 'Keep' }).tap()
+      await hint(page).waitFor()
+      await settleTo(() => layoutNow(page), before)
     }
     assert.ok((await modeNames(page)).includes('Add tools'))
   })

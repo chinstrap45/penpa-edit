@@ -104,9 +104,12 @@
     fill(card, textButtons, info.rules)
   }
 
+  // Whether a right answer is announced, in the words of both pages.
+  const answerCheckText = (checks) => (checks ? 'Answer check on' : 'No answer check')
+
   // `body` is on the page: the tooltip finds the line by its id.
   function addAnswerCheck (body, checks) {
-    const line = el('div', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
+    const line = el('div', { class: 'ui-answer-check' }, [answerCheckText(checks)])
     body.append(line)
     addTooltip(line, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
   }
@@ -162,5 +165,5 @@
 
   const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
-  window.rulesCard = { parseRules, hasRules, heading, show, fill, redraw, addAnswerCheck, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, heading, show, fill, redraw, answerCheckText, addAnswerCheck, height, showTextSize, stepTextSize, forgetTextSize }
 })()

@@ -14,9 +14,10 @@
 
   // Each true on every page, whatever else it holds.
   const KEEP_OPEN = 'Keep the page open until you finish.'
-  const progressNotSaved = (error) => (error?.name === 'QuotaExceededError'
-    ? 'Your progress is not being saved: this browser\'s storage for the page is full.'
-    : 'Your progress is not being saved in this browser.')
+  // `subject` is what is lost, with its verb: 'Your progress is'.
+  const notSavedText = (subject, error) => (error?.name === 'QuotaExceededError'
+    ? `${subject} not being saved: this browser's storage for the page is full.`
+    : `${subject} not being saved in this browser.`)
   const SETTINGS_NOT_SAVED = 'Your settings are not being saved in this browser. They hold until you close this page.'
 
   // `say(text)` with each failed autosave, once for each kind of failure.
@@ -25,7 +26,7 @@
     engine.on('saveFailed', (error) => {
       if (!told.has(error?.name)) {
         told.add(error?.name)
-        say(progressNotSaved(error))
+        say(notSavedText('Your progress is', error))
       }
     })
   }
@@ -74,5 +75,5 @@
 
   const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
 
-  window.puzzleActions = { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, onSaveFailed, restart, isProgressSaved, openInPenpa, copyReplayLink }
+  window.puzzleActions = { KEEP_OPEN, RESTART_QUESTION, PROGRESS_UNREAD, NOT_SAVED_QUESTION, SETTINGS_NOT_SAVED, notSavedText, onSaveFailed, restart, isProgressSaved, openInPenpa, copyReplayLink }
 })()

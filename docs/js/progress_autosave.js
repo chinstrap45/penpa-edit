@@ -426,12 +426,14 @@ const UnsolvedPuzzles = (function () {
     async remove (hash) {
       const { putBack } = await list.remove(hash, {
         hold: async () => ({
+          solved: (await solvedList.read()).find((entry) => entry.hash === hash),
           thumbnail: await localforage.getItem(UNSOLVED_THUMB_KEY(hash)),
           progress: await SolveProgress.read(hash),
           penpa: await localforage.getItem(hash),
           legacy: localStorage.getItem(hash)
         }),
         erase: async () => {
+          await solvedList.drop(hash)
           await eraseThumbnail(hash)
           await SolveProgress.remove(hash)
           await PenpaProgress.clearPuzzle(hash)
@@ -446,6 +448,9 @@ const UnsolvedPuzzles = (function () {
           }
           if (held.legacy !== null) {
             localStorage.setItem(hash, held.legacy)
+          }
+          if (held.solved) {
+            await solvedList.put(held.solved)
           }
         }
       })

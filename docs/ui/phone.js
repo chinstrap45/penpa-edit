@@ -10,7 +10,7 @@
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecent, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecentPuzzles, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
   const { sayNotSaved, tell } = phoneNotes
 
   const { LAST_PUZZLE_KEY } = window.solvePage
@@ -142,7 +142,7 @@
     boardView.watch(null, stage)
     mountTouch(board, numbers.shownCells)
     const tools = engine.listTools()
-    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned tools are not') })
+    const pins = openPins({ onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error) })
     trial = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     // The note takes room the strip of a Try may have.
     phoneNotes.watchRoom(() => window.updateNow(trial))
@@ -183,7 +183,7 @@
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', offersPenpa: true, recent: phoneRecent.section() })
+    const sayNoPuzzle = () => showMessage({ heading: 'No puzzle here yet', text: 'Paste a puzzle link to solve it on this page.', isFront: true, recent: phoneRecentPuzzles.section() })
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)

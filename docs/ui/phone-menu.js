@@ -77,7 +77,7 @@
           templates.switch(window.phoneNumbers.TITLE, boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
         ],
         [
-          button(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), button(window.phoneRecent.TITLE, window.phoneRecent.open, { icon: 'recent' }), html`<ph-replay></ph-replay>`,
+          button(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), button(window.phoneRecentPuzzles.TITLE, window.phoneRecentPuzzles.open, { icon: 'recent' }), html`<ph-replay></ph-replay>`,
           ...(this.canResize ? [button(CHANGE_SIZE_TITLE, openSize, { icon: 'size', isDisabled })] : []), button('Open in Penpa+', () => openInPenpa(askNotSaved), { icon: 'open' })
         ],
         [button('How to', window.phoneHowTo.open, { icon: 'howTo' }), button('Settings', window.phoneSettings.open, { icon: 'settings' })],
