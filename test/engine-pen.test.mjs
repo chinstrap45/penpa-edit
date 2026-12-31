@@ -11,7 +11,7 @@ import { inEngine, loadEngine, openLink } from './engine-node.mjs'
 // `press`, the right button down and left there; `hover`, the mouse moved there with no button; `pick`, another Composite tool; or
 // `custom`, Custom Colors on, with a colour picked when it names one; `kind`, what a finger's drag draws; or `hide`, the cells the page hides. A `drag` `takenBack` is taken
 // back in place of its release, and `undoAt` is the place it has reached when Undo is pressed; `watch` returns the kinds on the board after
-// each of its places instead. `redo`, and `fresh`, a new board.
+// each of its places instead. `redo`; `fresh`, a new board; and `entry`, a number put in a cell with no press.
 // Returns after each step the layer, as { feature: { places: value } }, `lineE` only where it holds something, and while solving, as
 // `given`, the features of the given layer that hold something. After `history`, returns how many entries Undo, Redo and the replay have.
 function useMouse ({ submode, style, layer, steps }) {
@@ -32,7 +32,7 @@ function useMouse ({ submode, style, layer, steps }) {
     pu.mouse_click = click
     pu.mouseevent(...at, nearest(at))
   }
-  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, watch, history, hide, redo, fresh }) => {
+  return steps.map(({ left, right, tap, drag, choose, undo, put, press, hover, pick, custom, kind, takenBack, undoAt, watch, history, hide, redo, fresh, entry }) => {
     if (left || right) {
       const path = left ?? right
       const click = right ? 2 : 0
@@ -74,6 +74,7 @@ function useMouse ({ submode, style, layer, steps }) {
     } else if (choose) pu.choose_finger_mark(submode, choose)
     else if (undo) pu.undo()
     else if (redo) pu.redo()
+    else if (entry) pu.set_value('number', numAt(entry), [' ', 1, '1'])
     else if (fresh) {
       pu = make_class('square', { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
       pu.reset_frame()
@@ -721,6 +722,9 @@ describe('the kind a finger\'s drag draws, judged by its whole way', () => {
     const out = wayThrough([[1.45, 1.45], [2, 2], [7, 2]])
     const [board, history] = run([{ drag: [...out, ...out.toReversed()] }, { history: true }])
     assert.deepEqual([board, history], [EMPTY, [0, 0, 0]])
+    // Back at its start the path as a line is taken away whole before the one as an edge, which has more segments.
+    const slant = [[6.9, 5.15], [7.05, 5.35], [7.1, 5.6], [7.1, 5.85], [7.1, 5.9], [7.05, 5.7], [7.1, 5.35], [6.9, 5.15]]
+    assert.deepEqual(last([{ drag: slant }]), EMPTY)
   })
 
   it('takes at most 8 ms a move on a long drag over a 30 by 30 board', () => {
@@ -818,6 +822,7 @@ describe('the kind a finger\'s next drag leans to', () => {
     for (const [name, steps] of Object.entries({
       'a tap': [{ tap: [7, 7] }, UNDO, UNDO],
       'a tap undone alone': [{ tap: [7, 7] }, UNDO],
+      'an entry undone alone': [{ entry: [7, 7] }, UNDO],
       'a mouse\'s line': [{ left: ROW }, UNDO, UNDO],
       'a drag that drew nothing': [{ drag: [[5, 7], [6, 7], [5, 7]] }, UNDO],
       'another tool': [{ pick: 'star' }, { pick: 'pen' }, UNDO]
