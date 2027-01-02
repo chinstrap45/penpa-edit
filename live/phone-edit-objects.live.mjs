@@ -335,11 +335,12 @@ describe('what Edit opens on the phone Setter page', () => {
     await inEachLook(page, async (where) => {
       const sizes = await panel(page, 'cage').getByRole('button').evaluateAll((nodes) => nodes.map((node) => {
         const { width, height, bottom } = node.getBoundingClientRect()
-        return { least: Math.min(width, height), bottom, isSum: /^\d$/.test(node.textContent) }
+        return { least: Math.min(width, height), bottom, isSum: /^\d$/.test(node.textContent), isCut: node.scrollWidth > node.clientWidth }
       }))
       const bar = (await editPlace(page).boundingBox()).y
       assert.ok(sizes.every(({ least, isSum }) => least >= (isSum ? LEAST_KEY_PX : FINGER_PX)), `${where}: ${JSON.stringify(sizes)}`)
       assert.ok(sizes.every(({ bottom }) => bottom <= bar), `${where}: none is under the bar`)
+      assert.deepEqual(sizes.filter(({ isCut }) => isCut), [], `${where}: every name is whole on its button`)
     })
     await assertReads(page, panel(page, 'cage').getByRole('button'))
   })
