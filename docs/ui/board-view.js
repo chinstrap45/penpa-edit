@@ -20,6 +20,8 @@
   // How far an outline stands off its mark's box, and the least it is wide or high, round a point or along a straight line.
   const OUTLINE_PAD_PX = 4
   const OUTLINE_MIN_PX = 20
+  // The cell size the zoom button goes to, which a finger hits with room to spare.
+  const ZOOM_BUTTON_CELL_PX = 60
 
   let body = null
   let fitArea = null
@@ -39,6 +41,9 @@
 
   // The crop depth the board was last fitted at, so a change that moves it refits.
   let fittedCells = 0
+  // Where a finger last lifted from the board, as fractions of the canvas, so that a zoom or a scroll does not move it.
+  let touchedAt = null
+  const sizeListeners = []
 
   const getBrightness = () => readSetting('boardBrightness', (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
 
@@ -115,6 +120,11 @@
     }
     showZoomLimits()
     coordinates.draw()
+    tellSized()
+  }
+
+  function tellSized () {
+    sizeListeners.forEach((listener) => listener())
   }
 
   function showCursor (centre) {
@@ -153,6 +163,7 @@
     engine.setCellSize(cellPx)
     showZoomLimits()
     coordinates.draw()
+    tellSized()
   }
 
   function zoomBoard (steps) {
@@ -165,29 +176,71 @@
     }
   }
 
+  // The largest cell the drawn board can take on every canvas, given the canvas box as it is now.
+  const largestCellPx = ({ pixels }) => Math.min(engine.CELL_SIZE_RANGE.max, Math.floor(cellPx * Math.sqrt(MAX_CANVAS_PIXELS / pixels)))
+
+  // A body as high as its board would grow with it and push away what is under it.
+  function holdHeight () {
+    if (!isHeightHeld) {
+      isHeightHeld = true
+      body.style.height = `${body.offsetHeight}px`
+    }
+  }
+
+  // Puts the part of the board at `{ across, down }`, fractions of the canvas, under `{ x, y }`, in viewport px, as near as the
+  // board's edge allows.
+  function scrollUnder ({ across, down }, { x, y }) {
+    const box = engine.getCanvasBox()
+    body.scrollLeft += box.left + across * box.width - x
+    body.scrollTop += box.top + down * box.height - y
+  }
+
+  function canvasFractions (x, y) {
+    const box = engine.getCanvasBox()
+    return { across: (x - box.left) / box.width, down: (y - box.top) / box.height }
+  }
+
+  // Whether the zoom button has anything to make larger: false on a board whose fitted cells are as large already.
+  const canZoom = () => fittedPx !== null && fittedPx < Math.min(ZOOM_BUTTON_CELL_PX, largestCellPx(engine.getCanvasBox()))
+
+  // The zoom button's press: from the fitted board to cells a finger hits, round the place touched last, and back.
+  function toggleZoom () {
+    if (isZoomed) {
+      fitBoard()
+      return
+    }
+    holdHeight()
+    zoomBoardTo(Math.min(ZOOM_BUTTON_CELL_PX, largestCellPx(engine.getCanvasBox())))
+    const { left, right, top, bottom } = visibleBox(body)
+    scrollUnder(touchedAt ?? { across: 0.5, down: 0.5 }, { x: (left + right) / 2, y: (top + bottom) / 2 })
+  }
+
+  // The finger of a pinch is no touch of a cell. Caught before a page's own board handlers, which may stop the event.
+  function watchTouches () {
+    let isPinch = false
+    body.addEventListener('touchstart', ({ touches }) => { isPinch = touches.length > 1 }, { capture: true, passive: true })
+    body.addEventListener('touchend', ({ touches, changedTouches: [lifted] }) => {
+      if (!isPinch && touches.length === 0) {
+        touchedAt = canvasFractions(lifted.clientX, lifted.clientY)
+      }
+    }, { capture: true, passive: true })
+  }
+
   // Two fingers on the board, `{ x, y, spread }`: the point between them in viewport px and how far apart they are. Returns what
   // to call with where they are now: the board under that point follows it. The board is never smaller than it fits.
   function pinchFrom ({ x, y, spread }) {
-    const box = engine.getCanvasBox()
-    const across = (x - box.left) / box.width
-    const down = (y - box.top) / box.height
+    const under = canvasFractions(x, y)
     const startPx = cellPx
-    const largestPx = Math.min(engine.CELL_SIZE_RANGE.max, Math.floor(cellPx * Math.sqrt(MAX_CANVAS_PIXELS / box.pixels)))
+    const largestPx = largestCellPx(engine.getCanvasBox())
     return (now) => {
       const px = Math.max(fittedPx, Math.min(largestPx, Math.round(startPx * now.spread / spread)))
       if (px === fittedPx && isZoomed) {
         fitBoard()
       } else if (px !== cellPx) {
-        // A body as high as its board would grow with it and push away what is under it.
-        if (!isHeightHeld) {
-          isHeightHeld = true
-          body.style.height = `${body.offsetHeight}px`
-        }
+        holdHeight()
         zoomBoardTo(px)
       }
-      const moved = engine.getCanvasBox()
-      body.scrollLeft += moved.left + across * moved.width - now.x
-      body.scrollTop += moved.top + down * moved.height - now.y
+      scrollUnder(under, now)
     }
   }
 
@@ -198,6 +251,7 @@
     fitArea = room
     showBrightness(getBrightness())
     engine.mount(body)
+    watchTouches()
     engine.setCropWanted(isWanted('crop'))
     // Before the coordinates, which paint over it.
     outlineLayer = el('div', { class: 'ui-mark-outlines', 'aria-hidden': 'true' })
@@ -258,6 +312,10 @@
     zoomedCellPx: () => (isZoomed ? cellPx : null),
     zoomBoardTo,
     pinchFrom,
+    canZoom,
+    toggleZoom,
+    // `listener` hears the board take a new size, which no engine event says.
+    onSized: (listener) => { sizeListeners.push(listener) },
     forgetZoom: () => { isZoomed = false },
     BRIGHTNESS_CHOICES,
     getBrightness,

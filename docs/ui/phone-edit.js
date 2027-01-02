@@ -52,6 +52,7 @@
       undo: () => engine.undo(),
       redo: () => engine.redo(),
       edit: objects.toggle,
+      zoom: window.boardView.toggleZoom,
       tools: toggle,
       menu: phonePuzzle.open
     })

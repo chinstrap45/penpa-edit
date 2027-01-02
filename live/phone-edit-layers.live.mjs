@@ -54,7 +54,7 @@ const isOnTop = (locator) => locator.evaluate((node) => {
 async function zoomIn (page) {
   const touch = await touchOf(page)
   await pinch(touch, await centreOfCell(page, 4, 4), { times: 3 })
-  await page.getByRole('button', { name: 'Fit' }).waitFor()
+  await page.getByRole('button', { name: 'Whole' }).waitFor()
   await afterChange(page)
 }
 

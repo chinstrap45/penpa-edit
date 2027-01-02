@@ -69,7 +69,7 @@ describe('the phone Setter page while it loads', () => {
       }
     })
     await page.evaluate(() => window.phoneReady)
-    assert.deepEqual(await page.evaluate(() => window.firstBar), ['Undo', 'Redo', 'Edit', 'Tools', 'Puzzle'])
+    assert.deepEqual(await page.evaluate(() => window.firstBar), ['Undo', 'Redo', 'Edit', 'Zoom', 'Tools', 'Puzzle'])
     assert.deepEqual(await page.evaluate(() => [...new Set(window.foreign)]), [])
     assert.deepEqual(requested.filter((path) => /desk|card|webawesome/.test(path)), ['/ui/rules-card.js'])
   })
