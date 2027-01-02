@@ -416,6 +416,12 @@ addToPuzzle(class {
     }
   }
 
+  // caneff: cells alone, and none of a cropped ring's
+  select_all_cells () {
+    this.selection = this.centerlist.filter((num) => !Puzzle.host.hidesPoint(num))
+    this.redraw()
+  }
+
   // caneff: takes what the finger has drawn off the board and out of the history. False when Undo was pressed in the middle of the
   // drag, which leaves a shorter history: that one stands.
   rewind_finger () {

@@ -807,17 +807,20 @@ describe('a layer switched while a polygon is being drawn', () => {
 })
 
 // Runs in the engine: `steps` with Sudoku's digits, each the cells one finger passes through (`hold` where it was held first, `takenBack`
-// in place of its release), a digit to `type`, or `stop`. Returns after each the selected cells, whether it still picks, and how many digits.
-function pickCells ({ steps }) {
+// in place of its release), a digit to `type`, `all`, or `stop`. Returns after each the selected cells, whether it still picks, and how many digits.
+function pickCells ({ steps, hidden = [] }) {
   pu.mode.qa = 'pu_a'
   pu.mode_set('sudoku')
   pu.mode.pu_a.sudoku = ['1', 1]
   pu.type = pu.type_set()
   const id = ([x, y]) => pu.conflicts.xy_to_index(x, y)
   const send = (action, num) => pu.fingerevent(action, pu.point[num].x, pu.point[num].y, num)
-  const names = new Map(Array.from({ length: 81 }, (_, i) => [i % 9, Math.floor(i / 9)]).map((cell) => [id(cell), cell.join('')]))
-  return steps.map(({ hold, drag = hold, type, stop, takenBack }) => {
+  const names = new Map(Array.from({ length: 100 }, (_, i) => [i % 10, Math.floor(i / 10)]).map((cell) => [id(cell), cell.join('')]))
+  const isHidden = new Set(hidden.map(id))
+  Puzzle.host.hidesPoint = (num) => isHidden.has(num)
+  return steps.map(({ hold, drag = hold, type, stop, all, takenBack }) => {
     if (stop) pu.stop_picking()
+    else if (all) pu.select_all_cells()
     else if (type) pu.key_number(type)
     else {
       const [first, ...rest] = drag.map(id)
@@ -830,7 +833,7 @@ function pickCells ({ steps }) {
     return JSON.stringify([pu.selection.map((num) => names.get(num)).sort().join(' '), pu.picks_cells, Object.keys(pu.pu_a.number).length])
   })
 }
-const pickSteps = (steps) => inEngine(loadEngine(), pickCells, { steps }).map((state) => JSON.parse(state))
+const pickSteps = (steps, hidden) => inEngine(loadEngine(), pickCells, { steps, hidden }).map((state) => JSON.parse(state))
 const through = (...cells) => ({ drag: cells })
 
 describe('picking cells one by one', () => {
@@ -849,6 +852,15 @@ describe('picking cells one by one', () => {
     assert.deepEqual(pickSteps([{ hold: [[1, 1], [2, 1], [2, 2]] }, through([4, 2], [3, 2], [2, 2]), through([2, 1], [2, 2], [5, 5], [3, 2])]), [
       ['11 21 22', true, 0], ['11 21 22 32 42', true, 0], ['11 42', true, 0]
     ])
+  })
+
+  it('selects every cell that is not hidden, once each, and goes on picking, with no history step', () => {
+    const names = (rows) => rows.flatMap((y) => Array.from({ length: 10 }, (_, x) => `${x}${y}`)).sort()
+    const all = names([1, 2, 3, 4, 5, 6, 7, 8, 9]).join(' ')
+    const top = Array.from({ length: 10 }, (_, x) => [x, 0])
+    const steps = [{ hold: [[2, 2]] }, { all: true }, { all: true }, through([4, 4]), { type: '7' }]
+    const but44 = all.replace('44 ', '')
+    assert.deepEqual(pickSteps(steps, top), [['22', true, 0], [all, true, 0], [all, true, 0], [but44, true, 0], [but44, true, 89]])
   })
 
   it('ends when the last cell is taken out, on the release', () => {

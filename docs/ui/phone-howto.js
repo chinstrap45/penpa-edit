@@ -6,7 +6,7 @@
   const { LitElement, html } = window.lit
 
   const LINES = [
-    ['Pick many cells', 'Hold a cell, then tap or drag over others to add them or take them out. The check beside the keys ends it, and so does typing.'],
+    ['Pick many cells', 'Hold a cell, then tap or drag over others to add them or take them out. All, beside the keys, picks every cell. The check there ends it, and so does typing.'],
     ['Zoom', 'Spread two fingers on the board, and move both to scroll. Fit shows the whole board again.'],
     ['Colours, sizes and styles', 'Tap the tool you are using once more. The arrow on it says it has some.'],
     ['Lines and edges', 'With Draw or Draw dashed, drag through the cells for a line or along the grid lines for an edge. Slide back to take it back. The key that says Both draws only Lines or only Edges when you tap it.'],

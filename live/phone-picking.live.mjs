@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, boardCanvasInPage, makeNumberSolveLink, PHONE_HEIGHTS, savedSetting, SELECTION_BLUE, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, hold, isPicking, key, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, openModes, openPhone, pick, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
+import { boardLink, BOARDS, cellSize, centreOfCell, checkLayout, FINGER_PX, hold, isPicking, key, layoutInPage, mode, modeNames, MODES, openModes, openPhone, overlaps, pick, pickAll, pickingCheck, pinch, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool, waitForBar, waitForTheme, withLastPins } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKit } from './webkit.mjs'
-import { newBoardSolveLink } from './boards.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard, newBoardSolveLink } from './boards.mjs'
 
-/* global engine */
+/* global engine, pu */
 
 const browser = useBrowser()
 
@@ -148,30 +148,45 @@ describe('a held cell on the phone page', () => {
   })
 })
 
-describe('the check beside the keys', () => {
-  const FULL_HEIGHT_PX = 56
+describe('the check and All beside the keys', () => {
   const countOf = (page) => pickingCheck(page).innerText()
   const NAMES = Object.keys(MODES)
-  // The names of the keys and modes that the check lies over, by what is under the middle of each.
-  const covered = (page) => page.locator('.ph-key, .ph-mode').evaluateAll((nodes) => nodes.filter((node) => {
-    const { left, right, top, bottom } = node.getBoundingClientRect()
-    return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('.ph-check')
-  }).map((node) => (node.ariaLabel ?? node.textContent).split(', tap for ')[0]))
+  // The names of the keys and modes that the check and All, with the ground round them, lie over.
+  const covered = async (page) => {
+    const place = await boxOf(page.locator('.ph-picking'))
+    const all = await page.locator('.ph-key, .ph-mode').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).map((node) => {
+      const { left, right, top, bottom } = node.getBoundingClientRect()
+      return { left, right, top, bottom, name: (node.ariaLabel ?? node.textContent).split(', tap for ')[0] }
+    }))
+    return all.filter((box) => overlaps(box, place)).map(({ name }) => name)
+  }
+  // Whether the check's picture and count are wholly on it.
+  const isCheckWhole = (page) => pickingCheck(page).evaluate((node) => {
+    const [box, ...parts] = [node, ...node.children].map((each) => each.getBoundingClientRect())
+    return parts.every(({ left, right, top, bottom }) => left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom)
+  })
   const boardNow = (page) => page.evaluate(() => [engine.getState().cellSize, engine.getCanvasBox()])
 
-  // The pins, what is on the keypad and what the check may lie over: the last place of the modes, or among the letters the key back to the digits.
+  // The pins, what is on the keypad and what the two may lie over: the last place of the modes, or among the letters the key back to the digits.
   const EIGHT = [8, 'digits', [NAMES[7]]]
-  const KEYPADS = [[[4, 'digits', [NAMES[3]]], [4, 'letters', ['123, number keys']], EIGHT], [[2, 'digits', []], EIGHT]]
+  const LETTERS = [4, 'letters', ['123, number keys']]
+  const SCREENS = [
+    [412, PHONE_HEIGHTS[0], [[4, 'digits', [NAMES[3]]], LETTERS, EIGHT]],
+    [412, PHONE_HEIGHTS[1], [[2, 'digits', []], LETTERS, EIGHT]]
+  ]
+  const NARROW = [360, 740, [[4, 'digits', [NAMES[3]]], LETTERS, EIGHT]]
+  // Their keypad is so low that among the letters no second button fits beside the keys.
+  const TALL_BOARDS = ['10x14', '10x20']
   for (const [name, board] of BOARDS) {
-    it(`has the count, lies over no cell of a ${name} and no digit, letter or Erase, and moves neither the board nor the keys`, async () => {
+    it(`have the count and every cell, lie over no cell of a ${name} and no digit, letter or Erase, and move neither the board nor the keys`, async () => {
       const page = await openModes(browser(), NAMES.slice(0, 2), { board })
       const touch = await touchOf(page)
       const { rows, columns } = await page.evaluate(() => engine.getGridAxes())
-      for (const [i, height] of PHONE_HEIGHTS.entries()) {
-        await page.setViewportSize({ width: 412, height })
+      for (const [width, height, keypads] of name === '9x9' ? [...SCREENS, NARROW] : SCREENS) {
+        await page.setViewportSize({ width, height })
         await waitForBar(page, height)
-        for (const [pins, keys, under] of KEYPADS[i]) {
-          const where = `412x${height}, ${pins} modes, ${keys}`
+        for (const [pins, keys, under] of keypads) {
+          const where = `${width}x${height}, ${pins} modes, ${keys}`
           await page.evaluate((tools) => window.pinList.list.replace(tools), NAMES.slice(0, pins).map(toolOf))
           await settleTo(async () => (await modeNames(page)).length, pins)
           if (keys === 'letters') await key(page, 'abc, letters').tap()
@@ -179,16 +194,29 @@ describe('the check beside the keys', () => {
           const before = [await layoutNow(page), await boardNow(page)]
           await hold(page, touch, 2, 2)
           assert.deepEqual([await layoutNow(page), await boardNow(page)], before, where)
-          const [check, { top, bar }] = [await boxOf(pickingCheck(page)), before[0]]
-          const said = `${where}: ${JSON.stringify(check)}`
-          assert.ok(check.top >= top && check.bottom <= bar && check.left >= 0 && check.right <= 412, said)
-          assert.ok(check.bottom - check.top >= FULL_HEIGHT_PX && check.right - check.left >= LEAST_KEY_PX, said)
+          const hasAll = keys === 'digits' || !TALL_BOARDS.includes(name)
+          assert.equal(await pickAll(page).isVisible(), hasAll, where)
+          const { top, bar } = before[0]
+          const place = await boxOf(page.locator('.ph-picking'))
+          const buttons = await Promise.all([pickingCheck(page), ...hasAll ? [pickAll(page)] : []].map(boxOf))
+          const said = `${where}: ${JSON.stringify([place, ...buttons])}`
+          assert.ok(place.top >= top && place.bottom <= bar && place.left >= 0 && place.right <= width, said)
+          for (const button of buttons) {
+            assert.ok(button.left >= place.left && button.right <= place.right && button.top >= place.top && button.bottom <= place.bottom, said)
+            assert.ok(Math.min(button.bottom - button.top, button.right - button.left) >= FINGER_PX - 0.1, said)
+          }
+          assert.equal(hasAll && overlaps(...buttons), false, said)
           assert.deepEqual(await covered(page), under, where)
           // The lowest row's cells, which a check over the grid's bottom edge had under it.
           const last = columns.length - 1
           const wanted = [0, Math.floor(last / 2), last]
           for (const column of wanted) await tapCell(page, rows.length - 1, column)
           assert.equal(await countOf(page), String(2 + wanted.length), where)
+          if (hasAll) {
+            await pickAll(page).tap()
+            await settleTo(() => countOf(page), String(await page.evaluate(() => pu.centerlist.length)), where)
+            assert.equal(await isCheckWhole(page), true, where)
+          }
           await pickingCheck(page).tap()
           await settleTo(() => isPicking(page), false)
           if (keys === 'letters') await key(page, '123, number keys').press('Enter')
@@ -196,6 +224,19 @@ describe('the check beside the keys', () => {
       }
     })
   }
+
+  it('ends by a double tap on the check that strays to where All was, with no mode pressed', async () => {
+    const page = await openModes(browser(), NAMES.slice(0, 4))
+    await hold(page, await touchOf(page), 2, 2)
+    const [check, all] = [await boxOf(pickingCheck(page)), await boxOf(pickAll(page))]
+    const y = (check.top + check.bottom) / 2
+    await page.touchscreen.tap(check.right - 3, y)
+    await page.touchscreen.tap(check.right - 12, check.bottom - 3)
+    await page.touchscreen.tap(all.left + 3, y)
+    await afterChange(page)
+    assert.equal(await isPicking(page), false)
+    assert.equal(await mode(page, NAMES[0]).getAttribute('aria-pressed'), 'true')
+  })
 
   it('takes a double tap whole, so the mode or key under it is not pressed', async () => {
     const page = await openModes(browser(), NAMES.slice(0, 4))
@@ -222,8 +263,10 @@ describe('the check beside the keys', () => {
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
       await waitForTheme(page, colorScheme === 'dark')
-      const ratio = await textRatio(pickingCheck(page))
-      assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
+      for (const button of [pickingCheck(page), pickAll(page)]) {
+        const ratio = await textRatio(button)
+        assert.ok(ratio >= WCAG_AA_TEXT, `${colorScheme}: ${ratio}`)
+      }
     }
   })
 
@@ -258,6 +301,69 @@ describe('the check beside the keys', () => {
   })
 })
 
+describe('All beside the keys', () => {
+  it('picks every cell, so that a digit and one Undo do what they do after Ctrl+A on the keyboard', async () => {
+    const GIVEN = [1, 1, '4']
+    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 9, rows: 9, ring: 0, clues: [GIVEN] })
+    const numbersAfter = async (selectAll, type) => {
+      const page = await openPhone(browser(), link, { setup: withLastPins(['Digits']) })
+      await useTool(page, 'Digits')
+      await selectAll(page)
+      await settleTo(async () => (await selected(page)).length, 81)
+      await type(page)
+      const numbers = async () => Object.entries((await answer(page)).number).map(([cell, [text]]) => `${cell}: ${text}`).sort()
+      await settleTo(async () => (await numbers()).length, 80)
+      const typed = await numbers()
+      assert.ok(typed.every((entry) => entry.endsWith(': 7')))
+      await settleTo(() => isPicking(page), false)
+      await place(page, 'Undo').tap()
+      await afterChange(page)
+      return [typed, await numbers()]
+    }
+    const byTouch = await numbersAfter(async (page) => {
+      await hold(page, await touchOf(page), 2, 2)
+      await pickAll(page).tap()
+    }, (page) => key(page, '7').tap())
+    const byKeyboard = await numbersAfter(async (page) => {
+      await tapCell(page, 2, 2)
+      await page.keyboard.press('Control+a')
+    }, (page) => page.keyboard.press('7'))
+    assert.deepEqual(byTouch, byKeyboard)
+  })
+
+  it('leaves every cell to be taken out again, changes nothing when pressed twice, and is no history step', async () => {
+    const { page, touch } = await open()
+    const historyLength = () => page.evaluate(() => engine.getState().historyLength)
+    const before = await historyLength()
+    await pickTwo(page, touch)
+    await pickAll(page).dblclick()
+    await settleTo(() => pickingCheck(page).innerText(), '81')
+    assert.equal(await isPicking(page), true)
+    assert.equal(await mode(page, 'Digits').getAttribute('aria-pressed'), 'true')
+    await tapCell(page, 4, 4)
+    await settleTo(() => pickingCheck(page).innerText(), '80')
+    assert.equal((await selected(page)).includes('4,4'), false)
+    assert.equal(await historyLength(), before)
+  })
+
+  it('leaves out a cell of a cropped ring', async () => {
+    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: 11, rows: 11, ring: 1 })
+    const page = await openPhone(browser(), link, { setup: withLastPins(['Digits']) })
+    await useTool(page, 'Digits')
+    // Box mode can put a cell back in the ring, and the list keeps it.
+    const ringCell = await page.evaluate(() => {
+      const id = pu.centerlist[0] - pu.nx0 - 1
+      pu.centerlist.push(id)
+      return id
+    })
+    assert.equal(await page.evaluate((id) => engine.isPointCropped(id), ringCell), true)
+    await hold(page, await touchOf(page), 4, 4)
+    await pickAll(page).tap()
+    await settleTo(() => pickingCheck(page).innerText(), '81')
+    assert.equal(await page.evaluate((id) => pu.selection.includes(id), ringCell), false)
+  })
+})
+
 describe('picking on the phone page ends', () => {
   const WAYS = {
     'a digit': (page) => key(page, '5').tap(),
@@ -271,9 +377,12 @@ describe('picking on the phone page ends', () => {
   for (const [way, act] of Object.entries(WAYS)) {
     it(`on ${way}, with the cells still selected`, async () => {
       const { page, touch } = await open()
+      assert.equal(await pickAll(page).isVisible(), false)
       await pickTwo(page, touch)
+      assert.equal(await pickAll(page).isVisible(), true)
       await act(page)
       await settleTo(() => isPicking(page), false)
+      assert.equal(await pickAll(page).isVisible(), false)
       assert.equal(await place(page, 'Tools').isVisible(), true)
       assert.deepEqual(await selected(page), PICKED)
       await checkNextTapStartsAfresh(page)
