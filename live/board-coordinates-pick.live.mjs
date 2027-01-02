@@ -214,9 +214,11 @@ describe('Pick range, the labelled cells (#697)', () => {
     await same('after the first press')
     const { x, y } = await cellAt(page, 3, 4)
     await page.mouse.move(x, y)
-    await settleTo(async () => (await page.locator('.ui-pick-shade').boundingBox())?.width > 3 * (await cellSize(page)), true, 'the fill follows the pointer')
+    // Read inside the page: a redraw mid-pick, as the clock's tick makes, replaces the fill, and a locator's box of a replaced node is null (#1384).
+    const shadeBox = () => page.evaluate(() => document.querySelector('.ui-pick-shade')?.getBoundingClientRect().toJSON())
+    await settleTo(async () => (await shadeBox())?.width > 3 * (await cellSize(page)), true, 'the fill follows the pointer')
     await same('with the pointer over another cell')
-    const shade = await page.locator('.ui-pick-shade').boundingBox()
+    const shade = await shadeBox()
     const cell = await cellSize(page)
     assert.ok(Math.abs(shade.width - 4 * cell) < 2 && Math.abs(shade.height - 3 * cell) < 2, 'the fill is the rectangle')
     await page.keyboard.press('Escape')
