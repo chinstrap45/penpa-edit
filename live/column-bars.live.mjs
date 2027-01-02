@@ -503,8 +503,9 @@ describe('a right column squeezed under its least automatic width', () => {
       await nothingPastTheSide(page, 'the characters')
       const panel = await modeCard(page).getByRole('group', { name: 'Characters' }).boundingBox()
       await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height - 10)
-      await page.mouse.wheel(0, FAR_PX)
+      // A turn for each read: Firefox scrolls no more than about the panel's height for one, however far it is turned.
       await settleTo(async () => {
+        await page.mouse.wheel(0, FAR_PX)
         const last = await modeCard(page).getByRole('group', { name: 'Signs' }).getByRole('button').last().boundingBox()
         return last.y + last.height <= panel.y + panel.height
       }, true, 'the wheel reaches the last character')
