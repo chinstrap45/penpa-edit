@@ -476,7 +476,7 @@
       pu.stop_picking()
     },
 
-    // Every cell in view, and no edge or corner. Picking goes on, and it is no step of the history.
+    // Picking goes on, and it is no step of the history.
     selectAllCells () {
       boardCanvas()
       pu.select_all_cells()

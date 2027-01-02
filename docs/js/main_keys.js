@@ -249,8 +249,7 @@ function onCtrlKey(e, key, code) {
                     e.returnValue = true;
                     break;
                 }
-                pu.selection = pu.centerlist.slice();
-                pu.redraw();
+                pu.select_all_cells();
                 e.returnValue = false;
                 break;
             case "y": //Ctrl+y

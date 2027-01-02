@@ -416,7 +416,7 @@ addToPuzzle(class {
     }
   }
 
-  // caneff: cells alone, and none of a cropped ring's
+  // caneff: an entry in a cropped ring's cell would not be seen
   select_all_cells () {
     this.selection = this.centerlist.filter((num) => !Puzzle.host.hidesPoint(num))
     this.redraw()

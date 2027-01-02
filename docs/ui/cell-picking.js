@@ -22,29 +22,38 @@
   }
 
   // The check and All, over the keys and modes while cells are picked.
-  class PhonePickingCheck extends LitElement {
+  class PhonePickingButtons extends LitElement {
     constructor () {
       super()
       window.engineController(this, 'change')
       this.releaseBack = null
       // As last shown.
       this.picked = null
-      this.ended = null
+      this.lastPress = null
     }
 
     createRenderRoot () { return this }
 
-    // A click where the two were, soon after the check ended picking.
+    // A click where the two are or were, soon after one of them was pressed.
     takesSecondTap (e) {
-      const { at, left, top, right, bottom } = this.ended ?? {}
+      const { at, left, top, right, bottom } = this.lastPress ?? {}
       const isThere = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
       // A click from the keyboard has no `detail`.
       return isThere && e.detail > 0 && e.timeStamp - at < DOUBLE_TAP_MS
     }
 
-    end (e) {
+    keepPress (e) {
       const { left, top, right, bottom } = e.currentTarget.parentElement.getBoundingClientRect()
-      this.ended = { at: e.timeStamp, left, top, right, bottom }
+      this.lastPress = { at: e.timeStamp, left, top, right, bottom }
+    }
+
+    selectAll (e) {
+      this.keepPress(e)
+      engine.selectAllCells()
+    }
+
+    end (e) {
+      this.keepPress(e)
       // The two go away, and the keys come next.
       this.closest('.ph-play').querySelector('.ph-pad').focus({ preventScroll: true })
       engine.stopPicking()
@@ -67,11 +76,11 @@
       const { picked } = this
       const label = picked === null ? nothing : `Done, ${picked} ${picked === 1 ? 'cell' : 'cells'} picked`
       const check = html`<button type="button" class="ph-check" aria-label=${label} @click=${this.end}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.7 3.7 7.3-8"/></svg><span>${picked}</span></button>`
-      const all = html`<button type="button" class="ph-all" aria-label="Select all cells" @click=${() => engine.selectAllCells()}>All</button>`
+      const all = html`<button type="button" class="ph-all" aria-label="Select all cells" @click=${this.selectAll}>All</button>`
       return html`<div class="ph-picking" ?hidden=${!engine.isPicking()}>${check}${all}</div>`
     }
   }
-  customElements.define('ph-picking-check', PhonePickingCheck)
+  customElements.define('ph-picking-buttons', PhonePickingButtons)
 
   class PhoneHoldHint extends LitElement {
     constructor () {
@@ -98,15 +107,15 @@
 
   // `play` has the keys and the modes. The hint stands over it.
   function mount (play) {
-    const check = el('ph-picking-check')
-    // The second tap of a double tap would press what the check has just uncovered.
+    const buttons = el('ph-picking-buttons')
+    // The second tap of a double tap would press what the check has just uncovered, or the check when it strays from All.
     play.addEventListener('click', (e) => {
-      if (check.takesSecondTap(e)) {
+      if (buttons.takesSecondTap(e)) {
         e.stopPropagation()
       }
     }, true)
-    play.append(check)
-    check.performUpdate()
+    play.append(buttons)
+    buttons.performUpdate()
     // Not on the page once it is done, but for the opening it is done in: the board and the keys would move.
     if (!isHintDone) {
       const hint = el('ph-hold-hint')
