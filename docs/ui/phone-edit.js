@@ -6,7 +6,7 @@
 
   const { el } = window.uiKit
   const { openPins, startOnPin } = window.pinList
-  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phonePlaces, phonePuzzle, phoneSheet, vibration } = window
+  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phoneObjects, phonePlaces, phonePuzzle, phoneSheet, vibration } = window
   const { part, isOnTools, isForControl, mountBoard, mountTools, mountKeys } = phoneBoard
   const { sayNotSaved, tell } = phoneNotes
 
@@ -30,7 +30,8 @@
     if (window.solvePage.hasFailed()) {
       return new Promise(() => {})
     }
-    const board = mountBoard(phonePlaces.light(part('page')))
+    const objects = phoneObjects.create(part('page'), part('board'), part('bar'))
+    const board = mountBoard(phonePlaces.light(part('page')), objects.fingers)
     engine.inkSolutionNumbers()
     engine.shapesToFront()
     const tools = engine.listTools()
@@ -40,17 +41,20 @@
     let bar = null
     const { toggle, openPresets } = mountTools(tools, pins, (isTools) => {
       bar.isOnTools = isTools
+      objects.setOnTools(isTools)
       window.updateNow(bar)
     })
     bar = phoneBar.mount(part('bar'), isOnTools, {
       undo: () => engine.undo(),
       redo: () => engine.redo(),
+      edit: objects.toggle,
       tools: toggle,
       menu: phonePuzzle.open
     })
     const layers = phoneLayers.mount(part('layers'), board)
     phonePlaces.mountEdges(part('layers'), tools)
     mountKeys(tools, pins, openPresets, layers.onText)
+    objects.mount(part('keys'))
     vibration.watchTaps(board)
     engine.savedPuzzles.onNotice(tell)
     settingsStore.onRefused(() => {
@@ -58,7 +62,7 @@
       phoneSheet.keepSaying(window.puzzleActions.SETTINGS_NOT_SAVED)
     })
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || isForControl(e)
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || objects.isOpen() || isForControl(e)
       ? 'browser'
       : cellPicking.onKey(e))
     if (isNothingMade()) {

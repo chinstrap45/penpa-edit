@@ -334,6 +334,15 @@ addToPuzzle(class {
     return erased.filter((key) => !givenErasures.includes(key)).map((key) => ['deletelineE', mark_key(key)])
   }
 
+  // caneff: gives item `index` of a list feature the value `value`, as one undo step
+  set_list_item (feature, index, value) {
+    this.end_gesture()
+    this.editEntry(feature, index, ++this.undoredo_counter, () => {
+      this[this.mode.qa][feature][index] = value
+    })
+    this.redraw()
+  }
+
   // caneff: one undo step. An erased list item stays as an empty one, as a click leaves a thermometer, so no index moves.
   erase_marks (marks) {
     this.end_gesture()

@@ -21,8 +21,10 @@
   // `startPinch({ x, y, spread })` returns what is called with each later place of the two fingers. `shownCells()` is the box, in
   // viewport px, where the board's cells show: a finger that lands outside it marks and picks nothing. `onHold` is called when a
   // hold starts picking. A page that shows what a finger is about to mark gives `places`: `show(place, isDragging)` shows it for a
-  // finger at `place` and returns what `engine.placeAt` said, and `hide()` ends that.
-  function mount (board, startPinch, shownCells, onHold, places) {
+  // finger at `place` and returns what `engine.placeAt` said, and `hide()` ends that. A page that changes what is on the board gives
+  // `changes`: `grab(start)` returns `{ move, lift, cancel }` to take a whole finger, or null; `tap(place)` and `rest(place)`, a hold
+  // in a tool that picks no cells, return true to take the tap or the hold; `touched(place)` hears where a drag ended.
+  function mount (board, startPinch, shownCells, onHold, places, changes) {
     // One finger. It presses only once it drags, holds or lifts, so one that a second finger soon follows has marked nothing.
     let finger = null
     let pinch = null
@@ -60,6 +62,10 @@
     }
 
     function moveFinger (place) {
+      if (finger.held) {
+        finger.held.move(onBoard(place))
+        return
+      }
       if (finger.isAimed && !finger.isPressed) {
         aimFinger(place)
         return
@@ -81,21 +87,32 @@
     }
 
     function holdFinger () {
-      if (engine.startPicking(finger.start)) {
+      if (!finger.picksCells) {
+        if (changes.rest(finger.start)) {
+          finger = null
+          places?.hide()
+        }
+      } else if (engine.startPicking(finger.start)) {
         finger.isPressed = true
         onHold()
       }
     }
 
     function liftFinger () {
-      const { isPressed, isAimed, isDragging, start, last, holdTimer } = finger
+      const { isPressed, isAimed, isDragging, start, last, holdTimer, held } = finger
       clearTimeout(holdTimer)
       finger = null
       places?.hide()
-      if (isPressed) {
+      if (held) {
+        held.lift()
+      } else if (isPressed) {
         engine.releaseBoard(onBoard(last))
+        changes?.touched(onBoard(last))
       } else {
-        engine.tapBoard(isAimed && isDragging ? onBoard(last) : start)
+        const place = isAimed && isDragging ? onBoard(last) : start
+        if (!changes?.tap(place)) {
+          engine.tapBoard(place)
+        }
       }
     }
 
@@ -105,6 +122,7 @@
       if (finger?.isPressed) {
         engine.takeBackPress()
       }
+      finger?.held?.cancel()
       finger = null
       pinch = null
       places?.hide()
@@ -124,11 +142,16 @@
         if (!isOnCells(start)) {
           return
         }
+        const held = changes?.grab(start)
+        if (held) {
+          finger = { id: touches[0].identifier, start, last: start, held }
+          return
+        }
         const picksCells = engine.canPickCells()
         const lit = places?.show(start, false)
         // While cells are picked a drag picks more. A finger that rests on an edge or a corner is still choosing, and picks nothing.
         const isAimed = Boolean(lit?.isAimed) && !engine.isPicking()
-        const holdTimer = picksCells && !engine.isPicking() && !(isAimed && lit.kind !== 'cell') ? setTimeout(holdFinger, HOLD_MS) : null
+        const holdTimer = (picksCells || changes) && !engine.isPicking() && !(isAimed && lit.kind !== 'cell') ? setTimeout(holdFinger, HOLD_MS) : null
         finger = { id: touches[0].identifier, start, last: start, picksCells, holdTimer, isAimed, isPressed: false, isDragging: false }
       }
     }

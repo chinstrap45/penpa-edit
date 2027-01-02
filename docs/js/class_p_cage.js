@@ -366,6 +366,80 @@ addToPuzzle(class {
     return output
   }
 
+  // caneff: the cells by rows from the top, each from the left
+  in_reading_order (cells) {
+    const at = (num) => [Math.round(this.point[num].y), Math.round(this.point[num].x)]
+    return [...cells].sort((a, b) => at(a)[0] - at(b)[0] || at(a)[1] - at(b)[1])
+  }
+
+  // caneff: Penpa+ keeps a cage only as strokes and a small number, so the cage of `cell` is flooded from it, as a click on it does
+  cage_at (cell) {
+    if (!this.centerlist.includes(cell) || this.cell_outside(cell)) return null
+    const [full, context] = this.get_cage_context(cell, 'cage')
+    const [loose, found] = this.flood_cage(cell, context, full, 'cage')
+    return loose ? null : this.in_reading_order(found)
+  }
+
+  // caneff: a cage's sum is the first corner mark of its first cell; undefined on a grid that has no corner marks
+  cage_sum_slot (cells) {
+    const slot = this.smallMarkSlots(this.in_reading_order(cells)[0])[0]
+    return this.point[slot] ? slot : undefined
+  }
+
+  cage_strokes (cells) {
+    return [...new Set(this.cage_for_selection(cells).flat())]
+  }
+
+  // caneff: why the cage `old` cannot take `cells`, or null
+  cage_refusal (old, cells) {
+    if (cells.length === 0) return 'A cage needs a cell. Press Delete to remove it.'
+    if (cells.some((cell) => !this.centerlist.includes(cell) || this.cell_outside(cell))) return 'A cage stays inside the grid.'
+    if (cells.some((cell) => !old.includes(cell) && this.cage_at(cell))) return 'Two cages cannot share a cell.'
+    const joined = new Set([cells[0]])
+    for (const cell of joined) {
+      this.point[cell].adjacent.filter((next) => cells.includes(next)).forEach((next) => joined.add(next))
+    }
+    return joined.size === cells.length ? null : 'A cage is one piece.'
+  }
+
+  // caneff: gives the cage `old` the cells `cells` and the sum `sum`, as one undo step. Returns why not, changing nothing, or null.
+  save_cage (old, cells, sum) {
+    const refusal = this.cage_refusal(old, cells)
+    if (refusal) return refusal
+    this.end_gesture()
+    const layer = this[this.mode.qa]
+    const colours = this[this.mode.qa + '_col']
+    const [was, now] = [this.cage_strokes(old), this.cage_strokes(cells)]
+    const style = layer.cage[was[0]]
+    const colour = colours.cage?.[was[0]]
+    const group = ++this.undoredo_counter
+    const put = (feature, key, value, value_colour) => this.editEntry(feature, key, group, () => {
+      if (value === undefined) delete layer[feature][key]
+      else layer[feature][key] = value
+      if (value_colour === undefined) delete colours[feature]?.[key]
+      else colours[feature][key] = value_colour
+    })
+    was.filter((key) => !now.includes(key)).forEach((key) => put('cage', key))
+    now.filter((key) => !was.includes(key)).forEach((key) => put('cage', key, style, colour))
+    const [from, to] = [this.cage_sum_slot(old), this.cage_sum_slot(cells)]
+    const entry = layer.numberS[from]
+    const entry_colour = colours.numberS?.[from]
+    if (entry && (from !== to || sum === '')) put('numberS', from)
+    if (to !== undefined && sum !== '' && (from !== to || entry?.[0] !== sum)) {
+      // caneff: black on the Problem and blue on the Solution, as the digits are
+      put('numberS', to, [sum, entry?.[1] ?? (this.mode.qa === 'pu_q' ? 1 : 9)], entry_colour)
+    }
+    this.redraw()
+    return null
+  }
+
+  delete_cage (cells) {
+    const slot = this.cage_sum_slot(cells)
+    const marks = this.cage_strokes(cells).filter((key) => this[this.mode.qa].cage[key] !== undefined).map((key) => ['cage', key])
+    if (this[this.mode.qa].numberS[slot]) marks.push(['numberS', slot])
+    return this.erase_marks(marks)
+  }
+
   // Returns true if a cell is partly outside
   cell_outside (cell) {
     if (!cell) {
