@@ -146,7 +146,7 @@
   // each reseed, since the Tab set names the sub-mode Penpa+ now remembers for Shape, Special and Composite. An `offerUndo(undo)` passed
   // to a change is called with the function that takes the change back. `load()` gives the stored `{ pins, colours }`, which another tab may
   // have changed, or null to keep this list's own; every change starts from it. `save(state)` runs on every change, before the listeners.
-  function createPinList ({ tools, saved, seed, load = () => null, save = () => {} }) {
+  function createPinList ({ tools, saved, seed, load = () => null, save = () => {}, styleless = () => false }) {
     const isOffered = (tool) => Boolean(findTool(tools, tool))
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
@@ -157,6 +157,8 @@
     const colours = usable(saved?.colours)
 
     const indexOf = (tool) => pins.findIndex((p) => toolKey(p) === toolKey(tool))
+    // A pin as given out: a `styleless` tool's carries no style, so picking it leaves the tool's own.
+    const given = (pin) => (styleless(pin) ? { ...toolRef(pin), style: null } : toolRef(pin))
 
     // A tool with no colour, or one a pin already wears, takes the next number nobody has had, so no two pins share a colour.
     function assignColours () {
@@ -231,7 +233,7 @@
       },
       // Copies, so a caller's edit is not a change of the list.
       snapshot: () => pins.map(toolRef),
-      at: (index) => toolRef(pins[index]),
+      at: (index) => given(pins[index]),
       indexOf,
       has: (tool) => indexOf(tool) >= 0,
       onChange: (listener) => listeners.push(listener),
@@ -271,7 +273,7 @@
       setStyle (tool, style) {
         sync()
         const index = indexOf(tool)
-        if (index >= 0) {
+        if (index >= 0 && !styleless(tool)) {
           pins[index].style = style
         }
         save(list.state())
@@ -311,8 +313,8 @@
   // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
   // the next one more. One that a preset brings is the solver's own from then on. With no answer check there is no `added`, so the same
   // puzzle sent again with one is given its tools. `onSaveFailed(error)` is called the first time a save is refused. A first visit starts
-  // from `firstPins` where given, and from the Tab set otherwise.
-  function openPins ({ onSaveFailed = () => {}, firstPins = null } = {}) {
+  // from `firstPins` where given, and from the Tab set otherwise. `styleless(tool)` names the tools whose pins keep no style.
+  function openPins ({ onSaveFailed = () => {}, firstPins = null, styleless } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
@@ -352,7 +354,7 @@
       added &&= needed.map(toolKey)
       return [...needed, ...tabSet]
     }
-    const list = createPinList({ tools: engine.listTools(), saved: { ...saved, pins: [...given, ...pinned] }, seed, load, save })
+    const list = createPinList({ tools: engine.listTools(), saved: { ...saved, pins: [...given, ...pinned] }, seed, load, save, styleless })
     const { replace } = list
     list.replace = (entries, offerUndo) => {
       const brought = new Set(entries.map(toolKey))

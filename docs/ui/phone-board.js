@@ -90,8 +90,12 @@
     }
   }
 
-  function mountKeys (tools, pins, onAdd) {
-    const keypad = createKeypad(tools, () => modes.requestUpdate(), cellPicking.countDigit)
+  // `onText` is a page's own, called with what a key has entered.
+  function mountKeys (tools, pins, onAdd, onText = () => {}) {
+    const keypad = createKeypad(tools, () => modes.requestUpdate(), (text) => {
+      cellPicking.countDigit(text)
+      onText(text)
+    })
     const modes = createModeColumn(tools, pins, keypad, onAdd)
     const play = el('div', { class: 'ph-play' }, [keypad, modes])
     part('keys').append(play)

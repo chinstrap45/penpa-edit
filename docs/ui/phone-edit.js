@@ -6,12 +6,15 @@
 
   const { el } = window.uiKit
   const { openPins, startOnPin } = window.pinList
-  const { cellPicking, phoneBar, phoneBoard, phoneNewGrid, phoneNotes, phonePuzzle, phoneSheet, vibration } = window
+  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phonePuzzle, phoneSheet, vibration } = window
   const { part, isOnTools, isForControl, mountBoard, mountTools, mountKeys } = phoneBoard
   const { sayNotSaved, tell } = phoneNotes
 
   // A first visit's pins: what a setter draws with.
   const FIRST_PINS = ['number/1', 'cage/1', 'special/arrows', 'special/thermo', 'symbol/circle_S', 'symbol/inequality', 'combi/edgexoi', 'surface/']
+
+  // Their colour is each layer's own, which Penpa+ keeps: a pin's would carry the Problem's black onto the Solution.
+  const LAYER_COLOURED = ['number', 'sudoku']
 
   // Read as the page's scripts start: boot() takes a link out of the address once it has loaded it.
   const hadLink = window.solvePage.hasLink()
@@ -28,9 +31,10 @@
       return new Promise(() => {})
     }
     const board = mountBoard()
+    engine.inkSolutionNumbers()
     const tools = engine.listTools()
     const firstPins = FIRST_PINS.map(window.toolGuide.toolOfKey)
-    const pins = openPins({ firstPins, onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error) })
+    const pins = openPins({ firstPins, onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error), styleless: ({ mode }) => LAYER_COLOURED.includes(mode) })
     startOnPin(pins)
     let bar = null
     const { toggle, openPresets } = mountTools(tools, pins, (isTools) => {
@@ -43,7 +47,8 @@
       tools: toggle,
       menu: phonePuzzle.open
     })
-    mountKeys(tools, pins, openPresets)
+    const layers = phoneLayers.mount(part('layers'), board)
+    mountKeys(tools, pins, openPresets, layers.onText)
     vibration.watchTaps(board)
     engine.savedPuzzles.onNotice(tell)
     settingsStore.onRefused(() => {
