@@ -6,7 +6,7 @@
 
   const { el } = window.uiKit
   const { openPins, startOnPin } = window.pinList
-  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phonePuzzle, phoneSheet, vibration } = window
+  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phonePlaces, phonePuzzle, phoneSheet, vibration } = window
   const { part, isOnTools, isForControl, mountBoard, mountTools, mountKeys } = phoneBoard
   const { sayNotSaved, tell } = phoneNotes
 
@@ -30,8 +30,9 @@
     if (window.solvePage.hasFailed()) {
       return new Promise(() => {})
     }
-    const board = mountBoard()
+    const board = mountBoard(phonePlaces.light(part('page')))
     engine.inkSolutionNumbers()
+    engine.shapesToFront()
     const tools = engine.listTools()
     const firstPins = FIRST_PINS.map(window.toolGuide.toolOfKey)
     const pins = openPins({ firstPins, onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error), styleless: ({ mode }) => LAYER_COLOURED.includes(mode) })
@@ -48,6 +49,7 @@
       menu: phonePuzzle.open
     })
     const layers = phoneLayers.mount(part('layers'), board)
+    phonePlaces.mountEdges(part('layers'), tools)
     mountKeys(tools, pins, openPresets, layers.onText)
     vibration.watchTaps(board)
     engine.savedPuzzles.onNotice(tell)

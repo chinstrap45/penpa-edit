@@ -208,12 +208,18 @@ function fingerOnBoard(mouse_mode, pageX, pageY) {
     }
 }
 
-// caneff: a finger's tap at a place on the page.
-function tapOnBoard(pageX, pageY) {
+// caneff: the point a finger's tap at a place on the page marks, as `{ x, y, num }` on the board; null where it marks nothing.
+function placeOnBoard(pageX, pageY) {
     const { x, y } = coord_point({ pageX, pageY });
     const num = pu.tap_point(x, y);
-    if (!restrict_mouse(num) && pu.point[num].use === 1) {
-        pu.finger_tap(x, y, num);
+    return !restrict_mouse(num) && pu.point[num].use === 1 ? { x, y, num } : null;
+}
+
+// caneff: a finger's tap at a place on the page.
+function tapOnBoard(pageX, pageY) {
+    const place = placeOnBoard(pageX, pageY);
+    if (place) {
+        pu.finger_tap(place.x, place.y, place.num);
     }
 }
 

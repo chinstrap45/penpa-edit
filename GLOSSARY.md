@@ -92,7 +92,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 ## The Phone page
 
 - **Phone page**: `docs/phone.html`, the solve page for a phone, with a layout of its own and no **Desk** or **Card**.
-- **Phone Setter page**: `docs/phone-edit.html`, the **Setter page** for a phone: the **Phone page**'s board, **Keypad**, **Pins** and Tools page, with New grid, a **Problem / Solution switch** over the board, and a **Bar** of Undo, Redo, Tools and Puzzle. It keeps the Setter page's own pins and **Saved puzzles**. Nothing links to it yet.
+- **Phone Setter page**: `docs/phone-edit.html`, the **Setter page** for a phone: the **Phone page**'s board, **Keypad**, **Pins** and Tools page, with New grid, a **Problem / Solution switch** over the board, and a **Bar** of Undo, Redo, Tools and Puzzle. It keeps the Setter page's own pins and **Saved puzzles**. The place a finger is about to mark is lit under it, and an **On edges** switch stands over the board for a tool that can mark edges. Nothing links to it yet.
 - **Puzzle sheet**: the **Phone Setter page**'s **Sheet** for what is done with the puzzle as a whole.
 - **Last puzzle**: the puzzle the **Phone page** last opened in this browser, opened again when its address has none and is not the **Phone front page**'s.
 - **Phone front page**: `phone.html?home`, the **Phone page** with no puzzle: the box for a link, a sample puzzle, a link to Penpa+'s site and **Recent puzzles**, with no **Bar**. Where an Android phone lands from the site's root or `solve.html` with no puzzle in the address.
