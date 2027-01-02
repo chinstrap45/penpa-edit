@@ -384,6 +384,7 @@
     pointBox,
     cellOrPointBox,
     drawnCellIds,
+    PENPA_MARGIN_CELLS,
     drawnLines,
     atPosition,
     penpaSideOf,
@@ -803,6 +804,12 @@
       })
       const drawn = unavailable ? null : drawnLines()
       return { unavailable, columns: drawn ? drawn.xs.length : null, rows: drawn ? drawn.ys.length : null, sides }
+    },
+
+    // The blank rows and columns round the grid on each side of the board as drawn: `{ top, bottom, left, right }`.
+    getRoom () {
+      boardCanvas()
+      return Object.fromEntries(Object.keys(SIZE_SIDES).map((side) => [side, pu.grid_is_square() ? pu.space[penpaSideOf(side).space] : 0]))
     },
 
     // What the board measures: `{ columns, rows }`, or `{ grid, side }` with the grid type's name where it has no columns and rows.
