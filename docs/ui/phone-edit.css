@@ -1,4 +1,5 @@
-/* What the phone's Setter page (docs/phone-edit.html) has over phone.css: its Bar's four places and New grid. */
+/* What the phone's Setter page (docs/phone-edit.html) has over phone.css: its Bar's four places, New grid, the row over the board and what
+   a finger is about to mark. */
 .ph-page.is-setter .ph-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 ph-new-grid { display: contents; }
 
@@ -36,6 +37,20 @@ ph-layers { display: contents; }
 .ph-layer:last-child { border-radius: 0 12px 12px 0; }
 .ph-layer[aria-pressed="true"] { border-color: var(--ph-accent); background: var(--ph-accent); color: var(--ph-on-accent); }
 .ph-layer .ph-tick { width: 18px; height: 18px; stroke-width: 2.2; }
+
+.ph-edges {
+    box-sizing: border-box; flex: none; height: 44px; margin: 0 0 0 8px; padding: 0 12px; border: 1px solid var(--ph-field-line); border-radius: 12px;
+    background: var(--ph-ground); color: var(--ph-ink); font: 600 16px/1 var(--ph-font); white-space: nowrap; touch-action: manipulation;
+}
+.ph-edges[aria-pressed="true"] { border-color: var(--ph-accent); background: var(--ph-accent); color: var(--ph-on-accent); }
+ph-edges { display: contents; }
+
+/* What a finger is about to mark, over the board, which is white in both themes. */
+.ph-lit { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.ph-lit-cell { fill: oklch(0.8 0.16 75 / .45); stroke: oklch(0.6 0.17 55); stroke-width: 3; }
+.ph-lit-edge { stroke: oklch(0.68 0.19 55 / .75); stroke-width: 10; stroke-linecap: round; }
+.ph-lit-corner { fill: oklch(0.68 0.19 55 / .75); }
+.ph-lit-ring { fill: none; stroke: oklch(0.6 0.19 55); stroke-width: 3; }
 
 /* On the Solution the page changes ground, pattern and frame, and the switch shows a tick. */
 .ph-page.is-solution {

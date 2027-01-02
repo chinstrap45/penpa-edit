@@ -253,6 +253,35 @@ addToPuzzle(class {
     return places ? places.flatMap((place) => ({ cell: cells, edge: edges })[place]) : this.type
   }
 
+  // caneff: whether a tap of the tool in use puts a mark somewhere. A tool that only draws by a drag lights no place.
+  tap_marks () {
+    const { edit_mode } = this.mode[this.mode.qa]
+    const [submode] = this.mode[this.mode.qa][edit_mode]
+    return ['surface', 'multicolor', 'number', 'sudoku', 'symbol', 'combi', 'cage', 'board'].includes(edit_mode) ||
+      (['line', 'lineE'].includes(edit_mode) && submode === '4') || (edit_mode === 'special' && submode === 'polygon')
+  }
+
+  // caneff: whether a finger that slides takes its tap along instead of drawing: a Shape, and a number or Sudoku digit that may go
+  // on an edge.
+  slide_aims_tap () {
+    const { edit_mode } = this.mode[this.mode.qa]
+    return edit_mode === 'symbol' ||
+      (['number', 'sudoku'].includes(edit_mode) && this.type.some((type) => this.types[2].includes(type)))
+  }
+
+  // caneff: point `num` as `{ kind, points }`: a cell's corners, an edge's two ends, or the one point of a corner or other place.
+  place_outline (num) {
+    const { type, surround, edge_to_vertex, x, y } = this.point[num]
+    const [cells, , edges] = this.types
+    const at = (ids) => ids.map((id) => ({ x: this.point[id].x, y: this.point[id].y }))
+    if (cells.includes(type)) {
+      return { kind: 'cell', centre: { x, y }, points: at(surround) }
+    }
+    return edges.includes(type)
+      ? { kind: 'edge', centre: { x, y }, points: at(edge_to_vertex) }
+      : { kind: 'corner', centre: { x, y }, points: [] }
+  }
+
   // caneff: a finger put down and lifted at one place; `num` is what `tap_point` gave.
   finger_tap (x, y, num) {
     this.start_finger()
