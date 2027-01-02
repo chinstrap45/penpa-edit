@@ -273,7 +273,7 @@
       setStyle (tool, style) {
         sync()
         const index = indexOf(tool)
-        if (index >= 0 && !styleless(tool)) {
+        if (index >= 0) {
           pins[index].style = style
         }
         save(list.state())
