@@ -23,12 +23,15 @@
   const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
   function mountTouch (board, shownCells, places, changes) {
-    const fit = phoneScreens.mountFit(board)
+    // A bar with a Zoom place shows the whole board from there.
+    const fit = place('zoom') ? null : phoneScreens.mountFit(board)
     boardTouch.mount(board, (from) => {
       const moveTo = boardView.pinchFrom(from)
       return (now) => {
         moveTo(now)
-        window.updateNow(fit)
+        if (fit) {
+          window.updateNow(fit)
+        }
       }
     }, shownCells, () => vibration.tick('hold'), places, changes)
   }

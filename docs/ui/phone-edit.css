@@ -1,6 +1,6 @@
 /* What the phone's Setter page (docs/phone-edit.html) has over phone.css: its Bar's five places, New grid, the row over the board, what
    a finger is about to mark and the panels that change what is in a cell and outside the grid. */
-.ph-page.is-setter .ph-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ph-page.is-setter .ph-bar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 ph-new-grid { display: contents; }
 
 .ph-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0; }

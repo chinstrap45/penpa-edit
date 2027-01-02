@@ -1,6 +1,6 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
 import assert from 'node:assert/strict'
-import { addContrastHelpers, afterChange, openPhonePage, PHONE_HEIGHTS, textRatio, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, openPhonePage, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { inWebKitRun } from './webkit.mjs'
 import { insetFrameBoardInPage, linkFromNewBoard, puzzleSolveLinkInPage } from './boards.mjs'
@@ -322,4 +322,15 @@ export async function pinch (touch, at, { spread = 40, times = 1, by = { x: 0, y
     await touch('touchMove', ...fingers(spread * (1 + (times - 1) * part), { x: at.x + by.x * part, y: at.y + by.y * part }))
   }
   await touch('touchEnd')
+}
+
+// The Setter page (docs/phone-edit.html) on a grid its New grid sheet made, `choose` having picked it; the sheet's own pick is a 9x9 Sudoku.
+export async function openSetterOnGrid (browser, choose = async () => {}) {
+  const { page } = await openPhonePage(browser, '', { url: `${PENPA_ORIGIN}/phone-edit.html` })
+  const newGrid = sheet(page, 'New grid')
+  await choose(newGrid)
+  await Promise.all([page.waitForEvent('load'), newGrid.getByRole('button', { name: 'Make grid' }).tap()])
+  await page.evaluate(() => window.phoneReady)
+  await afterChange(page)
+  return page
 }

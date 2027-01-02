@@ -5,6 +5,7 @@
   "live/phone-edit-outside.live.mjs": 10,
   "live/phone-edit-layers.live.mjs": 20,
   "live/phone-edit-places.live.mjs": 13,
+  "live/phone-edit-zoom.live.mjs": 14,
   "live/error-notice.live.mjs": 19,
   "live/drag-undo.live.mjs": 16,
   "live/drag-select.live.mjs": 44,
