@@ -6,7 +6,7 @@ import { afterChange, openPhonePage, PENPA_ORIGIN, useBrowser } from './page.mjs
 import { assertReads, FINGER_PX, inEachLook, openPhone, LEAST_KEY_PX, pick, place, sheet } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
-/* global engine, pu */
+/* global engine */
 
 const browser = useBrowser()
 
@@ -58,17 +58,16 @@ describe('clues outside the grid', () => {
     await pick(page, 'Number')
     await tapAt(page, 0, 0)
     await press(page, page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: '7', exact: true }))
-    const givenAt = async () => page.evaluate((where) => pu.pu_q.number[engine.cellAt(where).cell]?.[0], await at(page, 0, 0))
+    const givenAt = async () => page.evaluate((where) => engine.getOutsideClue(engine.cellAt(where).cell).text, await at(page, 0, 0))
     assert.equal(await givenAt(), '7')
     await openOutside(page)
     assert.deepEqual(await panel(page).getByRole('button').allInnerTexts(), ['Top', 'Left', 'Right', 'Bottom', 'Done', 'Top and left', 'All round'])
     await press(page, inPanel(page, 'Top and left'))
     assert.deepEqual(await room(page), { top: 1, bottom: 0, left: 1, right: 0 })
     assert.equal(await givenAt(), '7')
-    assert.equal(await page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
     // No step of Undo: the given is the next one back.
     await undo(page)
-    assert.deepEqual([await givenAt(), await room(page)], [undefined, { top: 1, bottom: 0, left: 1, right: 0 }])
+    assert.deepEqual([await givenAt(), await room(page)], ['', { top: 1, bottom: 0, left: 1, right: 0 }])
   })
 
   it('places, changes and erases a two-digit clue with an arrow, each as one step of Undo', async () => {
@@ -134,11 +133,12 @@ describe('clues outside the grid', () => {
     await tapAt(page, -1, 0)
     await press(page, inPanel(page, '3'))
     await press(page, inPanel(page, 'Arrow down'))
+    const made = await page.evaluate(() => engine.getPuzzleId())
     const { solve } = await page.evaluate(() => engine.getLinks())
     const solver = await openPhone(browser(), new URL(solve).hash)
-    // The solver draws on a layer of its own, so the given is read off the puzzle's.
-    const given = await solver.evaluate((where) => pu.pu_q.number[engine.outsidePlaceAt(where)], await at(solver, -1, 0))
-    assert.deepEqual(given, ['3_3', 1, '2'])
+    // The id is of the givens and the room round the grid, the clue among them.
+    assert.equal(await solver.evaluate(() => engine.getPuzzleId()), made)
+    assert.deepEqual(await room(solver), { top: 1, bottom: 0, left: 1, right: 0 })
   })
 
   it('says a hexagon grid cannot have room', async () => {
