@@ -1,5 +1,5 @@
 // The Bridge's topic file for what is at a place on the board: the place a finger would mark, the cage, arrow or thermometer in a cell and
-// what changes it, the cursor moved along the cells of a solution, and the colour its digits are written in.
+// what changes it, the clues outside the grid, the cursor moved along the cells of a solution, and the colour its digits are written in.
 /* global engineParts, placeOnBoard */
 (function () {
   'use strict'
@@ -24,6 +24,34 @@
   // The list features that are arrows and thermometers, as Penpa+ names them.
   const PATHS = Object.freeze(['arrows', 'thermo', 'nobulbthermo'])
 
+  // The directions of an arrow beside a number, by what Penpa+ writes after it (`_0` to `_7`) and the angle it draws each at on a
+  // board that is not turned, in degrees anticlockwise from the right.
+  const ARROW_ANGLES = Object.freeze([90, 180, 0, 270, 135, 45, 225, 315])
+  const DIRECTIONS = Object.freeze({ 90: 'up', 45: 'up-right', 0: 'right', 315: 'down-right', 270: 'down', 225: 'down-left', 180: 'left', 135: 'up-left' })
+  // As `draw_number` turns an arrow with the board.
+  const angleShown = (code) => {
+    let angle = (ARROW_ANGLES[code] - pu.theta + 360) % 360
+    if (pu.reflect[0] === -1) {
+      angle = (540 - angle) % 360
+    }
+    return pu.reflect[1] === -1 ? (360 - angle) % 360 : angle
+  }
+  const codeShown = (direction) => ARROW_ANGLES.findIndex((_, code) => DIRECTIONS[angleShown(code)] === direction)
+  // Penpa+'s sub-mode of a number, and of one with an arrow beside it.
+  const PLAIN_NUMBER = '1'
+  const ARROW_NUMBER = '2'
+
+  // The drawn cells in the room round the grid (`pu.space`: rows over and under it, columns left and right of it).
+  const outsideCells = () => {
+    const [top, bottom, left, right] = pu.space
+    const inGrid = new Set(pu.centerlist)
+    return [...engineParts.drawnCellIds()].filter((id) => {
+      const row = Math.floor(id / pu.nx0) - engineParts.PENPA_MARGIN_CELLS
+      const column = id % pu.nx0 - engineParts.PENPA_MARGIN_CELLS
+      return (row < top || row >= pu.ny - bottom || column < left || column >= pu.nx - right) && !inGrid.has(id)
+    })
+  }
+
   const viewportOf = () => {
     const { left, top } = boardCanvas().getBoundingClientRect()
     return { toScreen: ({ x, y }) => ({ x: left + x, y: top + y }), toBoard: ({ x, y }) => [x - left, y - top] }
@@ -36,6 +64,58 @@
       const cell = pu.nearest_on_grid(x, y, pu.types[0])
       const far = cell === -1 ? Infinity : Math.hypot(pu.point[cell].x - x, pu.point[cell].y - y) / pu.size
       return pu.centerlist.includes(cell) && far < 0.75 ? { cell, isMiddle: far < 0.42 } : null
+    },
+
+    // The cell outside the grid nearest a place in the viewport; null on a board with no room round the grid.
+    outsidePlaceAt (place) {
+      const [x, y] = viewportOf().toBoard(place)
+      if (!pu.grid_is_square()) {
+        return null
+      }
+      const far = (id) => Math.hypot(pu.point[id].x - x, pu.point[id].y - y)
+      return outsideCells().reduce((best, id) => best === null || far(id) < far(best) ? id : best, null)
+    },
+
+    listArrowDirections () {
+      return Object.values(DIRECTIONS)
+    },
+
+    // The clue in a cell of the layer drawn on: `{ text, direction }`, `direction` one of `listArrowDirections`, or null with no arrow.
+    getOutsideClue (cell) {
+      boardCanvas()
+      const [value = '', , kind] = pu[pu.mode.qa].number[cell] ?? []
+      const arrow = kind === ARROW_NUMBER ? /_([0-7])$/.exec(value) : null
+      return arrow ? { text: value.slice(0, -2), direction: DIRECTIONS[angleShown(Number(arrow[1]))] } : { text: String(value), direction: null }
+    },
+
+    // Writes the clue of a cell outside the grid, in the layer's number colour; with no text and no arrow the cell is emptied.
+    // `step` is what an earlier call returned, to join its undo step, or null for one of its own. Returns the step.
+    // Writes `pu.undoredo_counter`.
+    setOutsideClue (cell, { text, direction = null }, step = null) {
+      boardCanvas()
+      requireSetterPage('setOutsideClue')
+      if (!outsideCells().includes(cell)) {
+        throw new RangeError(`engine.setOutsideClue: ${String(cell)} is not a cell outside the grid`)
+      }
+      if (direction !== null && codeShown(direction) < 0) {
+        throw new RangeError(`engine.setOutsideClue: no direction ${JSON.stringify(direction)}`)
+      }
+      const group = step ?? ++pu.undoredo_counter
+      const value = direction === null ? text : `${text}_${codeShown(direction)}`
+      const layer = pu[pu.mode.qa]
+      if (value === '' && layer.number[cell] === undefined) {
+        return group
+      }
+      pu.editEntry('number', cell, group, () => {
+        if (value === '') {
+          delete layer.number[cell]
+          delete pu[pu.mode.qa + '_col'].number[cell]
+        } else {
+          layer.number[cell] = [value, pu.mode[pu.mode.qa].number[1], direction === null ? PLAIN_NUMBER : ARROW_NUMBER]
+        }
+      })
+      pu.redraw()
+      return group
     },
 
     // The cages, arrows and thermometers of the layer drawn on that hold `cell`: arrows and thermometers first, the newest first, then

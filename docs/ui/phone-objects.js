@@ -355,6 +355,7 @@
       },
       toggle: () => objects.toggle(),
       isOpen: () => Boolean(objects.picked),
+      forget: () => objects.touch(null),
       setOnTools (isOnTools) {
         objects.isOnTools = isOnTools
         objects.close()

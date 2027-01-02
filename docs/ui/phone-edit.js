@@ -6,7 +6,7 @@
 
   const { el } = window.uiKit
   const { openPins, startOnPin } = window.pinList
-  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phoneObjects, phonePlaces, phonePuzzle, phoneSheet, vibration } = window
+  const { cellPicking, phoneBar, phoneBoard, phoneLayers, phoneNewGrid, phoneNotes, phoneObjects, phoneOutside, phonePlaces, phonePuzzle, phoneSheet, vibration } = window
   const { part, isOnTools, isForControl, mountBoard, mountTools, mountKeys } = phoneBoard
   const { sayNotSaved, tell } = phoneNotes
 
@@ -31,7 +31,10 @@
       return new Promise(() => {})
     }
     const objects = phoneObjects.create(part('page'), part('board'), part('bar'))
-    const board = mountBoard(phonePlaces.light(part('page')), objects.fingers)
+    const outside = phoneOutside.create(part('page'), part('board'), () => objects.forget())
+    // Outside takes the whole finger while it is open.
+    const fingers = { ...objects.fingers, grab: (start) => outside.grab(start) ?? objects.fingers.grab(start) }
+    const board = mountBoard(phonePlaces.light(part('page')), fingers)
     engine.inkSolutionNumbers()
     engine.shapesToFront()
     const tools = engine.listTools()
@@ -42,6 +45,7 @@
     const { toggle, openPresets } = mountTools(tools, pins, (isTools) => {
       bar.isOnTools = isTools
       objects.setOnTools(isTools)
+      outside.close()
       window.updateNow(bar)
     })
     bar = phoneBar.mount(part('bar'), isOnTools, {
@@ -52,6 +56,7 @@
       menu: phonePuzzle.open
     })
     const layers = phoneLayers.mount(part('layers'), board)
+    outside.mount(part('layers'), part('keys'))
     phonePlaces.mountEdges(part('layers'), tools)
     mountKeys(tools, pins, openPresets, layers.onText)
     objects.mount(part('keys'))
@@ -62,7 +67,7 @@
       phoneSheet.keepSaying(window.puzzleActions.SETTINGS_NOT_SAVED)
     })
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || objects.isOpen() || isForControl(e)
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() || objects.isOpen() || outside.isOpen() || isForControl(e)
       ? 'browser'
       : cellPicking.onKey(e))
     if (isNothingMade()) {
