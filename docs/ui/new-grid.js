@@ -52,9 +52,7 @@
       say(null)
       submit.toggleAttribute('disabled', true)
       try {
-        // A grid that could not be kept does not reload the page.
-        window.boardCoordinates.endPick()
-        const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])), options)
+        const result = await window.makeGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])), options)
         if (result.unsaved) {
           const onConfirm = () => {
             discard = true
@@ -65,8 +63,6 @@
           say(result.message)
         }
         return result.created
-      } catch (err) {
-        say(`Could not make this grid: ${err.message}`)
       } finally {
         submit.toggleAttribute('disabled', false)
       }

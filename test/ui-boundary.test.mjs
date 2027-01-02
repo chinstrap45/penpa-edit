@@ -140,7 +140,7 @@ describe('window.uiKit', () => {
   })
 
   it('is loaded before every UI file that reads it, by each page that loads it, and some page loads each', () => {
-    const orders = ['solve.html', 'edit.html', 'phone.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
+    const orders = ['solve.html', 'edit.html', 'phone.html', 'phone-edit.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
     for (const order of orders) {
       assert.notEqual(order.indexOf(UI_KIT_FILE), -1, `${UI_KIT_FILE} is loaded`)
     }

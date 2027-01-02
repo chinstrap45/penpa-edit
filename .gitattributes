@@ -68,6 +68,7 @@ docs/engine-test.html merge=ours
 docs/solve.html merge=ours
 docs/edit.html merge=ours
 docs/phone.html merge=ours
+docs/phone-edit.html merge=ours
 docs/phone-manifest.json merge=ours
 docs/phone-icons/** merge=ours
 docs/gallery.html merge=ours

@@ -1,0 +1,17 @@
+/* What the phone's Setter page (docs/phone-edit.html) has over phone.css: its Bar's four places and New grid. */
+.ph-page.is-setter .ph-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+ph-new-grid { display: contents; }
+
+.ph-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0; }
+:is(.ph-chip, .ph-step) {
+    box-sizing: border-box; min-width: 45px; min-height: 45px; margin: 0; padding: 0 6px; border: 1px solid var(--ph-field-line); border-radius: 10px;
+    background: var(--ph-ground); color: var(--ph-ink); font: 500 16px/1.1 var(--ph-font); touch-action: manipulation;
+}
+.ph-chip[aria-pressed="true"] { border-color: var(--ph-accent); box-shadow: inset 0 0 0 2px var(--ph-accent); background: var(--ph-tint); font-weight: 700; }
+.ph-steppers { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0; }
+.ph-stepper { display: flex; align-items: center; gap: 12px; }
+.ph-stepper-name { flex: 1; min-width: 0; }
+.ph-step { flex: none; width: 48px; min-height: 48px; font-size: 24px; }
+.ph-step:disabled { opacity: .4; }
+.ph-stepper output { min-width: 40px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+.ph-make { box-sizing: border-box; display: block; width: 100%; min-height: 52px; margin: 12px 0 0; border: 0; border-radius: 12px; background: var(--ph-accent); color: var(--ph-on-accent); font: 700 18px/1 var(--ph-font); }

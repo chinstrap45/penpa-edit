@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { EDIT_EDITS, PHONE_EDITS, buildEdit, buildPhone, buildSolve } from '../live/build-solve.mjs'
+import { EDIT_EDITS, PHONE_EDITS, buildEdit, buildPhone, buildPhoneEdit, buildSolve } from '../live/build-solve.mjs'
 
 const read = (name) => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
 const template = readFileSync(new URL('../live/solve.template.html', import.meta.url), 'utf8')
@@ -89,13 +89,34 @@ describe('the phone page build', () => {
       'ui/phone.css', 'ui/ui-kit.js', 'ui/error-notice.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/preset-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
       'ui/board-touch.js', 'ui/rules-card.js', 'ui/puzzle-actions.js', 'ui/setting-rows.js', 'ui/size-board.js', 'ui/vendor/lit/lit.iife.js', 'ui/engine-controller.js', 'ui/phone-back.js', 'ui/phone-sheet.js', 'ui/phone-rows.js', 'ui/phone-link.js', 'ui/phone-recent-puzzles.js', 'ui/phone-numbers.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/tool-pictures.js', 'ui/keypad.js', 'ui/mode-column.js',
       'ui/preset-sheet.js', 'ui/tools-page.js', 'ui/trial.js', 'ui/phone-try.js',
-      'ui/phone-solved.js', 'ui/phone-howto.js', 'ui/phone-settings.js', 'ui/phone-menu.js', 'ui/phone-bar.js', 'ui/phone-notes.js', 'ui/phone-screens.js', 'ui/phone.js'
+      'ui/phone-solved.js', 'ui/phone-howto.js', 'ui/phone-settings.js', 'ui/phone-menu.js', 'ui/phone-bar.js', 'ui/phone-notes.js', 'ui/phone-screens.js', 'ui/phone-board.js', 'ui/phone.js'
     ])
     assert.doesNotMatch(read('phone.html'), /forwardPhone\(\);/)
   })
 
-  it('alone loads Lit', () => {
+  it('loads Lit, as the phone Setter page does and no desktop page', () => {
     assert.deepEqual(['solve.html', 'edit.html'].filter((page) => read(page).includes('vendor/lit/')), [])
+  })
+})
+
+describe('the phone Setter page build', () => {
+  it('reproduces the committed phone-edit.html byte for byte (run node live/build-solve.mjs after an edit)', () => {
+    assert.equal(buildPhoneEdit(template), read('phone-edit.html'))
+  })
+
+  it('is the Setter page, loads no desktop card and no Web Awesome, and forwards nobody', () => {
+    const page = read('phone-edit.html')
+    assert.match(page, /setterPage: true/)
+    assert.match(page, /"\.\/js\/saved_puzzles\.js"/)
+    assert.deepEqual([...page.matchAll(/"\.\/(ui\/[^"]*(?:desk|card-|cards|webawesome)[^"]*)"/g)].map((match) => match[1]), [])
+    assert.doesNotMatch(page, /forwardPhone\(\);/)
+    assert.doesNotMatch(page, /phone-manifest/)
+  })
+
+  it('is its own URL and title', () => {
+    const page = read('phone-edit.html')
+    assert.match(page, /<title>Setter - Penpa \(chinstrap45 fork\)<\/title>/)
+    assert.match(page, /<meta property="og:url" content="https:\/\/chinstrap45\.github\.io\/penpa-edit\/phone-edit\.html">/)
   })
 })
 
@@ -168,7 +189,7 @@ describe("the built pages and Penpa+'s controls", () => {
   const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
   const READOUTS = ['saveinfotitle', 'saveinfoauthor', 'saveinforules']
 
-  for (const name of ['solve.html', 'edit.html', 'phone.html']) {
+  for (const name of ['solve.html', 'edit.html', 'phone.html', 'phone-edit.html']) {
     it(`${name} holds no other form element with an id`, () => {
       assert.deepEqual(controlIds(read(name)), READOUTS)
     })

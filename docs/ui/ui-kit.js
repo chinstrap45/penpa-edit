@@ -436,9 +436,17 @@
   }
 
   // Asks before the open puzzle is left with a change that `reason` kept from being saved.
+  // The question before a puzzle with an unsaved change is left, for each page's own dialog.
+  const unsavedQuestion = (reason) => ({
+    label: 'This puzzle has an unsaved change',
+    text: `Its last change could not be saved: ${reason}. Going ahead loses that change.`,
+    cancel: 'Stay here'
+  })
+
   function askToLoseUnsaved (root, { reason, confirm, onConfirm }) {
-    const text = el('p', {}, [`Its last change could not be saved: ${reason}. Going ahead loses that change.`])
-    const dialog = confirmDialog({ label: 'This puzzle has an unsaved change', text, cancel: 'Stay here', confirm, onConfirm })
+    const { label, text: words, cancel } = unsavedQuestion(reason)
+    const text = el('p', {}, [words])
+    const dialog = confirmDialog({ label, text, cancel, confirm, onConfirm })
     dialog.addEventListener('wa-after-hide', (e) => { if (e.target === dialog) dialog.remove() })
     root.append(dialog)
     dialog.open = true
@@ -513,5 +521,5 @@
   const CROSS_PATH = '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
   const icon16 = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`
 
-  window.uiKit = { downloadFile, PIN_PATH, UNPIN_PATH, SAMPLE_PUZZLE, STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { downloadFile, PIN_PATH, UNPIN_PATH, SAMPLE_PUZZLE, STAR_PATH, TRASH_PATH, CROSS_PATH, icon16, clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, unsavedQuestion, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()
