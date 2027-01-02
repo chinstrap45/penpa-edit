@@ -79,6 +79,7 @@ export const centreOfCell = (page, row, column) => page.evaluate(([r, c]) => {
 
 // The check beside the keys that ends picking.
 export const pickingCheck = (page) => page.getByRole('button', { name: /^Done, \d+ cells? picked$/ })
+export const allButton = (page) => page.getByRole('button', { name: 'Select all cells' })
 export const isPicking = (page) => pickingCheck(page).isVisible()
 
 // A finger held on a cell until picking starts, and lifted.

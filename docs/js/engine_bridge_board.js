@@ -476,6 +476,12 @@
       pu.stop_picking()
     },
 
+    // Picking goes on, and it is no step of the history.
+    selectAllCells () {
+      boardCanvas()
+      pu.select_all_cells()
+    },
+
     isPicking () {
       boardCanvas()
       return pu.picks_cells
