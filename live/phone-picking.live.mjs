@@ -254,7 +254,8 @@ describe('the check and All beside the keys', () => {
     const y = (check.top + check.bottom) / 2
     await page.touchscreen.tap(all.left + 3, y)
     await page.touchscreen.tap(check.right - 3, y)
-    await settleTo(() => countOf(page), '81')
+    await afterChange(page)
+    assert.equal(await countOf(page), '81')
     assert.equal(await isPicking(page), true)
   })
 
