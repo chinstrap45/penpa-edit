@@ -43,7 +43,6 @@
   let fittedCells = 0
   // Where a finger last lifted from the board, as fractions of the canvas, so that a zoom or a scroll does not move it.
   let touchedAt = null
-  const sizeListeners = []
 
   const getBrightness = () => readSetting('boardBrightness', (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
 
@@ -120,11 +119,6 @@
     }
     showZoomLimits()
     coordinates.draw()
-    tellSized()
-  }
-
-  function tellSized () {
-    sizeListeners.forEach((listener) => listener())
   }
 
   function showCursor (centre) {
@@ -163,7 +157,6 @@
     engine.setCellSize(cellPx)
     showZoomLimits()
     coordinates.draw()
-    tellSized()
   }
 
   function zoomBoard (steps) {
@@ -314,8 +307,6 @@
     pinchFrom,
     canZoom,
     toggleZoom,
-    // `listener` hears the board take a new size, which no engine event says.
-    onSized: (listener) => { sizeListeners.push(listener) },
     forgetZoom: () => { isZoomed = false },
     BRIGHTNESS_CHOICES,
     getBrightness,

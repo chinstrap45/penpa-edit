@@ -74,9 +74,6 @@
     }
     bar.place('tools').disabled = false
     bar.place('menu').disabled = false
-    if (bar.place('zoom')) {
-      window.boardView.onSized(() => bar.requestUpdate())
-    }
     bar.performUpdate()
     return bar
   }
