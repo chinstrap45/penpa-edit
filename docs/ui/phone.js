@@ -6,22 +6,13 @@
   const { el } = window.uiKit
   const { hasRules } = window.rulesCard
   const { openPins } = window.pinList
-  const { toolTreeSudokuFirst } = window.toolGuide
-  const { createToolsPage } = window.toolsPage
-  const { createKeypad } = window.keypad
-  const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneBar, phoneMenu, phoneNotes, phoneNumbers, phoneRecentPuzzles, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { cellPicking, phoneBar, phoneBoard, phoneMenu, phoneNotes, phoneRecentPuzzles, phoneScreens, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { part, place, isOnTools, isForControl, mountTools, mountKeys } = phoneBoard
   const { sayNotSaved, tell } = phoneNotes
 
   const { LAST_PUZZLE_KEY } = window.solvePage
-  const BOARD_MARGIN_PX = 6
-  // At a phone's cell size a full-size grid point is as heavy as a mark.
-  const POINT_SCALE = 0.65
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
-
-  const part = (name) => document.querySelector(`.ph-${name}`)
-  const place = (name) => document.querySelector(`.ph-bar [data-place="${name}"]`)
 
   function openRulesOnce () {
     if (hasRules(engine.getInfo().rules) && localStorage.getItem(rulesSeenKey()) === null) {
@@ -37,79 +28,8 @@
 
   let bar = null
   let trial = null
-  const isOnTools = () => part('page').classList.contains('is-on-tools')
   // A change of the board would then go unseen.
   const isBoardHidden = () => isOnTools() || engine.getTimer().covered
-
-  // Returns what the Bar's Tools place does, and the way to the presets.
-  function mountTools (tools, pins) {
-    const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
-      engine.setTool({ mode, submode })
-      showBoard()
-    })
-    let releaseBack = null
-
-    function show (isTools) {
-      part('page').classList.toggle('is-on-tools', isTools)
-      bar.isOnTools = isTools
-      window.updateNow(bar)
-      window.updateNow(trial)
-    }
-
-    function showBoard () {
-      releaseBack?.()
-      releaseBack = null
-      page.close()
-      show(false)
-    }
-
-    function showTools () {
-      engine.stopPicking()
-      releaseBack = window.phoneBack.watch(showBoard)
-      page.open()
-      show(true)
-    }
-
-    part('bar').before(page)
-    return {
-      toggle () {
-        if (isOnTools()) {
-          showBoard()
-        } else {
-          showTools()
-        }
-      },
-      openPresets () {
-        showTools()
-        page.showPresets()
-      }
-    }
-  }
-
-  function mountKeys (tools, pins, onAdd) {
-    const keypad = createKeypad(tools, () => modes.requestUpdate(), cellPicking.countDigit)
-    const modes = createModeColumn(tools, pins, keypad, onAdd)
-    const play = el('div', { class: 'ph-play' }, [keypad, modes])
-    part('keys').append(play)
-    // On the page in this turn, for what measures and focuses the keys.
-    keypad.performUpdate()
-    modes.performUpdate()
-    cellPicking.mount(play)
-  }
-
-  function mountTouch (board, shownCells) {
-    const fit = phoneScreens.mountFit(board)
-    boardTouch.mount(board, (from) => {
-      const moveTo = boardView.pinchFrom(from)
-      return (now) => {
-        moveTo(now)
-        window.updateNow(fit)
-      }
-    }, shownCells, () => vibration.tick('hold'))
-  }
-
-  // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
-  const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
   // Best effort: without it a page with no link opens the puzzle before this one.
   function rememberPuzzle () {
@@ -120,27 +40,13 @@
     }
   }
 
-  // A held finger opens no menu; a text box keeps its own, to paste with, and so do the rules, to copy from.
-  document.addEventListener('contextmenu', (e) => {
-    if (e.target.closest?.('.ph-page, .ph-sheet') && !e.target.closest('input, textarea, .ph-rules')) {
-      e.preventDefault()
-    }
-  })
-
   function build () {
     // With a script missing the page's failure message is up, and the rules would open over it.
     if (window.solvePage.hasFailed()) {
       return new Promise(() => {})
     }
     rememberPuzzle()
-    const board = part('board')
-    const stage = part('stage')
-    const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
-    boardView.mount(board, part('keys'), stage, numbers.show)
-    engine.setPointScale(POINT_SCALE)
-    engine.setMarginKept(BOARD_MARGIN_PX)
-    boardView.watch(null, stage)
-    mountTouch(board, numbers.shownCells)
+    const board = phoneBoard.mountBoard()
     const tools = engine.listTools()
     const pins = openPins({ onSaveFailed: (error) => sayNotSaved('Your pinned tools are', error) })
     trial = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
@@ -150,7 +56,11 @@
     // Before the keys are drawn, so the tool its link was saved with is no tool the solver used.
     window.pinList.startOnPin(pins)
     phoneScreens.mountPause(part('bar'))
-    const { toggle, openPresets } = mountTools(tools, pins)
+    const { toggle, openPresets } = mountTools(tools, pins, (isTools) => {
+      bar.isOnTools = isTools
+      window.updateNow(bar)
+      window.updateNow(trial)
+    })
     bar = phoneBar.mount(part('bar'), isBoardHidden, {
       undo: () => engine.undo(),
       redo: () => engine.redo(),

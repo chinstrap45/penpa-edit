@@ -9,6 +9,8 @@ export function newGridInPage ({ type, form }) {
 }
 
 export const gridTypeInPage = () => pu.gridtype
+// The grid's whole size and the room round it, in the order over, under, left, right.
+export const gridSizeInPage = () => ({ gridtype: pu.gridtype, nx: pu.nx, ny: pu.ny, space: pu.space })
 export function boardLinksInPage () {
   const hash = (url) => url.slice(url.indexOf('#'))
   return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }

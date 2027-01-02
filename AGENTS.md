@@ -14,8 +14,8 @@ The page names itself `Penpa (chinstrap45 fork)`, never ChinStrap; the rest of t
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p_links.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
-  `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html`, `docs/edit.html` and `docs/phone.html` are built
-  from `live/solve.template.html` (the phone page with `live/phone-frame.html` for its body; `node live/build-solve.mjs`, whose header says how), never edited by hand. `docs/index.html`
+  `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html`, `docs/edit.html`, `docs/phone.html` and `docs/phone-edit.html` are built
+  from `live/solve.template.html` (the phone pages with `live/phone-frame.html` and `live/phone-edit-frame.html` for their bodies; `node live/build-solve.mjs`, whose header says how), never edited by hand. `docs/index.html`
   only forwards; `docs/engine-test.html` is the live tests' default page, the engine alone, which the site builder leaves out. Every fork setting goes through the settings store,
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
@@ -33,7 +33,7 @@ The page names itself `Penpa (chinstrap45 fork)`, never ChinStrap; the rest of t
   system's theme asks for one with `contextOptions.colorScheme` and changes it with `page.emulateMedia`. A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it,
-  but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone: its live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824, and some on narrower phones too,
+  but for the **Phone page** (`docs/phone.html`, spec #1131), which is made for a phone alone, as is the **Phone Setter page** (`docs/phone-edit.html`, spec #1386): their live tests (`live/phone*.live.mjs`, through `openPhonePage`) run at 412x768 and 412x824, and some on narrower phones too,
   with a touch screen, in both themes. An Android phone's front page is the Phone page's (`phone.html?home`, Chris, 2026-12-30, #1333) and its solve links go to it (Chris, 2026-12-28, #1143); an iPhone's front page and solve links go to upstream's site until Chris says yes to iPhones, one line in `docs/js/solve_forward.js` (`PHONE_PAGE_AGENT`).
   The finger test page (`docs/finger-test.html`, #1363), which no page links to, is made for a phone alone too (`live/phone-finger-test.live.mjs`).
   Upstream's own phone support is left as it is. The other exception is routing: a touch-first screen (`pointer: coarse`) is checked to leave every other fork page, for the Phone page as above or for upstream's site
@@ -73,7 +73,7 @@ Single-context: a root `GLOSSARY.md` and a root `adr/` (outside `docs/`, so Page
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and
   `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `live/solve.template.html`,
-  `docs/engine-test.html`, `docs/solve.html`, `docs/edit.html` and `docs/phone.html` (the build makes the last two from `solve.html`; the phone page's own `docs/ui/` list is `PHONE_UI_SCRIPTS` in `live/build-solve.mjs`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `live/solve.template.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html`, `docs/edit.html` and `docs/phone.html` (so does one to `docs/js/dev_storage.js`), and one to `live/phone-frame.html` changes `docs/phone.html`. The directive finds `solve.template.html`,
+  `docs/engine-test.html`, `docs/solve.html`, `docs/edit.html`, `docs/phone.html` and `docs/phone-edit.html` (the build makes the last three from `solve.html`; a phone page's own `docs/ui/` list is `PHONE_UI_SCRIPTS` or `PHONE_EDIT_UI_SCRIPTS` in `live/build-solve.mjs`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `live/solve.template.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html`, `docs/edit.html`, `docs/phone.html` and `docs/phone-edit.html` (so does one to `docs/js/dev_storage.js`), and one to `live/phone-frame.html` changes `docs/phone.html`, one to `live/phone-edit-frame.html` `docs/phone-edit.html`. The directive finds `solve.template.html`,
   `engine-test.html` and `solve.html` only for a script that already exists.
 
 ## Coding standards

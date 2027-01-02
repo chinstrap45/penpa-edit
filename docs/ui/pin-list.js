@@ -310,8 +310,9 @@
   // The page's pins as this browser saved them, kept saved from here on. A puzzle is given the tools its answer check needs once, in
   // front, so one the solver unpins stays unpinned; `added` names them, and they are no part of the last pins, or each puzzle would leave
   // the next one more. One that a preset brings is the solver's own from then on. With no answer check there is no `added`, so the same
-  // puzzle sent again with one is given its tools. `onSaveFailed(error)` is called the first time a save is refused.
-  function openPins ({ onSaveFailed = () => {} } = {}) {
+  // puzzle sent again with one is given its tools. `onSaveFailed(error)` is called the first time a save is refused. A first visit starts
+  // from `firstPins` where given, and from the Tab set otherwise.
+  function openPins ({ onSaveFailed = () => {}, firstPins = null } = {}) {
     const { readStored } = window.uiKit
     const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
@@ -319,7 +320,7 @@
     // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
     const own = readPins(storageKey)
     const saved = own ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
-    const pinned = saved?.pins ?? engine.tabSet()
+    const pinned = saved?.pins ?? firstPins ?? engine.tabSet()
     const given = engine.isSetterPage || own?.added ? [] : answerTools(pinned)
     let added = own?.added ?? (engine.isSetterPage || !engine.getCheckedLayers().length ? undefined : given.map(toolKey))
     // Once a write is refused, what is stored is behind this page's pins, which then stand alone until one is taken.
