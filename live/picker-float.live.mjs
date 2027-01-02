@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { wheelUntil } from './desk-layout.mjs'
 import { openSolvePage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { allTabs, newBoardSolveLink } from './boards.mjs'
@@ -72,14 +73,11 @@ for (const height of HEIGHTS) {
           const at = await rectOf(list())
           await page().mouse.move(at.x + at.width / 2, at.y + at.height / 2)
           const last = listOf(card()).getByRole(row).last()
-          const reached = await settle(async () => {
-            // Again on each read: one wheel event scrolls Firefox a few hundred pixels only, however far it asks.
-            await page().mouse.wheel(0, 100000)
+          await wheelUntil(page(), async () => {
             const box = await rectOf(list())
             const { y, height: rowHeight } = await rectOf(last)
             return y >= box.y && y + rowHeight <= box.y + box.height + 1
-          }, true, { patient: true })
-          assert.equal(reached, true, 'the wheel brings the last row into the list\'s visible box')
+          }, true, 'the wheel brings the last row into the list\'s visible box')
         })
 
         it('closes on Escape and on a click outside', async () => {

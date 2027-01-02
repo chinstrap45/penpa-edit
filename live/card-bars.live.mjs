@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, moveCard, SET_MIN_HEIGHT_PX, tabTo, readDesk } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, moveCard, SET_MIN_HEIGHT_PX, tabTo, readDesk, wheelUntil } from './desk-layout.mjs'
 import { currentTool, listedTools, loadLink, openPenpa, setTool, shadedCellIndices, useTool, openSolvePage, resetLayoutInSettings, showRecent, savedSetting, useBrowser, waitForDesk } from './page.mjs'
 import { nameField, pinChips, pinnedCard } from './pin-card.mjs'
 import { clickCell } from './replay.mjs'
@@ -248,17 +248,11 @@ describe('a height set by hand', () => {
     await waitForDesk(page)
   }
 
-  // One wheel event scrolls Firefox a few hundred pixels only, however far it asks, so each read sends another.
-  const wheelUntil = (read, want, message) => settleTo(async () => {
-    await page.mouse.wheel(0, FAR_PX)
-    return read()
-  }, want, message, { patient: true })
-
   // Wheels over the card's body to its end and returns where its last control is, once the body shows all of it.
   async function wheelToLast (name, control) {
     const view = await body(page, name).boundingBox()
     await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
-    await wheelUntil(() => cutIn(control), [], `${name}'s last control is on show`)
+    await wheelUntil(page, () => cutIn(control), [], `${name}'s last control is on show`)
     const box = await control.boundingBox()
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   }
@@ -468,7 +462,7 @@ describe('a height set by hand', () => {
       const characters = picker.locator('.ui-characters-scroll')
       const room = await characters.boundingBox()
       await page.mouse.move(room.x + room.width / 2, room.y + room.height / 2)
-      await wheelUntil(() => characters.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop < 1), true, 'the characters are scrolled to their end')
+      await wheelUntil(page, () => characters.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop < 1), true, 'the characters are scrolled to their end')
       await picker.getByRole('button', { name: 'α', exact: true }).click()
       await page.keyboard.press('Escape')
 
@@ -479,7 +473,7 @@ describe('a height set by hand', () => {
       assert.ok(box.height > 150, `the tree's list is ${box.height}px`)
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       const last = tree.getByRole('treeitem').last()
-      await wheelUntil(() => last.evaluate((node) => node.contains(document.elementFromPoint(...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(node.getBoundingClientRect())))), true, 'the tree\'s last tool is on show')
+      await wheelUntil(page, () => last.evaluate((node) => node.contains(document.elementFromPoint(...(({ x, y, width, height }) => [x + width / 2, y + height / 2])(node.getBoundingClientRect())))), true, 'the tree\'s last tool is on show')
     })
   }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, cardsOutside, columnBar, DESK_MARGIN_PX, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_SQUEEZED_PX, SLACK_PX, steady, tabTo, TEXT_SCALE_FROM, readDesk, wheelUntil } from './desk-layout.mjs'
 import { currentTool, openPenpa, openSolvePage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk, savedSetting, saveSetting, pressInView, useTool } from './page.mjs'
 import { cutPins, modeCard, openList, pinChips, pinChipTexts, saveButton } from './pin-card.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
@@ -503,9 +503,7 @@ describe('a right column squeezed under its least automatic width', () => {
       await nothingPastTheSide(page, 'the characters')
       const panel = await modeCard(page).getByRole('group', { name: 'Characters' }).boundingBox()
       await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height - 10)
-      // A turn for each read: Firefox scrolls no more than about the panel's height for one, however far it is turned.
-      await settleTo(async () => {
-        await page.mouse.wheel(0, FAR_PX)
+      await wheelUntil(page, async () => {
         const last = await modeCard(page).getByRole('group', { name: 'Signs' }).getByRole('button').last().boundingBox()
         return last.y + last.height <= panel.y + panel.height
       }, true, 'the wheel reaches the last character')
