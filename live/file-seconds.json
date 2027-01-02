@@ -1,6 +1,7 @@
 {
   "live/erase.live.mjs": 10,
   "live/phone-edit.live.mjs": 25,
+  "live/phone-edit-layers.live.mjs": 20,
   "live/error-notice.live.mjs": 19,
   "live/drag-undo.live.mjs": 16,
   "live/drag-select.live.mjs": 44,

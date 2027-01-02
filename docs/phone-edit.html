@@ -778,6 +778,7 @@
             "./js/engine_bridge_links.js",
             "./js/engine_bridge_picture.js",
             "./js/engine_bridge_sudoku.js",
+            "./js/engine_bridge_objects.js",
             "./js/kept_list.js", // caneff: the list store Saved and Unsolved puzzles share (#1077)
             "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change
             "./js/saved_puzzles.js",
@@ -816,6 +817,7 @@
             "./ui/make-grid.js",
             "./ui/phone-new-grid.js",
             "./ui/phone-puzzle.js",
+            "./ui/phone-layers.js",
             "./ui/phone-edit.js"
         ];
         for (let i = 0; i < script_sources.length; i++) {
@@ -830,6 +832,7 @@
 
 <body>
 <div class="ph-page is-setter">
+    <div class="ph-layers" role="group" aria-label="Draw on"></div>
     <div class="ph-stage" aria-hidden="true"></div>
     <section class="ph-board" aria-label="Board"></section>
     <section class="ph-keys" aria-label="Keys"></section>

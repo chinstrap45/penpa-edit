@@ -121,7 +121,7 @@ const PHONE_UI_SCRIPTS = [
 const PHONE_EDIT_UI_SCRIPTS = [
   'ui-kit', 'error-notice', 'tool-guide', 'style-pictures', 'pin-list', 'preset-list', 'board-coordinates', 'board-view', 'board-touch', 'rules-card', 'puzzle-actions', 'vendor/lit/lit.iife', 'engine-controller', 'phone-back', 'phone-sheet',
   'phone-rows', 'phone-link', 'phone-numbers', 'vibration', 'cell-picking', 'tool-pictures', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'phone-bar', 'phone-notes', 'phone-screens', 'phone-board',
-  'make-grid', 'phone-new-grid', 'phone-puzzle', 'phone-edit'
+  'make-grid', 'phone-new-grid', 'phone-puzzle', 'phone-layers', 'phone-edit'
 ]
 
 // The solve page's style sheets after desk.css, in the order the template links them.

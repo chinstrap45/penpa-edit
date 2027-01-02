@@ -15,3 +15,40 @@ ph-new-grid { display: contents; }
 .ph-step:disabled { opacity: .4; }
 .ph-stepper output { min-width: 40px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
 .ph-make { box-sizing: border-box; display: block; width: 100%; min-height: 52px; margin: 12px 0 0; border: 0; border-radius: 12px; background: var(--ph-accent); color: var(--ph-on-accent); font: 700 18px/1 var(--ph-font); }
+
+/* The Problem / Solution switch stands in a row of its own over the board, which the Tools page leaves clear too. */
+.ph-page.is-setter {
+    --ph-top: 52px; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    --ph-board-max: calc(100cqh - var(--ph-top) - var(--ph-bar-room) - var(--ph-keys-min) - var(--ph-note) - var(--ph-hint));
+}
+.ph-page.is-setter :is(.ph-stage, .ph-tools) { top: var(--ph-top); }
+.ph-page.is-setter :is(.ph-numbers, .ph-fit, .ph-board) { grid-row: 2 / 3; }
+/* Over the Solution's frame. */
+.ph-page.is-setter .ph-tools { z-index: 3; }
+.ph-page.is-setter:has(.ph-message) .ph-layers { visibility: hidden; }
+.ph-layers { box-sizing: border-box; height: var(--ph-top); padding: 4px 8px; display: flex; justify-content: center; }
+ph-layers { display: contents; }
+.ph-layer {
+    box-sizing: border-box; flex: 1; max-width: 180px; height: 44px; margin: 0; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--ph-field-line); background: var(--ph-ground); color: var(--ph-ink); font: 600 16px/1 var(--ph-font); touch-action: manipulation;
+}
+.ph-layer:first-child { border-radius: 12px 0 0 12px; }
+.ph-layer:last-child { border-radius: 0 12px 12px 0; }
+.ph-layer[aria-pressed="true"] { border-color: var(--ph-accent); background: var(--ph-accent); color: var(--ph-on-accent); }
+.ph-layer .ph-tick { width: 18px; height: 18px; stroke-width: 2.2; }
+
+/* On the Solution the page changes ground, pattern and frame, and the switch shows a tick. */
+.ph-page.is-solution {
+    --ph-ground: oklch(0.93 0.045 150); --ph-key-ground: oklch(0.985 0.015 150); --ph-bar-ground: oklch(0.36 0.07 155); --ph-accent: oklch(0.44 0.1 155); --ph-tint: oklch(0.87 0.07 150);
+    --ph-hatch: oklch(0.86 0.07 150);
+}
+.boot-dark .ph-page.is-solution {
+    --ph-ground: oklch(0.27 0.045 155); --ph-key-ground: oklch(0.38 0.045 155); --ph-accent: oklch(0.8 0.12 152); --ph-on-accent: oklch(0.2 0.03 155); --ph-tint: oklch(0.42 0.07 155);
+    --ph-hatch: oklch(0.34 0.055 155);
+}
+.ph-page.is-solution :is(.ph-layers, .ph-keys) { background: repeating-linear-gradient(135deg, var(--ph-hatch) 0 6px, transparent 6px 18px); }
+/* On the page and not the board, so a zoomed board scrolls under it. */
+.ph-page.is-solution::after { content: ''; position: absolute; inset: 0; grid-row: 2 / 3; z-index: 2; border: 4px dashed var(--ph-accent); pointer-events: none; }
+/* Nothing see-through over the stripes. */
+.ph-page.is-solution :is(.ph-key.is-soft, .ph-mode:not([aria-pressed="true"]), .ph-modes .ui-undo-btn) { background: var(--ph-ground); }
+.ph-page.is-solution :is(.ph-use, .ph-choice-heading) { padding: 4px 8px; border-radius: 8px; background: var(--ph-ground); }

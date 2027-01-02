@@ -6,7 +6,7 @@
   'use strict'
 
   const { engine, addToEngine } = engineCalls(
-    ['bridge', 'ink', 'clock', 'tools', 'board', 'grid', 'setter', 'links', 'picture', 'sudoku'],
+    ['bridge', 'ink', 'clock', 'tools', 'board', 'grid', 'setter', 'links', 'picture', 'sudoku', 'objects'],
     (whole) => {
       window.engine = whole
       // Only with a whole Bridge: without it boot() runs plain, and still makes the blank board Penpa+'s handlers need.
