@@ -225,13 +225,14 @@ describe('the check and All beside the keys', () => {
     })
   }
 
-  it('ends by a double tap on the check that strays to where All was, with no mode pressed', async () => {
-    const page = await openModes(browser(), NAMES.slice(0, 4))
+  it('ends by a double tap that strays from the check to All, with the mode under All not pressed', async () => {
+    const page = await openModes(browser(), NAMES.slice(0, 8), { contextOptions: { viewport: { width: 412, height: PHONE_HEIGHTS[0] } } })
+    const under = await boxOf(mode(page, NAMES[7]))
     await hold(page, await touchOf(page), 2, 2)
     const [check, all] = [await boxOf(pickingCheck(page)), await boxOf(pickAll(page))]
     const y = (check.top + check.bottom) / 2
+    assert.ok(all.left + 3 < under.right, 'All lies over the mode')
     await page.touchscreen.tap(check.right - 3, y)
-    await page.touchscreen.tap(check.right - 12, check.bottom - 3)
     await page.touchscreen.tap(all.left + 3, y)
     await afterChange(page)
     assert.equal(await isPicking(page), false)
