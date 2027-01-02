@@ -152,9 +152,13 @@ describe('clues outside the grid', () => {
 
   it('has keys a finger hits, and room for the panel, at both heights and themes', async () => {
     const page = await onGrid()
+    // The widest the row over the board gets: the Solution's tick, and a tool with On edges.
+    await press(page, place(page, 'Solution'))
+    await pick(page, 'Number')
     await openOutside(page)
     await press(page, inPanel(page, 'Top and left'))
     await tapAt(page, -1, 2)
+    assert.equal(await place(page, 'On edges').isVisible(), true)
     await inEachLook(page, async (where) => {
       const found = await page.evaluate(() => {
         const box = (node) => node.getBoundingClientRect()
@@ -163,7 +167,8 @@ describe('clues outside the grid', () => {
           keys: [...document.querySelectorAll('.ph-object-sums button, .ph-outside-arrows button')].map((node) => [box(node).width, box(node).height]),
           others: [...document.querySelectorAll('.ph-object-acts button, .ph-outside-sides button, .ph-outside-open')].map((node) => [box(node).width, box(node).height]),
           over: Math.max(...[...object.querySelectorAll('button, p')].map((node) => box(node).bottom)) - box(document.querySelector('.ph-bar')).top,
-          across: document.documentElement.scrollWidth - innerWidth,
+          // The row over the board widens the whole page, panel and all, where it does not fit.
+          across: Math.max(...[...document.querySelectorAll('.ph-layers button, .ph-object button')].map((node) => box(node).right)) - innerWidth,
           boardUnder: box(document.querySelector('.ph-board')).bottom - box(object).top
         }
       })
@@ -171,7 +176,7 @@ describe('clues outside the grid', () => {
       assert.deepEqual(found.keys.filter((size) => Math.min(...size) < LEAST_KEY_PX), [], where)
       assert.deepEqual(found.others.filter((size) => Math.min(...size) < FINGER_PX), [], where)
       assert.ok(found.over <= 0, `${where}: ${found.over} px over the bar`)
-      assert.ok(found.across <= 0, `${where}: the page scrolls across`)
+      assert.ok(found.across <= 0, `${where}: a button ends ${found.across} px off the screen`)
       assert.ok(found.boardUnder <= 0.5, `${where}: the panel covers ${found.boardUnder} px of the board`)
     }, async (current, height) => settleTo(() => current.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height))
     await assertReads(page, panel(page).locator('button:not([disabled])'))
