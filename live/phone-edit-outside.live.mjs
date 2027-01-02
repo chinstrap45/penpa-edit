@@ -105,6 +105,11 @@ describe('clues outside the grid', () => {
     await undo(page)
     assert.deepEqual(await clueAt(page, -1, 2), clue('7'))
     assert.deepEqual(await clueAt(page, 4, -1), clue('5'))
+
+    // On a one-digit clue too, which a second digit of one pick would join.
+    await tapAt(page, 4, -1)
+    await press(page, inPanel(page, '6'))
+    assert.deepEqual(await clueAt(page, 4, -1), clue('6'))
   })
 
   it('keeps a side that holds a clue, and says why', async () => {
