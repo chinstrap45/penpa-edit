@@ -4,11 +4,10 @@ import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { gridSizeInPage } from './edit-new-grid.mjs'
 import { afterChange, openPenpa, openPhonePage, PENPA_ORIGIN, PHONE_SCREEN, useBrowser } from './page.mjs'
-import { assertReads, centreOfCell, checkLayout, FINGER_PX, key, layoutInPage, inEachLook, mode, modeNames, pick, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
-import { refuseWritesInPage } from './setter-page.mjs'
+import { assertReads, centreOfCell, checkLayout, FINGER_PX, hold, key, layoutInPage, inEachLook, mode, modeNames, pick, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
-/* global engine */
+/* global engine, localforage */
 
 const browser = useBrowser()
 
@@ -138,7 +137,12 @@ describe('New grid on the phone Setter page', () => {
 
   it('asks before it leaves a puzzle it could not save', async () => {
     const page = await onGrid(sudoku)
-    await page.evaluate(refuseWritesInPage)
+    // Only the open puzzle's writes are refused, so the grid made after it can be kept.
+    await page.evaluate(() => {
+      const { setItem } = localforage
+      const id = engine.savedPuzzles.currentId()
+      localforage.setItem = (key, value) => key.includes(id) ? Promise.reject(new DOMException('the storage is full', 'QuotaExceededError')) : setItem.call(localforage, key, value)
+    })
     await tapCell(page, 0, 0)
     await key(page, '5').tap()
     await afterChange(page)
@@ -151,8 +155,6 @@ describe('New grid on the phone Setter page', () => {
     assert.equal(await newGrid(page).count(), 1)
     await newGrid(page).getByRole('button', { name: 'Make grid' }).tap()
     await question.waitFor()
-    // The storage takes writes again, so the new grid can be kept.
-    await page.evaluate(() => window.letWrites())
     await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Make it anyway' }).tap()])
     await page.evaluate(() => window.phoneReady)
     assert.deepEqual(await sizeOfGrid(page), { gridtype: 'sudoku', nx: 9, ny: 9, space: [0, 0, 0, 0] })
@@ -247,6 +249,16 @@ describe('drawing on the phone Setter page', () => {
       await settleTo(() => drawn(page, layer), before)
     })
   }
+
+  it('picks many cells with a finger held on one, for a number', async () => {
+    const page = await onGrid(sudoku)
+    const touch = await touchOf(page)
+    await pick(page, 'Number')
+    await hold(page, touch, 2, 2)
+    await tapCell(page, 2, 3)
+    await key(page, '4').tap()
+    await settleTo(() => drawn(page, 'number'), 2)
+  })
 
   it('brings the puzzle back after a reload', async () => {
     const page = await onGrid(sudoku)
