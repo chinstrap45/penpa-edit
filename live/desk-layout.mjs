@@ -38,6 +38,13 @@ export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
 export const LEFT_CARDS = ['Rules', 'Mouse']
 export const RIGHT_CARDS = ['Pinned', 'Mode', 'Recent']
 
+// Turns the wheel where the mouse is until `read` gives `want`. Firefox scrolls no more than about a page of the scrolled box
+// for one wheel event, however far it asks, so each read sends another.
+export const wheelUntil = (page, read, want, message) => settleTo(async () => {
+  await page.mouse.wheel(0, FAR_PX)
+  return read()
+}, want, message, { patient: true })
+
 export const assertNear = (got, want, what) => assert.ok(Math.abs(got - want) <= SLACK_PX, `${what} is ${got}, not ${want}`)
 
 export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((edge) => Math.abs(a[edge] - b[edge]) <= slack)

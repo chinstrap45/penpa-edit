@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { SLACK_PX } from './desk-layout.mjs'
 import { animationsDone, openSolvePage, useBrowser, setTheme, setTool } from './page.mjs'
 import { newBoardSolveLink } from './boards.mjs'
 
@@ -49,12 +50,13 @@ describe('the Mouse card looks like its neighbours', () => {
     const rows = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Mouse"] .ui-mrow')].map((row) => {
       const [gesture, text] = [...row.children].map((part) => part.getBoundingClientRect())
       const { paddingLeft, paddingRight } = getComputedStyle(row)
-      return { under: text.top >= gesture.bottom, short: row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - text.width }
+      return { above: gesture.bottom - text.top, short: row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - text.width }
     }))
     assert.notEqual(rows.length, 0, 'the card has rows')
     for (const row of rows) {
-      assert.equal(row.under, true)
-      assert.ok(row.short < 1, `the text is ${row.short}px short of the card's width`)
+      // Under a pixel: Firefox rounds the edge the two share differently for each.
+      assert.ok(row.above < SLACK_PX, `the text starts ${row.above}px above its gesture's foot`)
+      assert.ok(row.short < SLACK_PX, `the text is ${row.short}px short of the card's width`)
     }
   })
 

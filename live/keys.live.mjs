@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, it } from 'node:test'
 import {
   AKARI_SOLVE, ANSWER_CELL, DESK_SIZE, afterChange, board, makeNumberSolveLink, openPenpa, openSolvePage, typeDigitInPage, typedDigits, useBrowser, waitForDesk
 } from './page.mjs'
+import { inFirefox } from './firefox.mjs'
 import { boardLink, openPhone } from './phone-page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -341,7 +342,7 @@ describe('every key the Help sheet lists for the board', () => {
     await settleTo(() => typedDigits(page), ['4'])
   })
 
-  it('Ctrl+C and Ctrl+V copy a cell, Ctrl+X cuts it', async () => {
+  it('Ctrl+C and Ctrl+V copy a cell, Ctrl+X cuts it', inFirefox('cell-paste'), async () => {
     const page = await opened(SUDOKU)
     await press(page, '4', 'Control+c')
     await clickCell(page, OTHER_CELL)

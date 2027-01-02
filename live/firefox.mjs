@@ -60,10 +60,11 @@ export const LEFT_OUT = {
   'live/upstream-prs.live.mjs': ENGINE_PAGE_ONLY
 }
 
-// Each a test, by the key its file passes to `inFirefox`: `skip` for one that cannot run there, `todo` for a known failure,
+// Each one or more tests, by the key they pass to `inFirefox`: `skip` for what cannot run there, `todo` for a known failure,
 // which runs and does not fail the run.
 export const TESTS = {
   'cell-paste': { todo: "#1097: the paste event carries no Penpa+ cell data in Playwright's Firefox" },
+  'finger-drag': { skip: "drags a finger through Chromium's newCDPSession (`touchOf`)" },
   'image-clipboard': { skip: 'headless Firefox reads back an empty clipboard after any image is copied; with a display it reads the PNG (#1165)' },
   'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" },
   'style-passes': { skip: 'counts restyled elements in a trace, which only Chromium records' }
