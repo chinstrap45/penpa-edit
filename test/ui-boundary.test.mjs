@@ -201,6 +201,7 @@ const SOLVE_FILES_READING_PU = [
   'live/tools.live.mjs',
   'live/controls.live.mjs',
   'live/phone-edit-places.live.mjs', // finds the places of a grid and where a mark landed on them, which the Bridge does not tell
+  'live/phone-edit-objects.live.mjs', // finds a hexagon grid's cells, and reads the board's cage and shading, which the Bridge does not list
   // The modules a solve-page live file imports, each with why it reads `pu.`.
   'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
   'live/boards.mjs', // builds the made-up boards and links

@@ -1,4 +1,5 @@
-// The Bridge's topic file for what is at a place on the board: the place a finger would mark, the cursor moved along the cells of a solution, and the colour its digits are written in.
+// The Bridge's topic file for what is at a place on the board: the place a finger would mark, the cage, arrow or thermometer in a cell and
+// what changes it, the cursor moved along the cells of a solution, and the colour its digits are written in.
 /* global engineParts, placeOnBoard */
 (function () {
   'use strict'
@@ -20,7 +21,78 @@
   const cellsInReadingOrder = () => [...pu.centerlist].sort((a, b) =>
     atPosition(pu.point[a].y) - atPosition(pu.point[b].y) || atPosition(pu.point[a].x) - atPosition(pu.point[b].x))
 
+  // The list features that are arrows and thermometers, as Penpa+ names them.
+  const PATHS = Object.freeze(['arrows', 'thermo', 'nobulbthermo'])
+
+  const viewportOf = () => {
+    const { left, top } = boardCanvas().getBoundingClientRect()
+    return { toScreen: ({ x, y }) => ({ x: left + x, y: top + y }), toBoard: ({ x, y }) => [x - left, y - top] }
+  }
+
   addToEngine('objects', {
+    // The grid's cell at a place in the viewport: `{ cell, isMiddle }`, `isMiddle` where the place is near its middle. Null off the grid.
+    cellAt (place) {
+      const [x, y] = viewportOf().toBoard(place)
+      const cell = pu.nearest_on_grid(x, y, pu.types[0])
+      const far = cell === -1 ? Infinity : Math.hypot(pu.point[cell].x - x, pu.point[cell].y - y) / pu.size
+      return pu.centerlist.includes(cell) && far < 0.75 ? { cell, isMiddle: far < 0.42 } : null
+    },
+
+    // The cages, arrows and thermometers of the layer drawn on that hold `cell`: arrows and thermometers first, the newest first, then
+    // the cage. Each is `{ kind, cells }`: `kind` 'cage' with its `sum`, a string, or null on a grid whose cages have none, or one of PATHS
+    // with its `index` and its cells in order.
+    listObjects (cell) {
+      boardCanvas()
+      const paths = PATHS.flatMap((kind) => (pu[pu.mode.qa][kind] ?? [])
+        .flatMap((cells, index) => cells?.includes(cell) ? [{ kind, index, cells: [...cells] }] : []))
+      const cells = pu.cage_at(cell)
+      const slot = cells && pu.cage_sum_slot(cells)
+      const sum = slot === undefined ? null : pu[pu.mode.qa].numberS[slot]?.[0] ?? ''
+      return [...paths.reverse(), ...(cells ? [{ kind: 'cage', cells, sum }] : [])]
+    },
+
+    // Gives a cage of `listObjects` other cells or another sum, as one undo step. Returns why not, changing nothing, or null.
+    changeCage (cage, { cells = cage.cells, sum = cage.sum }) {
+      boardCanvas()
+      requireSetterPage('changeCage')
+      return pu.save_cage(cage.cells, cells, sum)
+    },
+
+    // The cells of an arrow or thermometer with the end `end`, 'first' or 'last', taken on to a place in the viewport (`stretched_path`).
+    stretchPath (cells, end, place) {
+      const from = end === 'last' ? cells : [...cells].reverse()
+      const to = pu.stretched_path(from, ...viewportOf().toBoard(place))
+      return end === 'last' ? to : [...to].reverse()
+    },
+
+    // Gives an arrow or thermometer of `listObjects` the cells `cells`, as one undo step. Returns why not, changing nothing, or null.
+    changePath ({ kind, index }, cells) {
+      boardCanvas()
+      requireSetterPage('changePath')
+      if (cells.length < 2) {
+        return 'It needs two cells.'
+      }
+      if (JSON.stringify(pu[pu.mode.qa][kind][index]) !== JSON.stringify(cells)) {
+        pu.set_list_item(kind, index, [...cells])
+      }
+      return null
+    },
+
+    deleteObject ({ kind, index, cells }) {
+      boardCanvas()
+      requireSetterPage('deleteObject')
+      return kind === 'cage' ? pu.delete_cage(cells) : pu.erase_marks([[kind, index]])
+    },
+
+    // Each cell's middle and corners, in viewport px.
+    getCellShapes (cells) {
+      const { toScreen } = viewportOf()
+      return cells.map((cell) => {
+        const { centre, points } = pu.place_outline(cell)
+        return { centre: toScreen(centre), points: points.map(toScreen) }
+      })
+    },
+
     // What a finger at a place in the viewport is about to mark: `{ kind, centre, points, isAimed }` in viewport px, `kind` 'cell',
     // 'edge' or 'corner' (Puzzle's `place_outline`). `isAimed`: a finger that slides moves the mark, which `tapBoard` then places.
     // Null where a tap marks nothing, under the solver's pause, and, for `isDragging`, with a tool whose drag draws a line.

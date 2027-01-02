@@ -84,6 +84,9 @@ const LINE_TOOLS = {
   special: { thermo: SLANTED_PATH, nobulbthermo: SLANTED_PATH, arrows: SLANTED_PATH, direction: SLANTED_PATH, squareframe: SLANTED_PATH }
 }
 
+// In cells: how near a cell's middle a finger is on the cell for `stretched_path`.
+const MIDDLE_OF_CELL = 0.42
+
 // In cells: a finger that has moved less has no direction yet.
 const DIRECTION_MIN = 0.15
 
@@ -267,6 +270,27 @@ addToPuzzle(class {
     const { edit_mode } = this.mode[this.mode.qa]
     return edit_mode === 'symbol' ||
       (['number', 'sudoku'].includes(edit_mode) && this.type.some((type) => this.types[2].includes(type)))
+  }
+
+  // caneff: the list of cells `path`, its last end taken on to the cell at x, y a step at a time, across a side or a corner: a step back
+  // takes the last cell away. A finger that is not near a cell's middle moves nothing, so a slanted one takes no cell it only passes.
+  stretched_path (path, x, y) {
+    const target = this.nearest_on_grid(x, y, this.types[0])
+    const far = (a, b) => Math.hypot(this.point[a].x - this.point[b].x, this.point[a].y - this.point[b].y)
+    if (!this.centerlist.includes(target) || Math.hypot(this.point[target].x - x, this.point[target].y - y) > MIDDLE_OF_CELL * this.size) {
+      return path
+    }
+    let next = [...path]
+    while (next.at(-1) !== target) {
+      const end = next.at(-1)
+      const step = [...this.point[end].adjacent, ...this.point[end].adjacent_dia ?? []]
+        .filter((num) => this.centerlist.includes(num) && far(num, target) < far(end, target))
+        .sort((a, b) => far(a, target) - far(b, target))[0]
+      if (step === undefined) break
+      const held = next.indexOf(step)
+      next = held === -1 ? [...next, step] : next.slice(0, held + 1)
+    }
+    return next
   }
 
   // caneff: point `num` as `{ kind, points }`: a cell's corners, an edge's two ends, or the one point of a corner or other place.

@@ -22,7 +22,7 @@
   // Penpa+ cancels what the browser does with these: moves the focus, and presses the control that has it.
   const isForControl = ({ key, target }) => key === 'Tab' || ([' ', 'Enter'].includes(key) && Boolean(target.closest?.('button, input, .ph-pad')))
 
-  function mountTouch (board, shownCells, places) {
+  function mountTouch (board, shownCells, places, changes) {
     const fit = phoneScreens.mountFit(board)
     boardTouch.mount(board, (from) => {
       const moveTo = boardView.pinchFrom(from)
@@ -30,11 +30,11 @@
         moveTo(now)
         window.updateNow(fit)
       }
-    }, shownCells, () => vibration.tick('hold'), places)
+    }, shownCells, () => vibration.tick('hold'), places, changes)
   }
 
-  // Returns the board. `places` is `boardTouch.mount`'s, for a page that lights what a finger is about to mark.
-  function mountBoard (places) {
+  // Returns the board. `places` and `changes` are `boardTouch.mount`'s.
+  function mountBoard (places, changes) {
     const board = part('board')
     const stage = part('stage')
     const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
@@ -42,7 +42,7 @@
     engine.setPointScale(POINT_SCALE)
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
-    mountTouch(board, numbers.shownCells, places)
+    mountTouch(board, numbers.shownCells, places, changes)
     return board
   }
 
