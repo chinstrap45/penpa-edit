@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { afterChange, openPhonePage, PENPA_ORIGIN, useBrowser } from './page.mjs'
-import { FINGER_PX, inEachLook, key, mode, pick, place, sheet, touchOf, assertReads } from './phone-page.mjs'
+import { assertReads, FINGER_PX, inEachLook, isPicking, key, mode, pick, place, sheet, touchOf } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine, pu */
@@ -135,6 +135,33 @@ describe('the place a finger is about to mark on the phone Setter page', () => {
       assert.equal(await place(page, 'Undo').isEnabled(), false)
     })
   }
+
+  it('is still slid by a finger that rested on an edge, and by none while cells are picked', async () => {
+    const page = await onGrid()
+    await pick(page, 'Number')
+    await edges(page).tap()
+    await settleTo(() => edges(page).getAttribute('aria-pressed'), 'true')
+    await afterChange(page)
+    const { cell, edge, next } = await page.evaluate(placesInPage)
+    const touch = await touchOf(page)
+    await touch('touchStart', edge)
+    // Longer than a hold: nothing starts.
+    await page.waitForTimeout(await page.evaluate(() => 2 * window.boardTouch.HOLD_MS))
+    assert.equal(await isPicking(page), false)
+    await touch('touchMove', next)
+    assertAt(await lit(page), next, 'lit where it slid')
+    await touch('touchEnd')
+
+    await touch('touchStart', cell)
+    await settleTo(() => isPicking(page), true)
+    await touch('touchEnd')
+    const picked = () => page.evaluate(() => engine.countSelected())
+    const before = await picked()
+    await touch('touchStart', edge)
+    await touch('touchMove', next)
+    await touch('touchEnd')
+    await settleTo(async () => await picked() > before, true)
+  })
 
   it('is dropped by a second finger, which places nothing', async () => {
     const page = await onGrid()
